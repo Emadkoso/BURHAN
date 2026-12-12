@@ -35,6 +35,7 @@
 - Added bounded input, model-response, tool-argument, tool-result, pending-approval, and approval-lifetime controls.
 - Improved deterministic lexical recall ranking using match coverage, evidence confidence, and recency.
 - Bound tool outputs before they enter persistent execution logs, including after human approval.
+- Bound OpenAI-compatible adapter response bytes and reject non-finite timeout values.
 - Bound pending approvals to a tool version so changing a registered handler invalidates stale approval requests.
 - Added regression coverage for budgets, approval expiry/version drift, pending-approval limits, and adapter response limits.
 
