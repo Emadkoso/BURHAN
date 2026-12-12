@@ -33,6 +33,11 @@ jobs:
           OPENAI_BASE_URL: "https://openrouter.ai/api/v1"
         run: |
           test -n "$OPENAI_API_KEY" || { echo "Repository Actions secret OPENROUTER_API_KEY is missing. Add it in Settings > Secrets and variables > Actions."; exit 1; }
+          # GitHub secrets can accidentally include a trailing newline when pasted.
+          # API keys are single-line tokens; remove CR/LF without printing the value.
+          OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
+          export OPENAI_API_KEY
+          test -n "$OPENAI_API_KEY" || { echo "OPENROUTER_API_KEY is empty after whitespace normalization."; exit 1; }
           python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions }}" --output agent-brain-openrouter-results.json
       - name: Upload benchmark report
         if: always()
