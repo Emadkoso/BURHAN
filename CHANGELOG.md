@@ -2,6 +2,8 @@
 
 ## Unreleased — OpenRouter paired benchmark workflow
 
+- Normalize accidental CR/LF characters in the GitHub Actions OpenRouter secret before constructing the HTTP Authorization header; the credential is never printed.
+
 - Switched the manual paired Agent Brain benchmark to OpenRouter's OpenAI-compatible API endpoint.
 - Reads the credential only from the GitHub Actions repository secret `OPENROUTER_API_KEY`; the key is not stored in the repository.
 - Requires an explicit OpenRouter model slug. A fixed model slug is recommended for controlled comparisons; the `openrouter/free` router alias may select different underlying models across requests.
