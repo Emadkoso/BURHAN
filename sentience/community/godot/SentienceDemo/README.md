@@ -59,3 +59,7 @@ environment; they have not been compiled or run in Godot.
    ```bash
    godot4 --headless --path sentience/community/godot/SentienceDemo --quit
    ```
+
+## Verified Runtime Execution (Godot 4.8)
+
+![SENTIENCE Godot 4.8 Demo Running](../../../../docs/media/godot_demo_verified.png)

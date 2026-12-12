@@ -6,7 +6,7 @@ func _process(_delta: float) -> void:
 	if world == null or not world.has_method("step_simulation"):
 		return
 	var lines: PackedStringArray = []
-	lines.append("[b]SENTIENCE v1.1 Godot 4 Demo[/b] | Step: %d | GateOpen: %s" % [world.current_step, str(world.gate_open)])
+	lines.append("[b]SENTIENCE v1.5.0 Godot 4 Demo[/b] | Step: %d | GateOpen: %s" % [world.current_step, str(world.gate_open)])
 	for npc in world.npcs:
 		var brain: SentienceNPCBrain = npc["brain"]
 		var cmd = npc["last_cmd"]

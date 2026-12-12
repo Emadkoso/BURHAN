@@ -5,7 +5,7 @@ config_version=5
 
 [application]
 
-config/name="SENTIENCE v1.1 Godot Demo"
+config/name="SENTIENCE v1.5.0 Godot Demo"
 run/main_scene="res://scenes/SentienceDemo.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 
