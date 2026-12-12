@@ -28,20 +28,24 @@ and limitations.
 
 ## Current development status
 
-This is an experimental feature branch. It has not been merged to main,
-released to PyPI, or independently validated against a live model provider.
-The package metadata and distribution name remain those of the existing
-SENTIENCE NPC SDK; a separate Agent product/distribution decision is still
-required before any public release.
+The Universal Agent Brain prototype and its hardening changes are merged into
+the repository's `main` branch. This remains a development preview, not a
+production certification or a separately released Agent product. The existing
+package metadata and distribution name still target the SENTIENCE NPC SDK.
+A separate Agent product/distribution strategy is required before publishing
+an Agent-specific package.
 
 ## Current evidence
 
+- CI covers the Python SDK matrix, package build/install checks, and the
+  portable Unity core workflow.
 - Unit tests cover the adapter contract using a local HTTP stub.
 - Unit tests cover memory persistence and reload.
 - Unit tests cover allowlisted tool execution, default approval, approval
   persistence, rejection, and duplicate execution prevention.
 - No live-model paired benchmark has yet established a capability improvement.
 - Retrieval is lexical rather than embedding-based.
+- No live external model provider has yet been independently validated.
 
 ## Product direction
 
