@@ -39,6 +39,14 @@ def normalize(value: str) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().casefold()
 
 
+def sanitize_error(exc: Exception, api_key: str) -> str:
+    """Bound diagnostics and redact the provider credential before persistence."""
+    detail = type(exc).__name__ + ": " + str(exc)
+    if api_key:
+        detail = detail.replace(api_key, "[REDACTED]")
+    return detail[:1500]
+
+
 def raw_agent_turn(model, user_input: str, tools: list[AgentTool]) -> dict[str, Any]:
     """Minimal no-memory baseline with the same model and local tool handlers."""
     system = (
@@ -236,7 +244,7 @@ def run_case(
                 "tool_calls": calls["count"],
                 "latency_seconds": None,
                 "end_to_end_latency_seconds": None,
-                "error": (type(exc).__name__ + ": " + str(exc))[:1500],
+                "error": sanitize_error(exc, os.getenv("OPENAI_API_KEY", "")),
             })
     return rows
 
