@@ -7,6 +7,7 @@ human-approval requests. It does not contain or train an LLM.
 from __future__ import annotations
 
 import json
+import math
 import re
 import time
 import uuid
@@ -79,6 +80,7 @@ class AgentTool:
     description: str
     handler: ToolCallable
     requires_approval: bool = True
+    version: str = "1"
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
@@ -88,7 +90,11 @@ class AgentTool:
         if not callable(self.handler):
             raise TypeError("tool handler must be callable")
         self.name = self.name.strip()
-        self.requires_approval = bool(self.requires_approval)
+        if not isinstance(self.requires_approval, bool):
+            raise TypeError("requires_approval must be a bool")
+        if not isinstance(self.version, str) or not self.version.strip():
+            raise ValueError("tool version must be a non-empty string")
+        self.version = self.version.strip()
 
 
 class UniversalAgentBrain:
@@ -105,6 +111,11 @@ class UniversalAgentBrain:
         tools: Optional[Sequence[AgentTool]] = None, max_tool_calls: int = 2,
         recall_limit: int = 5, agent_id: Optional[str] = None,
         system_prompt: Optional[str] = None,
+        max_input_chars: int = 12000,
+        max_model_response_chars: int = 24000,
+        max_tool_result_chars: int = 8000,
+        max_pending_approvals: int = 256,
+        approval_ttl_seconds: float = 900.0,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -125,6 +136,13 @@ class UniversalAgentBrain:
         )
         self.max_tool_calls = max(0, int(max_tool_calls))
         self.recall_limit = max(1, int(recall_limit))
+        self.max_input_chars = max(1, int(max_input_chars))
+        self.max_model_response_chars = max(1, int(max_model_response_chars))
+        self.max_tool_result_chars = max(128, int(max_tool_result_chars))
+        self.max_pending_approvals = max(1, int(max_pending_approvals))
+        self.approval_ttl_seconds = float(approval_ttl_seconds)
+        if not math.isfinite(self.approval_ttl_seconds) or self.approval_ttl_seconds <= 0:
+            raise ValueError("approval_ttl_seconds must be finite and positive")
         self.agent_id = agent_id or "agent-" + uuid.uuid4().hex[:10]
         self.system_prompt = system_prompt or (
             "You are the reasoning model inside a tool-using AI agent. "
@@ -142,28 +160,65 @@ class UniversalAgentBrain:
         return set(re.findall(r"[\w-]{2,}", text.lower(), flags=re.UNICODE))
 
     def _recall(self, query: str) -> List[Dict[str, Any]]:
+        """Rank lexical matches by coverage, confidence, and recency.
+
+        This is deterministic lexical retrieval, not embedding-based semantic search.
+        """
         terms = self._tokens(query)
         if not terms:
             return []
+        now = time.time()
         candidates = []
+
+        def rank(payload: str, confidence: float, updated_at: float) -> float:
+            matched = len(terms & self._tokens(payload))
+            if not matched:
+                return 0.0
+            coverage = matched / len(terms)
+            age_days = max(0.0, now - float(updated_at or now)) / 86400.0
+            recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
+            certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
+            return coverage * recency * certainty
+
         for node in self.memory.knowledge_nodes.values():
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
-            overlap = len(terms & self._tokens(node.node_id + " " + node.node_type + " " + payload))
-            if overlap:
-                candidates.append((overlap / len(terms), node.updated_at, {
+            score = rank(node.node_id + " " + node.node_type + " " + payload,
+                         node.confidence, node.updated_at)
+            if score:
+                candidates.append((score, node.updated_at, {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
                 }))
         for event in self.memory.episodic_memory:
             payload = json.dumps(event, ensure_ascii=False, sort_keys=True, default=str)
-            overlap = len(terms & self._tokens(payload))
-            if overlap:
-                candidates.append((overlap / len(terms), event.get("recorded_at", 0), {
+            evidence = event.get("evidence", {})
+            confidence = evidence.get("confidence", 0.5) if isinstance(evidence, dict) else 0.5
+            recorded_at = event.get("recorded_at", now)
+            score = rank(payload, confidence, recorded_at)
+            if score:
+                candidates.append((score, recorded_at, {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }))
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [item[2] for item in candidates[:self.recall_limit]]
+
+    def _bounded_value(self, value: Any) -> Any:
+        """Canonicalize tool output and cap what enters logs and model context."""
+        try:
+            encoded = json.dumps(value, ensure_ascii=False, default=str, sort_keys=True)
+        except (TypeError, ValueError, OverflowError):
+            encoded = json.dumps({"unserializable_type": type(value).__name__})
+        if len(encoded) <= self.max_tool_result_chars:
+            try:
+                return json.loads(encoded)
+            except ValueError:
+                return encoded
+        return {
+            "truncated": True,
+            "preview": encoded[:self.max_tool_result_chars],
+            "original_chars": len(encoded),
+        }
 
     def _persist(self) -> None:
         self.memory.working_memory["pending_tool_approvals"] = self._pending_actions
@@ -196,9 +251,17 @@ class UniversalAgentBrain:
                 raise KeyError("unknown approval request")
             if pending.get("status") != "pending":
                 raise ValueError("approval request is not pending")
+            requested_at = float(pending.get("requested_at", 0.0))
+            if requested_at <= 0 or time.time() - requested_at > self.approval_ttl_seconds:
+                pending["status"] = "expired"
+                pending["expired_at"] = time.time()
+                self._persist()
+                raise ValueError("approval request has expired")
             tool = self.tools.get(pending.get("tool", ""))
             if tool is None or not tool.requires_approval:
                 raise ValueError("requested tool is not registered under approval policy")
+            if pending.get("tool_version") != tool.version:
+                raise ValueError("tool version changed after approval was requested")
             arguments = pending.get("arguments", {})
             if not isinstance(arguments, dict):
                 raise ValueError("stored tool arguments are invalid")
@@ -251,6 +314,8 @@ class UniversalAgentBrain:
         """Run one cognitive turn and return an auditable result."""
         if not isinstance(user_input, str) or not user_input.strip():
             raise ValueError("user_input must be a non-empty string")
+        if len(user_input) > self.max_input_chars:
+            raise ValueError("user_input exceeds max_input_chars")
         self._turn += 1
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         self.memory.observe(
@@ -277,6 +342,10 @@ class UniversalAgentBrain:
         for step in range(self.max_tool_calls + 1):
             raw = self.model(messages)
             model_calls += 1
+            if not isinstance(raw, str):
+                raise TypeError("model callable must return a string")
+            if len(raw) > self.max_model_response_chars:
+                raise ValueError("model response exceeds max_model_response_chars")
             parsed = self._decode(raw)
             final_response = str(parsed.get("response", ""))
             tool_call = parsed.get("tool_call")
@@ -288,37 +357,50 @@ class UniversalAgentBrain:
             if not isinstance(tool_call, dict):
                 tool_events.append({"status": "blocked", "reason": "malformed_tool_call"})
                 break
-            name = str(tool_call.get("name", ""))
+            name = tool_call.get("name", "")
             arguments = tool_call.get("arguments", {})
+            if not isinstance(name, str) or not name.strip():
+                tool_events.append({"status": "rejected", "error": "invalid_tool_name"})
+                break
+            name = name.strip()
             tool = self.tools.get(name)
             if tool is None:
                 outcome = {"status": "rejected", "error": "unknown_tool"}
             elif not isinstance(arguments, dict):
                 outcome = {"status": "rejected", "error": "arguments_must_be_object"}
-            elif tool.requires_approval:
+            else:
                 try:
-                    json.dumps(arguments, ensure_ascii=False)
-                except (TypeError, ValueError):
+                    encoded_arguments = json.dumps(arguments, ensure_ascii=False, sort_keys=True)
+                except (TypeError, ValueError, OverflowError):
+                    encoded_arguments = None
+                if encoded_arguments is None:
                     outcome = {"status": "rejected", "error": "arguments_must_be_json_serializable"}
-                else:
+                elif len(encoded_arguments) > self.max_tool_result_chars:
+                    outcome = {"status": "rejected", "error": "tool_arguments_too_large"}
+                elif tool.requires_approval and sum(
+                    1 for item in self._pending_actions.values() if item.get("status") == "pending"
+                ) >= self.max_pending_approvals:
+                    outcome = {"status": "rejected", "error": "pending_approval_limit_reached"}
+                elif tool.requires_approval:
                     approval_id = uuid.uuid4().hex
                     self._pending_actions[approval_id] = {
                         "approval_id": approval_id, "agent_id": self.agent_id,
-                        "turn_id": turn_id, "tool": name, "arguments": arguments,
-                        "status": "pending", "requested_at": time.time(),
+                        "turn_id": turn_id, "tool": name, "tool_version": tool.version,
+                        "arguments": arguments, "status": "pending", "requested_at": time.time(),
                     }
                     outcome = {
                         "status": "approval_required", "approval_id": approval_id,
                         "tool": name, "arguments": arguments,
                     }
-            else:
-                execution = self.memory.execute(
-                    lambda: tool.handler(arguments), action_name="tool:" + name
-                )
-                outcome = {
-                    "status": execution["status"], "result": execution.get("result"),
-                    "error": execution.get("error"),
-                }
+                else:
+                    execution = self.memory.execute(
+                        lambda: self._bounded_value(tool.handler(arguments)),
+                        action_name="tool:" + name
+                    )
+                    outcome = {
+                        "status": execution["status"], "result": execution.get("result"),
+                        "error": execution.get("error"),
+                    }
             event = {"tool": name, "arguments": arguments, **outcome}
             tool_events.append(event)
             self.memory.observe(
