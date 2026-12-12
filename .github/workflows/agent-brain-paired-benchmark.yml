@@ -1,0 +1,49 @@
+name: Agent Brain Paired Live Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Exact model ID used for both conditions"
+        required: true
+        type: string
+      base_url:
+        description: "OpenAI-compatible API base URL"
+        required: false
+        default: "https://api.openai.com/v1"
+        type: string
+      repetitions:
+        description: "Trials per scenario (1-10)"
+        required: true
+        default: "3"
+        type: string
+
+jobs:
+  paired-live-model:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Run paired benchmark
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ inputs.model }}
+          OPENAI_BASE_URL: ${{ inputs.base_url }}
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "Repository secret OPENAI_API_KEY is required."; exit 1; }
+          python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions }}" --output agent-brain-paired-results.json
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-agent-brain-paired-results
+          path: agent-brain-paired-results.json
+          if-no-files-found: warn
+          retention-days: 30

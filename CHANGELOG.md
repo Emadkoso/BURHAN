@@ -1,5 +1,10 @@
 # SENTIENCE Changelog
 
+## Unreleased — Paired live-model evaluation
+
+- Added a manual GitHub Actions workflow and reproducible harness comparing the same live model with and without Agent Brain on persistent-memory and tool-use probes.
+- Reports per-condition success and latency; provider token/cost usage is explicitly not claimed because it is not exposed by the current adapter.
+
 ## Unreleased — Agent tool argument budget
 
 - Added an independent `max_tool_argument_chars` limit so serialized tool arguments are no longer coupled to the tool-result size limit.
