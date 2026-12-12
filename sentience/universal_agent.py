@@ -275,7 +275,8 @@ class UniversalAgentBrain:
             pending["approved_at"] = time.time()
             self._persist()
             execution = self.memory.execute(
-                lambda: tool.handler(arguments), action_name="tool:" + tool.name
+                lambda: self._bounded_value(tool.handler(arguments)),
+                action_name="tool:" + tool.name
             )
             outcome = {
                 "approval_id": approval_id, "tool": tool.name, "arguments": arguments,
