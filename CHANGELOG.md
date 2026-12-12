@@ -1,5 +1,11 @@
 # SENTIENCE Changelog
 
+## Unreleased — Universal Agent Brain prototype
+
+- Added model-agnostic agent middleware with TII-backed persistent memory, lexical recall, a bounded allowlisted tool loop, and an OpenAI-compatible HTTP adapter.
+- Added explicit approval and rejection APIs for pending tool requests, including persistence across restart and duplicate-execution prevention.
+- Added focused agent tests and standalone integration and limitation documentation. No production release or package-version change is included.
+
 ## 1.5.0
 
 - Added a CI job that builds wheel and sdist distributions, validates metadata with Twine, computes SHA-256 checksums, installs the wheel in isolation, and retains the artifacts.
