@@ -120,6 +120,7 @@ class UniversalAgentBrain:
         max_input_chars: int = 12000,
         max_model_response_chars: int = 24000,
         max_tool_result_chars: int = 8000,
+        max_tool_argument_chars: int = 8000,
         max_pending_approvals: int = 256,
         approval_ttl_seconds: float = 900.0,
     ) -> None:
@@ -145,6 +146,7 @@ class UniversalAgentBrain:
         self.max_input_chars = max(1, int(max_input_chars))
         self.max_model_response_chars = max(1, int(max_model_response_chars))
         self.max_tool_result_chars = max(128, int(max_tool_result_chars))
+        self.max_tool_argument_chars = max(128, int(max_tool_argument_chars))
         self.max_pending_approvals = max(1, int(max_pending_approvals))
         self.approval_ttl_seconds = float(approval_ttl_seconds)
         if not math.isfinite(self.approval_ttl_seconds) or self.approval_ttl_seconds <= 0:
@@ -383,7 +385,7 @@ class UniversalAgentBrain:
                     encoded_arguments = None
                 if encoded_arguments is None:
                     outcome = {"status": "rejected", "error": "arguments_must_be_json_serializable"}
-                elif len(encoded_arguments) > self.max_tool_result_chars:
+                elif len(encoded_arguments) > self.max_tool_argument_chars:
                     outcome = {"status": "rejected", "error": "tool_arguments_too_large"}
                 elif tool.requires_approval and sum(
                     1 for item in self._pending_actions.values() if item.get("status") == "pending"

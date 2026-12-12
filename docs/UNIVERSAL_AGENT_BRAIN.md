@@ -91,7 +91,7 @@ objects. Unknown tools and malformed arguments are rejected.
 ## Current limitations
 
 - Retrieval is deterministic lexical ranking using token overlap, evidence confidence, and recency; it is not embedding-based semantic search.
-- Input, model response, tool argument, tool result, and pending approval budgets are configurable. Defaults are conservative starting points, not universal production limits.
+- Input, model response, tool argument, tool result, and pending approval budgets are configurable independently. In particular, `max_tool_argument_chars` limits serialized arguments while `max_tool_result_chars` limits serialized tool outputs. Defaults are conservative starting points, not universal production limits.
 - Pending approvals expire after the configured TTL and are bound to the registered tool version. Changing the handler version invalidates an outstanding approval.
 - The HTTP adapter caps response bytes. Configure trusted model endpoints and protect credentials in the host application.
 - A persistence file should have one active writer. The current local-file persistence implementation does not provide distributed locking or multi-process transaction guarantees.

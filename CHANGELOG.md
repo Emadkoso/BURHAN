@@ -1,5 +1,10 @@
 # SENTIENCE Changelog
 
+## Unreleased — Agent tool argument budget
+
+- Added an independent `max_tool_argument_chars` limit so serialized tool arguments are no longer coupled to the tool-result size limit.
+- Added regression tests proving argument and result budgets can be configured independently.
+
 ## Unreleased — Documentation accuracy
 
 - Corrected the Universal Agent Brain README to reflect that the prototype and hardening changes are merged into `main`.
