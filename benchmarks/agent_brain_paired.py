@@ -71,7 +71,7 @@ def raw_agent_turn(model, user_input: str, tools: list[AgentTool]) -> dict[str, 
             try:
                 result = tool.handler(args)
                 event = {"tool": name, "status": "success", "result": result}
-            except Exception as exc:  # benchmark records the tool failure
+            except Exception as exc:
                 event = {"tool": name, "status": "error", "error": type(exc).__name__}
         events.append(event)
         messages.append({"role": "assistant", "content": raw})
@@ -83,7 +83,7 @@ def raw_agent_turn(model, user_input: str, tools: list[AgentTool]) -> dict[str, 
 
 
 def normalize(value: str) -> str:
-    return re.sub(r"\s+", " ", value).strip().casefold()
+    return re.sub(r"\\s+", " ", value).strip().casefold()
 
 
 def run_case(model, case: str, persistence_path: str) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -109,7 +109,6 @@ def run_case(model, case: str, persistence_path: str) -> tuple[dict[str, Any], d
             agent_id="paired-benchmark-agent",
         )
         brain.run(first)
-        # Recreate the brain to verify that retrieval survives a process-style reload.
         brain = UniversalAgentBrain(
             model, persistence_path=persistence_path, tools=tools,
             agent_id="paired-benchmark-agent",
@@ -207,11 +206,20 @@ def main() -> int:
                         {"case": case, "repetition": repetition + 1, **raw_row},
                     ])
                 except Exception as exc:
-                    rows.append({
+                    detail = type(exc).__name__ + ": " + str(exc)
+                    if api_key:
+                        detail = detail.replace(api_key, "[REDACTED]")
+                    detail = detail[:1500]
+                    error_row = {
                         "case": case, "repetition": repetition + 1,
                         "condition": "benchmark_error", "success": False,
-                        "error": type(exc).__name__ + ": " + str(exc),
-                    })
+                        "error": detail,
+                    }
+                    rows.append(error_row)
+                    print(
+                        "BENCHMARK_ERROR " + json.dumps(error_row, ensure_ascii=False),
+                        flush=True,
+                    )
 
     summary = {}
     for condition in ("sentience_agent_brain", "raw_model_agent"):
@@ -228,6 +236,7 @@ def main() -> int:
                 if subset else None
             ),
         }
+    errors = [r for r in rows if r.get("condition") == "benchmark_error"]
     report = {
         "benchmark": "SENTIENCE Agent Brain paired live-model evaluation",
         "model": args.model,
@@ -241,11 +250,12 @@ def main() -> int:
             "because the current adapter exposes response text only."
         ),
         "summary": summary,
+        "errors": errors,
         "rows": rows,
     }
     Path(args.output).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(json.dumps({"summary": summary, "report": args.output}, indent=2))
-    return 0 if all(r.get("condition") != "benchmark_error" for r in rows) else 1
+    print(json.dumps({"summary": summary, "errors": errors, "report": args.output}, indent=2))
+    return 0 if not errors else 1
 
 
 if __name__ == "__main__":
