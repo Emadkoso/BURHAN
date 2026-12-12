@@ -116,7 +116,7 @@ def _run_memory_agent(model, persistence_path: str) -> dict[str, Any]:
     brain = UniversalAgentBrain(
         model, persistence_path=persistence_path, agent_id="paired-benchmark-agent",
     )
-    brain.run(first)
+    write_result = brain.run(first)
     # A new instance forces the recall to come from persisted state, not RAM.
     brain = UniversalAgentBrain(
         model, persistence_path=persistence_path, agent_id="paired-benchmark-agent",
@@ -127,7 +127,7 @@ def _run_memory_agent(model, persistence_path: str) -> dict[str, Any]:
     return {
         "success": "orchid-742" in normalize(result["response"]),
         "response": result["response"],
-        "model_calls": result["model_calls"] + 1,
+        "model_calls": write_result["model_calls"] + result["model_calls"],
         "memory_hits": result["memory_hits"],
         "tool_calls": 0,
         "latency_seconds": round(recall_seconds, 3),
