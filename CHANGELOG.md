@@ -60,3 +60,10 @@
 ## 1.5.0
 
 - Added a C
+
+
+## Unreleased — Live benchmark error diagnostics
+
+- Print each failed live-provider trial's exception type and sanitized message to the Actions log.
+- Include structured benchmark errors in the JSON report and summary output.
+- Redact the configured API key from diagnostic text before writing logs or artifacts; failed trials continue to return a non-zero exit code.
