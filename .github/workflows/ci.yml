@@ -41,6 +41,8 @@ jobs:
         run: make test
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
+      - name: Run credential-free paired Agent Brain probe
+        run: python benchmarks/agent_brain_offline_probe.py
       - name: Run Python examples
         run: |
           for f in examples/python/*.py; do PYTHONPATH="$PWD" python "$f"; done
