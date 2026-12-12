@@ -249,6 +249,17 @@ def _percentile(values: list[float], percentile: float) -> float | None:
     return round(ordered[index], 3)
 
 
+def _median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    value = ordered[middle] if len(ordered) % 2 else (
+        ordered[middle - 1] + ordered[middle]
+    ) / 2
+    return round(value, 3)
+
+
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     summary = {}
     for condition in CONDITIONS:
@@ -268,7 +279,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "success_rate": round(successes / len(subset), 3) if subset else None,
             "latency_mean_seconds": round(sum(valid_latencies) / len(valid_latencies), 3)
                 if valid_latencies else None,
-            "latency_median_seconds": _percentile(valid_latencies, 0.50),
+            "latency_median_seconds": _median(valid_latencies),
             "latency_p95_seconds": _percentile(valid_latencies, 0.95),
             "end_to_end_latency_mean_seconds": round(sum(e2e_latencies) / len(e2e_latencies), 3)
                 if e2e_latencies else None,
