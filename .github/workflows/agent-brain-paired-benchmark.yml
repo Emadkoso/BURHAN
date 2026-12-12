@@ -1,16 +1,11 @@
-name: Agent Brain Paired Live Benchmark
+name: Agent Brain Paired Gemini Benchmark
 
 on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Exact model ID used for both conditions"
+        description: "Exact Gemini model ID used for both conditions (for example gemini-2.5-flash)"
         required: true
-        type: string
-      base_url:
-        description: "OpenAI-compatible API base URL"
-        required: false
-        default: "https://api.openai.com/v1"
         type: string
       repetitions:
         description: "Trials per scenario (1-10)"
@@ -31,19 +26,19 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e .
-      - name: Run paired benchmark
+      - name: Run paired Gemini benchmark
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_MODEL: ${{ inputs.model }}
-          OPENAI_BASE_URL: ${{ inputs.base_url }}
+          OPENAI_BASE_URL: "https://generativelanguage.googleapis.com/v1beta/openai/"
         run: |
-          test -n "$OPENAI_API_KEY" || { echo "Repository secret OPENAI_API_KEY is required."; exit 1; }
-          python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions }}" --output agent-brain-paired-results.json
+          test -n "$OPENAI_API_KEY" || { echo "Repository Actions secret GEMINI_API_KEY is missing. Add it in Settings > Secrets and variables > Actions."; exit 1; }
+          python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions }}" --output agent-brain-gemini-results.json
       - name: Upload benchmark report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sentience-agent-brain-paired-results
-          path: agent-brain-paired-results.json
+          name: sentience-agent-brain-gemini-results
+          path: agent-brain-gemini-results.json
           if-no-files-found: warn
           retention-days: 30

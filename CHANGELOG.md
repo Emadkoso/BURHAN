@@ -1,5 +1,11 @@
 # SENTIENCE Changelog
 
+## Unreleased — Gemini paired benchmark workflow
+
+- Configured the manual paired Agent Brain benchmark to use Google's OpenAI-compatible Gemini endpoint.
+- Reads the credential from the GitHub Actions secret `GEMINI_API_KEY`, maps it only to the process environment, and uploads the JSON report as an artifact.
+- Requires an explicit Gemini model ID and uses the same provider/model configuration for both comparison conditions.
+
 ## Unreleased — Credential-free paired probe correction
 
 - Fixed the scripted probe model to inspect the current user turn and recalled-memory payload rather than matching tool names merely listed in the available-tools metadata.
