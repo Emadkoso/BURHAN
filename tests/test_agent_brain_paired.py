@@ -38,3 +38,11 @@ def test_paired_comparison_uses_case_and_repetition_keys():
     assert result["tool_use"] == [{
         "repetition": 1, "success_delta": 1, "latency_delta_seconds": -2.0
     }]
+
+
+def test_sanitize_error_redacts_provider_credential():
+    from benchmarks.agent_brain_paired import sanitize_error
+
+    detail = sanitize_error(RuntimeError("request failed: Bearer secret-value"), "secret-value")
+    assert "secret-value" not in detail
+    assert "[REDACTED]" in detail
