@@ -1,5 +1,10 @@
 # SENTIENCE Changelog
 
+## Unreleased — Benchmark statistics import fix
+
+- Removed the ambiguous standard-library `statistics` import from the paired benchmark because the local `benchmarks/statistics.py` shadows it.
+- Calculate mean latency directly without requiring NumPy or SciPy for this benchmark.
+
 ## Unreleased — Gemini paired benchmark workflow
 
 - Configured the manual paired Agent Brain benchmark to use Google's OpenAI-compatible Gemini endpoint.

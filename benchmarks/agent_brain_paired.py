@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 import re
-import statistics
 import tempfile
 import time
 from pathlib import Path
@@ -225,7 +224,7 @@ def main() -> int:
                 if subset else None
             ),
             "mean_latency_seconds": (
-                round(statistics.mean(r["latency_seconds"] for r in subset), 3)
+                round(sum(r["latency_seconds"] for r in subset) / len(subset), 3)
                 if subset else None
             ),
         }
