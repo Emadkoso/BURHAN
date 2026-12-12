@@ -1,9 +1,17 @@
 # SENTIENCE Changelog
 
+## Unreleased — Agent Brain paired benchmark v2
+
+- Expand the live paired probe to up to 20 repetitions per scenario, with 10 as the default.
+- Deterministically shuffle case and condition order to reduce fixed-order effects.
+- Isolate condition failures so one side's exception does not suppress the paired trial.
+- Add median, nearest-rank P95, recall-only and end-to-end latency, and per-pair deltas.
+- Require successful allowlisted tool execution plus a matching final answer for tool-use success.
+- Correct whitespace normalization and preserve explicit limitations around model identity and provider token/cost telemetry.
+
 ## Unreleased — OpenRouter paired benchmark workflow
 
 - Normalize accidental CR/LF characters in the GitHub Actions OpenRouter secret before constructing the HTTP Authorization header; the credential is never printed.
-
 - Switched the manual paired Agent Brain benchmark to OpenRouter's OpenAI-compatible API endpoint.
 - Reads the credential only from the GitHub Actions repository secret `OPENROUTER_API_KEY`; the key is not stored in the repository.
 - Requires an explicit OpenRouter model slug. A fixed model slug is recommended for controlled comparisons; the `openrouter/free` router alias may select different underlying models across requests.
@@ -62,10 +70,3 @@
 ## 1.5.0
 
 - Added a C
-
-
-## Unreleased — Live benchmark error diagnostics
-
-- Print each failed live-provider trial's exception type and sanitized message to the Actions log.
-- Include structured benchmark errors in the JSON report and summary output.
-- Redact the configured API key from diagnostic text before writing logs or artifacts; failed trials continue to return a non-zero exit code.
