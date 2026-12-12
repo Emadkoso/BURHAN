@@ -11,6 +11,7 @@ from sentience.native_bridge import NativeBatchRunner, NativeNPCBrain, is_native
 from sentience.navigator import Navigator, PlanResult
 from sentience.prediction import PredictionEngine
 from sentience.registry import ToolRegistry
+from sentience.universal_agent import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 from sentience.self_model import SelfModel
 from sentience.types import (
     ActionType,
@@ -50,6 +51,9 @@ __version__ = "1.5.0"
 
 __all__ = [
     "TIIEngine",
+    "UniversalAgentBrain",
+    "OpenAICompatibleChatAdapter",
+    "AgentTool",
     "TII20",
     "UniversalCognitiveArchitecture",
     "MemoryEngine",

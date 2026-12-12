@@ -1,0 +1,184 @@
+import json
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+
+import pytest
+
+from sentience import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+
+
+class ScriptedModel:
+    def __init__(self, outputs):
+        self.outputs = list(outputs)
+        self.calls = []
+
+    def __call__(self, messages):
+        self.calls.append(messages)
+        return self.outputs.pop(0)
+
+
+def encoded(response, tool_call=None):
+    return json.dumps({"response": response, "tool_call": tool_call})
+
+
+def test_tool_loop_executes_allowlisted_tool_and_returns_result():
+    model = ScriptedModel([
+        encoded("Calculating.", {"name": "add", "arguments": {"a": 2, "b": 3}}),
+        encoded("The result is 5."),
+    ])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("add", "Add two numbers", lambda a: a["a"] + a["b"], False)
+    ])
+    result = brain.run("What is 2 plus 3?")
+    assert result["response"] == "The result is 5."
+    assert result["tool_events"][0]["result"] == 5
+    assert result["tool_events"][0]["status"] == "success"
+    assert result["model_calls"] == 2
+
+
+def test_persistence_survives_runtime_restart(tmp_path):
+    path = tmp_path / "agent-memory.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Remembered.")]), persistence_path=str(path),
+        agent_id="persistent-agent",
+    )
+    first.run("The project codename is ORBIT-42.")
+    second = UniversalAgentBrain(
+        ScriptedModel([encoded("Found it.")]), persistence_path=str(path),
+        agent_id="persistent-agent",
+    )
+    result = second.run("What is the project codename ORBIT-42?")
+    assert result["memory_hits"] >= 1
+    assert any("ORBIT-42" in json.dumps(item) for item in result["memory_recall"])
+
+
+def test_unknown_tool_is_rejected_without_execution():
+    model = ScriptedModel([
+        encoded("Trying.", {"name": "unknown", "arguments": {}}),
+        encoded("Rejected."),
+    ])
+    result = UniversalAgentBrain(model).run("Do a thing")
+    assert result["tool_events"][0]["status"] == "rejected"
+    assert result["tool_events"][0]["error"] == "unknown_tool"
+
+
+def test_tool_requires_approval_by_default():
+    called = []
+    model = ScriptedModel([encoded("Need approval.", {
+        "name": "send", "arguments": {"message": "hello"}
+    })])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("send", "Send a message", lambda args: called.append(args))
+    ])
+    result = brain.run("Send hello")
+    assert result["tool_events"][0]["status"] == "approval_required"
+    assert result["tool_events"][0]["approval_id"]
+    assert called == []
+
+
+def test_approval_executes_once():
+    calls = []
+    model = ScriptedModel([encoded("Awaiting.", {
+        "name": "write", "arguments": {"text": "approved"}
+    })])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("write", "Write a note", lambda args: calls.append(args["text"]) or {"ok": True})
+    ])
+    event = brain.run("Write a note")["tool_events"][0]
+    outcome = brain.approve_tool_call(event["approval_id"])
+    assert outcome["status"] == "success"
+    assert calls == ["approved"]
+    with pytest.raises(ValueError):
+        brain.approve_tool_call(event["approval_id"])
+    assert calls == ["approved"]
+
+
+def test_pending_approval_survives_restart(tmp_path):
+    path = tmp_path / "agent-memory.json"
+    calls = []
+    tools = [AgentTool("publish", "Publish", lambda args: calls.append(args["item"]) or "done")]
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Awaiting.", {"name": "publish", "arguments": {"item": "draft"}})]),
+        persistence_path=str(path), tools=tools, agent_id="agent-a",
+    )
+    approval_id = first.run("Publish draft")["tool_events"][0]["approval_id"]
+    second = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), tools=tools, agent_id="agent-a"
+    )
+    assert second.approve_tool_call(approval_id)["status"] == "success"
+    assert calls == ["draft"]
+
+
+def test_rejection_never_invokes_tool():
+    calls = []
+    model = ScriptedModel([encoded("Awaiting.", {
+        "name": "send", "arguments": {"message": "hello"}
+    })])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("send", "Send", lambda args: calls.append(args))
+    ])
+    approval_id = brain.run("Send hello")["tool_events"][0]["approval_id"]
+    assert brain.reject_tool_call(approval_id, "not authorized")["status"] == "rejected"
+    assert calls == []
+    with pytest.raises(ValueError):
+        brain.approve_tool_call(approval_id)
+
+
+def test_duplicate_tool_names_are_rejected():
+    tool = AgentTool("same", "A", lambda args: None)
+    with pytest.raises(ValueError):
+        UniversalAgentBrain(ScriptedModel([]), tools=[tool, tool])
+
+
+def test_plain_text_model_response_is_supported():
+    result = UniversalAgentBrain(ScriptedModel(["Plain answer."])).run("Hi")
+    assert result["response"] == "Plain answer."
+    assert result["model_calls"] == 1
+
+
+def test_openai_compatible_adapter_contract():
+    captured = {}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            captured["path"] = self.path
+            captured["auth"] = self.headers.get("Authorization")
+            size = int(self.headers.get("Content-Length", "0"))
+            captured["body"] = json.loads(self.rfile.read(size))
+            body = json.dumps({"choices": [{"message": {"content": "stub"}}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        adapter = OpenAICompatibleChatAdapter(
+            "http://127.0.0.1:%d/v1" % server.server_port, "stub-model", "test-secret"
+        )
+        assert adapter([{"role": "user", "content": "hello"}]) == "stub"
+    finally:
+        server.shutdown()
+        thread.join(timeout=2)
+        server.server_close()
+    assert captured["path"] == "/v1/chat/completions"
+    assert captured["auth"] == "Bearer test-secret"
+    assert captured["body"]["model"] == "stub-model"
+
+
+def test_adapter_rejects_invalid_response_schema(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self): return b'{"unexpected": true}'
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    with pytest.raises(ValueError, match="schema"):
+        OpenAICompatibleChatAdapter("http://localhost/v1", "stub")(
+            [{"role": "user", "content": "hello"}]
+        )
