@@ -118,3 +118,24 @@ two conditions: raw model and model plus Universal Agent Brain. Use blinded
 scoring and report per-task outcomes, confidence intervals, latency, token and
 cost overhead, memory recall after restart, tool-call accuracy, and unsafe
 tool-attempt rates. Include adversarial memory and prompt-injection scenarios.
+
+
+## Paired live-model benchmark
+
+Run `benchmarks/agent_brain_paired.py` against an OpenAI-compatible model
+endpoint. The same endpoint and deterministic local tool handlers are used for
+the raw-model baseline and the SENTIENCE Agent Brain condition. The benchmark
+includes tool-use and persistent-memory-after-reload probes, reports success
+rates and latency, and writes a JSON artifact.
+
+The manual GitHub Actions workflow
+`.github/workflows/agent-brain-paired-benchmark.yml` requires the repository
+Actions secret `OPENAI_API_KEY` and a model ID supplied at dispatch time.
+Never put API keys in source files, workflow inputs, or chat messages.
+
+This is an initial, small paired capability probe, not a comprehensive agent
+benchmark or statistical certification. It intentionally does not claim
+token/cost measurements because the current adapter does not expose provider
+usage metadata. Run more repetitions and a broader held-out task suite before
+drawing general conclusions. The baseline has no persistent memory; that
+difference is the feature under test in the memory scenario.
