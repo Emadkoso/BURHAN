@@ -6,7 +6,9 @@ Universal Agent Brain wraps a chat model without replacing it. It adds:
 
 - Persistent TII memory across application restarts.
 - Lightweight retrieval of relevant prior knowledge and episodes.
-- A bounded tool-use loop.
+- A bounded tool-use loop with input, response, argument, and result limits.
+- Confidence- and recency-aware lexical memory retrieval.
+- Expiring approval requests bound to a tool version.
 - An explicit allowlist for tools.
 - Human approval requests for tools by default.
 - Auditable records of tool outcomes and agent turns.

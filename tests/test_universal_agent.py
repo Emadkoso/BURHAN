@@ -1,4 +1,5 @@
 import json
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
@@ -175,10 +176,127 @@ def test_adapter_rejects_invalid_response_schema(monkeypatch):
     class Response:
         def __enter__(self): return self
         def __exit__(self, *args): return False
-        def read(self): return b'{"unexpected": true}'
+        def read(self, size=-1): return b'{"unexpected": true}'
 
     monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
     with pytest.raises(ValueError, match="schema"):
         OpenAICompatibleChatAdapter("http://localhost/v1", "stub")(
             [{"role": "user", "content": "hello"}]
         )
+
+
+
+def test_input_budget_is_enforced():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]), max_input_chars=8
+    )
+    with pytest.raises(ValueError, match="max_input_chars"):
+        brain.run("this input is too long")
+
+
+def test_model_response_budget_is_enforced():
+    brain = UniversalAgentBrain(
+        ScriptedModel(["x" * 30]), max_model_response_chars=20
+    )
+    with pytest.raises(ValueError, match="max_model_response_chars"):
+        brain.run("hello")
+
+
+def test_tool_argument_budget_is_enforced():
+    model = ScriptedModel([
+        encoded("No.", {"name": "store", "arguments": {"payload": "x" * 500}}),
+        encoded("The oversized request was blocked."),
+    ])
+    brain = UniversalAgentBrain(
+        model, max_tool_result_chars=128,
+        tools=[AgentTool("store", "Store", lambda args: "should not run", False)],
+    )
+    result = brain.run("store")
+    assert result["tool_events"][0]["error"] == "tool_arguments_too_large"
+
+
+def test_tool_output_is_bounded_before_it_enters_memory():
+    model = ScriptedModel([encoded("Done.", {
+        "name": "read", "arguments": {}
+    }), encoded("Received bounded output.")])
+    brain = UniversalAgentBrain(
+        model, max_tool_result_chars=128,
+        tools=[AgentTool("read", "Read data", lambda args: "z" * 1000, False)],
+    )
+    result = brain.run("read")
+    bounded = result["tool_events"][0]["result"]
+    assert bounded["truncated"] is True
+    assert bounded["original_chars"] > 128
+    assert len(bounded["preview"]) == 128
+
+
+def test_approval_expires_and_cannot_execute():
+    calls = []
+    model = ScriptedModel([encoded("Awaiting.", {
+        "name": "send", "arguments": {}
+    })])
+    brain = UniversalAgentBrain(
+        model, approval_ttl_seconds=1,
+        tools=[AgentTool("send", "Send", lambda args: calls.append(True))],
+    )
+    approval_id = brain.run("send")["tool_events"][0]["approval_id"]
+    brain._pending_actions[approval_id]["requested_at"] = time.time() - 10
+    with pytest.raises(ValueError, match="expired"):
+        brain.approve_tool_call(approval_id)
+    assert brain._pending_actions[approval_id]["status"] == "expired"
+    assert calls == []
+
+
+def test_tool_version_change_invalidates_pending_approval(tmp_path):
+    path = tmp_path / "agent-memory.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Awaiting.", {
+            "name": "publish", "arguments": {"item": "draft"}
+        })]),
+        persistence_path=str(path),
+        tools=[AgentTool("publish", "Publish", lambda args: "v1", version="1")],
+        agent_id="versioned-agent",
+    )
+    approval_id = first.run("publish draft")["tool_events"][0]["approval_id"]
+    second = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path),
+        tools=[AgentTool("publish", "Publish", lambda args: "v2", version="2")],
+        agent_id="versioned-agent",
+    )
+    with pytest.raises(ValueError, match="version changed"):
+        second.approve_tool_call(approval_id)
+
+
+def test_pending_approval_limit_is_enforced():
+    model = ScriptedModel([
+        encoded("Awaiting.", {"name": "queue", "arguments": {"n": 1}}),
+        encoded("The approval queue is full."),
+    ])
+    brain = UniversalAgentBrain(
+        model, max_pending_approvals=1,
+        tools=[AgentTool("queue", "Queue", lambda args: None)],
+    )
+    brain._pending_actions["existing"] = {
+        "status": "pending", "requested_at": time.time()
+    }
+    result = brain.run("queue")
+    assert result["tool_events"][0]["error"] == "pending_approval_limit_reached"
+
+
+def test_requires_approval_must_be_boolean():
+    with pytest.raises(TypeError, match="bool"):
+        AgentTool("x", "X", lambda args: None, requires_approval="false")
+
+
+def test_adapter_response_byte_budget_is_enforced(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1): return b"x" * (size + 1)
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    adapter = OpenAICompatibleChatAdapter(
+        "http://localhost/v1", "stub", max_response_bytes=1024
+    )
+    with pytest.raises(ValueError, match="max_response_bytes"):
+        adapter([{"role": "user", "content": "hello"}])
