@@ -1,5 +1,12 @@
 # SENTIENCE Changelog
 
+## Unreleased — OpenRouter paired benchmark workflow
+
+- Switched the manual paired Agent Brain benchmark to OpenRouter's OpenAI-compatible API endpoint.
+- Reads the credential only from the GitHub Actions repository secret `OPENROUTER_API_KEY`; the key is not stored in the repository.
+- Requires an explicit OpenRouter model slug. A fixed model slug is recommended for controlled comparisons; the `openrouter/free` router alias may select different underlying models across requests.
+- Uploads the JSON benchmark report as a workflow artifact.
+
 ## Unreleased — Benchmark statistics import fix
 
 - Removed the ambiguous standard-library `statistics` import from the paired benchmark because the local `benchmarks/statistics.py` shadows it.
