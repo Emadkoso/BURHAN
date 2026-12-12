@@ -208,7 +208,7 @@ def test_tool_argument_budget_is_enforced():
         encoded("The oversized request was blocked."),
     ])
     brain = UniversalAgentBrain(
-        model, max_tool_result_chars=128,
+        model, max_tool_argument_chars=128,
         tools=[AgentTool("store", "Store", lambda args: "should not run", False)],
     )
     result = brain.run("store")
@@ -300,3 +300,26 @@ def test_adapter_response_byte_budget_is_enforced(monkeypatch):
     )
     with pytest.raises(ValueError, match="max_response_bytes"):
         adapter([{"role": "user", "content": "hello"}])
+
+
+
+def test_tool_argument_budget_is_independent_from_result_budget():
+    model = ScriptedModel([
+        encoded("Running.", {"name": "store", "arguments": {"payload": "x" * 500}}),
+        encoded("Stored."),
+    ])
+    brain = UniversalAgentBrain(
+        model, max_tool_result_chars=128, max_tool_argument_chars=1024,
+        tools=[AgentTool("store", "Store", lambda args: "ok", False)],
+    )
+    result = brain.run("store")
+    assert result["tool_events"][0]["status"] == "success"
+    assert result["tool_events"][0]["result"] == "ok"
+
+
+def test_tool_argument_budget_can_be_configured_separately():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]), max_tool_result_chars=4096, max_tool_argument_chars=256,
+    )
+    assert brain.max_tool_result_chars == 4096
+    assert brain.max_tool_argument_chars == 256
