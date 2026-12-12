@@ -203,9 +203,10 @@ def test_model_response_budget_is_enforced():
 
 
 def test_tool_argument_budget_is_enforced():
-    model = ScriptedModel([encoded("No.", {
-        "name": "store", "arguments": {"payload": "x" * 500}
-    })])
+    model = ScriptedModel([
+        encoded("No.", {"name": "store", "arguments": {"payload": "x" * 500}}),
+        encoded("The oversized request was blocked."),
+    ])
     brain = UniversalAgentBrain(
         model, max_tool_result_chars=128,
         tools=[AgentTool("store", "Store", lambda args: "should not run", False)],
@@ -268,7 +269,8 @@ def test_tool_version_change_invalidates_pending_approval(tmp_path):
 
 def test_pending_approval_limit_is_enforced():
     model = ScriptedModel([
-        encoded("Awaiting.", {"name": "queue", "arguments": {"n": 1}})
+        encoded("Awaiting.", {"name": "queue", "arguments": {"n": 1}}),
+        encoded("The approval queue is full."),
     ])
     brain = UniversalAgentBrain(
         model, max_pending_approvals=1,
