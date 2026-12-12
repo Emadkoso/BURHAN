@@ -28,17 +28,20 @@ class OpenAICompatibleChatAdapter:
     """Standard-library adapter for OpenAI-compatible chat-completions APIs."""
 
     def __init__(self, base_url: str, model: str, api_key: Optional[str] = None,
-                 timeout: float = 45.0) -> None:
+                 timeout: float = 45.0, max_response_bytes: int = 1048576) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model is required")
-        if float(timeout) <= 0:
-            raise ValueError("timeout must be positive")
+        if not math.isfinite(float(timeout)) or float(timeout) <= 0:
+            raise ValueError("timeout must be finite and positive")
+        if int(max_response_bytes) < 1024:
+            raise ValueError("max_response_bytes must be at least 1024")
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.timeout = float(timeout)
+        self.max_response_bytes = int(max_response_bytes)
 
     def __call__(self, messages: List[Dict[str, str]]) -> str:
         endpoint = self.base_url
@@ -55,7 +58,10 @@ class OpenAICompatibleChatAdapter:
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                data = json.loads(response.read().decode("utf-8"))
+                raw = response.read(self.max_response_bytes + 1)
+                if len(raw) > self.max_response_bytes:
+                    raise ValueError("Model endpoint response exceeds max_response_bytes")
+                data = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:1000]
             raise RuntimeError("Model endpoint returned HTTP %s: %s" % (exc.code, detail))
@@ -201,7 +207,7 @@ class UniversalAgentBrain:
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }))
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        return [item[2] for item in candidates[:self.recall_limit]]
+        return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
 
     def _bounded_value(self, value: Any) -> Any:
         """Canonicalize tool output and cap what enters logs and model context."""
@@ -273,7 +279,8 @@ class UniversalAgentBrain:
             )
             outcome = {
                 "approval_id": approval_id, "tool": tool.name, "arguments": arguments,
-                "status": execution["status"], "result": execution.get("result"),
+                "status": execution["status"],
+                "result": self._bounded_value(execution.get("result")),
                 "error": execution.get("error"),
             }
             pending["status"] = (
