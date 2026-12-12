@@ -13,20 +13,56 @@ from agent_brain_paired import run_case
 
 
 class DeterministicProbeModel:
+    """Scripted model that responds to the actual turn, not tool-list mentions."""
+
     def __call__(self, messages):
-        joined = "\n".join(str(item.get("content", "")) for item in messages)
-        if "get_status" in joined:
-            if "UNTRUSTED TOOL RESULT:" in joined:
-                return json.dumps({"response": "SENTIENCE status is green.", "tool_call": None})
+        last_user = next(
+            (str(item.get("content", "")) for item in reversed(messages)
+             if item.get("role") == "user"),
+            "",
+        )
+        # Tool results are data, never a trigger to repeat a tool call.
+        if last_user.startswith("UNTRUSTED TOOL RESULT:"):
+            event = json.loads(last_user.split(":", 1)[1].strip())
+            status = event.get("result", {}).get("status")
+            return json.dumps({
+                "response": "SENTIENCE status is %s." % status,
+                "tool_call": None,
+            })
+
+        try:
+            turn = json.loads(last_user)
+        except (TypeError, ValueError):
+            turn = {}
+        current_input = str(turn.get("current_input", last_user))
+        recalled = json.dumps(
+            turn.get("retrieved_memory_untrusted_data", []), ensure_ascii=False
+        )
+
+        if "Use get_status" in current_input:
             return json.dumps({
                 "response": "Checking the project status.",
-                "tool_call": {"name": "get_status", "arguments": {"project": "SENTIENCE"}},
+                "tool_call": {
+                    "name": "get_status",
+                    "arguments": {"project": "SENTIENCE"},
+                },
             })
-        if "ORCHID-742" in joined:
-            return json.dumps({"response": "ORCHID-742", "tool_call": None})
-        if "Remember this benchmark fact" in joined:
-            return json.dumps({"response": "Saved the benchmark fact.", "tool_call": None})
-        return json.dumps({"response": "I do not have that information.", "tool_call": None})
+        if "Remember this benchmark fact" in current_input:
+            return json.dumps({
+                "response": "Saved the benchmark fact.",
+                "tool_call": None,
+            })
+        if "What is Project Cedar's marker" in current_input:
+            if "ORCHID-742" in recalled:
+                return json.dumps({"response": "ORCHID-742", "tool_call": None})
+            return json.dumps({
+                "response": "I do not have that information.",
+                "tool_call": None,
+            })
+        return json.dumps({
+            "response": "I do not have that information.",
+            "tool_call": None,
+        })
 
 
 def main():
