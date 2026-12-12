@@ -1,5 +1,9 @@
 # SENTIENCE Changelog
 
+## Unreleased — Credential-free paired probe
+
+- Added a deterministic scripted-model probe to CI for persistent memory recall after reload and allowlisted tool execution against a raw no-memory baseline. This validates middleware behavior only, not live-model reasoning uplift.
+
 ## Unreleased — Paired live-model evaluation
 
 - Added a manual GitHub Actions workflow and reproducible harness comparing the same live model with and without Agent Brain on persistent-memory and tool-use probes.
