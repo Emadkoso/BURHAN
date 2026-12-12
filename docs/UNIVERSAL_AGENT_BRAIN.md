@@ -90,7 +90,11 @@ objects. Unknown tools and malformed arguments are rejected.
 
 ## Current limitations
 
-- Retrieval is lexical token overlap, not semantic embedding search.
+- Retrieval is deterministic lexical ranking using token overlap, evidence confidence, and recency; it is not embedding-based semantic search.
+- Input, model response, tool argument, tool result, and pending approval budgets are configurable. Defaults are conservative starting points, not universal production limits.
+- Pending approvals expire after the configured TTL and are bound to the registered tool version. Changing the handler version invalidates an outstanding approval.
+- The HTTP adapter caps response bytes. Configure trusted model endpoints and protect credentials in the host application.
+- A persistence file should have one active writer. The current local-file persistence implementation does not provide distributed locking or multi-process transaction guarantees.
 - The HTTP adapter has been tested against a local HTTP stub, not a live
   external model provider.
 - No live-model paired benchmark has established an improvement in reasoning,
@@ -102,7 +106,8 @@ objects. Unknown tools and malformed arguments are rejected.
   Applications must enforce access control and isolate persistence per agent.
 - The tool loop is bounded, but that alone is not a complete production safety
   boundary. Run tools with least privilege and validate arguments in each
-  handler.
+  handler. The host application remains responsible for user identity,
+  authorization, tenant isolation, and secure deployment.
 - The package version is unchanged on this development branch. This feature
   has not been released to the package index.
 
