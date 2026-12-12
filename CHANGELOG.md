@@ -1,5 +1,10 @@
 # SENTIENCE Changelog
 
+## Unreleased — Documentation accuracy
+
+- Corrected the Universal Agent Brain README to reflect that the prototype and hardening changes are merged into `main`.
+- Clarified that Agent Brain remains a development preview, is not a separately released product, and has no live-provider paired benchmark demonstrating capability improvement.
+
 ## Unreleased — Universal Agent Brain hardening
 
 - Added bounded input, model-response, tool-argument, tool-result, pending-approval, and approval-lifetime controls.
