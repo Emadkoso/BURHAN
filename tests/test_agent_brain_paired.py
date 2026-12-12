@@ -1,0 +1,40 @@
+from benchmarks.agent_brain_paired import normalize, summarize, paired_comparison
+
+
+def test_normalize_collapses_real_whitespace():
+    assert normalize("  ORCHID-742\n\t") == "orchid-742"
+
+
+def test_summary_reports_mean_median_p95_and_errors():
+    rows = [
+        {"condition": "sentience_agent_brain", "success": True,
+         "latency_seconds": 1.0, "end_to_end_latency_seconds": 2.0},
+        {"condition": "sentience_agent_brain", "success": False,
+         "latency_seconds": 3.0, "end_to_end_latency_seconds": 4.0,
+         "error": "provider error"},
+        {"condition": "raw_model_agent", "success": True,
+         "latency_seconds": 2.0, "end_to_end_latency_seconds": 2.0},
+        {"condition": "raw_model_agent", "success": True,
+         "latency_seconds": 4.0, "end_to_end_latency_seconds": 4.0},
+    ]
+    result = summarize(rows)
+    brain = result["sentience_agent_brain"]
+    assert brain["trials"] == 2
+    assert brain["success_rate"] == 0.5
+    assert brain["latency_mean_seconds"] == 2.0
+    assert brain["latency_median_seconds"] == 2.0
+    assert brain["latency_p95_seconds"] == 3.0
+    assert brain["errors"] == 1
+
+
+def test_paired_comparison_uses_case_and_repetition_keys():
+    rows = [
+        {"case": "tool_use", "repetition": 1,
+         "condition": "sentience_agent_brain", "success": True, "latency_seconds": 3.0},
+        {"case": "tool_use", "repetition": 1,
+         "condition": "raw_model_agent", "success": False, "latency_seconds": 5.0},
+    ]
+    result = paired_comparison(rows)
+    assert result["tool_use"] == [{
+        "repetition": 1, "success_delta": 1, "latency_delta_seconds": -2.0
+    }]
