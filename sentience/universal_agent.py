@@ -130,7 +130,7 @@ class UniversalAgentBrain:
         user_id: Optional[str] = None,
         embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
         reranker_fn: Optional[Callable[[str, str], float]] = None,
-        reranker_threshold: float = 0.0,
+        reranker_threshold: Optional[float] = None,
         max_requests_per_minute: Optional[int] = None,
         max_estimated_tokens_per_run: Optional[int] = None,
         max_daily_cost_usd: Optional[float] = None,
@@ -156,9 +156,11 @@ class UniversalAgentBrain:
         if answerability_fn is not None and not callable(answerability_fn):
             raise TypeError("answerability_fn must be callable")
         self.answerability_fn = answerability_fn
-        self.reranker_threshold = float(reranker_threshold)
-        if not math.isfinite(self.reranker_threshold):
-            raise ValueError("reranker_threshold must be finite")
+        self.reranker_threshold = (
+            None if reranker_threshold is None else float(reranker_threshold)
+        )
+        if self.reranker_threshold is not None and not math.isfinite(self.reranker_threshold):
+            raise ValueError("reranker_threshold must be finite when configured")
         self._retrieval_warning = (
             None if embedding_fn else
             "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
@@ -338,8 +340,10 @@ class UniversalAgentBrain:
             else:
                 threshold = 0.35
             if self.reranker_fn is not None:
-                # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
-                threshold = 0.0
+                # Without a host policy, use the established embedding relevance floor
+                # for answerability and let the cross-encoder rank (not calibrate) candidates.
+                # A host policy receives a broader shortlist and owns its own calibration.
+                threshold = 0.0 if self.answerability_fn is not None else 0.68
             if diagnostics is not None:
                 diagnostics.append({
                     "id": candidate_id,
@@ -420,8 +424,9 @@ class UniversalAgentBrain:
                 for diagnostic in diagnostics:
                     diagnostic["accepted"] = False
                     diagnostic["reranker_score"] = None
-                    diagnostic["threshold"] = 1.0 / (
-                        1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                    diagnostic["threshold"] = (
+                        None if self.reranker_threshold is None else
+                        1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold))))
                     )
             try:
                 score_many = getattr(self.reranker_fn, "score_many", None)
@@ -448,14 +453,19 @@ class UniversalAgentBrain:
                         diagnostic["relevance"] = 1.0 / (
                             1.0 + math.exp(-max(-60.0, min(60.0, raw_score)))
                         )
-                        diagnostic["threshold"] = 1.0 / (
-                            1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                        diagnostic["threshold"] = (
+                            None if self.reranker_threshold is None else
+                            1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold))))
                         )
-                        diagnostic["accepted"] = raw_score >= self.reranker_threshold
+                        diagnostic["accepted"] = (
+                            self.reranker_threshold is None or raw_score >= self.reranker_threshold
+                        )
                     # With a host answerability policy, retain the ranked shortlist
                     # for that policy to inspect. The raw-logit cutoff is only the
                     # fallback decision when no independent policy is configured.
-                    if raw_score >= self.reranker_threshold or self.answerability_fn is not None:
+                    if (self.reranker_threshold is None
+                            or raw_score >= self.reranker_threshold
+                            or self.answerability_fn is not None):
                         verified.append((raw_score, candidate[1], candidate[2]))
                 candidates = verified
             except Exception as exc:
