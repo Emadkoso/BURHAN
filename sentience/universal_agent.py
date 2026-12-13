@@ -503,11 +503,23 @@ class UniversalAgentBrain:
                                 }]
                                 confidence = raw.get("confidence", confidence)
                             break
-                superseded_history = any(
-                    item.get("entity_id") == candidate_id
-                    for item in self.memory.temporal_memory
-                    if isinstance(item, dict)
-                )
+                temporal_history = [
+                    item for item in self.memory.temporal_memory
+                    if isinstance(item, dict) and item.get("entity_id") == candidate_id
+                ][-5:]
+                candidate_text = json.dumps(candidate[2], ensure_ascii=False, default=str)
+                superseded_conflict = False
+                for history_item in temporal_history:
+                    changes = history_item.get("changed", {})
+                    if not isinstance(changes, dict):
+                        continue
+                    for change in changes.values():
+                        if not isinstance(change, dict):
+                            continue
+                        before = json.dumps(change.get("before"), ensure_ascii=False, default=str)
+                        after = json.dumps(change.get("after"), ensure_ascii=False, default=str)
+                        if before != "null" and before in candidate_text and after not in candidate_text:
+                            superseded_conflict = True
                 answerability_features.append({
                     "id": candidate_id,
                     "rank": index + 1,
@@ -518,7 +530,8 @@ class UniversalAgentBrain:
                     ),
                     "confidence": confidence,
                     "evidence": evidence,
-                    "superseded_history": superseded_history,
+                    "superseded_history": temporal_history,
+                    "superseded_conflict": superseded_conflict,
                     "retrieval": diagnostic_by_id.get(candidate_id, {}),
                 })
             try:
