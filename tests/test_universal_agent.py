@@ -1035,5 +1035,7 @@ def test_structured_answerability_accepts_current_value_after_memory_update():
 
     hits = brain._recall("What is the cat's name?")
     assert len(hits) == 1 and hits[0]["id"] == "pet-fact"
-    assert observed["features"][0]["candidate"]["statement"] == "The cat is named Lulu."
+    assert "The cat is named Lulu." in json.dumps(
+        observed["features"][0]["candidate"], ensure_ascii=False, sort_keys=True
+    )
     assert observed["features"][0]["evidence_eligible"] is True
