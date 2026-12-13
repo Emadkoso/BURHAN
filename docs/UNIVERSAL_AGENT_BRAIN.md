@@ -30,8 +30,6 @@ brain = UniversalAgentBrain(
     agent_id="stable-agent-id",
     max_requests_per_minute=30,
     max_estimated_tokens_per_run=12000,
-    # Optional callback: (tenant_id, agent_id, principal_id, action) -> bool.
-    authorization_fn=authorize_agent_action,  # provided by your application
     tools=[
         AgentTool(
             name="lookup_status",
