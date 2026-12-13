@@ -25,6 +25,11 @@ model = OpenAICompatibleChatAdapter(
 brain = UniversalAgentBrain(
     model=model,
     persistence_path="agent-memory.json",
+    # Enable stable tenant/agent storage isolation when serving multiple tenants.
+    tenant_id="tenant-from-authenticated-session",
+    agent_id="stable-agent-id",
+    max_requests_per_minute=30,
+    max_estimated_tokens_per_run=12000,
     tools=[
         AgentTool(
             name="lookup_status",
@@ -61,10 +66,13 @@ an `executing` state before invoking a handler; if the process stops during an
 external side effect, it does not automatically replay that request. Arbitrary
 external tools cannot be guaranteed exactly-once by this wrapper.
 
-After approval, the application receives the tool result. If the model needs to
-interpret that result and continue the conversation, the application should
-pass the result into a subsequent agent turn. The current prototype does not
-automatically resume the suspended model turn.
+The pending request stores the suspended model context. After a successful
+approval, SENTIENCE sends the bounded tool result back to the model and returns
+a `resumed_response` when the model completes the turn. If the model requests
+another tool, the outcome reports `continuation_status="additional_tool_requested"`
+and the application must handle that follow-up explicitly. A failed continuation
+is reported as `continuation_status="resume_failed"`; it does not undo an
+already completed external side effect.
 
 Set `requires_approval=False` only when the application deliberately trusts
 that operation to run automatically. Do not use that setting for irreversible,
@@ -88,28 +96,48 @@ A final response sets `"tool_call": null`. Plain-text responses are accepted
 as final answers but cannot request tools. Tool arguments should be JSON
 objects. Unknown tools and malformed arguments are rejected.
 
-## Current limitations
+## Runtime controls and deployment boundaries
 
-- Retrieval is deterministic lexical ranking using token overlap, evidence confidence, and recency; it is not embedding-based semantic search.
-- Input, model response, tool argument, tool result, and pending approval budgets are configurable independently. In particular, `max_tool_argument_chars` limits serialized arguments while `max_tool_result_chars` limits serialized tool outputs. Defaults are conservative starting points, not universal production limits.
-- Pending approvals expire after the configured TTL and are bound to the registered tool version. Changing the handler version invalidates an outstanding approval.
-- The HTTP adapter caps response bytes. Configure trusted model endpoints and protect credentials in the host application.
-- A persistence file should have one active writer. The current local-file persistence implementation does not provide distributed locking or multi-process transaction guarantees.
-- The HTTP adapter has been tested against a local HTTP stub, not a live
-  external model provider.
-- No live-model paired benchmark has established an improvement in reasoning,
-  task success, or factuality.
+- Retrieval remains deterministic lexical ranking by default. Pass an
+  `embedding_fn(text) -> sequence[float]` callback to enable optional cosine
+  similarity ranking combined with lexical relevance, confidence, and recency.
+  SENTIENCE does not bundle or host an embedding model; the application owns
+  its latency, cost, privacy, and vector-dimension consistency.
+- Set `tenant_id` together with an explicit stable `agent_id` and
+  `persistence_path` to derive an opaque, separate local storage namespace
+  for each tenant/agent pair. The caller must derive tenant IDs from a trusted
+  authenticated identity, never from model output or untrusted request data.
+  This is storage isolation, not an authentication or per-user authorization
+  system. The host application must still authorize every read, run, approval,
+  and rejection.
+- Local persistence uses an advisory OS file lock around a complete run or
+  approval operation, reloads the latest snapshot while holding the lock, and
+  writes snapshots atomically. This coordinates cooperating processes on a
+  local filesystem. It is not a distributed lock, does not promise correctness
+  on network filesystems, and does not replace a transactional database for
+  horizontally scaled deployments.
+- `max_requests_per_minute` enforces a persisted rolling per-agent request
+  limit. `max_estimated_tokens_per_run` limits estimated prompt plus output
+  tokens. `max_daily_cost_usd` can be paired with
+  `input_cost_per_1k_tokens` and `output_cost_per_1k_tokens` to enforce a
+  conservative daily cost estimate. Estimates use approximately four
+  characters per token; they are not provider billing data. For exact billing
+  controls, integrate provider usage metadata and enforce limits at the
+  application/provider gateway.
+- Pending approvals expire after the configured TTL and are bound to the
+  registered tool version. Changing the handler version invalidates an
+  outstanding approval. A successful approval resumes the model once with the
+  tool result. A subsequent tool request is surfaced to the application rather
+  than silently executed.
+- The HTTP adapter caps response bytes. Configure trusted model endpoints and
+  protect credentials in the host application. The adapter currently does not
+  expose provider usage metadata or implement provider retries.
 - Tool output is recorded as returned; the runtime cannot independently prove
-  that arbitrary tool output is true.
-- The current prototype has no built-in tenant isolation, per-user authorization
-  model, rate limiting, token/cost budget enforcement, or provider retry policy.
-  Applications must enforce access control and isolate persistence per agent.
-- The tool loop is bounded, but that alone is not a complete production safety
-  boundary. Run tools with least privilege and validate arguments in each
-  handler. The host application remains responsible for user identity,
-  authorization, tenant isolation, and secure deployment.
-- The package version is unchanged on this development branch. This feature
-  has not been released to the package index.
+  that arbitrary tool output is true. Run tools with least privilege and
+  validate arguments in each handler.
+- The Agent Brain feature remains a development feature and is not included in
+  the published `1.5.0` package. No production certification or comprehensive
+  cross-provider benchmark is claimed.
 
 ## Required validation before production claims
 
