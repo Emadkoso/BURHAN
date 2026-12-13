@@ -223,7 +223,19 @@ class UniversalAgentBrain:
             "inferences, and uncertainty. When a tool is needed, return one JSON object "
             "with response and tool_call; otherwise set tool_call to null."
         )
-        self._turn = sum(1 for node in self.memory.knowledge_nodes.values() if node.node_type == "ConversationTurn")
+        self._turn = self._load_turn_sequence()
+
+    def _load_turn_sequence(self) -> int:
+        """Load a durable monotonic counter independent of retained memory nodes."""
+        try:
+            persisted = max(0, int(self.memory.working_memory.get("agent_turn_sequence", 0)))
+        except (TypeError, ValueError, OverflowError):
+            persisted = 0
+        observed = sum(
+            1 for node in self.memory.knowledge_nodes.values()
+            if node.node_type == "ConversationTurn"
+        )
+        return max(persisted, observed)
 
     @staticmethod
     def _tokens(text: str) -> set:
@@ -340,7 +352,7 @@ class UniversalAgentBrain:
             self.memory = TIIEngine.load(str(self.persistence_path))
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
-            self._turn = sum(1 for node in self.memory.knowledge_nodes.values() if node.node_type == "ConversationTurn")
+            self._turn = self._load_turn_sequence()
 
     def _persist(self) -> None:
         self.memory.working_memory["pending_tool_approvals"] = self._pending_actions
@@ -558,6 +570,7 @@ class UniversalAgentBrain:
             self._persist()
         estimated_tokens = 0
         self._turn += 1
+        self.memory.working_memory["agent_turn_sequence"] = self._turn
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         self.memory.observe(
             "turn:%s:user" % turn_id, {"text": user_input}, source="user_input",
@@ -565,6 +578,8 @@ class UniversalAgentBrain:
         )
         recalled = self._recall(user_input)
         self.memory.set_goal("Respond to the current user request", {"turn_id": turn_id})
+        # Persist the monotonic sequence and user turn before invoking an external model.
+        self._persist()
         messages: List[Dict[str, str]] = [
             {"role": "system", "content": self.system_prompt},
             {"role": "user", "content": json.dumps({
