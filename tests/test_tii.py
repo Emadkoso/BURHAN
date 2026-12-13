@@ -114,6 +114,28 @@ def test_tii_public_architecture_aliases_and_brain_integration():
 
 
 
+
+def test_npc_brain_audits_tick_evidence_without_blocking_deterministic_action():
+    brain = NPCBrain(seed=17)
+    command = brain.step(WorldObservation(
+        step=1,
+        position=(2, 3),
+        energy=80,
+        max_energy=100,
+        active_goal=(5, 5),
+        visible_cells=[],
+    ))
+
+    snapshot = brain.get_debug_snapshot()
+    assert snapshot["evidence_governance"]["decision"] == "abstain"
+    assert snapshot["evidence_governance"]["verified_observation"] is False
+    assert brain.tii.decisions
+    latest = max(brain.tii.decisions.values(), key=lambda item: item.created_at)
+    assert latest.chosen_option == command.action.value
+    assert latest.risks["evidence_governance"]["decision"] == "abstain"
+
+
+
 def test_memory_limit_bounds_persistent_collections_and_round_trips():
     engine = TIIEngine(seed=13, memory_limit=3)
 
