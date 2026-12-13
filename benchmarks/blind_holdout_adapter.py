@@ -15,11 +15,20 @@ _SEMANTIC_ENCODER = MultilingualE5Small()
 
 _ABSTENTION = re.compile(
     r"\b(i do not know|i don't know|not enough information|insufficient evidence|"
-    r"cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\b|"
-    r"لا اعلم|لا استطيع الاجابة|لا يوجد دليل|غير مذكور|معلومات غير كافيه|"
-    r"لا يمكن تحديد|متعذر|تعارض|تناقض",
+    r"cannot answer|can't answer|no evidence|not mentioned|unable to determine|"
+    r"can't determine|cannot determine|i am unsure|i'm unsure|abstain)\b|"
+    r"لا اعلم|لا اعرف|لا استطيع الاجابة|لا يوجد دليل|لا توجد معلومات|"
+    r"لا تتوفر معلومات|غير مذكور|لم يرد.{0,30}(الذاكرة|السجل|المعلومات)|"
+    r"معلومات غير كافيه|لا يمكن تحديد|متعذر|غير متاح|غير متوفر|تعارض|تناقض",
     re.IGNORECASE,
 )
+
+
+def _normalize_answer(text: str) -> str:
+    normalized = re.sub(r"[\u064B-\u065F\u0670]", "", str(text or "").lower())
+    normalized = normalized.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+    normalized = normalized.replace("ى", "ي").replace("ة", "ه")
+    return re.sub(r"\s+", " ", normalized)
 
 
 def predict_blind_holdout(
@@ -61,14 +70,8 @@ def predict_blind_holdout(
 
     result = brain.run(query)
     answer = str(result.get("response", "") or "")
-    normalized = re.sub(r"[\u064B-\u065F\u0670]", "", answer.lower())
-    normalized = re.sub(
-        r"\s+", " ",
-        normalized.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
-        .replace("ى", "ي").replace("ة", "ه"),
-    )
     return {
         "answer": answer,
-        "abstained": bool(_ABSTENTION.search(normalized)),
+        "abstained": bool(_ABSTENTION.search(_normalize_answer(answer))),
         "model_calls": result.get("model_calls", 1),
     }
