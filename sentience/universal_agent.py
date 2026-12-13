@@ -20,6 +20,7 @@ from threading import RLock
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from sentience.tii import TIIEngine
+from sentience.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from sentience.agent_storage import FileLock, namespaced_path
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
@@ -73,8 +74,8 @@ class OpenAICompatibleChatAdapter:
         self._rate_limit_error: Optional[str] = None
 
     def __call__(self, messages: List[Dict[str, str]]) -> str:
-        # A daily/provider 429 is unlikely to recover within this adapter's
-        # lifetime. Stop retrying every benchmark query against an exhausted quota.
+        # A previous exhausted-quota response is cached to avoid spending
+        # every remaining benchmark query on a provider that is still throttling.
         if self._rate_limit_error is not None:
             raise RuntimeError(self._rate_limit_error)
         endpoint = self.base_url
@@ -86,35 +87,63 @@ class OpenAICompatibleChatAdapter:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
-        request = urllib.request.Request(
-            endpoint, data=payload, headers=headers, method="POST"
-        )
         # Serialize calls and enforce a caller-selected minimum start interval.
-        # This is useful for provider trial tiers with strict requests/minute caps.
+        # Retry a transient 429 only a bounded number of times; respect numeric
+        # Retry-After when supplied and never spin against an exhausted quota.
         with self._request_lock:
             if self._rate_limit_error is not None:
                 raise RuntimeError(self._rate_limit_error)
-            now = time.monotonic()
-            if self._last_request_started_at is not None:
-                elapsed = now - self._last_request_started_at
-                remaining = self.min_request_interval_seconds - elapsed
-                if remaining > 0:
-                    time.sleep(remaining)
-            self._last_request_started_at = time.monotonic()
-            try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    raw = response.read(self.max_response_bytes + 1)
-                    if len(raw) > self.max_response_bytes:
-                        raise ValueError("Model endpoint response exceeds max_response_bytes")
-                    data = json.loads(raw.decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                detail = _redact_model_error_detail(exc.read().decode("utf-8", errors="replace"))
-                message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
-                if exc.code == 429:
-                    self._rate_limit_error = message
-                raise RuntimeError(message)
-            except urllib.error.URLError as exc:
-                raise RuntimeError("Model endpoint connection failed: %s" % _redact_model_error_detail(exc.reason))
+            data = None
+            for attempt in range(3):
+                now = time.monotonic()
+                if self._last_request_started_at is not None:
+                    elapsed = now - self._last_request_started_at
+                    remaining = self.min_request_interval_seconds - elapsed
+                    if remaining > 0:
+                        time.sleep(remaining)
+                self._last_request_started_at = time.monotonic()
+                request = urllib.request.Request(
+                    endpoint, data=payload, headers=headers, method="POST"
+                )
+                try:
+                    with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                        raw = response.read(self.max_response_bytes + 1)
+                        if len(raw) > self.max_response_bytes:
+                            raise ValueError("Model endpoint response exceeds max_response_bytes")
+                        data = json.loads(raw.decode("utf-8"))
+                    break
+                except urllib.error.HTTPError as exc:
+                    detail = _redact_model_error_detail(
+                        exc.read().decode("utf-8", errors="replace")
+                    )
+                    message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
+                    if exc.code != 429:
+                        raise RuntimeError(message)
+                    # Daily quota exhaustion is not transient; cache it
+                    # immediately. Ordinary short-window throttling may recover.
+                    if re.search(
+                        r"daily.{0,20}(limit|quota)|"
+                        r"(limit|quota).{0,20}(exhausted|depleted)|"
+                        r"insufficient credits",
+                        detail,
+                        flags=re.IGNORECASE,
+                    ):
+                        self._rate_limit_error = message
+                        raise RuntimeError(message)
+                    if attempt >= 2:
+                        self._rate_limit_error = message
+                        raise RuntimeError(message)
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = float(retry_after) if retry_after is not None else 30.0
+                    except (TypeError, ValueError, OverflowError):
+                        delay = 30.0
+                    time.sleep(max(1.0, min(delay, 90.0)))
+                except urllib.error.URLError as exc:
+                    raise RuntimeError(
+                        "Model endpoint connection failed: %s"
+                        % _redact_model_error_detail(exc.reason)
+                    )
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -184,6 +213,7 @@ class UniversalAgentBrain:
         output_cost_per_1k_tokens: float = 0.0,
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
         answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], Any]] = None,
+        al_mizan_governance: Optional[AlMizanGovernance] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -202,6 +232,9 @@ class UniversalAgentBrain:
         if answerability_fn is not None and not callable(answerability_fn):
             raise TypeError("answerability_fn must be callable")
         self.answerability_fn = answerability_fn
+        if al_mizan_governance is not None and not isinstance(al_mizan_governance, AlMizanGovernance):
+            raise TypeError("al_mizan_governance must be an AlMizanGovernance instance")
+        self.al_mizan_governance = al_mizan_governance or AlMizanGovernance()
         self.reranker_threshold = float(reranker_threshold)
         if not math.isfinite(self.reranker_threshold):
             raise ValueError("reranker_threshold must be finite")
@@ -518,7 +551,7 @@ class UniversalAgentBrain:
             candidates = [(item[0], item[1], item[2]) for item in candidates]
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         selected = candidates[:self.recall_limit]
-        if self.answerability_fn is not None and selected:
+        if selected:
             # Answerability is a separate decision from candidate ranking. The
             # host supplies a policy calibrated on its own development data.
             # Never silently accept results if that policy fails.
@@ -601,7 +634,30 @@ class UniversalAgentBrain:
                     "retrieval": diagnostic_by_id.get(candidate_id, {}),
                 })
             try:
-                decision = self.answerability_fn(query, answerability_features)
+                # AL-MIZAN is the mandatory deterministic gate. A custom host
+                # answerability callback may further restrict the result, but
+                # cannot override abstention, conflict, or select another item.
+                mizan_decision = self._assess_with_al_mizan(answerability_features)
+                # Run the host callback for diagnostics/policy inspection even
+                # when AL-MIZAN will abstain. Its result can never override that
+                # deterministic abstention or conflict.
+                host_decision = (
+                    self.answerability_fn(query, answerability_features)
+                    if self.answerability_fn is not None else None
+                )
+                if mizan_decision is None:
+                    decision = False
+                elif self.answerability_fn is None:
+                    decision = mizan_decision
+                elif host_decision is True:
+                    decision = mizan_decision
+                elif (
+                    isinstance(host_decision, dict)
+                    and str(host_decision.get("id")) == str(mizan_decision["id"])
+                ):
+                    decision = host_decision
+                else:
+                    decision = False
             except Exception as exc:
                 decision = False
                 safe_detail = _redact_model_error_detail(exc)
@@ -665,6 +721,102 @@ class UniversalAgentBrain:
             for item in diagnostics:
                 item["answerability_accepted"] = None
         return [self._bounded_value(item[2]) for item in selected]
+
+    def _assess_with_al_mizan(
+        self, features: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, str]]:
+        """Convert trusted memory provenance into an AL-MIZAN decision.
+
+        The allowlist verifies provenance within this host's memory store; it
+        does not claim that a user-reported fact is objectively true. Generated
+        assistant/model output is never promoted to verified evidence here.
+        """
+        trusted_sources = {
+            "user_input", "user_saved_memory",
+            "host_verified_feedback", "verified_tool",
+        }
+        if not features:
+            return None
+
+        # Evidence confidence answers "how trustworthy is this record?";
+        # retrieval score answers "which record best matches this query?".
+        # Do not compare confidence values from several unrelated records and
+        # call equal provenance confidence a factual conflict. First require a
+        # decisive retrieval winner, then assess that candidate's evidence.
+        ranked = sorted(
+            features,
+            key=lambda feature: float(feature.get("score", float("-inf"))),
+            reverse=True,
+        )
+        feature = ranked[0]
+        try:
+            top_score = float(feature.get("score", float("nan")))
+            second_score = (
+                float(ranked[1].get("score", float("nan")))
+                if len(ranked) > 1 else None
+            )
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(top_score):
+            return None
+        if second_score is not None:
+            if not math.isfinite(second_score):
+                return None
+            if top_score - second_score < self.al_mizan_governance.min_margin:
+                return None
+        if feature.get("evidence_eligible") is not True:
+            return None
+
+        candidate = feature.get("candidate", {})
+        content = (
+            candidate.get("properties", candidate.get("data", {}))
+            if isinstance(candidate, dict) else {}
+        )
+        quote = json.dumps(
+            content, ensure_ascii=False, sort_keys=True, default=str
+        )
+        trusted = []
+        for item in feature.get("evidence", []):
+            if not isinstance(item, dict) or item.get("source") not in trusted_sources:
+                continue
+            raw_score = item.get("confidence", 0.0)
+            if isinstance(raw_score, bool):
+                continue
+            try:
+                score = float(raw_score)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if math.isfinite(score) and 0.0 <= score <= 1.0:
+                trusted.append((score, item))
+        if not trusted or not quote or quote == "{}":
+            return None
+        best_score, best = max(trusted, key=lambda pair: pair[0])
+        raw_candidate_confidence = feature.get("confidence", 0.0)
+        if isinstance(raw_candidate_confidence, bool):
+            return None
+        try:
+            candidate_confidence = float(raw_candidate_confidence)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
+            return None
+        confidence = min(best_score, candidate_confidence)
+        evidence_items = [EvidenceItem(
+            evidence_id=str(feature.get("id", "")),
+            source=str(best.get("source", "")),
+            quote=quote,
+            confidence=confidence,
+            verified=True,
+            superseded=feature.get("superseded_conflict") is True,
+        )]
+
+        assessment = self.al_mizan_governance.assess(evidence_items)
+        if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
+            return None
+        return {
+            "id": assessment.selected.evidence_id,
+            "quote": assessment.selected.quote,
+        }
 
     def _embed(self, text: str, role: str = "passage") -> List[float]:
         """Create/cache one validated vector per normalized text and encoder role."""

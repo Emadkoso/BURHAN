@@ -1,5 +1,6 @@
 """SENTIENCE — NPC and Agent Cognitive Runtime."""
 
+from sentience.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDecision, EvidenceItem
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, EvidenceTracker
@@ -50,6 +51,10 @@ from sentience.tii import (
 __version__ = "1.5.1-rc.1"
 
 __all__ = [
+    "AlMizanGovernance",
+    "EvidenceAssessment",
+    "EvidenceDecision",
+    "EvidenceItem",
     "TIIEngine",
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",

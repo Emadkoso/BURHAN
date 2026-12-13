@@ -1,0 +1,125 @@
+"""AL-MIZAN: deterministic evidence and answerability governance.
+
+This module does not discover truth. It evaluates caller-supplied evidence
+metadata and returns an auditable accept/abstain/conflict decision.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from enum import Enum
+from typing import Iterable, Optional
+
+
+class EvidenceDecision(str, Enum):
+    ACCEPT = "accept"
+    ABSTAIN = "abstain"
+    CONFLICT = "conflict"
+
+
+@dataclass(frozen=True)
+class EvidenceItem:
+    """A claim-supporting evidence record supplied by a trusted host.
+
+    verified must mean that the host has independently checked the source;
+    it must never be set merely because a model asserted it.
+    """
+
+    evidence_id: str
+    source: str
+    quote: str
+    confidence: float
+    verified: bool
+    superseded: bool = False
+
+
+@dataclass(frozen=True)
+class EvidenceAssessment:
+    decision: EvidenceDecision
+    selected: Optional[EvidenceItem]
+    eligible_count: int
+    rejected_count: int
+    reason: str
+
+
+class AlMizanGovernance:
+    """Fail-closed policy for evidence-backed answerability decisions."""
+
+    def __init__(
+        self,
+        min_confidence: float = 0.8,
+        min_margin: float = 0.1,
+        require_verified: bool = True,
+    ) -> None:
+        self.min_confidence = self._unit_interval(min_confidence, "min_confidence")
+        self.min_margin = self._unit_interval(min_margin, "min_margin")
+        if not isinstance(require_verified, bool):
+            raise TypeError("require_verified must be a bool")
+        self.require_verified = require_verified
+
+    @staticmethod
+    def _unit_interval(value: float, name: str) -> float:
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("%s must be a finite number between 0 and 1" % name) from exc
+        if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+            raise ValueError("%s must be a finite number between 0 and 1" % name)
+        return number
+
+    @staticmethod
+    def _validate_item(item: EvidenceItem) -> None:
+        if not isinstance(item, EvidenceItem):
+            raise TypeError("evidence items must be EvidenceItem instances")
+        if not isinstance(item.evidence_id, str) or not item.evidence_id.strip():
+            raise ValueError("evidence_id must be non-empty")
+        if not isinstance(item.source, str) or not item.source.strip():
+            raise ValueError("source must be non-empty")
+        if not isinstance(item.quote, str) or not item.quote.strip():
+            raise ValueError("quote must be non-empty")
+        if not isinstance(item.verified, bool) or not isinstance(item.superseded, bool):
+            raise TypeError("verified and superseded must be bool values")
+        if isinstance(item.confidence, bool) or not isinstance(item.confidence, (int, float)):
+            raise TypeError("confidence must be an int or float")
+        AlMizanGovernance._unit_interval(item.confidence, "confidence")
+
+    def assess(self, evidence: Iterable[EvidenceItem]) -> EvidenceAssessment:
+        """Assess evidence without inventing facts or consulting a language model.
+
+        Evidence is eligible only when it is current, sufficiently confident,
+        and (by default) independently verified. Similar top scores without a
+        decisive margin produce CONFLICT rather than arbitrary selection.
+        """
+        if evidence is None:
+            raise TypeError("evidence cannot be None")
+        items = list(evidence)
+        for item in items:
+            self._validate_item(item)
+
+        eligible = [
+            item for item in items
+            if not item.superseded
+            and item.confidence >= self.min_confidence
+            and (item.verified or not self.require_verified)
+        ]
+        rejected = len(items) - len(eligible)
+        if not eligible:
+            return EvidenceAssessment(
+                EvidenceDecision.ABSTAIN, None, 0, rejected,
+                "no_current_verified_evidence_meets_threshold",
+            )
+
+        # Deterministic ordering makes the result reproducible.
+        ranked = sorted(eligible, key=lambda item: (-item.confidence, item.evidence_id))
+        if len(ranked) > 1:
+            margin = ranked[0].confidence - ranked[1].confidence
+            if margin < self.min_margin:
+                return EvidenceAssessment(
+                    EvidenceDecision.CONFLICT, None, len(eligible), rejected,
+                    "top_evidence_confidence_margin_too_small",
+                )
+
+        return EvidenceAssessment(
+            EvidenceDecision.ACCEPT, ranked[0], len(eligible), rejected,
+            "strongest_current_verified_evidence_selected",
+        )
