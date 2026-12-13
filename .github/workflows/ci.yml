@@ -76,6 +76,10 @@ jobs:
   semantic-memory-holdout:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+    env:
+      SENTIENCE_ANSWERABILITY_BASE_URL: ${{ secrets.SENTIENCE_ANSWERABILITY_BASE_URL }}
+      SENTIENCE_ANSWERABILITY_MODEL: ${{ secrets.SENTIENCE_ANSWERABILITY_MODEL }}
+      SENTIENCE_ANSWERABILITY_API_KEY: ${{ secrets.SENTIENCE_ANSWERABILITY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
