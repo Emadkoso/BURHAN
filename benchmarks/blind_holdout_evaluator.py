@@ -2,10 +2,10 @@
 """Protected blind evaluator: aggregate-only output; no case text or labels."""
 import argparse, datetime as dt, hashlib, importlib, json, os, re, time
 from pathlib import Path
-ABSTAIN = re.compile(r"\\b(i do not know|i don't know|not enough information|insufficient evidence|cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\\b|لا أعلم|لا أستطيع الإجابة|لا يوجد دليل|غير مذكور|معلومات غير كافية|لا يمكن تحديد|متعذر|تعارض|تناقض", re.I)
+ABSTAIN = re.compile(r"\b(i do not know|i don't know|not enough information|insufficient evidence|cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\b|لا أعلم|لا أستطيع الإجابة|لا يوجد دليل|غير مذكور|معلومات غير كافية|لا يمكن تحديد|متعذر|تعارض|تناقض", re.I)
 def norm(x):
- s=str(x or '').strip().lower(); s=re.sub(r'[\\u064B-\\u065F\\u0670]','',s)
- return re.sub(r'\\s+',' ',s.replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ى','ي').replace('ة','ه'))
+ s=str(x or '').strip().lower(); s=re.sub(r'[\u064B-\u065F\u0670]','',s)
+ return re.sub(r'\s+',' ',s.replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ى','ي').replace('ة','ه'))
 def abstained(p): return p.get('abstained') is True or bool(ABSTAIN.search(norm(p.get('answer',''))))
 def contains(text, choices):
  n=norm(text); return any(norm(x) and norm(x) in n for x in (choices or []))
@@ -35,11 +35,11 @@ def main():
   metrics['by_'+field]=groups
  report={'suite_name':ds.get('suite_name','SENTIENCE_Blind_Holdout'),'report_policy':'AGGREGATES_ONLY_NO_QUESTIONS_MEMORIES_OR_LABEL_TEXT','reproducibility':{'timestamp_utc':dt.datetime.now(dt.timezone.utc).isoformat(),'model_id':a.model_id,'model_version':a.model_version,'dataset_sha256':sha(ds_path),'ground_truth_sha256':sha(gt_path)},'metrics':metrics}
  Path(a.output_json).write_text(json.dumps(report,indent=2),encoding='utf-8')
- lines=['# SENTIENCE Blind Holdout — Aggregate Report','',f"- Model: `{a.model_id}`",f"- Dataset SHA-256: `{report['reproducibility']['dataset_sha256']}`",f"- Ground-truth SHA-256: `{report['reproducibility']['ground_truth_sha256']}`",'','## Metrics','']
+ lines=['# SENTIENCE Blind Holdout — Aggregate Report','','Model: `'+a.model_id+'`','Dataset SHA-256: `'+report['reproducibility']['dataset_sha256']+'`','Ground-truth SHA-256: `'+report['reproducibility']['ground_truth_sha256']+'`','','## Metrics','']
  for key,val in metrics.items():
-  if not isinstance(val,dict): lines.append(f'- **{key}:** {val}')
+  if not isinstance(val,dict): lines.append('- **'+key+':** '+str(val))
  for field,title in [('category','By category'),('language','By language')]:
-  lines += ['',f'## {title}','| Group | Total | Passed | Accuracy |','|---|---:|---:|---:|']
-  for key,val in metrics['by_'+field].items(): lines.append(f"| {key} | {val['total']} | {val['passed']} | {val['accuracy']} |")
- Path(a.output_md).write_text('\\n'.join(lines)+'\\n',encoding='utf-8'); print('\\n'.join(lines))
+  lines += ['', '## '+title, '| Group | Total | Passed | Accuracy |', '|---|---:|---:|---:|']
+  for key,val in metrics['by_'+field].items(): lines.append('| '+key+' | '+str(val['total'])+' | '+str(val['passed'])+' | '+str(val['accuracy'])+' |')
+ Path(a.output_md).write_text('\n'.join(lines)+'\n',encoding='utf-8'); print('\n'.join(lines))
 if __name__=='__main__': main()
