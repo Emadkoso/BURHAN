@@ -1,8 +1,10 @@
+using System;
 using Sentience.CognitiveAI;
 using Sentience.CognitiveAI.Integration;
 using Sentience.CognitiveAI.Native;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.Events;
 
 namespace Sentience.Demo
 {
@@ -14,6 +16,9 @@ namespace Sentience.Demo
         [SerializeField] private SentienceExistingNpcBridge bridge;
         [SerializeField] private float worldUnitsPerGridCell = 1.0f;
         [SerializeField] private float completionDistance = 0.35f;
+        [SerializeField] private UnityEvent onInteract;
+
+        private bool _hasRuntimeInteractHandler;
 
         private NavMeshAgent _agent;
         private SentienceDecisionId _pendingId;
@@ -50,9 +55,20 @@ namespace Sentience.Demo
                     _agent.ResetPath();
                     return SentienceAdapterFeedbackStatus.Completed;
                 case SentienceActionType.Interact:
-                    // This sample has no game-specific interaction handler.
-                    // Reject rather than falsely reporting an interaction as completed.
-                    return SentienceAdapterFeedbackStatus.Rejected;
+                    if (onInteract == null ||
+                        (onInteract.GetPersistentEventCount() == 0 &&
+                         !_hasRuntimeInteractHandler))
+                        return SentienceAdapterFeedbackStatus.Rejected;
+
+                    try
+                    {
+                        onInteract.Invoke();
+                        return SentienceAdapterFeedbackStatus.Completed;
+                    }
+                    catch (Exception)
+                    {
+                        return SentienceAdapterFeedbackStatus.Failed;
+                    }
                 default:
                     return SentienceAdapterFeedbackStatus.Rejected;
             }
@@ -69,6 +85,18 @@ namespace Sentience.Demo
             _hasPending = true;
             _cancelled = false;
             return SentienceAdapterFeedbackStatus.Accepted;
+        }
+
+        /// <summary>
+        /// Registers game-specific interaction logic at runtime. The handler is
+        /// invoked only when the brain submits an Interact action.
+        /// </summary>
+        public void RegisterInteractHandler(UnityAction handler)
+        {
+            if (handler == null) throw new ArgumentNullException(nameof(handler));
+            if (onInteract == null) onInteract = new UnityEvent();
+            onInteract.AddListener(handler);
+            _hasRuntimeInteractHandler = true;
         }
 
         public bool TryCancel(SentienceDecisionId decisionId)
