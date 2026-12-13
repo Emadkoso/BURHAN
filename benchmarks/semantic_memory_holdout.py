@@ -1,4 +1,8 @@
-"""Independent 100-query multilingual semantic-memory holdout.
+"""Previously inspected 100-query multilingual semantic-memory diagnostic.
+
+This dataset is not a blind holdout and must not be used to tune answerability
+thresholds or claim generalization. Use a separately collected, sequestered
+evaluation set for release acceptance.
 
 Run with: python benchmarks/semantic_memory_holdout.py --output semantic-memory-results.json
 Requires the optional semantic extra and downloads the real multilingual-e5-small model.
@@ -363,7 +367,7 @@ def main():
         "reranker_model_rss_delta_mb": max(0.0, reranker_loaded_rss - model_loaded_rss),
         "evaluation_rss_delta_mb": max(0.0, final_rss - reranker_loaded_rss),
         "acceptance": {
-            "minimum_recall_at_5": 0.90,
+            "minimum_accepted_answer_recall": 0.90,
             "maximum_false_positive_rate_on_unanswerable": 0.10,
             "required_recall_improvement_over_baseline": True,
         },
