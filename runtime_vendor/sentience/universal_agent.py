@@ -245,27 +245,48 @@ class UniversalAgentBrain:
         return max(persisted, observed)
 
     @staticmethod
-    def _tokens(text: str) -> set:
-        return set(re.findall(r"[\w-]{2,}", text.lower(), flags=re.UNICODE))
+    def _normalize_retrieval_text(text: str) -> str:
+        """Normalize Arabic orthography and Unicode without language-specific synonyms."""
+        import unicodedata
+        value = unicodedata.normalize("NFKC", str(text)).lower()
+        chars = []
+        for char in value:
+            category = unicodedata.category(char)
+            if category == "Mn" or char in "\u0640":
+                continue
+            chars.append(char)
+        value = "".join(chars)
+        value = re.sub(r"[إأآٱ]", "ا", value)
+        value = value.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
+        return value
 
-    def _recall(self, query: str) -> List[Dict[str, Any]]:
-        """Rank lexical matches by coverage, confidence, and recency.
+    @classmethod
+    def _tokens(cls, text: str) -> set:
+        normalized = cls._normalize_retrieval_text(text)
+        tokens = set(re.findall(r"[\w-]{2,}", normalized, flags=re.UNICODE))
+        # Normalize the Arabic definite article as a morphological prefix.
+        return {token[2:] if token.startswith("ال") and len(token) > 4 else token
+                for token in tokens}
 
-        This is deterministic lexical retrieval, not embedding-based semantic search.
-        """
+    def _recall(self, query: str, exclude_turn_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
         if not terms and self.embedding_fn is None:
             return []
         now = time.time()
         candidates = []
-        query_vector = self._embed(query) if self.embedding_fn else None
+        query_vector = self._embed(query, role="query") if self.embedding_fn else None
+        seen = set()
+        current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
-        def rank(payload: str, confidence: float, updated_at: float) -> float:
-            matched = len(terms & self._tokens(payload))
+        def rank(payload: str, confidence: float, updated_at: float,
+                 source: str = "", is_question: bool = False) -> float:
+            payload_terms = self._tokens(payload)
+            matched = len(terms & payload_terms)
             coverage = matched / len(terms) if terms else 0.0
             relevance = coverage
             if query_vector is not None:
-                candidate_vector = self._embed(payload)
+                candidate_vector = self._embed(payload, role="passage")
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -273,30 +294,66 @@ class UniversalAgentBrain:
                 cnorm = math.sqrt(sum(b * b for b in candidate_vector))
                 cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
                 semantic = max(0.0, min(1.0, cosine))
-                relevance = 0.3 * coverage + 0.7 * semantic
-            if relevance <= 0:
+                relevance = 0.25 * coverage + 0.75 * semantic
+                threshold = 0.38
+            else:
+                threshold = 0.20
+            if relevance < threshold:
                 return 0.0
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
-            return relevance * recency * certainty
+            # User assertions outrank generated assistant prose and old questions.
+            provenance = 1.0
+            if source in {"user_input", "user_saved_memory", "host_verified_feedback"}:
+                provenance = 1.18
+            elif source in {"agent_output", "model_output"}:
+                provenance = 0.78
+            if is_question:
+                provenance *= 0.72
+            return relevance * recency * certainty * provenance
 
         for node in self.memory.knowledge_nodes.values():
+            if current_node_id and node.node_id == current_node_id:
+                continue
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
+            source = node.evidence[-1].source if node.evidence else ""
+            question = any(mark in payload for mark in ("?", "؟"))
             score = rank(node.node_id + " " + node.node_type + " " + payload,
-                         node.confidence, node.updated_at)
+                         node.confidence, node.updated_at, source, question)
             if score:
+                fingerprint = hashlib.sha256(
+                    self._normalize_retrieval_text(payload).encode("utf-8")
+                ).hexdigest()
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
                 candidates.append((score, node.updated_at, {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
                 }))
+
+        # TIIEngine.observe writes an episodic event for every knowledge node.
+        # Prefer the canonical node so the same fact cannot occupy two result slots.
         for event in self.memory.episodic_memory:
+            if event.get("entity_id") in self.memory.knowledge_nodes:
+                continue
+            if current_node_id and event.get("entity_id") == current_node_id:
+                continue
             payload = json.dumps(event, ensure_ascii=False, sort_keys=True, default=str)
             evidence = event.get("evidence", {})
             confidence = evidence.get("confidence", 0.5) if isinstance(evidence, dict) else 0.5
             recorded_at = event.get("recorded_at", now)
-            score = rank(payload, confidence, recorded_at)
+            source = evidence.get("source", "") if isinstance(evidence, dict) else ""
+            score = rank(payload, confidence, recorded_at, source,
+                         any(mark in payload for mark in ("?", "؟")))
             if score:
+                fingerprint = hashlib.sha256(
+                    self._normalize_retrieval_text(payload).encode("utf-8")
+                ).hexdigest()
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
                 candidates.append((score, recorded_at, {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
@@ -304,13 +361,18 @@ class UniversalAgentBrain:
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
 
-    def _embed(self, text: str) -> List[float]:
-        """Create/cache a validated embedding from the caller-supplied encoder."""
-        key = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        cached = self._embedding_cache.get(key)
+    def _embed(self, text: str, role: str = "passage") -> List[float]:
+        """Create/cache one validated vector per normalized text and encoder role."""
+        normalized = self._normalize_retrieval_text(text)
+        key = hashlib.sha256((role + ":" + normalized).encode("utf-8")).hexdigest()
+        persisted = self.memory.working_memory.setdefault("semantic_embeddings", {})
+        cached = persisted.get(key) if isinstance(persisted, dict) else None
+        if cached is None:
+            cached = self._embedding_cache.get(key)
         if cached is not None:
-            return cached
-        vector = self.embedding_fn(text)
+            return list(cached)
+        method = getattr(self.embedding_fn, "embed_query" if role == "query" else "embed_passage", None)
+        vector = method(text) if callable(method) else self.embedding_fn(text)
         if not isinstance(vector, (list, tuple)) or not vector:
             raise ValueError("embedding_fn must return a non-empty numeric vector")
         values = [float(item) for item in vector]
@@ -319,6 +381,10 @@ class UniversalAgentBrain:
         if len(self._embedding_cache) >= 2048:
             self._embedding_cache.clear()
         self._embedding_cache[key] = values
+        if isinstance(persisted, dict):
+            if len(persisted) >= 4096:
+                persisted.pop(next(iter(persisted)))
+            persisted[key] = values
         return values
 
     def _bounded_value(self, value: Any) -> Any:
@@ -712,11 +778,13 @@ class UniversalAgentBrain:
         self._turn += 1
         self.memory.working_memory["agent_turn_sequence"] = self._turn
         turn_id = "%s:%d" % (self.agent_id, self._turn)
+        # Retrieve before recording the current query: a question must never
+        # consume one of its own memory slots.
+        recalled = self._recall(user_input, exclude_turn_id=turn_id)
         self.memory.observe(
             "turn:%s:user" % turn_id, {"text": user_input}, source="user_input",
             evidence_level="user_reported", confidence=0.9, node_type="ConversationTurn",
         )
-        recalled = self._recall(user_input)
         self.memory.set_goal("Respond to the current user request", {"turn_id": turn_id})
         # Persist the monotonic sequence and user turn before invoking an external model.
         self._persist()
@@ -870,5 +938,10 @@ class UniversalAgentBrain:
             "agent_id": self.agent_id, "turn_id": turn_id, "response": final_response,
             "tool_events": tool_events, "memory_hits": len(recalled),
             "memory_recall": recalled, "model_calls": model_calls,
+            "memory_retrieval": {
+                "mode": "semantic+lexical" if self.embedding_fn else "lexical_only",
+                "warning": None if self.embedding_fn else
+                    "Multilingual embeddings are not configured; using thresholded lexical retrieval only.",
+            },
             "memory_state": self.memory.self_evaluate(),
         }
