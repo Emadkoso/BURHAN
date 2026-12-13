@@ -46,3 +46,29 @@ def test_sanitize_error_redacts_provider_credential():
     detail = sanitize_error(RuntimeError("request failed: Bearer secret-value"), "secret-value")
     assert "secret-value" not in detail
     assert "[REDACTED]" in detail
+
+
+def test_decode_accepts_markdown_fenced_json_and_parameters_alias():
+    from benchmarks.agent_brain_paired import decode
+
+    raw = 'Here is the result:\n```json\n{"response":"green","tool_call":{"name":"get_status","parameters":{"project":"SENTIENCE"}}}\n```'
+    parsed = decode(raw)
+    assert parsed["response"] == "green"
+    assert parsed["tool_call"]["arguments"] == {"project": "SENTIENCE"}
+
+
+def test_decode_accepts_function_envelope_and_string_arguments():
+    from benchmarks.agent_brain_paired import decode
+
+    parsed = decode('{"content":"done","tool_call":{"function":{"name":"get_status","arguments":"{\\"project\\":\\"SENTIENCE\\"}"}}}')
+    assert parsed["response"] == "done"
+    assert parsed["tool_call"] == {
+        "name": "get_status", "arguments": {"project": "SENTIENCE"}
+    }
+
+
+def test_decode_keeps_plain_text_as_non_tool_response():
+    from benchmarks.agent_brain_paired import decode
+
+    parsed = decode("ordinary model response")
+    assert parsed == {"response": "ordinary model response", "tool_call": None}
