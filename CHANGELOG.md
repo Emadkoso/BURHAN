@@ -1,11 +1,16 @@
-## Unreleased — Bounded Agent Brain approval history
+## 1.5.1-rc.1 — Release candidate
+
+- Release candidate includes the NPC coordinate correctness fix, bounded TII persistence, monotonic Agent Brain turn IDs, and bounded approval/cost history.
+- No claim of production certification or broad competitor superiority is made; see the compatibility matrix and release checklist.
+
+## 1.5.1-rc.1 — Bounded Agent Brain approval history
 
 - Add a configurable cap for persisted approval history; evict the oldest terminal records while preserving pending and executing approvals.
 - Reject new approval requests when the history cap is full of active or indeterminate records rather than allowing unbounded state growth.
 - Keep the estimated daily-cost diagnostic ledger to the most recent 90 days.
 - Add tests for history eviction, replay prevention, active-record saturation, and configuration validation.
 
-## Unreleased — Bounded TII persistence and monotonic Agent Brain turns
+## 1.5.1-rc.1 — Bounded TII persistence and monotonic Agent Brain turns
 
 - Enforce the configured TII memory limit across knowledge nodes, relationships, evidence, predictions, decisions, procedures, and per-node evidence histories; prune dangling relationships when old nodes are evicted.
 - Persist the TII memory limit in snapshots and enforce it when restoring existing state.
@@ -13,8 +18,8 @@
 - Persist Agent Brain's monotonic turn sequence independently of retained conversation nodes and save each incoming turn before external model invocation.
 - Add retention and restart regression tests for TII and Agent Brain.
 
-## Unreleased — Agent Brain tenant, persistence, retrieval and runtime controls
-- **[NPC REGRESSION FIX]** Correct local-uncertainty window lookup to offset both coordinates by the NPC position; add a large-memory regression test at non-zero world coordinates.
+## 1.5.1-rc.1 — Agent Brain runtime controls and NPC regression fix
+- Correct local-uncertainty window lookup to offset both coordinates by the NPC position; add a large-memory regression test at non-zero world coordinates.
 
 - Add opaque tenant/agent storage namespaces that require a trusted tenant identifier and stable agent ID, with optional user-level namespace isolation.
 - Add an optional host-delegated authorization callback for run, approval, and rejection actions.
