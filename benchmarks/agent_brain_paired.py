@@ -25,13 +25,8 @@ CASES = ("persistent_memory", "tool_use")
 
 
 def decode(raw: str) -> dict[str, Any]:
-    try:
-        value = json.loads(raw)
-        if isinstance(value, dict) and "response" in value:
-            return value
-    except (TypeError, ValueError):
-        pass
-    return {"response": str(raw), "tool_call": None}
+    """Use the runtime's provider-tolerant decoder for the raw baseline too."""
+    return UniversalAgentBrain._decode(raw)
 
 
 def normalize(value: str) -> str:

@@ -402,13 +402,71 @@ class UniversalAgentBrain:
 
     @staticmethod
     def _decode(raw: str) -> Dict[str, Any]:
-        try:
-            value = json.loads(raw)
-            if isinstance(value, dict) and "response" in value:
-                return value
-        except (TypeError, ValueError):
-            pass
-        return {"response": str(raw), "tool_call": None}
+        """Decode strict JSON, fenced JSON, or a single embedded JSON object.
+
+        Normalize common provider schema aliases without executing or trusting
+        any content outside the decoded object.
+        """
+        text = str(raw).strip()
+        candidates = [text]
+        fenced = re.findall(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+        candidates.extend(fenced)
+        if not fenced:
+            start = text.find("{")
+            end = text.rfind("}")
+            if start >= 0 and end > start:
+                candidates.append(text[start:end + 1])
+
+        value = None
+        for candidate in candidates:
+            try:
+                parsed = json.loads(candidate)
+            except (TypeError, ValueError):
+                continue
+            if isinstance(parsed, dict):
+                value = parsed
+                break
+        if not isinstance(value, dict):
+            return {"response": text, "tool_call": None}
+
+        call = value.get("tool_call")
+        if isinstance(call, dict):
+            # Providers sometimes use OpenAI-style function envelopes.
+            function = call.get("function")
+            if isinstance(function, dict):
+                normalized_call = {
+                    "name": call.get("name") or function.get("name"),
+                    "arguments": function.get("arguments", function.get("parameters", {})),
+                }
+                raw_args = normalized_call["arguments"]
+                if isinstance(raw_args, str):
+                    try:
+                        normalized_call["arguments"] = json.loads(raw_args)
+                    except (TypeError, ValueError):
+                        pass
+                call = normalized_call
+            else:
+                if "arguments" not in call and isinstance(call.get("parameters"), dict):
+                    call = {**call, "arguments": call["parameters"]}
+                elif "arguments" not in call and isinstance(call.get("parameters"), str):
+                    try:
+                        call = {**call, "arguments": json.loads(call["parameters"])}
+                    except (TypeError, ValueError):
+                        pass
+            value["tool_call"] = call
+        elif call is None and isinstance(value.get("function_call"), dict):
+            legacy = value["function_call"]
+            args = legacy.get("arguments", legacy.get("parameters", {}))
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except (TypeError, ValueError):
+                    pass
+            value["tool_call"] = {"name": legacy.get("name"), "arguments": args}
+
+        if "response" not in value:
+            value["response"] = value.get("content", value.get("message", ""))
+        return value
 
     def approve_tool_call(
         self, approval_id: str, principal_id: Optional[str] = None
