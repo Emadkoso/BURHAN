@@ -20,6 +20,7 @@ from threading import RLock
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from sentience.tii import TIIEngine
+from sentience.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from sentience.agent_storage import FileLock, namespaced_path
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
@@ -184,6 +185,7 @@ class UniversalAgentBrain:
         output_cost_per_1k_tokens: float = 0.0,
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
         answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], Any]] = None,
+        al_mizan_governance: Optional[AlMizanGovernance] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -202,6 +204,9 @@ class UniversalAgentBrain:
         if answerability_fn is not None and not callable(answerability_fn):
             raise TypeError("answerability_fn must be callable")
         self.answerability_fn = answerability_fn
+        if al_mizan_governance is not None and not isinstance(al_mizan_governance, AlMizanGovernance):
+            raise TypeError("al_mizan_governance must be an AlMizanGovernance instance")
+        self.al_mizan_governance = al_mizan_governance or AlMizanGovernance()
         self.reranker_threshold = float(reranker_threshold)
         if not math.isfinite(self.reranker_threshold):
             raise ValueError("reranker_threshold must be finite")
@@ -518,7 +523,7 @@ class UniversalAgentBrain:
             candidates = [(item[0], item[1], item[2]) for item in candidates]
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         selected = candidates[:self.recall_limit]
-        if self.answerability_fn is not None and selected:
+        if selected:
             # Answerability is a separate decision from candidate ranking. The
             # host supplies a policy calibrated on its own development data.
             # Never silently accept results if that policy fails.
@@ -601,7 +606,25 @@ class UniversalAgentBrain:
                     "retrieval": diagnostic_by_id.get(candidate_id, {}),
                 })
             try:
-                decision = self.answerability_fn(query, answerability_features)
+                # AL-MIZAN is the mandatory deterministic gate. A custom host
+                # answerability callback may further restrict the result, but
+                # cannot override abstention, conflict, or select another item.
+                mizan_decision = self._assess_with_al_mizan(answerability_features)
+                if mizan_decision is None:
+                    decision = False
+                elif self.answerability_fn is None:
+                    decision = mizan_decision
+                else:
+                    host_decision = self.answerability_fn(query, answerability_features)
+                    if host_decision is True:
+                        decision = mizan_decision
+                    elif (
+                        isinstance(host_decision, dict)
+                        and str(host_decision.get("id")) == str(mizan_decision["id"])
+                    ):
+                        decision = host_decision
+                    else:
+                        decision = False
             except Exception as exc:
                 decision = False
                 safe_detail = _redact_model_error_detail(exc)
@@ -665,6 +688,60 @@ class UniversalAgentBrain:
             for item in diagnostics:
                 item["answerability_accepted"] = None
         return [self._bounded_value(item[2]) for item in selected]
+
+    def _assess_with_al_mizan(
+        self, features: List[Dict[str, Any]]
+    ) -> Optional[Dict[str, str]]:
+        """Convert trusted memory provenance into an AL-MIZAN decision.
+
+        The allowlist verifies provenance within this host's memory store; it
+        does not claim that a user-reported fact is objectively true. Generated
+        assistant/model output is never promoted to verified evidence here.
+        """
+        trusted_sources = {
+            "user_input", "user_saved_memory",
+            "host_verified_feedback", "verified_tool",
+        }
+        evidence_items = []
+        for feature in features:
+            if feature.get("evidence_eligible") is not True:
+                continue
+            candidate = feature.get("candidate", {})
+            content = (
+                candidate.get("properties", candidate.get("data", {}))
+                if isinstance(candidate, dict) else {}
+            )
+            quote = json.dumps(
+                content, ensure_ascii=False, sort_keys=True, default=str
+            )
+            trusted = [
+                item for item in feature.get("evidence", [])
+                if isinstance(item, dict) and item.get("source") in trusted_sources
+            ]
+            if not trusted or not quote or quote == "{}":
+                continue
+            best = max(
+                trusted,
+                key=lambda item: float(item.get("confidence", 0.0)),
+            )
+            raw_confidence = best.get("confidence", feature.get("confidence", 0.0))
+            confidence = min(float(raw_confidence), float(feature.get("confidence", 0.0)))
+            evidence_items.append(EvidenceItem(
+                evidence_id=str(feature.get("id", "")),
+                source=str(best.get("source", "")),
+                quote=quote,
+                confidence=confidence,
+                verified=True,
+                superseded=feature.get("superseded_conflict") is True,
+            ))
+
+        assessment = self.al_mizan_governance.assess(evidence_items)
+        if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
+            return None
+        return {
+            "id": assessment.selected.evidence_id,
+            "quote": assessment.selected.quote,
+        }
 
     def _embed(self, text: str, role: str = "passage") -> List[float]:
         """Create/cache one validated vector per normalized text and encoder role."""
