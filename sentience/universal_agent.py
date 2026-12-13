@@ -132,10 +132,16 @@ class UniversalAgentBrain:
         max_daily_cost_usd: Optional[float] = None,
         input_cost_per_1k_tokens: float = 0.0,
         output_cost_per_1k_tokens: float = 0.0,
+        authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
         self.model = model
+        if authorization_fn is not None and not callable(authorization_fn):
+            raise TypeError("authorization_fn must be callable")
+        if authorization_fn is not None and tenant_id is None:
+            raise ValueError("authorization_fn requires tenant_id")
+        self.authorization_fn = authorization_fn
         if embedding_fn is not None and not callable(embedding_fn):
             raise TypeError("embedding_fn must be callable")
         self.embedding_fn = embedding_fn
@@ -311,6 +317,21 @@ class UniversalAgentBrain:
             "original_chars": len(encoded),
         }
 
+    def _authorize(self, principal_id: Optional[str], action: str) -> None:
+        """Delegate principal authorization to the host application's policy."""
+        if self.authorization_fn is None:
+            return
+        if not isinstance(principal_id, str) or not principal_id.strip():
+            raise PermissionError("principal_id is required for this operation")
+        try:
+            allowed = self.authorization_fn(
+                self.tenant_id, self.agent_id, principal_id.strip(), action
+            )
+        except Exception as exc:
+            raise PermissionError("authorization policy failed") from exc
+        if allowed is not True:
+            raise PermissionError("principal is not authorized for this agent action")
+
     def _refresh_from_disk(self) -> None:
         """Reload the latest snapshot while holding the persistence file lock."""
         if self.persistence_path and self.persistence_path.exists():
@@ -334,7 +355,10 @@ class UniversalAgentBrain:
             pass
         return {"response": str(raw), "tool_call": None}
 
-    def approve_tool_call(self, approval_id: str) -> Dict[str, Any]:
+    def approve_tool_call(
+        self, approval_id: str, principal_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        self._authorize(principal_id, "approve")
         with self._state_lock:
             if self._file_lock:
                 with self._file_lock:
@@ -434,8 +458,11 @@ class UniversalAgentBrain:
                     self._persist()
             return outcome
 
-    def reject_tool_call(self, approval_id: str,
-                         reason: str = "rejected_by_user") -> Dict[str, Any]:
+    def reject_tool_call(
+        self, approval_id: str, reason: str = "rejected_by_user",
+        principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        self._authorize(principal_id, "reject")
         with self._state_lock:
             if self._file_lock:
                 with self._file_lock:
@@ -463,13 +490,16 @@ class UniversalAgentBrain:
                 "status": "rejected", "reason": str(reason),
             }
 
-    def run(self, user_input: str) -> Dict[str, Any]:
+    def run(
+        self, user_input: str, principal_id: Optional[str] = None
+    ) -> Dict[str, Any]:
         """Run one serialized cognitive turn and return an auditable result.
 
         Calls on the same instance are serialized. Do not share one persistence
         path across separate brain instances or processes without external
         coordination; this lock is intentionally process-local.
         """
+        self._authorize(principal_id, "run")
         with self._state_lock:
             if self._file_lock:
                 with self._file_lock:
