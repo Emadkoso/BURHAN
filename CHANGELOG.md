@@ -8,6 +8,7 @@
 - Resume the suspended model turn once after a successful human-approved tool execution, subject to the configured token and estimated daily cost budgets.
 - Add regression tests and document the limits of local locks, estimated usage, and host-owned authorization.
 - Link the Agent Brain development-preview guide from the main README.
+- Record the prior three-repetition live paired probe and explicitly scope its results to the two tested memory/tool scenarios.
 
 # SENTIENCE Changelog
 
