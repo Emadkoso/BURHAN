@@ -14,8 +14,8 @@ from sentience.universal_agent import UniversalAgentBrain, OpenAICompatibleChatA
 _SEMANTIC_ENCODER = MultilingualE5Small()
 
 _ABSTENTION = re.compile(
-    r"\\b(i do not know|i don't know|not enough information|insufficient evidence|"
-    r"cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\\b|"
+    r"\b(i do not know|i don't know|not enough information|insufficient evidence|"
+    r"cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\b|"
     r"لا اعلم|لا استطيع الاجابة|لا يوجد دليل|غير مذكور|معلومات غير كافيه|"
     r"لا يمكن تحديد|متعذر|تعارض|تناقض",
     re.IGNORECASE,
@@ -61,8 +61,12 @@ def predict_blind_holdout(
 
     result = brain.run(query)
     answer = str(result.get("response", "") or "")
-    normalized = re.sub(r"[\\u064B-\\u065F\\u0670]", "", answer.lower())
-    normalized = re.sub(r"\\s+", " ", normalized.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه"))
+    normalized = re.sub(r"[\u064B-\u065F\u0670]", "", answer.lower())
+    normalized = re.sub(
+        r"\s+", " ",
+        normalized.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+        .replace("ى", "ي").replace("ة", "ه"),
+    )
     return {
         "answer": answer,
         "abstained": bool(_ABSTENTION.search(normalized)),
