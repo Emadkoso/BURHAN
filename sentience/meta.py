@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sentience.numeric import clamp_finite_unit_interval, finite_float
+
 
 @dataclass
 class MetaIntervention:
@@ -38,6 +40,23 @@ class MetaMonitor:
         confidence: float,
         has_source_contradiction: bool = False,
     ) -> MetaIntervention:
+        for name, value in (("is_stuck", is_stuck), ("has_contradiction", has_contradiction),
+                            ("astar_failed", astar_failed),
+                            ("has_source_contradiction", has_source_contradiction)):
+            if not isinstance(value, bool):
+                raise TypeError("%s must be a bool" % name)
+        energy = max(0.0, finite_float(energy, "energy"))
+        max_energy = max(0.0, finite_float(max_energy, "max_energy"))
+        energy_drop_rate = max(0.0, finite_float(energy_drop_rate, "energy_drop_rate"))
+        confidence = clamp_finite_unit_interval(confidence, "confidence")
+        try:
+            steps_to_goal = int(estimated_steps_to_goal)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("estimated_steps_to_goal must be a non-negative integer") from exc
+        if isinstance(estimated_steps_to_goal, bool) or steps_to_goal != estimated_steps_to_goal or steps_to_goal < 0:
+            raise ValueError("estimated_steps_to_goal must be a non-negative integer")
+        estimated_steps_to_goal = steps_to_goal
+
         if astar_failed:
             self.consecutive_astar_failures += 1
         else:
