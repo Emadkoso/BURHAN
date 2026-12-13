@@ -1,7 +1,7 @@
 """Optional multilingual semantic embeddings; core SENTIENCE remains dependency-free."""
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 
 class MultilingualE5Small:
@@ -12,7 +12,7 @@ class MultilingualE5Small:
     """
 
     def __init__(self, model_name: str = "intfloat/multilingual-e5-small",
-                 device: str | None = None) -> None:
+                 device: Optional[str] = None) -> None:
         self.model_name = model_name
         self.device = device
         self._model = None
