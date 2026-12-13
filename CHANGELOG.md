@@ -3,7 +3,8 @@
 - Separate semantic candidate-ranking metrics (candidate Recall@5 and top-1 accuracy) from accepted-answer recall and unanswerable false-positive rate; label the previously inspected 100-query set as diagnostic rather than blind holdout.
 
 - Add an optional multilingual cross-encoder relevance verifier after semantic memory candidate scoring, with a configurable raw-logit threshold and lexical/embedding fallback if the verifier fails.
-- Add diagnostics for verifier scores and evaluate the verifier on the independent 100-query Arabic/English/code-switching holdout.
+- Add an independent, optional answerability-policy hook receiving ranked candidate score/margin, evidence provenance/confidence, and superseded-history features; reject on policy failure or any return value other than exact `True`. Calibration remains the host application's responsibility.
+- Add diagnostics for verifier scores and evaluate on the previously inspected 100-query Arabic/English/code-switching diagnostic set; it is not a blind holdout.
 - Keep the cross-encoder opt-in in hosted deployments because it adds model download, startup latency, and memory use.
 
 ## Unreleased — Multilingual semantic memory retrieval
