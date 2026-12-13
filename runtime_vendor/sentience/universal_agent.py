@@ -294,6 +294,7 @@ class UniversalAgentBrain:
 
         def rank(payload: str, confidence: float, updated_at: float,
                  source: str = "", is_question: bool = False) -> float:
+            nonlocal query_vector
             payload_terms = self._tokens(payload)
             matched = len(terms & payload_terms)
             coverage = matched / len(terms) if terms else 0.0
