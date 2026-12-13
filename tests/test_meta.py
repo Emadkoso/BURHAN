@@ -26,3 +26,18 @@ def test_meta_monitor_resets_consecutive_failures_on_success():
     )
     assert mm.consecutive_astar_failures == 0
     assert res.should_demote_goal is False
+
+
+def test_meta_monitor_rejects_non_finite_inputs_and_invalid_types():
+    import pytest
+
+    monitor = MetaMonitor()
+    for value in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="finite"):
+            monitor.evaluate(False, False, False, value, 100.0, 1.0, 5, 0.9)
+        with pytest.raises(ValueError, match="finite"):
+            monitor.evaluate(False, False, False, 80.0, 100.0, 1.0, 5, value)
+    with pytest.raises(TypeError, match="bool"):
+        monitor.evaluate(1, False, False, 80.0, 100.0, 1.0, 5, 0.9)
+    with pytest.raises(ValueError, match="non-negative integer"):
+        monitor.evaluate(False, False, False, 80.0, 100.0, 1.0, -1, 0.9)
