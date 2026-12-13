@@ -93,15 +93,19 @@ jobs:
       - name: Build clean release archive
         run: |
           sh scripts/package_release_candidate.sh
-          test -f dist/sentience-1.5.0/pyproject.toml
-          test -f dist/sentience-1.5.0/LICENSE
-          test -f dist/sentience-1.5.0/NOTICE
-          test -f dist/sentience-1.5.0/sentience/__init__.py
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
+          test -n "$VERSION"
+          ARCHIVE="dist/sentience-$VERSION"
+          test -f "$ARCHIVE/pyproject.toml"
+          test -f "$ARCHIVE/LICENSE"
+          test -f "$ARCHIVE/NOTICE"
+          test -f "$ARCHIVE/sentience/__init__.py"
       - name: Install archive in isolated environment
         run: |
           python -m venv "$RUNNER_TEMP/sentience-archive-venv"
           "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/sentience-1.5.0"
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
+          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/sentience-$VERSION"
           "$RUNNER_TEMP/sentience-archive-venv/bin/python" -c "from sentience import Brain; b=Brain(); print('archive import OK:', type(b).__name__)"
 
   portable-unity-core:
@@ -120,7 +124,7 @@ jobs:
         run: |
           LD_LIBRARY_PATH=sentience/core/native/build dotnet run --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0
           env -u LD_LIBRARY_PATH dotnet run --no-build --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0 -- --verify-native-fallback
-  testpypi-install-verification:
+  previous-testpypi-release-install-verification:
     runs-on: ubuntu-latest
     steps:
       - name: Set up Python
