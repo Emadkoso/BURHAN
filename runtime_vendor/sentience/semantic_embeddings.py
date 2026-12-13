@@ -68,10 +68,17 @@ class MultilingualMMARCOCrossEncoder:
             self._model = CrossEncoder(self.model_name, **kwargs)
         return self._model
 
-    def __call__(self, query: str, passage: str) -> float:
+    def score_many(self, query: str, passages: List[str]) -> List[float]:
+        pairs = [(str(query), str(passage)) for passage in passages]
+        if not pairs:
+            return []
         scores = self._load().predict(
-            [(str(query), str(passage))],
+            pairs,
+            batch_size=32,
             show_progress_bar=False,
             convert_to_numpy=True,
         )
-        return float(scores[0])
+        return [float(score) for score in scores]
+
+    def __call__(self, query: str, passage: str) -> float:
+        return self.score_many(query, [passage])[0]
