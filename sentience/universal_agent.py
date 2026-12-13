@@ -63,8 +63,13 @@ class OpenAICompatibleChatAdapter:
         self.api_key = api_key
         self.timeout = float(timeout)
         self.max_response_bytes = int(max_response_bytes)
+        self._rate_limit_error: Optional[str] = None
 
     def __call__(self, messages: List[Dict[str, str]]) -> str:
+        # A daily/provider 429 is unlikely to recover within this adapter's
+        # lifetime. Stop retrying every benchmark query against an exhausted quota.
+        if self._rate_limit_error is not None:
+            raise RuntimeError(self._rate_limit_error)
         endpoint = self.base_url
         if not endpoint.endswith("/chat/completions"):
             endpoint += "/chat/completions"
@@ -85,7 +90,10 @@ class OpenAICompatibleChatAdapter:
                 data = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = _redact_model_error_detail(exc.read().decode("utf-8", errors="replace"))
-            raise RuntimeError("Model endpoint returned HTTP %s: %s" % (exc.code, detail))
+            message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
+            if exc.code == 429:
+                self._rate_limit_error = message
+            raise RuntimeError(message)
         except urllib.error.URLError as exc:
             raise RuntimeError("Model endpoint connection failed: %s" % _redact_model_error_detail(exc.reason))
         try:
