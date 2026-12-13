@@ -129,6 +129,8 @@ class UniversalAgentBrain:
         tenant_id: Optional[str] = None,
         user_id: Optional[str] = None,
         embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
+        reranker_fn: Optional[Callable[[str, str], float]] = None,
+        reranker_threshold: float = 0.0,
         max_requests_per_minute: Optional[int] = None,
         max_estimated_tokens_per_run: Optional[int] = None,
         max_daily_cost_usd: Optional[float] = None,
@@ -147,6 +149,12 @@ class UniversalAgentBrain:
         if embedding_fn is not None and not callable(embedding_fn):
             raise TypeError("embedding_fn must be callable")
         self.embedding_fn = embedding_fn
+        if reranker_fn is not None and not callable(reranker_fn):
+            raise TypeError("reranker_fn must be callable")
+        self.reranker_fn = reranker_fn
+        self.reranker_threshold = float(reranker_threshold)
+        if not math.isfinite(self.reranker_threshold):
+            raise ValueError("reranker_threshold must be finite")
         self._retrieval_warning = (
             None if embedding_fn else
             "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
@@ -302,6 +310,7 @@ class UniversalAgentBrain:
             coverage = matched / len(terms) if terms else 0.0
             relevance = coverage
             semantic = None
+            reranker_score = None
             if query_vector is not None:
                 try:
                     candidate_vector = self._embed(payload, role="passage")
@@ -321,14 +330,31 @@ class UniversalAgentBrain:
                 cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
                 semantic = max(0.0, min(1.0, cosine))
                 relevance = 0.25 * coverage + 0.75 * semantic
-                threshold = 0.68  # Conservative semantic gate; lexical-only fallback remains separately calibrated.
+                threshold = 0.68  # Used when no cross-encoder verifier is configured.
             else:
                 threshold = 0.35
+            if self.reranker_fn is not None:
+                try:
+                    reranker_score = float(self.reranker_fn(query, payload))
+                    if not math.isfinite(reranker_score):
+                        raise ValueError("reranker_fn returned a non-finite score")
+                    relevance = 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, reranker_score))))
+                    threshold = 1.0 / (1.0 + math.exp(-max(
+                        -60.0, min(60.0, self.reranker_threshold)
+                    )))
+                except Exception as exc:
+                    self.reranker_fn = None
+                    self._retrieval_warning = (
+                        "Semantic reranker unavailable (%s); falling back to embedding retrieval."
+                        % type(exc).__name__
+                    )
+                    return rank(payload, confidence, updated_at, source, is_question, candidate_id)
             if diagnostics is not None:
                 diagnostics.append({
                     "id": candidate_id,
                     "relevance": relevance,
                     "semantic_similarity": semantic,
+                    "reranker_score": reranker_score,
                     "lexical_coverage": coverage,
                     "threshold": threshold,
                     "accepted": relevance >= threshold,
@@ -354,8 +380,8 @@ class UniversalAgentBrain:
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
             source = node.evidence[-1].source if node.evidence else ""
             question = any(mark in payload for mark in ("?", "؟"))
-            score = rank(node.node_id + " " + node.node_type + " " + payload,
-                         node.confidence, node.updated_at, source, question, node.node_id)
+            score = rank(payload, node.confidence, node.updated_at,
+                         source, question, node.node_id)
             if score:
                 fingerprint = hashlib.sha256(
                     self._normalize_retrieval_text(payload).encode("utf-8")
