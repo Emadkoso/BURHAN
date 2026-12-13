@@ -1,7 +1,7 @@
 """Model-agnostic cognitive middleware for AI agents.
 
 UniversalAgentBrain wraps a text-generating model with persistent TII memory,
-lexical retrieval, a bounded tool loop, explicit tool allowlisting, and
+optional embedding-assisted retrieval, a bounded tool loop, explicit tool allowlisting, and
 human-approval requests. It does not contain or train an LLM.
 """
 from __future__ import annotations
