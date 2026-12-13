@@ -1056,3 +1056,49 @@ def test_structured_answerability_rejects_quotes_from_candidate_metadata():
         confidence=0.95, node_type="UserFact",
     )
     assert brain._recall("What is the project called?") == []
+
+
+def test_al_mizan_is_default_memory_answerability_gate():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+    )
+    brain.memory.observe(
+        "trusted-fact", {"statement": "The project is SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = brain._recall("What is the project?")
+    assert len(hits) == 1
+    assert hits[0]["id"] == "trusted-fact"
+
+
+def test_al_mizan_default_gate_abstains_on_model_generated_memory():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+    )
+    brain.memory.observe(
+        "generated-fact", {"statement": "The project is SENTIENCE."},
+        source="agent_output", evidence_level="model_generated",
+        confidence=0.99, node_type="AgentTurn",
+    )
+    assert brain._recall("What is the project?") == []
+
+
+def test_al_mizan_default_gate_reports_ambiguous_candidate_conflict():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+    )
+    brain.memory.observe(
+        "fact-a", {"statement": "The project codename is ORBIT."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "fact-b", {"statement": "The project codename is NOVA."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.92, node_type="UserFact",
+    )
+    assert brain._recall("What is the project codename?") == []
