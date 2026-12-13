@@ -1,4 +1,4 @@
-"""SENTIENCE — Game NPC Cognitive SDK (zero external runtime dependencies)."""
+"""SENTIENCE — NPC and Agent Cognitive Runtime."""
 
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
@@ -47,7 +47,7 @@ from sentience.tii import (
     Decision,
 )
 
-__version__ = "1.5.0"
+__version__ = "1.5.1-rc.1"
 
 __all__ = [
     "TIIEngine",

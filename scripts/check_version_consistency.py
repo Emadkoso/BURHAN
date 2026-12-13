@@ -8,7 +8,11 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-EXPECTED = "1.5.0"
+_pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+_version_match = re.search(r'^version = "([^"]+)"$', _pyproject_text, re.MULTILINE)
+if not _version_match:
+    raise RuntimeError("pyproject.toml: canonical project version is missing")
+EXPECTED = _version_match.group(1)
 
 
 def check(path: str, pattern: str, *, group: int = 1) -> str:
@@ -39,7 +43,6 @@ def main() -> int:
             r'"VersionName":\s*"([^"]+)"',
         ),
         ("release/manifest.json", r'"version":\s*"([^"]+)"'),
-        ("scripts/package_release_candidate.sh", r'OUT="\$ROOT/dist/sentience-([^"]+)"'),
     ]
     checks.extend(
         (str(path.relative_to(ROOT)), r'^version="([^"]+)"$')
@@ -49,6 +52,9 @@ def main() -> int:
     try:
         for path, pattern in checks:
             check(path, pattern)
+        archive_script = (ROOT / "scripts/package_release_candidate.sh").read_text(encoding="utf-8")
+        if 'OUT="$ROOT/dist/sentience-$VERSION"' not in archive_script:
+            raise ValueError("scripts/package_release_candidate.sh: output directory must derive from VERSION")
         manifest = json.loads((ROOT / "release/manifest.json").read_text(encoding="utf-8"))
         if manifest.get("version") != EXPECTED:
             raise ValueError(f"release/manifest.json: found {manifest.get('version')!r}, expected {EXPECTED}")

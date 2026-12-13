@@ -1,36 +1,37 @@
-# SENTIENCE 1.5.0 Release Checklist
+# SENTIENCE 1.5.1-rc.1 Release Candidate Checklist
 
-This document is the release gate for the Apache-2.0 distribution. A checked item must have reproducible evidence; source presence alone is not runtime validation.
+A checked item must have reproducible evidence. Source presence alone is not runtime validation.
 
-## Confirmed on the current `main` baseline
+## Confirmed on the merged main baseline
 
-- [x] Repository license metadata identifies Apache-2.0.
-- [x] Root `LICENSE` contains Apache License 2.0.
-- [x] Root `NOTICE` states the current distribution license and clarifies that archived proprietary terms are historical only.
-- [x] Unity UPM package includes its own `LICENSE` and `NOTICE`.
-- [x] Source archive includes `pyproject.toml`, `LICENSE`, and `NOTICE`.
-- [x] CI archive smoke test installs the generated source archive into an isolated virtual environment.
-- [x] Release version is consistently set to 1.5.0 by `make check-version`.
-- [x] CI for merge commit `6deb03e554b577696602164cb0c47b041f558299` completed successfully: 6/6 jobs, including Python 3.9–3.12, native adapter lifecycle/ASan, examples, benchmark/scalability smoke checks, archive installation, and portable Unity core build/test.
+- [x] Apache-2.0 license metadata, root LICENSE/NOTICE, and Unity package notices are present.
+- [x] NPC coordinate regression fixed in PR #26; full CI passed 8/8 on the PR (run 49094218334).
+- [x] TII persistent collections bounded by `memory_limit`; memory limit survives snapshots; TII constructor preserves its persistence path; Agent Brain turn IDs remain monotonic across eviction/restart. PR #27; CI passed 8/8 (run 49094668147).
+- [x] Agent approval history and daily-cost diagnostics bounded; pending/executing approvals are preserved and the runtime fails closed when the history cap is saturated. PR #28; CI passed 8/8 (run 49094923421).
+- [x] Latest merged-main CI completed successfully: 8/8 jobs, including Python 3.9–3.12, native ASan/LSan, portable .NET/Unity core, wheel/sdist build, release archive smoke, and TestPyPI baseline install (run 49095032427).
+- [x] Python 3.12 suite reported 120 passing tests in CI run 49094923421.
+- [x] TestPyPI install verification for the previously published `sentience-npc==1.5.0` passed in merged-main CI. This does not mean the current release candidate has been uploaded.
 
-## Still blocking a fully verified public release
+## Release-candidate validation still required
 
-- [ ] Build a fresh source archive from the exact release commit and retain its SHA-256.
-- [ ] Build wheel and sdist from the exact release commit; inspect contents and metadata.
-- [ ] Confirm TestPyPI Trusted Publishing environment and run the manual TestPyPI workflow. A prior attempt was blocked by DNS; no successful TestPyPI upload is recorded.
-- [ ] Install the TestPyPI artifact in a clean environment and run import/API smoke tests.
-- [ ] Validate the Unity package inside the Unity Editor and a Play Mode scene with an existing NPC. Portable .NET compilation is not Unity Editor runtime validation.
-- [ ] Keep Unreal and Godot explicitly marked source-only until each engine has a runtime integration test.
-- [ ] Review dependency/license notices for all distributed third-party components.
-- [ ] After all selected release gates pass, create the immutable `v1.5.0` tag and GitHub Release with source archive, wheel, sdist, checksums, and release notes.
+- [ ] Run the complete CI matrix on this exact RC branch and resolve every failure.
+- [ ] Build source archive, wheel, and sdist from the exact RC commit; inspect contents and publish SHA-256 checksums.
+- [ ] Publish `1.5.1-rc.1` to TestPyPI using Trusted Publishing, then install it in a clean environment and run import/API smoke tests.
+- [ ] Reproduce Unity Editor compilation and Play Mode with an existing NPC, and attach logs. A previous Unity integration success was user-reported, but no reproducible Editor/Play Mode artifact is attached here.
+- [ ] Keep Unreal and Godot classified as community-maintained, source-only, and not runtime-verified.
+- [ ] Run a broader paired live-model Agent Brain evaluation. Existing live evidence covers only two scenarios and three repetitions; it is not a general reasoning or competitor-superiority proof.
+- [ ] Review third-party notices and verify the final archive excludes generated build/cache files.
+- [ ] After all RC gates pass, create the immutable tag `v1.5.1-rc.1` and GitHub Release with artifacts, checksums, release notes, and the final compatibility statement.
 
 ## Release truth
 
-- Target version: **1.5.0**
+- Target candidate: **1.5.1-rc.1**
 - License: **Apache-2.0**
-- Current status: **prepared, not published**
-- Engine validation: **Unity pending Editor/Play Mode; Unreal and Godot source-only**
-- Package registry: **not published**
+- Status: **release-candidate validation; not published**
+- NPC Brain: deterministic offline NPC decision runtime; Unity Editor/Play Mode reproduction remains a release gate.
+- Agent Brain: development preview; external model required; not production-certified.
+- Unreal/Godot: source-only, no runtime verification.
+- TestPyPI: version 1.5.0 previously published and install-verified; candidate 1.5.1-rc.1 not yet published.
 - Final tag / GitHub Release: **not created**
 
-Do not set `publish_ready` to true or describe the release as published until the blocking evidence above is attached to the exact release commit.
+Do not set `publish_ready` to true or describe this candidate as published until the blocking evidence above is attached to the exact RC commit.

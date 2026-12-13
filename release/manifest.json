@@ -1,11 +1,11 @@
 {
   "name": "SENTIENCE",
-  "version": "1.5.0",
-  "branch": "main",
-  "release_commit": "6deb03e554b577696602164cb0c47b041f558299",
+  "version": "1.5.1-rc.1",
+  "branch": "release/sentience-1.5.1-rc.1",
+  "release_commit": null,
   "abi_major": 1,
   "abi_minor": 0,
-  "commit_created": true,
+  "commit_created": false,
   "publish_ready": false,
   "engine_classifications": {
     "unity": "OFFICIAL; RUNTIME VERIFICATION PENDING",
@@ -20,6 +20,6 @@
     "__pycache__/",
     ".pytest_cache/"
   ],
-  "release_status": "prepared_not_published",
+  "release_status": "release_candidate_validation",
   "license": "Apache-2.0"
 }

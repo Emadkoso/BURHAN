@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sentience-npc"
-version = "1.5.0"
-description = "Deterministic, offline-first NPC AI SDK (no LLM/cloud API cost): C++17 & Python Behavior Tree / GOAP alternative with beliefs, deception filtering, and Unity support."
+version = "1.5.1-rc.1"
+description = "Dual cognitive runtime: offline deterministic NPC AI SDK plus a model-agnostic Agent Brain preview, with C++17 and Python interfaces."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "Apache-2.0"}
