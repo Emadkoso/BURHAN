@@ -154,3 +154,49 @@ record. A passing result demonstrates that persisted structured feedback can
 be retrieved and transferred through the runtime path; it does not establish
 autonomous learning, LLM reasoning improvement, or broad generalization. CI
 runs the probe in the Python 3.9–3.12 matrix and uploads each JSON report.
+
+
+## 12. Native host-verified feedback ingestion API
+
+`UniversalAgentBrain.record_verified_feedback(feedback, verifier, principal_id=None)`
+now provides a native, auditable path for applications to store structured
+lessons. The required fields are `domain`, `failed_action`,
+`recommended_action`, `evidence`, and `outcome`; `context` is optional.
+The serialized payload is capped at 8,000 characters. The verifier is a
+host-application callback and must return the exact boolean `True`; false,
+truthy non-boolean values, verifier exceptions, or malformed fields are
+rejected before persistence. If the brain has an authorization callback, the
+caller must also be authorized for `record_feedback`.
+
+Accepted lessons are stored as `VerifiedLesson` knowledge nodes with
+`host_verified_feedback` provenance, a content hash, and verifier identity.
+Identical submissions are idempotent. On restart, the normal retrieval path
+can surface the lesson to the model as untrusted contextual data.
+
+Example:
+
+```python
+feedback = {
+    "domain": "cooling",
+    "failed_action": "replace_fan",
+    "recommended_action": "inspect_coolant_level",
+    "evidence": "coolant level measured below the verified operating range",
+    "outcome": "fan replacement did not reduce temperature",
+    "context": "case-104",
+}
+
+def application_verifier(candidate):
+    # Replace with the host application's actual evidence checks.
+    return candidate["evidence"].startswith("coolant level measured")
+
+brain.record_verified_feedback(feedback, application_verifier)
+```
+
+Trust boundary: the application-supplied callback is responsible for
+independent verification. A callback that simply returns `True` does not
+make arbitrary claims true. The method does not autonomously diagnose errors,
+extract lessons, or prove that a lesson generalizes; it provides a safe,
+auditable ingestion and retrieval mechanism for externally verified feedback.
+The new unit tests cover persistence after restart, retrieval into model
+context, rejection, strict boolean verification, idempotency, and host
+authorization. They are run by the existing Python CI matrix.
