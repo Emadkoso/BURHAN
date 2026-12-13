@@ -1,9 +1,9 @@
 """TII 2.0 universal cognitive engine.
 
 The implementation is deliberately domain-independent and standard-library-only.
-It provides bounded working memory, append-only episodic/event records, a small
-knowledge graph, evidence tracking, conditional predictions, decisions, and
-JSON-compatible persistence.
+It provides application-owned working state, bounded episodic/event histories,
+size-limited knowledge and evidence collections, conditional predictions,
+decisions, and JSON-compatible persistence.
 """
 
 from __future__ import annotations
@@ -127,13 +127,17 @@ class TIIEngine:
         self.events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self._sequence = 0
         if self.persistence_path is not None:
-            self.persistence_path.parent.mkdir(parents=True, exist_ok=True)
-            if self.persistence_path.exists():
+            target_path = self.persistence_path
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            if target_path.exists():
                 data = json.loads(
-                    self.persistence_path.read_text(encoding="utf-8")
+                    target_path.read_text(encoding="utf-8")
                 )
                 restored = self.from_dict(data)
                 self.__dict__.update(restored.__dict__)
+                # from_dict creates a detached engine; retain this instance's
+                # configured path so subsequent save() calls remain persistent.
+                self.persistence_path = target_path
         self._enforce_limits()
 
     def _trim_mapping(self, mapping: Dict[str, Any], timestamp: Callable[[Any], float]) -> set:
