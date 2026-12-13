@@ -47,6 +47,9 @@ dev = [
   "scipy>=1.10",
   "matplotlib>=3.7",
 ]
+semantic = [
+  "sentence-transformers>=2.6",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["sentience"]
