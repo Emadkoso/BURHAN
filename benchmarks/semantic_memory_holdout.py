@@ -381,6 +381,10 @@ def main():
             "threshold_filtered_recall_at_5": semantic["recall_at_5"],
             "raw_threshold_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
+        "semantic_answerability_metrics": {
+            "accepted_answer_recall_at_5": semantic["recall_at_5"],
+            "false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
+        },
         "answerability_policy_configured": brain.answerability_fn is not None,
         "answerability_verifier_model": args.answerability_model,
         "decision_layer_measured": (
@@ -421,6 +425,12 @@ def main():
             and semantic["false_positive_rate_on_unanswerable"] <= 0.10
             and ranking_metrics["candidate_recall_at_5"] > baseline["recall_at_5"]
         ),
+        "semantic_answerability_gate_passed": (
+            brain.answerability_fn is not None
+            and semantic["recall_at_5"] >= 0.90
+            and semantic["false_positive_rate_on_unanswerable"] <= 0.10
+        ),
+        "release_gate_passed": False,
         "query_manifest": [
             {"query": query, "expected_id": expected}
             for query, expected in queries
