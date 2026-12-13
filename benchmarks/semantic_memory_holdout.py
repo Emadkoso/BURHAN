@@ -205,7 +205,7 @@ def baseline_recall(brain: UniversalAgentBrain, query: str):
     return [item[2] for item in candidates[:brain.recall_limit]]
 
 
-def evaluate(brain, queries, recall_fn):
+def evaluate(brain, queries, recall_fn, diagnostics=None):
     latencies = []
     expected_count = 0
     recalled = 0
@@ -215,8 +215,16 @@ def evaluate(brain, queries, recall_fn):
     incorrect_total = 0
     for query, expected_id in queries:
         start = time.perf_counter()
-        hits = recall_fn(brain, query)
+        query_diagnostics = []
+        hits = (recall_fn(brain, query, query_diagnostics)
+                if diagnostics is not None else recall_fn(brain, query))
         latencies.append((time.perf_counter() - start) * 1000.0)
+        if diagnostics is not None:
+            diagnostics.append({
+                "query": query,
+                "expected_id": expected_id,
+                "candidate_scores": query_diagnostics,
+            })
         ids = [hit.get("id") for hit in hits]
         retrieved_total += len(ids)
         if expected_id is None:
@@ -279,7 +287,12 @@ def main():
     brain.embedding_fn = provider
     brain._retrieval_warning = None
 
-    semantic = evaluate(brain, queries, lambda agent, q: agent._recall(q))
+    candidate_score_diagnostics = []
+    semantic = evaluate(
+        brain, queries,
+        lambda agent, q, details: agent._recall(q, diagnostics=details),
+        diagnostics=candidate_score_diagnostics,
+    )
     final_rss = rss_mb()
 
     report = {
@@ -290,6 +303,7 @@ def main():
         "languages": ["Arabic", "English", "Arabic-English mixed"],
         "baseline_pre_change_lexical": baseline,
         "candidate_hybrid_semantic": semantic,
+        "candidate_score_diagnostics": candidate_score_diagnostics,
         "model_load_seconds": model_load_seconds,
         "rss_mb_before_model": baseline_rss,
         "rss_mb_after_model_load": model_loaded_rss,
