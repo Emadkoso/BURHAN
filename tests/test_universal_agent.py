@@ -473,3 +473,19 @@ def test_host_authorization_callback_protects_agent_operations():
         brain.run("denied", principal_id="other-user")
     assert brain.run("allowed", principal_id="trusted-user")["response"] == "ok"
     assert len(model.calls) == 1
+
+
+def test_approval_continuation_respects_daily_cost_budget():
+    model = ScriptedModel([
+        encoded("Awaiting.", {"name": "lookup", "arguments": {"key": "x"}}),
+        encoded("Continuation should be blocked."),
+    ])
+    brain = UniversalAgentBrain(
+        model, max_daily_cost_usd=0.006,
+        output_cost_per_1k_tokens=0.001,
+        tools=[AgentTool("lookup", "Lookup", lambda args: {"value": 42})],
+    )
+    approval_id = brain.run("lookup x")["tool_events"][0]["approval_id"]
+    outcome = brain.approve_tool_call(approval_id)
+    assert outcome["continuation_status"] == "daily_cost_budget_exceeded"
+    assert len(model.calls) == 1
