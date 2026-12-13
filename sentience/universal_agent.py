@@ -192,10 +192,8 @@ class UniversalAgentBrain:
         self.tools = {tool.name: tool for tool in tool_list}
         if len(self.tools) != len(tool_list):
             raise ValueError("tool names must be unique")
-        # Serialize all state mutations for this brain instance. This protects
-        # turn IDs, memory updates, pending approvals, and persistence from
-        # concurrent calls within one process. Separate instances/processes
-        # must not share a persistence file without external coordination.
+        # Serialize state mutations within this instance. The optional file
+        # lock below coordinates cooperating instances/processes on local disks.
         self._state_lock = RLock()
         self._approval_lock = self._state_lock
         saved = self.memory.working_memory.get("pending_tool_approvals", {})
