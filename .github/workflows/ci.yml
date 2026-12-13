@@ -30,7 +30,7 @@ jobs:
       - name: Verify release version consistency
         run: make check-version
       - name: Require changelog updates for pull requests
-        if: github.event_name == 'pull_request'
+        if: ${{ github.event_name == 'pull_request' }}
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
