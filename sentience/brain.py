@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple
 
 from sentience.anti_stuck import AntiStuckMonitor
+from sentience.al_mizan import AlMizanGovernance, EvidenceItem
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, PendingClaim
 from sentience.homeostasis import HomeostasisController
@@ -73,6 +74,9 @@ class NPCBrain:
         self.self_model = SelfModel(max_prediction_outcomes=out_cap)
         self.meta = MetaMonitor()
         self.tii = TIIEngine(seed=seed)
+        # Governance is an audit layer: it never blocks deterministic game actions.
+        self.al_mizan_governance = AlMizanGovernance()
+        self._last_evidence_assessment: Optional[Dict[str, Any]] = None
 
         self.decision_log_path = Path(decision_log_path) if decision_log_path else None
         if self.decision_log_path is not None:
@@ -102,6 +106,7 @@ class NPCBrain:
         self.prediction.reset_episode()
         self.meta.reset_episode()
         self.tii.reset_episode()
+        self._last_evidence_assessment = None
         self.demoted_goals.clear()
         self.last_energy = max_energy
         self.last_target = None
@@ -683,12 +688,49 @@ class NPCBrain:
             node_type="Observation",
             event_time=float(obs.step),
         )
+        # AL-MIZAN audits the provenance and confidence of the observation
+        # supporting this tick. It is deliberately non-blocking: game actions
+        # remain governed by NPCBrain's deterministic safety/navigation logic.
+        current_node = self.tii.knowledge_nodes.get("npc-current-position")
+        current_evidence = (
+            current_node.evidence[-1]
+            if current_node is not None and current_node.evidence else None
+        )
+        verified_observation = bool(
+            obs.visible_cells
+            and current_evidence is not None
+            and current_evidence.source == "world_observation"
+            and current_evidence.evidence_level == "verified_fact"
+        )
+        evidence_items = []
+        if current_evidence is not None:
+            evidence_items.append(EvidenceItem(
+                evidence_id="npc-observation-%s" % obs.step,
+                source=current_evidence.source,
+                quote=json.dumps({
+                    "position": list(obs.position),
+                    "visible_cell_count": len(obs.visible_cells),
+                    "step": obs.step,
+                    "action": cmd.action.value,
+                }, sort_keys=True),
+                confidence=current_evidence.confidence,
+                verified=verified_observation,
+            ))
+        assessment = self.al_mizan_governance.assess(evidence_items)
+        self._last_evidence_assessment = {
+            "decision": assessment.decision.value,
+            "reason": assessment.reason,
+            "eligible_count": assessment.eligible_count,
+            "rejected_count": assessment.rejected_count,
+            "verified_observation": verified_observation,
+        }
         self.tii.make_decision(
             goal=str(obs.active_goal) if obs.active_goal is not None else "maintain state",
             alternatives=[{"action": cmd.action.value}],
             chosen_option=cmd.action.value,
             reasons=[cmd.intent_reason, cmd.subgoal],
             constraints={"energy": obs.energy, "max_energy": obs.max_energy},
+            risks={"evidence_governance": dict(self._last_evidence_assessment)},
             reversible=True,
         )
 
@@ -763,6 +805,7 @@ class NPCBrain:
                 "last_tick_time_ms": round(self.last_tick_time_ms, 4),
                 "memory_footprint_kb": self.memory_footprint_kb(),
                 "tii": self.tii.self_evaluate(),
+                "evidence_governance": dict(self._last_evidence_assessment) if self._last_evidence_assessment else None,
             }
 
     def to_dict(self) -> Dict[str, Any]:
