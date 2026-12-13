@@ -2,6 +2,7 @@ import json
 
 from sentience.answerability import build_semantic_answerability_policy
 from sentience.universal_agent import _redact_model_error_detail
+from benchmarks.semantic_memory_holdout import select_answerability_diagnostic_queries
 
 
 def test_semantic_policy_selects_only_known_eligible_candidate():
@@ -90,3 +91,22 @@ def test_provider_error_diagnostics_keep_http_status_and_redact_credentials():
 
 def test_provider_error_diagnostics_are_bounded():
     assert len(_redact_model_error_detail("x" * 1000)) == 500
+
+
+
+def test_live_answerability_diagnostic_sample_respects_free_tier_budget():
+    queries = []
+    for index in range(20):
+        queries.append(("fact-%02d primary" % index, "fact-%02d" % index))
+        queries.append(("fact-%02d alternate" % index, "fact-%02d" % index))
+    queries.extend(("negative-%02d" % index, None) for index in range(20))
+
+    selected = select_answerability_diagnostic_queries(queries)
+
+    assert len(selected) == 40
+    assert sum(1 for _, expected in selected if expected is not None) == 30
+    assert sum(1 for _, expected in selected if expected is None) == 10
+    assert {expected for _, expected in selected if expected is not None} == {
+        "fact-%02d" % index for index in range(20)
+    }
+    assert len({query for query, _ in selected}) == 40
