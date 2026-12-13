@@ -958,3 +958,38 @@ def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff()
     assert observed["query"] == "What is the project called?"
     assert observed["features"][0]["score"] == -0.4
     assert observed["features"][0]["evidence"][0]["source"] == "user_input"
+
+
+
+def test_default_cross_encoder_is_rank_only_and_does_not_cut_negative_logits():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        embedding_fn=lambda text: [1.0, 0.0],
+        reranker_fn=lambda query, passage: -0.4,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    details = []
+    hits = brain._recall("What is the project called?", diagnostics=details)
+    assert hits and hits[0]["id"] == "project-fact"
+    assert details[0]["reranker_score"] == -0.4
+    assert details[0]["threshold"] is None
+    assert details[0]["accepted"] is True
+
+
+def test_explicit_reranker_threshold_remains_a_supported_opt_in_gate():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        embedding_fn=lambda text: [1.0, 0.0],
+        reranker_fn=lambda query, passage: -0.4,
+        reranker_threshold=0.0,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert brain._recall("What is the project called?") == []
