@@ -1,5 +1,7 @@
 ## Unreleased
 
+- When a host answerability policy is configured, preserve the cross-encoder-ranked shortlist for policy evaluation instead of pre-filtering it with the raw-logit cutoff; retain the cutoff-only behavior when no policy is supplied. Add regression coverage for below-cutoff candidates and `None` abstention.
+
 - Separate semantic candidate-ranking metrics (candidate Recall@5 and top-1 accuracy) from accepted-answer recall and unanswerable false-positive rate; label the previously inspected 100-query set as diagnostic rather than blind holdout.
 
 - Add an optional multilingual cross-encoder relevance verifier after semantic memory candidate scoring, with a configurable raw-logit threshold and lexical/embedding fallback if the verifier fails.
