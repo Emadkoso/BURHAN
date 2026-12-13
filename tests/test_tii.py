@@ -103,3 +103,50 @@ def test_tii_public_architecture_aliases_and_brain_integration():
 
     restored = NPCBrain.from_dict(json.loads(json.dumps(brain.to_dict())))
     assert restored.tii.working_memory["goal"] == "(5, 5)"
+
+
+
+def test_memory_limit_bounds_persistent_collections_and_round_trips():
+    engine = TIIEngine(seed=13, memory_limit=3)
+
+    for index in range(10):
+        engine.observe("entity-%d" % index, {"value": index}, source="test")
+        engine.connect("entity-%d" % index, "related_to", "anchor")
+        engine.record_procedure(
+            "procedure-%d" % index, ["step"], success_criteria={"done": True}
+        )
+        engine.record_prediction(
+            statement="prediction %d" % index,
+            domain="test",
+            target_variable="outcome",
+            forecast_horizon=1,
+            probability=0.5,
+            conditions={},
+            resolution_criteria={},
+        )
+        engine.make_decision(
+            goal="goal %d" % index,
+            alternatives=[{"option": "a"}],
+            chosen_option="a",
+        )
+
+    for index in range(10):
+        engine.observe("repeated-entity", {"revision": index}, source="test")
+
+    assert len(engine.knowledge_nodes) <= 3
+    assert len(engine.semantic_memory) <= 3
+    assert len(engine.evidence_memory) <= 3
+    assert len(engine.relationships) <= 3
+    assert len(engine.procedural_memory) <= 3
+    assert len(engine.predictions) <= 3
+    assert len(engine.decisions) <= 3
+    assert len(engine.knowledge_nodes["repeated-entity"].evidence) <= 3
+    assert len(engine.episodic_memory) <= 3
+    assert len(engine.events) <= 3
+
+    snapshot = json.loads(json.dumps(engine.to_dict()))
+    assert snapshot["memory_limit"] == 3
+    restored = TIIEngine.from_dict(snapshot)
+    assert restored.memory_limit == 3
+    assert len(restored.knowledge_nodes) <= 3
+    assert len(restored.evidence_memory) <= 3
