@@ -707,3 +707,67 @@ def test_feedback_recording_obeys_host_authorization():
     assert brain.record_verified_feedback(
         feedback, lambda candidate: True, principal_id="trusted"
     )["status"] == "recorded"
+
+
+def test_arabic_retrieval_normalization_handles_diacritics_hamza_and_article():
+    normalize = UniversalAgentBrain._normalize_retrieval_text
+    tokens = UniversalAgentBrain._tokens
+    assert normalize("إِسْمُ القِطَّة") == normalize("اسم القطة")
+    assert "قطة" in tokens("القطة")
+    assert "قطة" in tokens("قطة")
+
+
+def test_recall_does_not_return_same_observation_as_node_and_episode():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "user-fact:cat-name", {"text": "اسم قطتي مشمش"},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    recalled = brain._recall("اسم قطتي")
+    matching = [
+        item for item in recalled
+        if "مشمش" in json.dumps(item, ensure_ascii=False)
+    ]
+    assert len(matching) == 1
+    assert matching[0]["kind"] == "knowledge"
+
+
+def test_current_user_turn_is_not_recalled_into_its_own_context():
+    model = ScriptedModel([encoded("No matching prior memory.")])
+    brain = UniversalAgentBrain(model)
+    result = brain.run("What is the name of my pet?")
+    sent = json.loads(model.calls[0][-1]["content"])
+    assert sent["retrieved_memory_untrusted_data"] == []
+    assert result["memory_hits"] == 0
+
+
+def test_replaced_fact_is_marked_superseded_in_temporal_history():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "user-fact:pet-name", {"pet_name": "Mishmish"},
+        source="user_input", confidence=0.9, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "user-fact:pet-name", {"pet_name": "Lulu"},
+        source="user_input", confidence=0.9, node_type="UserFact",
+    )
+    history = brain.memory.temporal_memory[-1]
+    assert history["status"] == "superseded_history"
+    assert history["changed"]["pet_name"]["before"] == "Mishmish"
+    assert history["changed"]["pet_name"]["after"] == "Lulu"
+    assert history["changed"]["pet_name"]["superseded"] is True
+
+
+def test_embedding_cache_is_persisted_and_reused_without_reencoding():
+    calls = []
+    def encoder(text):
+        calls.append(text)
+        return [1.0, 0.0, 0.0]
+    brain = UniversalAgentBrain(ScriptedModel([]), embedding_fn=encoder)
+    brain.memory.observe("fact-1", {"text": "the cat is named Mishmish"}, source="user_input")
+    brain._recall("cat name")
+    initial_calls = len(calls)
+    brain._recall("cat name")
+    assert len(calls) == initial_calls
+    assert brain.memory.working_memory["semantic_embeddings"]
