@@ -1,15 +1,37 @@
 # SENTIENCE Documentation
 
-- **Official engine support:** Unity only. Unreal and Godot material is community-maintained, source-level only, and has no runtime verification; see [community notes](community/README.md).
-- [PYTHON_QUICKSTART.md](PYTHON_QUICKSTART.md) — Install, run a deterministic Brain, and inspect its audit trail.
-- [quickstart.md](quickstart.md) — Five-line bilingual quickstart shown in the 60-second demo.
-- [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md) — Bilingual time-coded script for the quickstart video.
-- [ARCHITECTURE.md](ARCHITECTURE.md) — System layers, cognitive loop, and ASCII architecture diagram.
-- [BENCHMARK.md](BENCHMARK.md) — Benchmark methodology, 12 experiments, 7 baselines, and statistical tests.
-- [LIMITATIONS.md](LIMITATIONS.md) — Known limitations, untested engine binaries, and scope boundaries.
-- [CHANGELOG.md](../CHANGELOG.md) — Current release notes.
-- [Community integrations](community/README.md) — Non-official source-only integrations.
+**Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
+
+## Core references
+- [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
+- [API Reference](API_REFERENCE.md) — public API contracts.
+- [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, persistence.
+- [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
+- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and validation evidence.
+- [Known Limitations](KNOWN_LIMITATIONS.md) — compatibility and runtime limits.
+- [Limitations and Honest Scope](LIMITATIONS.md) — performance and scope caveats.
+- [Performance and Scalability Report](PERFORMANCE_SCALABILITY_REPORT.md) — historical measurements and methodology.
+- [Benchmark](BENCHMARK.md) — benchmark methodology and experiment summaries.
+- [ABI and Decision Lifecycle](ABI_LIFECYCLE_REFERENCE.md) — native ABI and lifecycle.
+- [Production Integration](PRODUCTION_INTEGRATION.md) — host/game integration responsibilities; not production certification.
+- [Python Quickstart](PYTHON_QUICKSTART.md) — local Python setup.
+- [Unity Quickstart](UNITY_QUICKSTART.md) — Unity source setup and troubleshooting.
+- [Existing NPC tutorial](UNITY_EXISTING_NPC_TUTORIAL.md) — Unity adapter integration.
+- [Quickstart video script](VIDEO_SCRIPT.md) — bilingual script and media references.
+- [Root changelog](../CHANGELOG.md) — canonical change history.
+
+## Quickstarts and community material
+- [Five-line bilingual quickstart](quickstart.md) — compact starter example.
+- [Universal NPC Adapter](UNIVERSAL_NPC_ADAPTER.md) and [Universal NPC Integration](UNIVERSAL_NPC_INTEGRATION.md) — adapter-specific contracts.
+- [Community integrations](community/README.md) — Unreal and Godot source-only examples; not official engine support and not runtime-verified.
+
+## Documentation conventions
+- The root README is the public overview and entry point.
+- This index routes readers to detailed references; it does not redefine their technical contracts.
+- Project Status is the canonical source for current validation claims.
+- The root CHANGELOG is the canonical history; docs/CHANGELOG.md is historical material.
+- Performance figures must retain their benchmark context and must not be presented as hardware-independent guarantees.
+- CI, portable builds, engine runtime tests, and production certification are distinct evidence levels.
 
 ## العربية
-
-المحرك المدعوم رسميًا هو Unity فقط. مواد Unreal وGodot مجتمعية ومصدرية فقط ولم تُختبر وقت التشغيل؛ راجع [ملاحظات المجتمع](community/README.md). راجع [دليل البدء السريع](quickstart.md) و[سيناريو الفيديو](VIDEO_SCRIPT.md).
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.

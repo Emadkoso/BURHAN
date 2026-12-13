@@ -2,10 +2,10 @@
 
 ## English
 
-Install the published package (publication is pending):
+Install from a repository checkout:
 
 ```bash
-pip install sentience-npc
+pip install .
 ```
 
 Create a deterministic local Brain and inspect its decision:
@@ -31,10 +31,10 @@ Run the interactive terminal demo with `python -m sentience.demo`.
 
 ## العربية
 
-ثبّت الحزمة بعد نشرها (النشر لم يتم بعد):
+من نسخة محلية للمستودع، ثبّت الحزمة:
 
 ```bash
-pip install sentience-npc
+pip install .
 ```
 
 أنشئ عقلًا محليًا وحتميًا وافحص قراره:

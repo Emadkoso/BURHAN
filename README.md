@@ -4,7 +4,9 @@
 
 ## Quickstart (English)
 
-Install after the package is published: `pip install sentience-npc`
+For the current validation baseline and support classifications, see [Project Status](docs/PROJECT_STATUS.md).
+
+Install from a repository checkout: `pip install .`
 
 ```python
 from sentience import Brain
@@ -22,11 +24,15 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 [![15-second preview](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
 
-[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)]()
+[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)](docs/PERFORMANCE_SCALABILITY_REPORT.md) [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)](LICENSE)
 
 SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
 ## Documentation & Quickstart
+- **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
+- **Architecture**: `docs/ARCHITECTURE.md`
+- **Documentation index**: `docs/README.md`
+- **Compatibility Matrix**: `docs/COMPATIBILITY_MATRIX.md`
 - **Release readiness checklist**: `release/RELEASE_CHECKLIST.md`
 - **API Reference**: `docs/API_REFERENCE.md`
 - **Universal Agent Brain (development preview)**: `docs/UNIVERSAL_AGENT_BRAIN.md`
@@ -62,12 +68,12 @@ decision = tii.make_decision(
 
 ## Universal Agent Brain (Development Preview)
 
-The package also exposes `UniversalAgentBrain`: a provider-neutral agent runtime
+The package also exposes `UniversalAgentBrain`: a provider-neutral middleware runtime
 with TII-backed memory, lexical/optional embedding retrieval, allowlisted tools,
 human approvals, local persistence, and runtime budgets. It does not include or
 train an LLM; the application supplies the model callable and owns provider
 credentials. This component remains a development preview and is not production
-certified. See [the Agent Brain guide](docs/UNIVERSAL_AGENT_BRAIN.md).
+certified. It wraps a model callable supplied by the host; it is not itself an LLM. See [the Agent Brain guide](docs/UNIVERSAL_AGENT_BRAIN.md).
 
 ## When to use SENTIENCE
 
@@ -90,13 +96,13 @@ a game-side action.
 |---|---|---|
 | Behavior tree (BT) | Hand-authored branching and task execution | SENTIENCE exposes a deterministic decision plus evidence; it does not replace game action execution. |
 | GOAP | Goal planning over modeled actions and preconditions | SENTIENCE's quickstart is a compact event-to-decision policy, not a GOAP planner. |
-| LLM | Flexible language generation, often variable and/or remote | SENTIENCE is local and deterministic, with less natural-language understanding and no cloud or inference cost. |
+| LLM | Flexible language generation, often variable and/or remote | SENTIENCE NPC Brain is local and deterministic, with less natural-language understanding and no hosted inference cost. |
 
 ## العربية
 
 ### البدء السريع
 
-بعد نشر الحزمة: `pip install sentience-npc`
+من نسخة محلية للمستودع: `pip install .`
 
 ```python
 from sentience import Brain
@@ -107,7 +113,7 @@ decision = brain.think()
 brain.act(decision); print(decision, brain.audit_trail())
 ```
 
-التجربة التفاعلية: [`python -m sentience.demo`](sentience/demo.py). الإصدار 1.5.0 منشور على TestPyPI، أما مرشح الإصدار الحالي فلم يُنشر بعد على PyPI أو TestPyPI.
+التجربة التفاعلية: [`python -m sentience.demo`](sentience/demo.py). تختلف حالة نشر الحزم باختلاف الإصدار؛ راجع سجل الإصدارات وصفحة PyPI قبل الاعتماد على أي نسخة منشورة.
 
 [شاهد البدء السريع في 60 ثانية](docs/media/quickstart.mp4) · [التسجيل النصي للطرفية](docs/media/quickstart.cast) · [سيناريو الفيديو](docs/VIDEO_SCRIPT.md)<br />
 [![معاينة 15 ثانية](docs/media/quickstart.gif)](docs/media/quickstart.mp4)

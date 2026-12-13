@@ -1,5 +1,7 @@
 # Known Limitations and Compatibility Matrix
 
+**Current evidence baseline:** [Project Status](PROJECT_STATUS.md), main commit `21535e6`, CI [run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601).
+
 ## ملخص بالعربية
 
 يوضح هذا المستند حدود التحقق والقيود المعروفة. النواة الأصلية واختبارات الواجهة المحمولة لا تثبت عمل محرك لعبة؛ Unity هو الدعم الرسمي الوحيد، وUnreal وGodot مجتمعيان ومصدريان فقط.
@@ -8,8 +10,9 @@
 
 | Integration | Source exists | Build evidence | Runtime evidence | Existing-NPC evidence | Classification |
 |---|---:|---:|---:|---:|---|
-| Native adapter | Yes | Yes, local C++ shared library and C consumer | Native test process only | Not applicable | RUNTIME TESTED |
-| Unity | Yes | Portable .NET wrapper only; not Unity | No | No | SOURCE ONLY |
+| Native adapter | Yes | Native C++ shared library and C consumer checks | Native test process only | Not applicable | RUNTIME TESTED |
+| Unity portable C# core | Yes | Portable .NET core CI succeeded in run #239 | No Unity Editor / Play Mode evidence | No | PORTABLE BUILD/TEST ONLY |
+| Unity game integration | Yes | Unity bridge source exists | No current verified game-scene run | No | NOT RUNTIME-VERIFIED |
 | Unreal Engine 5 | Yes | No Unreal build | No | No | SOURCE ONLY |
 | Godot 4 | Yes | No GDExtension build | No | No | SOURCE ONLY |
 
@@ -32,11 +35,26 @@
   cancellation, and unresolved actions remain a lifecycle risk.
 - No Phase 3 crowd, latency, memory, or managed-versus-native benchmarks have
   been collected.
-- CI definitions were inspected but no GitHub Actions run or branch-protection
-  configuration was verified.
+- CI run #239 succeeded for the Python matrix, distribution, archive-install, and portable C# core jobs. Its semantic-memory-holdout job was skipped; it is not a passing holdout result.
+- A successful CI run does not establish production readiness or Unity Editor / Play Mode validation.
 
 Passing native or portable managed tests does not upgrade an engine's
 classification. See the [production guide](PRODUCTION_INTEGRATION.md) and
 [performance report](PERFORMANCE_SCALABILITY_REPORT.md).
 Unity is the only officially supported engine. Unreal and Godot source is
 community-maintained and has no runtime verification.
+
+
+## Additional runtime and persistence boundaries
+
+- The C# `SemanticMemoryStore` contains bounded structured facts in process memory (default capacity 10,000). The inspected implementation has no serializer/restore contract, so these facts must not be represented as persistent across process restarts.
+- Python `NPCBrain.to_dict()/from_dict()` is a separate persistence path and does not imply persistence for the Unity C# store.
+- Universal Agent Brain's local TII snapshot persistence is distinct from NPC semantic memory. File locking is not a distributed transaction or distributed lock.
+- The host application must authenticate users and enforce tenant authorization. Storage namespacing alone is not an authorization boundary.
+- AL-MIZAN evaluates supplied evidence and provenance metadata; it does not independently verify objective truth.
+- The Agent Brain offline deterministic suite does not establish live-model quality. Broad paired, held-out evaluation remains outstanding.
+- The Agent runtime wraps a host-supplied model callable; it is not a standalone language model and is not production-certified.
+
+See [Project Status](PROJECT_STATUS.md) for the canonical validation baseline and [Architecture](ARCHITECTURE.md) for system boundaries.
+
+- Some source files retain historical Apache-2.0 and legacy copyright headers. Their ownership and current licensing scope require a file-by-file audit; do not rewrite notices or claim uniform dual licensing without that review.

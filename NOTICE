@@ -1,11 +1,19 @@
-SENTIENCE
-Copyright 2026 ENTITY 8 / SENTIENCE Research
+SENTIENCE — PROJECT-LEVEL LICENSE NOTICE
 
-This product includes software licensed under the Apache License, Version 2.0.
-The previous proprietary license is preserved only as historical material in
-archive/LICENSE_COMMERCIAL.txt and does not govern the current distribution.
+Copyright (c) 2026 Emad Koso. All rights reserved.
 
-## العربية
+The current project-level licensing options are stated in the repository-root
+LICENSE file: GNU AGPL-3.0-or-later OR the SENTIENCE Commercial License.
 
-حقوق النشر 2026 ENTITY 8 / SENTIENCE Research. هذا المنتج مرخص بموجب Apache-2.0.
-الترخيص التجاري السابق محفوظ في الأرشيف كمرجع تاريخي ولا يحكم التوزيع الحالي.
+This NOTICE is informational and does not replace the complete license texts,
+the license terms applicable to historical releases, or any applicable
+file-level copyright and license notices. Some source files still carry historical Apache-2.0 and legacy copyright headers; those headers have not been rewritten in this pass and require a file-by-file rights and licensing review before claiming that every file is available under both current project-level options. Earlier revisions were distributed
+under Apache-2.0; permissions already granted for those revisions remain
+subject to their original license terms. This current dual-license notice
+applies only to versions and contributions for which the rights holder has
+the necessary rights to grant it.
+
+For the current license texts, see:
+- LICENSE
+- LICENSE-AGPL-3.0.txt
+- LICENSE-COMMERCIAL.md
