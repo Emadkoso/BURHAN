@@ -40,7 +40,6 @@ def main() -> int:
             r'"VersionName":\s*"([^"]+)"',
         ),
         ("release/manifest.json", r'"version":\s*"([^"]+)"'),
-        ("scripts/package_release_candidate.sh", r'OUT="\$ROOT/dist/sentience-([^"]+)"'),
     ]
     checks.extend(
         (str(path.relative_to(ROOT)), r'^version="([^"]+)"$')
@@ -50,6 +49,9 @@ def main() -> int:
     try:
         for path, pattern in checks:
             check(path, pattern)
+        archive_script = (ROOT / "scripts/package_release_candidate.sh").read_text(encoding="utf-8")
+        if 'OUT="$ROOT/dist/sentience-$VERSION"' not in archive_script:
+            raise ValueError("scripts/package_release_candidate.sh: output directory must derive from VERSION")
         manifest = json.loads((ROOT / "release/manifest.json").read_text(encoding="utf-8"))
         if manifest.get("version") != EXPECTED:
             raise ValueError(f"release/manifest.json: found {manifest.get('version')!r}, expected {EXPECTED}")
