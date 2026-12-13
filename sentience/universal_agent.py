@@ -6,6 +6,7 @@ human-approval requests. It does not contain or train an LLM.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -125,10 +126,45 @@ class UniversalAgentBrain:
         max_pending_approvals: int = 256,
         approval_ttl_seconds: float = 900.0,
         tenant_id: Optional[str] = None,
+        embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
+        max_requests_per_minute: Optional[int] = None,
+        max_estimated_tokens_per_run: Optional[int] = None,
+        max_daily_cost_usd: Optional[float] = None,
+        input_cost_per_1k_tokens: float = 0.0,
+        output_cost_per_1k_tokens: float = 0.0,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
         self.model = model
+        if embedding_fn is not None and not callable(embedding_fn):
+            raise TypeError("embedding_fn must be callable")
+        self.embedding_fn = embedding_fn
+        self._embedding_cache: Dict[str, List[float]] = {}
+        self.max_requests_per_minute = (
+            None if max_requests_per_minute is None else int(max_requests_per_minute)
+        )
+        self.max_estimated_tokens_per_run = (
+            None if max_estimated_tokens_per_run is None
+            else int(max_estimated_tokens_per_run)
+        )
+        self.max_daily_cost_usd = (
+            None if max_daily_cost_usd is None else float(max_daily_cost_usd)
+        )
+        self.input_cost_per_1k_tokens = float(input_cost_per_1k_tokens)
+        self.output_cost_per_1k_tokens = float(output_cost_per_1k_tokens)
+        if self.max_requests_per_minute is not None and self.max_requests_per_minute < 1:
+            raise ValueError("max_requests_per_minute must be positive")
+        if self.max_estimated_tokens_per_run is not None and self.max_estimated_tokens_per_run < 1:
+            raise ValueError("max_estimated_tokens_per_run must be positive")
+        if self.max_daily_cost_usd is not None:
+            if not math.isfinite(self.max_daily_cost_usd) or self.max_daily_cost_usd <= 0:
+                raise ValueError("max_daily_cost_usd must be finite and positive")
+            if self.input_cost_per_1k_tokens < 0 or self.output_cost_per_1k_tokens < 0:
+                raise ValueError("token cost rates cannot be negative")
+            if self.input_cost_per_1k_tokens + self.output_cost_per_1k_tokens <= 0:
+                raise ValueError("daily cost budget requires at least one non-zero token cost rate")
+        if not math.isfinite(self.input_cost_per_1k_tokens) or not math.isfinite(self.output_cost_per_1k_tokens):
+            raise ValueError("token cost rates must be finite")
         if tenant_id is not None and (not isinstance(agent_id, str) or not agent_id.strip()):
             raise ValueError("tenant-scoped brains require an explicit stable agent_id")
         self.agent_id = agent_id or "agent-" + uuid.uuid4().hex[:10]
@@ -191,20 +227,32 @@ class UniversalAgentBrain:
         This is deterministic lexical retrieval, not embedding-based semantic search.
         """
         terms = self._tokens(query)
-        if not terms:
+        if not terms and self.embedding_fn is None:
             return []
         now = time.time()
         candidates = []
+        query_vector = self._embed(query) if self.embedding_fn else None
 
         def rank(payload: str, confidence: float, updated_at: float) -> float:
             matched = len(terms & self._tokens(payload))
-            if not matched:
+            coverage = matched / len(terms) if terms else 0.0
+            relevance = coverage
+            if query_vector is not None:
+                candidate_vector = self._embed(payload)
+                if len(candidate_vector) != len(query_vector):
+                    raise ValueError("embedding_fn returned inconsistent vector dimensions")
+                dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
+                qnorm = math.sqrt(sum(a * a for a in query_vector))
+                cnorm = math.sqrt(sum(b * b for b in candidate_vector))
+                cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
+                semantic = max(0.0, min(1.0, (cosine + 1.0) / 2.0))
+                relevance = 0.3 * coverage + 0.7 * semantic
+            if relevance <= 0:
                 return 0.0
-            coverage = matched / len(terms)
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
-            return coverage * recency * certainty
+            return relevance * recency * certainty
 
         for node in self.memory.knowledge_nodes.values():
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
@@ -228,6 +276,23 @@ class UniversalAgentBrain:
                 }))
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
+
+    def _embed(self, text: str) -> List[float]:
+        """Create/cache a validated embedding from the caller-supplied encoder."""
+        key = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        cached = self._embedding_cache.get(key)
+        if cached is not None:
+            return cached
+        vector = self.embedding_fn(text)
+        if not isinstance(vector, (list, tuple)) or not vector:
+            raise ValueError("embedding_fn must return a non-empty numeric vector")
+        values = [float(item) for item in vector]
+        if not all(math.isfinite(item) for item in values):
+            raise ValueError("embedding_fn returned non-finite values")
+        if len(self._embedding_cache) >= 2048:
+            self._embedding_cache.clear()
+        self._embedding_cache[key] = values
+        return values
 
     def _bounded_value(self, value: Any) -> Any:
         """Canonicalize tool output and cap what enters logs and model context."""
@@ -383,6 +448,17 @@ class UniversalAgentBrain:
             raise ValueError("user_input must be a non-empty string")
         if len(user_input) > self.max_input_chars:
             raise ValueError("user_input exceeds max_input_chars")
+        now = time.time()
+        if self.max_requests_per_minute is not None:
+            recent = [
+                float(item) for item in self.memory.working_memory.get("request_timestamps", [])
+                if now - float(item) < 60.0
+            ]
+            if len(recent) >= self.max_requests_per_minute:
+                raise RuntimeError("agent request rate limit exceeded")
+            recent.append(now)
+            self.memory.working_memory["request_timestamps"] = recent
+        estimated_tokens = 0
         self._turn += 1
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         self.memory.observe(
@@ -407,12 +483,41 @@ class UniversalAgentBrain:
         model_calls = 0
         final_response = ""
         for step in range(self.max_tool_calls + 1):
+            prompt_chars = len(json.dumps(messages, ensure_ascii=False, default=str))
+            input_tokens = max(1, math.ceil(prompt_chars / 4))
+            if (self.max_estimated_tokens_per_run is not None
+                    and estimated_tokens + input_tokens > self.max_estimated_tokens_per_run):
+                tool_events.append({"status": "blocked", "reason": "estimated_token_budget_exceeded"})
+                break
+            utc_day = time.strftime("%Y-%m-%d", time.gmtime())
+            daily_costs = self.memory.working_memory.setdefault("estimated_daily_cost_usd", {})
+            daily_cost = float(daily_costs.get(utc_day, 0.0))
+            projected_output_tokens = max(1, math.ceil(self.max_model_response_chars / 4))
+            projected_cost = (
+                input_tokens * self.input_cost_per_1k_tokens
+                + projected_output_tokens * self.output_cost_per_1k_tokens
+            ) / 1000.0
+            if self.max_daily_cost_usd is not None and daily_cost + projected_cost > self.max_daily_cost_usd:
+                tool_events.append({"status": "blocked", "reason": "estimated_daily_cost_budget_exceeded"})
+                break
             raw = self.model(messages)
             model_calls += 1
             if not isinstance(raw, str):
                 raise TypeError("model callable must return a string")
             if len(raw) > self.max_model_response_chars:
                 raise ValueError("model response exceeds max_model_response_chars")
+            output_tokens = max(1, math.ceil(len(raw) / 4))
+            estimated_tokens += input_tokens + output_tokens
+            actual_estimated_cost = (
+                input_tokens * self.input_cost_per_1k_tokens
+                + output_tokens * self.output_cost_per_1k_tokens
+            ) / 1000.0
+            if self.max_daily_cost_usd is not None:
+                daily_costs[utc_day] = daily_cost + actual_estimated_cost
+            self._persist()
+            if (self.max_estimated_tokens_per_run is not None
+                    and estimated_tokens > self.max_estimated_tokens_per_run):
+                raise RuntimeError("estimated token budget exceeded after model response")
             parsed = self._decode(raw)
             final_response = str(parsed.get("response", ""))
             tool_call = parsed.get("tool_call")
