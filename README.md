@@ -22,7 +22,7 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 [![15-second preview](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
 
-[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-Apache--2.0-blue)]()
+[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)]()
 
 SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
@@ -125,6 +125,15 @@ brain.act(decision); print(decision, brain.audit_trail())
 Unity هو المحرك الوحيد المدعوم رسميًا؛ وتكاملات Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل.
 
 تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
+
+## الترخيص المزدوج (Dual License)
+
+يخضع مشروع **SENTIENCE** لنظام **الترخيص المزدوج (`AGPL-3.0-or-later` أو `Commercial License`)**:
+
+1. **الترخيص مفتوح المصدر (`AGPL-3.0-or-later` — `LICENSE-AGPL-3.0.txt`):**
+   - للمشاريع مفتوحة المصدر، والبحث العلمي، والتقييم، بشرط الالتزام الكامل بشروط `AGPL-3.0`، بما في ذلك إتاحة الكود المصدري الكامل للعمل المشتق عند انطباق شروط الترخيص.
+2. **الترخيص التجاري (`LICENSE-COMMERCIAL.md`):**
+   - مطلوب للاستخدام المغلق المصدر أو التجاري الذي لا يلتزم بمتطلبات الكشف المصدري في `AGPL-3.0`.
 
 ## Reproduce All Verified Checks
 ```bash
