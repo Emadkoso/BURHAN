@@ -67,3 +67,15 @@ def test_self_model_rejects_non_finite_probabilities_and_unbounded_history():
         SelfModel(max_prediction_outcomes=1.5)
     with pytest.raises(TypeError, match="bool"):
         model.record_prediction_outcome(0.5, 1)
+
+
+def test_self_model_rejects_invalid_episode_counters():
+    import pytest
+
+    model = SelfModel()
+    with pytest.raises(ValueError, match="non-empty string"):
+        model.record_episode("", True, 1, 0, 0, 0, 0, 0)
+    with pytest.raises(ValueError, match="non-negative integer"):
+        model.record_episode("scenario", True, -1, 0, 0, 0, 0, 0)
+    with pytest.raises(TypeError, match="bool"):
+        model.record_episode("scenario", 1, 1, 0, 0, 0, 0, 0)
