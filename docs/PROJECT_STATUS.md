@@ -1,7 +1,8 @@
 # SENTIENCE Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-14  
-**Repository baseline:** main at 21535e6d0642ba944047662a4d4955c1d5b88a80  
+**Current repository baseline:** main at 34fe63e7426c45a732a274a5807475fadb0b8ca2  
+**CI-tested commit:** 21535e6d0642ba944047662a4d4955c1d5b88a80  
 **CI baseline:** [Run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601), completed successfully.
 
 ## ملخص بالعربية
@@ -69,4 +70,4 @@ The root CHANGELOG.md is the canonical change history. docs/CHANGELOG.md is a hi
 
 ## Update policy
 
-When a validation claim changes, update this page and the relevant detailed reference in the same pull request. Record the commit SHA, workflow run, job outcome, and whether a check was skipped. Keep historical measurements labeled as historical; do not silently promote them to current results.
+When a validation claim changes, update this page and the relevant detailed reference in the same change set. Record the commit SHA, workflow run, job outcome, and whether a check was skipped. Keep historical measurements labeled as historical; do not silently promote them to current results.
