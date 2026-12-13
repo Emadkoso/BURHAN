@@ -404,7 +404,10 @@ def test_semantic_retrieval_uses_optional_embedding_callback():
         embedding_fn=lambda text: [1.0, 0.0] if ("car" in text or "automobile" in text)
         else [0.0, 1.0],
     )
-    brain.memory.observe("vehicle-fact", {"description": "car"}, source="test")
+    brain.memory.observe(
+        "vehicle-fact", {"description": "car"}, source="user_input",
+        evidence_level="user_reported", confidence=0.95, node_type="UserFact",
+    )
     recalled = brain._recall("automobile")
     assert any(item.get("id") == "vehicle-fact" for item in recalled)
 
