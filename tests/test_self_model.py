@@ -52,3 +52,18 @@ def test_meta_monitor_intervenes_on_repeated_astar_failure_and_low_energy():
     assert intervention2.should_demote_goal is True
     assert intervention2.should_activate_escape is True
     assert intervention2.should_reorder_subgoals is True
+
+
+def test_self_model_rejects_non_finite_probabilities_and_unbounded_history():
+    import pytest
+
+    model = SelfModel()
+    for value in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="finite"):
+            model.record_prediction_outcome(value, True)
+    with pytest.raises(ValueError, match="positive integer"):
+        SelfModel(max_prediction_outcomes=0)
+    with pytest.raises(ValueError, match="positive integer"):
+        SelfModel(max_prediction_outcomes=1.5)
+    with pytest.raises(TypeError, match="bool"):
+        model.record_prediction_outcome(0.5, 1)
