@@ -3,6 +3,7 @@
 - Require non-empty provenance and quotes, finite confidence in [0, 1], current evidence, and independently verified evidence by default; reject malformed trust flags and ambiguous top-ranked evidence.
 - Export the governance API from the package root and add focused regression tests. This policy evaluates host-supplied metadata; it does not independently establish truth.
 - Integrate AL-MIZAN as the mandatory answerability gate in UniversalAgentBrain: trusted memory provenance is assessed before a recall is accepted; generated model output is not treated as verified evidence, and ambiguous evidence causes abstention.
+- Resolve candidate ambiguity using the retrieval-score margin before evaluating evidence confidence; preserve host-verifier diagnostics while ensuring its result cannot override AL-MIZAN abstention.
 
 ## Unreleased
 - Reject non-finite observation times, relationship validity windows, and restored timestamps so NaN or infinity cannot enter temporal state.
