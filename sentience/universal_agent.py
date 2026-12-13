@@ -74,8 +74,8 @@ class OpenAICompatibleChatAdapter:
         self._rate_limit_error: Optional[str] = None
 
     def __call__(self, messages: List[Dict[str, str]]) -> str:
-        # A daily/provider 429 is unlikely to recover within this adapter's
-        # lifetime. Stop retrying every benchmark query against an exhausted quota.
+        # A previous exhausted-quota response is cached to avoid spending
+        # every remaining benchmark query on a provider that is still throttling.
         if self._rate_limit_error is not None:
             raise RuntimeError(self._rate_limit_error)
         endpoint = self.base_url
@@ -87,35 +87,52 @@ class OpenAICompatibleChatAdapter:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
-        request = urllib.request.Request(
-            endpoint, data=payload, headers=headers, method="POST"
-        )
         # Serialize calls and enforce a caller-selected minimum start interval.
-        # This is useful for provider trial tiers with strict requests/minute caps.
+        # Retry a transient 429 only a bounded number of times; respect numeric
+        # Retry-After when supplied and never spin against an exhausted quota.
         with self._request_lock:
             if self._rate_limit_error is not None:
                 raise RuntimeError(self._rate_limit_error)
-            now = time.monotonic()
-            if self._last_request_started_at is not None:
-                elapsed = now - self._last_request_started_at
-                remaining = self.min_request_interval_seconds - elapsed
-                if remaining > 0:
-                    time.sleep(remaining)
-            self._last_request_started_at = time.monotonic()
-            try:
-                with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                    raw = response.read(self.max_response_bytes + 1)
-                    if len(raw) > self.max_response_bytes:
-                        raise ValueError("Model endpoint response exceeds max_response_bytes")
-                    data = json.loads(raw.decode("utf-8"))
-            except urllib.error.HTTPError as exc:
-                detail = _redact_model_error_detail(exc.read().decode("utf-8", errors="replace"))
-                message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
-                if exc.code == 429:
-                    self._rate_limit_error = message
-                raise RuntimeError(message)
-            except urllib.error.URLError as exc:
-                raise RuntimeError("Model endpoint connection failed: %s" % _redact_model_error_detail(exc.reason))
+            data = None
+            for attempt in range(3):
+                now = time.monotonic()
+                if self._last_request_started_at is not None:
+                    elapsed = now - self._last_request_started_at
+                    remaining = self.min_request_interval_seconds - elapsed
+                    if remaining > 0:
+                        time.sleep(remaining)
+                self._last_request_started_at = time.monotonic()
+                request = urllib.request.Request(
+                    endpoint, data=payload, headers=headers, method="POST"
+                )
+                try:
+                    with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                        raw = response.read(self.max_response_bytes + 1)
+                        if len(raw) > self.max_response_bytes:
+                            raise ValueError("Model endpoint response exceeds max_response_bytes")
+                        data = json.loads(raw.decode("utf-8"))
+                    break
+                except urllib.error.HTTPError as exc:
+                    detail = _redact_model_error_detail(
+                        exc.read().decode("utf-8", errors="replace")
+                    )
+                    message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
+                    if exc.code != 429:
+                        raise RuntimeError(message)
+                    if attempt >= 2:
+                        self._rate_limit_error = message
+                        raise RuntimeError(message)
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    try:
+                        delay = float(retry_after) if retry_after is not None else 30.0
+                    except (TypeError, ValueError, OverflowError):
+                        delay = 30.0
+                    time.sleep(max(1.0, min(delay, 90.0)))
+                except urllib.error.URLError as exc:
+                    raise RuntimeError(
+                        "Model endpoint connection failed: %s"
+                        % _redact_model_error_detail(exc.reason)
+                    )
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
