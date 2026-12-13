@@ -12,7 +12,12 @@ from typing import Any, Dict, List, Optional
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from sentience import AgentTool, UniversalAgentBrain
+# Load the unmodified Agent Brain modules from an isolated vendor package.
+VENDOR_ROOT = Path(__file__).resolve().parents[1] / 'runtime_vendor'
+import sys
+sys.path.insert(0, str(VENDOR_ROOT))
+
+from sentience import UniversalAgentBrain
 from sentience.agent_storage import namespaced_path
 
 APP_BACKEND_URL = "https://api-v2.appdeploy.ai/app/sentience-personal-ihf3vv"
