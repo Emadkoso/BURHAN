@@ -9,7 +9,6 @@ import argparse
 import json
 import math
 import resource
-import statistics
 import time
 from pathlib import Path
 
@@ -240,7 +239,7 @@ def evaluate(brain, queries, recall_fn):
         "irrelevant_result_fraction_on_answerable": (
             incorrect_total / retrieved_total if retrieved_total else 0.0
         ),
-        "mean_latency_ms": statistics.mean(latencies) if latencies else 0.0,
+        "mean_latency_ms": (sum(latencies) / len(latencies)) if latencies else 0.0,
         "p95_latency_ms": sorted(latencies)[min(
             len(latencies) - 1, math.ceil(0.95 * len(latencies)) - 1
         )] if latencies else 0.0,
