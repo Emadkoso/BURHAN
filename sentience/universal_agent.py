@@ -416,7 +416,8 @@ class UniversalAgentBrain:
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
         if self.reranker_fn is not None and candidates:
-            # Retrieve broadly with E5, then verify the shortlist in a single model batch.
+            # Apply the embedding relevance floor first, then rank the shortlist
+            # with the cross-encoder. Raw logits are not calibrated probabilities.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             shortlist = candidates[:max(50, self.recall_limit * 10)]
             passages = [item[3] for item in shortlist]
@@ -424,10 +425,7 @@ class UniversalAgentBrain:
                 for diagnostic in diagnostics:
                     diagnostic["accepted"] = False
                     diagnostic["reranker_score"] = None
-                    diagnostic["threshold"] = (
-                        None if self.reranker_threshold is None else
-                        1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold))))
-                    )
+                    diagnostic["reranker_threshold"] = self.reranker_threshold
             try:
                 score_many = getattr(self.reranker_fn, "score_many", None)
                 if callable(score_many):
