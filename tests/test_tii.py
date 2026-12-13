@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from sentience import (
     Decision,
     Evidence,
@@ -156,3 +158,93 @@ def test_memory_limit_bounds_persistent_collections_and_round_trips():
     assert restored.memory_limit == 3
     assert len(restored.knowledge_nodes) <= 3
     assert len(restored.evidence_memory) <= 3
+
+
+def test_non_finite_confidence_is_rejected_in_all_evidence_bearing_records():
+    invalid_values = (float("nan"), float("inf"), float("-inf"))
+    for value in invalid_values:
+        with pytest.raises(ValueError, match="finite"):
+            Evidence(source="sensor", confidence=value)
+        with pytest.raises(ValueError, match="finite"):
+            KnowledgeNode(node_id="n", node_type="fact", confidence=value)
+        with pytest.raises(ValueError, match="finite"):
+            Relationship(
+                relationship_id="r", source_id="a", relation_type="rel",
+                target_id="b", confidence=value,
+            )
+        engine = TIIEngine()
+        with pytest.raises(ValueError, match="finite"):
+            engine.record_prediction(
+                statement="test", domain="test", target_variable="x",
+                forecast_horizon=1, probability=0.5, conditions={},
+                resolution_criteria={}, confidence=value,
+            )
+        with pytest.raises(ValueError, match="finite"):
+            engine.record_prediction(
+                statement="test", domain="test", target_variable="x",
+                forecast_horizon=1, probability=value, conditions={},
+                resolution_criteria={}, confidence=0.5,
+            )
+
+
+def test_finite_confidence_values_are_clamped_not_rejected():
+    assert Evidence(source="sensor", confidence=-2).confidence == 0.0
+    assert Evidence(source="sensor", confidence=2).confidence == 1.0
+    assert KnowledgeNode(node_id="n", node_type="fact", confidence=0.25).confidence == 0.25
+
+
+def test_observe_normalizes_numeric_string_confidence_before_update():
+    engine = TIIEngine()
+    node = engine.observe("fact", {"value": "known"}, confidence="0.75")
+    assert node.confidence == 0.75
+    assert node.evidence[-1].confidence == 0.75
+
+
+def test_non_finite_event_time_and_validity_window_are_rejected():
+    engine = TIIEngine()
+    with pytest.raises(ValueError, match="event_time"):
+        engine.observe("gate", {"open": True}, event_time=float("nan"))
+    with pytest.raises(ValueError, match="valid_from"):
+        engine.connect("gate", "affects", "route", valid_from=float("inf"))
+    with pytest.raises(ValueError, match="observed_at"):
+        Evidence(source="sensor", observed_at=float("nan"))
+    prediction = engine.record_prediction(
+        statement="test", domain="test", target_variable="x",
+        forecast_horizon=1, probability=0.5, conditions={},
+        resolution_criteria={}, confidence=0.5,
+    )
+    with pytest.raises(ValueError, match="error_measurement"):
+        engine.resolve_prediction(
+            prediction.prediction_id, True, error_measurement=float("nan")
+        )
+
+
+def test_load_rejects_non_finite_timestamps(tmp_path):
+    path = tmp_path / "bad-time.json"
+    path.write_text(json.dumps({
+        "seed": 0,
+        "memory_limit": 100,
+        "created_at": 1.0,
+        "knowledge_nodes": [{
+            "node_id": "n1",
+            "node_type": "fact",
+            "properties": {},
+            "evidence": [],
+            "confidence": 0.5,
+            "created_at": float("nan"),
+            "updated_at": 1.0,
+        }],
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="created_at"):
+        TIIEngine.load(str(path))
+
+
+def test_superseding_observation_does_not_keep_old_confidence():
+    engine = TIIEngine()
+    engine.observe("gate", {"open": False}, confidence=0.9)
+    updated = engine.observe("gate", {"open": True}, confidence=0.2)
+    assert updated.properties["open"] is True
+    assert updated.confidence == 0.2
+    corroborated = engine.observe("gate", {"open": True}, confidence=0.4)
+    assert corroborated.confidence == 0.4
+

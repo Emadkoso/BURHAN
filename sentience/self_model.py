@@ -6,6 +6,8 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Deque, Dict, Tuple
 
+from sentience.numeric import clamp_finite_unit_interval
+
 
 @dataclass
 class ScenarioStats:
@@ -24,16 +26,23 @@ class SelfModel:
         self.deception_detected_count: int = 0
         self.deception_encountered_count: int = 0
         self.false_trust_count: int = 0
-        self.max_prediction_outcomes = max_prediction_outcomes
-        maxlen = max_prediction_outcomes if max_prediction_outcomes > 0 else None
-        self.prediction_outcomes: Deque[Tuple[float, bool]] = deque(maxlen=maxlen)
+        try:
+            history_limit = int(max_prediction_outcomes)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("max_prediction_outcomes must be a positive integer") from exc
+        if isinstance(max_prediction_outcomes, bool) or history_limit != max_prediction_outcomes or history_limit < 1:
+            raise ValueError("max_prediction_outcomes must be a positive integer")
+        self.max_prediction_outcomes = history_limit
+        self.prediction_outcomes: Deque[Tuple[float, bool]] = deque(maxlen=history_limit)
         # Exact cumulative counters preserved across ring-buffer evictions
         self.total_prediction_count: int = 0
         self.total_prediction_correct: int = 0
         self.total_brier_sum: float = 0.0
 
     def record_prediction_outcome(self, predicted_prob: float, actual_success: bool) -> None:
-        p = max(0.0, min(1.0, predicted_prob))
+        p = clamp_finite_unit_interval(predicted_prob, "predicted_prob")
+        if not isinstance(actual_success, bool):
+            raise TypeError("actual_success must be a bool")
         self.prediction_outcomes.append((p, actual_success))
         self.total_prediction_count += 1
         if (p >= 0.5) == actual_success:
@@ -52,7 +61,34 @@ class SelfModel:
         deceptions_encountered: int,
         false_trust: int,
     ) -> None:
-        st = self.scenarios.setdefault(scenario, ScenarioStats())
+        if not isinstance(scenario, str) or not scenario.strip():
+            raise ValueError("scenario must be a non-empty string")
+        if not isinstance(success, bool):
+            raise TypeError("success must be a bool")
+        counters = {
+            "steps": steps,
+            "stuck_events": stuck_events,
+            "escape_successes": escape_successes,
+            "deceptions_detected": deceptions_detected,
+            "deceptions_encountered": deceptions_encountered,
+            "false_trust": false_trust,
+        }
+        normalized = {}
+        for name, value in counters.items():
+            try:
+                numeric = int(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("%s must be a non-negative integer" % name) from exc
+            if isinstance(value, bool) or numeric != value or numeric < 0:
+                raise ValueError("%s must be a non-negative integer" % name)
+            normalized[name] = numeric
+        steps = normalized["steps"]
+        stuck_events = normalized["stuck_events"]
+        escape_successes = normalized["escape_successes"]
+        deceptions_detected = normalized["deceptions_detected"]
+        deceptions_encountered = normalized["deceptions_encountered"]
+        false_trust = normalized["false_trust"]
+        st = self.scenarios.setdefault(scenario.strip(), ScenarioStats())
         st.episodes += 1
         if success:
             st.successes += 1

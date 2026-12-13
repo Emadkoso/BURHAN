@@ -1,4 +1,9 @@
 ## Unreleased
+- Reject non-finite observation times, relationship validity windows, and restored timestamps so NaN or infinity cannot enter temporal state.
+- When a later observation changes a stored fact, set node confidence from that new evidence instead of keeping the superseded value's higher confidence.
+- Validate meta-monitor inputs and self-model episode counters so malformed numeric values cannot silently suppress safety interventions or corrupt calibration statistics.
+- Centralize finite numeric validation across TII, self-calibration, and NPC homeostasis; reject non-finite confidence, prediction, and control inputs before they can corrupt ranking or planning state.
+- Reject non-finite confidence and probability values in TII evidence, knowledge nodes, relationships, and predictions; add regression tests to prevent malformed numeric values from being interpreted as full confidence.
 - Bound live host-verifier diagnostics to 40 requests (30 answerable and 10 unanswerable) to fit free-tier API quotas while retaining full 100-query candidate-ranking diagnostics; report the verifier sample separately and keep it explicitly non-blind.
 - Add an OpenAI-compatible host LLM semantic answerability verifier for memory recall, with evidence eligibility, strict JSON decisions, fail-closed abstention, and offline regression tests. The multilingual diagnostic can enable it through environment configuration and reports whether it was actually active; the published 100-question set remains diagnostic, not blind.
 

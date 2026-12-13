@@ -35,3 +35,18 @@ def test_high_memory_pressure_triggers_consolidation_flag():
     hc.update(energy=90.0, last_event="moved", last_damage=0.0, belief_ratio=0.85, unknown_ratio=0.2, goal_progress=0.4)
     assert hc.state.memory_pressure > 0.8
     assert hc.needs_consolidation() is True
+
+
+def test_homeostasis_rejects_non_finite_control_inputs():
+    import pytest
+
+    controller = HomeostasisController(max_energy=100.0)
+    for value in (float("nan"), float("inf"), float("-inf")):
+        with pytest.raises(ValueError, match="finite"):
+            controller.update(value, "moved", 0.0, 0.1, 0.2, 0.5)
+        with pytest.raises(ValueError, match="finite"):
+            controller.update(90.0, "moved", 0.0, value, 0.2, 0.5)
+        with pytest.raises(ValueError, match="finite"):
+            controller.update(90.0, "moved", 0.0, 0.1, 0.2, 0.5, prediction_error=value)
+    with pytest.raises(ValueError, match="positive"):
+        HomeostasisController(max_energy=0.0)
