@@ -5,7 +5,7 @@
 - Add advisory local OS file locking, latest-snapshot reload across cooperating processes, and atomic TII JSON snapshots.
 - Add optional embedding-assisted cosine retrieval blended with lexical relevance, confidence, and recency.
 - Add persisted rolling request limits, estimated per-run token limits, and optional estimated daily cost budgets.
-- Resume the suspended model turn once after a successful human-approved tool execution.
+- Resume the suspended model turn once after a successful human-approved tool execution, subject to the configured token and estimated daily cost budgets.
 - Add regression tests and document the limits of local locks, estimated usage, and host-owned authorization.
 
 # SENTIENCE Changelog
