@@ -1,37 +1,63 @@
 # SENTIENCE 1.5.1-rc.1 Release Candidate Checklist
 
-A checked item must have reproducible evidence. Source presence alone is not runtime validation.
+A checked item must have reproducible evidence tied to the exact commit being released. A source file or a successful portable build is not engine runtime validation.
 
-## Confirmed on the merged main baseline
+## Current repository and CI baseline
 
-- [x] Apache-2.0 license metadata, root LICENSE/NOTICE, and Unity package notices are present.
-- [x] NPC coordinate regression fixed in PR #26; full CI passed 8/8 on the PR (run 49094218334).
-- [x] TII persistent collections bounded by `memory_limit`; memory limit survives snapshots; TII constructor preserves its persistence path; Agent Brain turn IDs remain monotonic across eviction/restart. PR #27; CI passed 8/8 (run 49094668147).
-- [x] Agent approval history and daily-cost diagnostics bounded; pending/executing approvals are preserved and the runtime fails closed when the history cap is saturated. PR #28; CI passed 8/8 (run 49094923421).
-- [x] Latest merged-main CI completed successfully: 8/8 jobs, including Python 3.9–3.12, native ASan/LSan, portable .NET/Unity core, wheel/sdist build, release archive smoke, and TestPyPI baseline install (run 49095032427).
-- [x] Python 3.12 suite reported 120 passing tests in CI run 49094923421.
-- [x] TestPyPI install verification for the previously published `sentience-npc==1.5.0` passed in merged-main CI. This does not mean the current release candidate has been uploaded.
+- Current main baseline at the time of this checklist correction: `34fe63e7426c45a732a274a5807475fadb0b8ca2`.
+- Recorded CI evidence: [Run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601), on commit `21535e6d0642ba944047662a4d4955c1d5b88a80`, completed with overall conclusion **success**.
+- Successful jobs in run #239: Python 3.9, 3.10, 3.11, and 3.12; Python distribution build; release archive install smoke; and portable .NET Standard 2.1 C# core checks.
+- The `semantic-memory-holdout` job was **skipped**. It is not a passing result.
+- The later main commits correcting archived licensing documentation did not change the CI evidence above; do not describe run #239 as having tested those later commits.
 
-## Release-candidate validation still required
+## Evidence classifications
 
-- [x] Run the complete CI matrix on the exact RC branch and merged main: PR run 49095490585 and main run 49095605172 both passed 8/8 jobs.
-- [x] Build source archive, wheel, and sdist from the merged RC commit; archive installation passed and the distribution artifact (including SHA-256SUMS) is retained as artifact 16668456740.
-- [ ] Publish `1.5.1-rc.1` to TestPyPI using Trusted Publishing, then install it in a clean environment and run import/API smoke tests.
-- [ ] Reproduce Unity Editor compilation and Play Mode with an existing NPC, and attach logs. A previous Unity integration success was user-reported, but no reproducible Editor/Play Mode artifact is attached here.
-- [x] Keep Unreal and Godot classified as community-maintained, source-only, and not runtime-verified.
-- [ ] Run a broader paired live-model Agent Brain evaluation. Existing live evidence covers only two scenarios and three repetitions; it is not a general reasoning or competitor-superiority proof.
-- [ ] Review third-party notices and verify the final archive excludes generated build/cache files.
-- [ ] After all RC gates pass, create the immutable tag `v1.5.1-rc.1` and GitHub Release with artifacts, checksums, release notes, and the final compatibility statement.
+| Area | Current classification | Release interpretation |
+|---|---|---|
+| Python SDK and package build | CI tested in run #239 | Does not prove current candidate was published |
+| Native C++ core / C ABI | Separate native test process exists | Attach exact release-commit logs and sanitizer results |
+| Portable C# core | CI tested in run #239 | Not Unity Editor or Play Mode verification |
+| Unity Editor / Play Mode | Pending | Blocking for a production Unity integration claim |
+| Unreal / Godot | Community source-only; not runtime-verified | Do not claim official support |
+| Agent Brain | Development preview | External model required; not production-certified |
+| Live-model evaluation | Small historical pilot only | Not broad evidence of improvement or superiority |
+| Commercial rights provenance | File-by-file audit pending | Blocking for a fully cleared commercial distribution |
+
+## Release-candidate gates
+
+### Distribution and metadata
+- [ ] Rebuild wheel and source archive from the exact release candidate commit.
+- [ ] Inspect archive contents; exclude generated build/cache artifacts.
+- [ ] Generate SHA-256 checksums and a software bill of materials.
+- [ ] Verify package metadata, root LICENSE, NOTICE, manifest, README, and release notes agree.
+- [ ] Publish the candidate to TestPyPI using the configured trusted workflow, then install it in a clean environment and run import/API smoke tests.
+- [ ] Create a tag and release only after all blocking gates pass.
+
+### Licensing and provenance
+- [ ] Complete file-by-file copyright and license-header review, including historical Apache-2.0 and legacy notices.
+- [ ] Review dependencies and third-party notices for the exact distribution archive.
+- [ ] Confirm commercial licensing rights for every included component before selling that distribution.
+- [ ] Obtain qualified legal review of commercial terms and customer-facing license workflow.
+
+### Unity integration
+- [ ] Run the project in the actual Unity Editor on the declared Unity version.
+- [ ] Pass Edit Mode and Play Mode tests with attached logs.
+- [ ] Validate an existing NPC, action execution feedback, cancellation, duplicate/late feedback, shutdown, missing native library, and fallback to the original controller.
+- [ ] Record reproducible latency, memory, and workload measurements.
+
+### Agent Brain
+- [ ] Run a preregistered held-out paired evaluation against the same base model without middleware.
+- [ ] Report task categories, sample size, repetitions, failure cases, latency, token/cost overhead, and uncertainty.
+- [ ] Validate tool allowlists, human approvals, persistence recovery, budgets, audit records, and provider failure handling.
+- [ ] Keep the component labeled development preview until the acceptance criteria are met.
 
 ## Release truth
 
-- Target candidate: **1.5.1-rc.1**
-- License: **Apache-2.0**
-- Status: **release-candidate validation; not published**
-- NPC Brain: deterministic offline NPC decision runtime; Unity Editor/Play Mode reproduction remains a release gate.
+- Candidate version: **1.5.1-rc.1**.
+- Project-level license: **AGPL-3.0-or-later OR SENTIENCE Commercial License**, subject to file-level rights and third-party audit.
+- Release status: **candidate validation; not a stable published release**.
+- `publish_ready`: **false**.
+- Unity: official target; Editor/Play Mode verification pending.
 - Agent Brain: development preview; external model required; not production-certified.
-- Unreal/Godot: source-only, no runtime verification.
-- TestPyPI: version 1.5.0 previously published and install-verified; candidate 1.5.1-rc.1 not yet published.
-- Final tag / GitHub Release: **not created**
-
-Do not set `publish_ready` to true or describe this candidate as published until the blocking evidence above is attached to the exact RC commit.
+- Unreal/Godot: community source-only; no runtime verification.
+- No claim of commercial production readiness is supported until the applicable gates above are evidenced.
