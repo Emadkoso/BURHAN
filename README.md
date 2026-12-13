@@ -1,18 +1,12 @@
 # SENTIENCE — NPC & Agent Cognitive Runtime (v1.5.1-rc.1)
 
-> **Two specialized runtimes:** NPC Brain provides local, deterministic game-NPC decisions without an LLM. Universal Agent Brain is a model-agnostic middleware preview that wraps a model supplied by the application. The NPC path does not incur hosted inference costs; the Agent path inherits the configured model provider's latency and cost.
+> **Two specialized cognitive runtimes:** NPC Brain provides offline, deterministic game-NPC decisions without an LLM; Agent Brain is a model-agnostic runtime preview that wraps a model supplied by the application. The NPC path has no cloud inference cost; the Agent path inherits the provider, latency, and cost of the configured model.
 
-## Start here
+## Quickstart (English)
 
-For the current evidence baseline, supported targets, and validation limits, see [Project Status](docs/PROJECT_STATUS.md).
+For the current validation baseline and support classifications, see [Project Status](docs/PROJECT_STATUS.md).
 
-From a repository checkout, install the package locally:
-
-```bash
-pip install .
-```
-
-Then run the deterministic starter API:
+Install from a repository checkout: `pip install .`
 
 ```python
 from sentience import Brain
@@ -20,50 +14,138 @@ from sentience import Brain
 brain = Brain(personality="cautious guard")
 brain.observe("a player approaches with a sword drawn")
 decision = brain.think()
-brain.act(decision)
-print(decision, brain.audit_trail())
+brain.act(decision); print(decision, brain.audit_trail())
 ```
 
-The starter Brain API uses a small local keyword policy; it is not an LLM and does not provide general natural-language understanding. act() records that the application accepted the decision handoff; it does not move a character or execute a game action.
+Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
-Interactive demo: `python -m sentience.demo`.
+[Watch the 60-second quickstart](docs/media/quickstart.mp4) · [Raw terminal recording](docs/media/quickstart.cast) · [Video script](docs/VIDEO_SCRIPT.md)<br />
+<video controls width="640" src="docs/media/quickstart.mp4">SENTIENCE 60-second quickstart video</video>
 
-[Watch the 60-second quickstart](docs/media/quickstart.mp4) · [Raw terminal recording](docs/media/quickstart.cast) · [Video script](docs/VIDEO_SCRIPT.md)
+[![15-second preview](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
 
-[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)](LICENSE)
+[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)]()
 
-## Documentation
+SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
-- **[Project status and evidence baseline](docs/PROJECT_STATUS.md)** — current CI, validation boundaries, and claim policy.
-- **[Architecture](docs/ARCHITECTURE.md)** — NPC Brain and Universal Agent Brain system map.
-- **[API Reference](docs/API_REFERENCE.md)** — Python, NPC, scheduler, and native bridge contracts.
-- **[Universal Agent Brain](docs/UNIVERSAL_AGENT_BRAIN.md)** — model adapter, memory, tools, approvals, and persistence.
-- **[Agent evaluation protocol](docs/AGENT_BRAIN_EVALUATION_PROTOCOL.md)** — paired evaluation methodology and acceptance gates.
-- **[Compatibility matrix](docs/COMPATIBILITY_MATRIX.md)** — supported targets and validation evidence.
-- **[Known limitations](docs/KNOWN_LIMITATIONS.md)** — current runtime, persistence, and integration boundaries.
-- **[Performance report](docs/PERFORMANCE_SCALABILITY_REPORT.md)** — historical measurements and methodology.
-- **[Production integration guide](docs/PRODUCTION_INTEGRATION.md)** — host/game integration responsibilities; not a production certification.
-- **[Unity quickstart](docs/UNITY_QUICKSTART.md)** · [Python quickstart](docs/PYTHON_QUICKSTART.md)
-- **[All documentation](docs/README.md)**
+## Documentation & Quickstart
+- **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
+- **Architecture**: `docs/ARCHITECTURE.md`
+- **Documentation index**: `docs/README.md`
+- **Compatibility Matrix**: `docs/COMPATIBILITY_MATRIX.md`
+- **Release readiness checklist**: `release/RELEASE_CHECKLIST.md`
+- **API Reference**: `docs/API_REFERENCE.md`
+- **Universal Agent Brain (development preview)**: `docs/UNIVERSAL_AGENT_BRAIN.md`
+- **Universal NPC Adapter ABI**: `docs/UNIVERSAL_NPC_ADAPTER.md`
+- **Production Integration Status**: `docs/PRODUCTION_INTEGRATION.md`
+- **Known Limitations & Compatibility**: `docs/KNOWN_LIMITATIONS.md`
+- **ABI & Decision Lifecycle**: `docs/ABI_LIFECYCLE_REFERENCE.md`
+- **Performance Evidence**: `docs/PERFORMANCE_SCALABILITY_REPORT.md`
+- **Unity Existing-NPC Tutorial**: `docs/UNITY_EXISTING_NPC_TUTORIAL.md`
+- **Unity Quickstart & Troubleshooting**: `docs/UNITY_QUICKSTART.md`
+- **Honest Limitations**: `docs/LIMITATIONS.md`
+- **Unity Demo Project**: `examples/unity/SentienceDemo/` (Unity Editor/Play Mode validation is pending)
+- **Community integrations**: Unreal and Godot source-only materials are maintained in `docs/community/`; they are not officially supported or runtime-verified.
 
-## NPC Brain
+## TII 2.0 Cognitive Engine
 
-Use NPCBrain for the repository's structured observation, belief, planning, and decision path. The Python implementation exposes JSON-compatible to_dict()/from_dict() state save/load. The C# Unity core includes bounded structured semantic facts, but that store is currently in-process and has no persistence contract. Do not infer that Python persistence behavior applies to the C# implementation.
+`sentience.tii` provides the domain-independent TII 2.0 memory, knowledge graph,
+evidence, temporal, prediction, decision, execution, and self-evaluation layers.
+It is integrated into `NPCBrain` and is included in JSON save/load snapshots:
 
-SENTIENCE proposes decisions. The game remains responsible for validating and executing movement, physics, collision, animation, combat, and other actions.
+```python
+from sentience import NPCBrain, TIIEngine
 
-## Universal Agent Brain — Development Preview
+brain = NPCBrain(seed=0)
+tii = TIIEngine(seed=0)
+tii.observe("gate", {"open": True}, source="sensor", evidence_level="verified_fact")
+decision = tii.make_decision(
+    goal="cross",
+    alternatives=[{"name": "wait"}, {"name": "cross"}],
+    chosen_option="cross",
+)
+```
 
-UniversalAgentBrain wraps a model callable supplied by the host application. It adds TII-backed local persistence, lexical retrieval (optional embedding-assisted ranking when the host supplies an embedding callback), allowlisted tools, explicit approvals, budgets, and audit records.
+## Universal Agent Brain (Development Preview)
 
-It does not contain or train an LLM. No general improvement in model reasoning or task success is claimed without a controlled paired evaluation using the same model, prompts, tools, and held-out tasks. The Agent runtime remains a development preview, not a production-certified product.
+The package also exposes `UniversalAgentBrain`: a provider-neutral middleware runtime
+with TII-backed memory, lexical/optional embedding retrieval, allowlisted tools,
+human approvals, local persistence, and runtime budgets. It does not include or
+train an LLM; the application supplies the model callable and owns provider
+credentials. This component remains a development preview and is not production
+certified. It wraps a model callable supplied by the host; it is not itself an LLM. See [the Agent Brain guide](docs/UNIVERSAL_AGENT_BRAIN.md).
 
-See the [Agent Brain integration guide](docs/UNIVERSAL_AGENT_BRAIN.md).
+## When to use SENTIENCE
 
-## Official engine support
+Use the quickstart `Brain` API for small deterministic prototypes that need
+readable reasons and evidence. Use the existing `NPCBrain` and native adapter
+when you need the repository's richer grid navigation and cognitive state.
+SENTIENCE proposes decisions; your game remains responsible for validating and
+executing actions.
 
-Unity is the only officially supported game-engine target. The portable C# core has CI validation, but Unity Editor and Play Mode remain unverified in the current evidence baseline. Unreal and Godot materials are community-maintained source examples only and are not runtime-verified.
+For the starter `Brain` API, `audit_trail()` is historical: `decided` means a
+decision was generated, not that it is still actionable. Calling `think()` again
+supersedes the previous decision for `act()`; only the latest decision for the
+current observation can be acted on. Older records remain in history as `decided`.
+`act()` records acceptance in the audit trail; it does not move an NPC or execute
+a game-side action.
 
-## License
+## Comparison
 
-SENTIENCE is dual-licensed under **GNU AGPL-3.0-or-later OR the SENTIENCE Commercial License**. See [LICENSE](LICENSE), [LICENSE-AGPL-3.0.txt](LICENSE-AGPL-3.0.txt), and [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md). Earlier revisions remain subject to the license terms under which they were distributed.
+| Approach | Primary model | Difference from SENTIENCE |
+|---|---|---|
+| Behavior tree (BT) | Hand-authored branching and task execution | SENTIENCE exposes a deterministic decision plus evidence; it does not replace game action execution. |
+| GOAP | Goal planning over modeled actions and preconditions | SENTIENCE's quickstart is a compact event-to-decision policy, not a GOAP planner. |
+| LLM | Flexible language generation, often variable and/or remote | SENTIENCE NPC Brain is local and deterministic, with less natural-language understanding and no hosted inference cost. |
+
+## العربية
+
+### البدء السريع
+
+من نسخة محلية للمستودع: `pip install .`
+
+```python
+from sentience import Brain
+
+brain = Brain(personality="cautious guard")
+brain.observe("a player approaches with a sword drawn")
+decision = brain.think()
+brain.act(decision); print(decision, brain.audit_trail())
+```
+
+التجربة التفاعلية: [`python -m sentience.demo`](sentience/demo.py). تختلف حالة نشر الحزم باختلاف الإصدار؛ راجع سجل الإصدارات وصفحة PyPI قبل الاعتماد على أي نسخة منشورة.
+
+[شاهد البدء السريع في 60 ثانية](docs/media/quickstart.mp4) · [التسجيل النصي للطرفية](docs/media/quickstart.cast) · [سيناريو الفيديو](docs/VIDEO_SCRIPT.md)<br />
+[![معاينة 15 ثانية](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
+
+### المفهوم والاستخدام
+
+يوفر SENTIENCE واجهة قرارات صغيرة وحتمية تعمل محليًا. يستخدم مثال البدء قواعد كلمات مفتاحية بسيطة، دون خدمة سحابية أو نموذج لغوي. استخدم واجهة `Brain` للنماذج الأولية؛ واستخدم `NPCBrain` والمحول الأصلي عند الحاجة إلى التنقل الشبكي والحالة المعرفية الأوسع. تظل اللعبة مسؤولة عن التحقق من الفعل وتنفيذه.
+
+| النهج | الفرق |
+|---|---|
+| Behavior Tree | تفرع ومهام يكتبها المطور؛ يقدم SENTIENCE قرارًا مع الدليل ولا يستبدل تنفيذ اللعبة. |
+| GOAP | تخطيط أهداف وشروط مسبقة؛ واجهة البدء في SENTIENCE سياسة حدث-إلى-قرار وليست مخطط GOAP. |
+| LLM | صياغة لغوية مرنة لكن قد تكون متغيرة أو سحابية؛ SENTIENCE محلي وحتمي لكنه أقل فهمًا للغة الطبيعية. |
+
+Unity هو المحرك الوحيد المدعوم رسميًا؛ وتكاملات Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل.
+
+تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
+
+## الترخيص المزدوج (Dual License)
+
+يخضع مشروع **SENTIENCE** لنظام **الترخيص المزدوج (`AGPL-3.0-or-later` أو `Commercial License`)**:
+
+1. **الترخيص مفتوح المصدر (`AGPL-3.0-or-later` — `LICENSE-AGPL-3.0.txt`):**
+   - للمشاريع مفتوحة المصدر، والبحث العلمي، والتقييم، بشرط الالتزام الكامل بشروط `AGPL-3.0`، بما في ذلك إتاحة الكود المصدري الكامل للعمل المشتق عند انطباق شروط الترخيص.
+2. **الترخيص التجاري (`LICENSE-COMMERCIAL.md`):**
+   - مطلوب للاستخدام المغلق المصدر أو التجاري الذي لا يلتزم بمتطلبات الكشف المصدري في `AGPL-3.0`.
+
+## Reproduce All Verified Checks
+```bash
+make test
+make check-version
+python3 -m benchmarks.v11_real_game_experiment
+python3 -m benchmarks.v11_scalability
+sh ./run_full_benchmark.sh
+```
