@@ -7,6 +7,7 @@
 - Add persisted rolling request limits, estimated per-run token limits, and optional estimated daily cost budgets.
 - Resume the suspended model turn once after a successful human-approved tool execution, subject to the configured token and estimated daily cost budgets.
 - Add regression tests and document the limits of local locks, estimated usage, and host-owned authorization.
+- Link the Agent Brain development-preview guide from the main README.
 
 # SENTIENCE Changelog
 
