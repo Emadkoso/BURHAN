@@ -171,7 +171,8 @@ def rss_mb() -> float:
 
 def baseline_recall(brain: UniversalAgentBrain, query: str):
     """Reproduce the pre-change lexical ranking: no threshold or deduplication."""
-    legacy_tokens = lambda value: set(__import__("re").findall(r"[\\w-]{2,}", value.lower(), flags=__import__("re").UNICODE))
+    import re
+    legacy_tokens = lambda value: set(re.findall(r"[\w-]{2,}", value.lower(), flags=re.UNICODE))
     terms = legacy_tokens(query)
     if not terms:
         return []
