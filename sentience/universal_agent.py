@@ -137,6 +137,7 @@ class UniversalAgentBrain:
         input_cost_per_1k_tokens: float = 0.0,
         output_cost_per_1k_tokens: float = 0.0,
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
+        answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], bool]] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -152,6 +153,9 @@ class UniversalAgentBrain:
         if reranker_fn is not None and not callable(reranker_fn):
             raise TypeError("reranker_fn must be callable")
         self.reranker_fn = reranker_fn
+        if answerability_fn is not None and not callable(answerability_fn):
+            raise TypeError("answerability_fn must be callable")
+        self.answerability_fn = answerability_fn
         self.reranker_threshold = float(reranker_threshold)
         if not math.isfinite(self.reranker_threshold):
             raise ValueError("reranker_threshold must be finite")
@@ -464,7 +468,79 @@ class UniversalAgentBrain:
         else:
             candidates = [(item[0], item[1], item[2]) for item in candidates]
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
+        selected = candidates[:self.recall_limit]
+        if self.answerability_fn is not None and selected:
+            # Answerability is a separate decision from candidate ranking. The
+            # host supplies a policy calibrated on its own development data.
+            # Never silently accept results if that policy fails.
+            answerability_features = []
+            diagnostic_by_id = {
+                str(item.get("id")): item for item in diagnostics
+            } if diagnostics is not None else {}
+            for index, candidate in enumerate(selected):
+                candidate_id = str(candidate[2].get("id"))
+                node = self.memory.knowledge_nodes.get(candidate_id)
+                evidence = []
+                confidence = candidate[2].get("confidence", 0.5)
+                if node is not None:
+                    confidence = node.confidence
+                    evidence = [{
+                        "source": item.source,
+                        "evidence_level": item.evidence_level,
+                        "confidence": item.confidence,
+                        "observed_at": item.observed_at,
+                    } for item in node.evidence]
+                else:
+                    for event in self.memory.episodic_memory:
+                        if str(event.get("event_id")) == candidate_id:
+                            raw = event.get("evidence", {})
+                            if isinstance(raw, dict):
+                                evidence = [{
+                                    "source": raw.get("source", ""),
+                                    "evidence_level": raw.get("evidence_level", "source_reported"),
+                                    "confidence": raw.get("confidence", 0.5),
+                                    "observed_at": raw.get("observed_at"),
+                                }]
+                                confidence = raw.get("confidence", confidence)
+                            break
+                superseded_history = any(
+                    item.get("entity_id") == candidate_id
+                    for item in self.memory.temporal_memory
+                    if isinstance(item, dict)
+                )
+                answerability_features.append({
+                    "id": candidate_id,
+                    "rank": index + 1,
+                    "score": candidate[0],
+                    "score_margin": (
+                        candidate[0] - selected[1][0] if len(selected) > 1 and index == 0
+                        else (selected[index - 1][0] - candidate[0] if index > 0 else 0.0)
+                    ),
+                    "confidence": confidence,
+                    "evidence": evidence,
+                    "superseded_history": superseded_history,
+                    "retrieval": diagnostic_by_id.get(candidate_id, {}),
+                })
+            try:
+                accepted = self.answerability_fn(query, answerability_features)
+            except Exception as exc:
+                accepted = False
+                self._retrieval_warning = (
+                    "Answerability policy failed (%s); abstaining from memory retrieval."
+                    % type(exc).__name__
+                )
+            if accepted is not True:
+                if diagnostics is not None:
+                    for item in diagnostics:
+                        item["answerability_accepted"] = False
+                return []
+            if diagnostics is not None:
+                for item in diagnostics:
+                    item["answerability_accepted"] = True
+        elif diagnostics is not None:
+            for item in diagnostics:
+                item["answerability_accepted"] = None
+        return [self._bounded_value(item[2]) for item in selected]
 
     def _embed(self, text: str, role: str = "passage") -> List[float]:
         """Create/cache one validated vector per normalized text and encoder role."""
