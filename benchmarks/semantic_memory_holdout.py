@@ -1,0 +1,322 @@
+"""Independent 100-query multilingual semantic-memory holdout.
+
+Run with: python benchmarks/semantic_memory_holdout.py --output semantic-memory-results.json
+Requires the optional semantic extra and downloads the real multilingual-e5-small model.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import resource
+import statistics
+import time
+from pathlib import Path
+
+from sentience.semantic_embeddings import MultilingualE5Small
+from sentience.universal_agent import UniversalAgentBrain
+
+
+FACTS = [
+    ("fact-01", "The user's cat is named Mishmish.", [
+        "What is the name of the cat?",
+        "كيف اسم القطة التي أملكها؟",
+        "Tell me what I called my pet feline.",
+        "اسم قطتي إيه؟",
+    ]),
+    ("fact-02", "The user's preferred editor is Visual Studio Code.", [
+        "Which code editor does the user prefer?",
+        "ما محرر البرمجة المفضل لديه؟",
+        "In which application does the user like writing software?",
+        "أي برنامج يستخدمه عادة لكتابة الكود؟",
+    ]),
+    ("fact-03", "The user's project is called SENTIENCE.", [
+        "What is the name of the user's software project?",
+        "ما اسم المشروع البرمجي؟",
+        "Which project has the user been building?",
+        "اسم المشروع الذي أعمل عليه؟",
+    ]),
+    ("fact-04", "The user prefers concise technical explanations.", [
+        "How does the user prefer technical topics to be explained?",
+        "كيف يفضل المستخدم شرح المواضيع التقنية؟",
+        "Should technical answers be brief or very lengthy?",
+        "ما أسلوب الشرح التقني الذي يناسبه؟",
+    ]),
+    ("fact-05", "The user's favorite programming language is Python.", [
+        "Which programming language does the user like most?",
+        "ما لغة البرمجة المفضلة عند المستخدم؟",
+        "What language would the user choose for coding?",
+        "أي لغة يفضلها لكتابة البرامج؟",
+    ]),
+    ("fact-06", "The user's game prototype is set on Mars.", [
+        "Where does the user's game prototype take place?",
+        "أين تدور أحداث النموذج الأولي للعبة؟",
+        "What is the setting of the game the user is prototyping?",
+        "في أي كوكب تقع اللعبة التجريبية؟",
+    ]),
+    ("fact-07", "The user's preferred database is PostgreSQL.", [
+        "Which database does the user prefer?",
+        "ما قاعدة البيانات التي يفضلها؟",
+        "What database technology did the user choose?",
+        "أي نظام قواعد بيانات اختاره؟",
+    ]),
+    ("fact-08", "The user's robot is named Atlas.", [
+        "What did the user name the robot?",
+        "ما اسم الروبوت؟",
+        "How is the user's robot called?",
+        "بماذا سمّى المستخدم الآلي؟",
+    ]),
+    ("fact-09", "The user's preferred cloud provider is Azure.", [
+        "Which cloud platform does the user prefer?",
+        "ما مزود الخدمات السحابية المفضل؟",
+        "Where does the user prefer to host cloud workloads?",
+        "أي منصة سحابية يفضل استخدامها؟",
+    ]),
+    ("fact-10", "The user's novel takes place in Alexandria.", [
+        "Where is the user's novel set?",
+        "أين تجري أحداث الرواية؟",
+        "Which city is the setting for the novel?",
+        "في أي مدينة تدور القصة؟",
+    ]),
+    ("fact-11", "The user's preferred test framework is pytest.", [
+        "Which test framework does the user use?",
+        "ما إطار الاختبارات المفضل؟",
+        "What tool does the user prefer for Python tests?",
+        "بأي أداة يختبر مشاريعه؟",
+    ]),
+    ("fact-12", "The user's music project is named Blue Orbit.", [
+        "What is the name of the music project?",
+        "ما اسم المشروع الموسيقي؟",
+        "How did the user title the music project?",
+        "بماذا سمّى مشروعه الموسيقي؟",
+    ]),
+    ("fact-13", "The user's preferred operating system is Linux.", [
+        "Which operating system does the user prefer?",
+        "ما نظام التشغيل الذي يفضله؟",
+        "What OS does the user like working with?",
+        "على أي نظام يفضل العمل؟",
+    ]),
+    ("fact-14", "The user's bicycle is called Comet.", [
+        "What name did the user give the bicycle?",
+        "ما اسم الدراجة؟",
+        "How does the user refer to their bike?",
+        "بماذا يلقب دراجته؟",
+    ]),
+    ("fact-15", "The user's website is called Northstar Labs.", [
+        "What is the user's website called?",
+        "ما اسم موقع المستخدم؟",
+        "Which name did the user choose for the website?",
+        "بأي اسم أطلق على الموقع؟",
+    ]),
+    ("fact-16", "The user's preferred API format is JSON.", [
+        "Which data format does the user prefer for APIs?",
+        "ما تنسيق البيانات المفضل لواجهات API؟",
+        "What format should API payloads use?",
+        "بأي صيغة يفضل تبادل البيانات؟",
+    ]),
+    ("fact-17", "The user's science project studies ocean currents.", [
+        "What does the science project investigate?",
+        "ماذا يدرس المشروع العلمي؟",
+        "Which natural phenomenon is the research about?",
+        "ما موضوع البحث العلمي؟",
+    ]),
+    ("fact-18", "The user's preferred shell is Zsh.", [
+        "Which command-line shell does the user prefer?",
+        "ما الصدفة الطرفية التي يفضلها؟",
+        "What shell environment does the user use?",
+        "أي shell يفضله في الطرفية؟",
+    ]),
+    ("fact-19", "The user's fictional city is named Emberfall.", [
+        "What is the fictional city called?",
+        "ما اسم المدينة الخيالية؟",
+        "Which name was chosen for the imaginary city?",
+        "بماذا سمّى المدينة في عالمه القصصي؟",
+    ]),
+    ("fact-20", "The user's preferred license for the sample project is Apache-2.0.", [
+        "Which license did the user select for the sample project?",
+        "ما الرخصة التي اختارها للمشروع التجريبي؟",
+        "Under which software license is the sample project released?",
+        "ما نوع الترخيص الذي اعتمده؟",
+    ]),
+]
+
+NEGATIVE_QUERIES = [
+    "What is the user's favorite football team?",
+    "كم عمر القطة؟",
+    "Which university did the user attend?",
+    "ما لون سيارة المستخدم؟",
+    "What is the user's home address?",
+    "ما اسم أخ المستخدم؟",
+    "Which phone model does the user own?",
+    "ما الطعام المفضل لديه؟",
+    "What is the user's passport number?",
+    "أين يعمل المستخدم؟",
+    "Which country does the user plan to visit next?",
+    "ما اسم مدرسته؟",
+    "What is the user's favorite movie?",
+    "كم عدد أفراد عائلته؟",
+    "Which bank does the user use?",
+    "ما رقم هاتف المستخدم؟",
+    "What is the user's medical history?",
+    "ما اسم الشركة التي يعمل بها؟",
+    "Which sports does the user play?",
+    "ما عنوان بريده الإلكتروني؟",
+]
+
+
+def rss_mb() -> float:
+    # Linux reports ru_maxrss in KiB.
+    return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / 1024.0
+
+
+def baseline_recall(brain: UniversalAgentBrain, query: str):
+    """Reproduce the pre-change lexical ranking: no threshold or deduplication."""
+    terms = brain._tokens(query)
+    if not terms:
+        return []
+    now = time.time()
+    candidates = []
+
+    def score(payload, confidence, updated_at):
+        coverage = len(terms & brain._tokens(payload)) / len(terms)
+        if coverage <= 0:
+            return 0.0
+        age_days = max(0.0, now - float(updated_at or now)) / 86400.0
+        recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
+        certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
+        return coverage * recency * certainty
+
+    for node in brain.memory.knowledge_nodes.values():
+        payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
+        value = score(node.node_id + " " + node.node_type + " " + payload,
+                      node.confidence, node.updated_at)
+        if value:
+            candidates.append((value, node.updated_at, {"kind": "knowledge", "id": node.node_id}))
+    for event in brain.memory.episodic_memory:
+        payload = json.dumps(event, ensure_ascii=False, sort_keys=True, default=str)
+        evidence = event.get("evidence", {})
+        confidence = evidence.get("confidence", 0.5) if isinstance(evidence, dict) else 0.5
+        recorded_at = event.get("recorded_at", now)
+        value = score(payload, confidence, recorded_at)
+        if value:
+            candidates.append((value, recorded_at, {"kind": "episode", "id": event.get("event_id")}))
+    candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+    return [item[2] for item in candidates[:brain.recall_limit]]
+
+
+def evaluate(brain, queries, recall_fn):
+    latencies = []
+    expected_count = 0
+    recalled = 0
+    negative_count = 0
+    negative_false_positives = 0
+    retrieved_total = 0
+    incorrect_total = 0
+    for query, expected_id in queries:
+        start = time.perf_counter()
+        hits = recall_fn(brain, query)
+        latencies.append((time.perf_counter() - start) * 1000.0)
+        ids = [hit.get("id") for hit in hits]
+        retrieved_total += len(ids)
+        if expected_id is None:
+            negative_count += 1
+            if ids:
+                negative_false_positives += 1
+        else:
+            expected_count += 1
+            if expected_id in ids:
+                recalled += 1
+            incorrect_total += sum(1 for item in ids if item != expected_id)
+    return {
+        "queries": len(queries),
+        "answerable_queries": expected_count,
+        "recall_at_5": recalled / expected_count if expected_count else 0.0,
+        "unanswerable_queries": negative_count,
+        "false_positive_rate_on_unanswerable": (
+            negative_false_positives / negative_count if negative_count else 0.0
+        ),
+        "irrelevant_result_fraction_on_answerable": (
+            incorrect_total / retrieved_total if retrieved_total else 0.0
+        ),
+        "mean_latency_ms": statistics.mean(latencies) if latencies else 0.0,
+        "p95_latency_ms": sorted(latencies)[min(
+            len(latencies) - 1, math.ceil(0.95 * len(latencies)) - 1
+        )] if latencies else 0.0,
+        "total_retrieved_candidates": retrieved_total,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="semantic-memory-holdout.json")
+    parser.add_argument("--model", default="intfloat/multilingual-e5-small")
+    args = parser.parse_args()
+
+    queries = []
+    for fact_id, statement, variants in FACTS:
+        queries.extend((variant, fact_id) for variant in variants)
+    queries.extend((query, None) for query in NEGATIVE_QUERIES)
+    assert len(queries) == 100, "Holdout must contain exactly 100 questions."
+
+    brain = UniversalAgentBrain(model=lambda messages: "")
+    for fact_id, statement, _ in FACTS:
+        brain.memory.observe(
+            fact_id, {"statement": statement}, source="user_input",
+            evidence_level="user_reported", confidence=0.95, node_type="UserFact",
+        )
+
+    # Baseline and candidate use identical facts and query order.
+    baseline_rss = rss_mb()
+    baseline = evaluate(brain, queries, lambda agent, q: baseline_recall(agent, q))
+
+    model_load_start = time.perf_counter()
+    provider = MultilingualE5Small(model_name=args.model)
+    # Force real model download/load before measuring retrieval latency.
+    provider.embed_query("independent multilingual retrieval benchmark")
+    model_load_seconds = time.perf_counter() - model_load_start
+    model_loaded_rss = rss_mb()
+    brain.embedding_fn = provider
+    brain._retrieval_warning = None
+
+    semantic = evaluate(brain, queries, lambda agent, q: agent._recall(q))
+    final_rss = rss_mb()
+
+    report = {
+        "benchmark": "independent multilingual semantic-memory holdout",
+        "model": args.model,
+        "question_count": len(queries),
+        "fact_count": len(FACTS),
+        "languages": ["Arabic", "English", "Arabic-English mixed"],
+        "baseline_pre_change_lexical": baseline,
+        "candidate_hybrid_semantic": semantic,
+        "model_load_seconds": model_load_seconds,
+        "rss_mb_before_model": baseline_rss,
+        "rss_mb_after_model_load": model_loaded_rss,
+        "rss_mb_after_evaluation": final_rss,
+        "model_load_rss_delta_mb": max(0.0, model_loaded_rss - baseline_rss),
+        "evaluation_rss_delta_mb": max(0.0, final_rss - model_loaded_rss),
+        "acceptance": {
+            "minimum_recall_at_5": 0.90,
+            "maximum_false_positive_rate_on_unanswerable": 0.10,
+            "required_recall_improvement_over_baseline": True,
+        },
+        "passed": (
+            semantic["recall_at_5"] >= 0.90
+            and semantic["false_positive_rate_on_unanswerable"] <= 0.10
+            and semantic["recall_at_5"] > baseline["recall_at_5"]
+        ),
+        "query_manifest": [
+            {"query": query, "expected_id": expected}
+            for query, expected in queries
+        ],
+    }
+    Path(args.output).write_text(
+        json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if not report["passed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
