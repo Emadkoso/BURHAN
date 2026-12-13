@@ -31,7 +31,7 @@ brain = UniversalAgentBrain(
     max_requests_per_minute=30,
     max_estimated_tokens_per_run=12000,
     # Optional callback: (tenant_id, agent_id, principal_id, action) -> bool.
-    authorization_fn=authorize_agent_action,
+    authorization_fn=authorize_agent_action,  # provided by your application
     tools=[
         AgentTool(
             name="lookup_status",
@@ -111,7 +111,7 @@ objects. Unknown tools and malformed arguments are rejected.
   authenticated identity, never from model output or untrusted request data.
   Pass `authorization_fn(tenant_id, agent_id, principal_id, action) -> bool`
   to delegate run/approval/rejection authorization to the host application's
-  policy. The callback must use authenticated principal IDs and return exactly
+  policy. The callback is supplied by the host application. It must use authenticated principal IDs and return exactly
   `True` to allow an action. Without the callback, SENTIENCE provides storage
   namespacing only; it does not authenticate users or authorize access.
 - Local persistence uses an advisory OS file lock around a complete run or
@@ -131,7 +131,7 @@ objects. Unknown tools and malformed arguments are rejected.
 - Pending approvals expire after the configured TTL and are bound to the
   registered tool version. Changing the handler version invalidates an
   outstanding approval. A successful approval resumes the model once with the
-  tool result. A subsequent tool request is surfaced to the application rather
+  tool result, subject to the configured estimated token and daily cost budgets. A subsequent tool request is surfaced to the application rather
   than silently executed.
 - The HTTP adapter caps response bytes. Configure trusted model endpoints and
   protect credentials in the host application. The adapter currently does not
