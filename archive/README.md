@@ -1,15 +1,20 @@
 # Archive / الأرشيف
 
 This directory preserves historical material that is not part of the current
-Unity-first product path. Archived pages may contain superseded product claims;
-they are retained as history and are not current support or release guidance.
-The former commercial license is archived here for historical reference; the
-current license is the root `LICENSE` (Apache-2.0).
+product path. Archived pages may contain superseded product claims; they are
+retained as history and are not current support or release guidance.
+
+The current project-level licensing options are documented in the repository
+root `LICENSE`: GNU AGPL-3.0-or-later OR the SENTIENCE Commercial License.
+Historical source files may retain separate file-level notices; consult the
+root `NOTICE` and review individual rights before making file-level licensing
+claims.
 
 ## العربية
 
-يحفظ هذا المجلد مواد تاريخية لا تدخل ضمن مسار المنتج الحالي المعتمد على Unity.
-قد تتضمن الصفحات المؤرشفة ادعاءات قديمة؛ وهي محفوظة كسجل تاريخي وليست توثيقًا
-حاليًا للدعم أو الإصدارات.
-شروط الترخيص التجاري السابقة محفوظة هنا للتاريخ فقط؛ الترخيص الحالي هو الملف
-`LICENSE` في جذر المستودع (Apache-2.0).
+يحفظ هذا المجلد مواد تاريخية قد تتضمن ادعاءات قديمة؛ وهي محفوظة كسجل تاريخي
+وليست توثيقًا حاليًا للدعم أو الإصدارات.
+
+خيارات الترخيص الحالية للمشروع موضحة في ملف `LICENSE` بجذر المستودع:
+AGPL-3.0-or-later أو الترخيص التجاري لـ SENTIENCE. قد تحتفظ بعض الملفات
+التاريخية بإشعارات حقوق وترخيص خاصة بها؛ لذلك يجب مراجعتها كلٌّ على حدة.
