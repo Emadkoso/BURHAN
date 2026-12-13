@@ -1,7 +1,14 @@
+import io
 import json
+import urllib.error
+
+import pytest
 
 from sentience.answerability import build_semantic_answerability_policy
-from sentience.universal_agent import _redact_model_error_detail
+from sentience.universal_agent import (
+    OpenAICompatibleChatAdapter,
+    _redact_model_error_detail,
+)
 from benchmarks.semantic_memory_holdout import select_answerability_diagnostic_queries
 
 
@@ -110,3 +117,33 @@ def test_live_answerability_diagnostic_sample_respects_free_tier_budget():
         "fact-%02d" % index for index in range(20)
     }
     assert len({query for query, _ in selected}) == 40
+
+
+
+def test_provider_rate_limit_is_cached_without_repeating_http_requests(monkeypatch):
+    calls = []
+
+    def rate_limited_urlopen(request, timeout):
+        calls.append(request.full_url)
+        raise urllib.error.HTTPError(
+            request.full_url,
+            429,
+            "rate limit",
+            {},
+            io.BytesIO(b'{"error":"free tier daily limit reached"}'),
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", rate_limited_urlopen)
+    adapter = OpenAICompatibleChatAdapter(
+        base_url="https://openrouter.ai/api/v1",
+        model="test/free-model",
+        api_key="test-key-not-real",
+    )
+    messages = [{"role": "user", "content": "test"}]
+
+    with pytest.raises(RuntimeError, match="HTTP 429"):
+        adapter(messages)
+    with pytest.raises(RuntimeError, match="HTTP 429"):
+        adapter(messages)
+
+    assert calls == ["https://openrouter.ai/api/v1/chat/completions"]
