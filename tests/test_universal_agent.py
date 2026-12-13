@@ -895,3 +895,27 @@ def test_answerability_policy_exception_fails_closed():
     )
     assert brain._recall("What is the project called?") == []
     assert "Answerability policy failed" in brain._retrieval_warning
+
+
+def test_answerability_policy_preserves_arabic_query_and_retrieval_diagnostics():
+    observed = {}
+    def policy(query, features):
+        observed["query"] = query
+        observed["features"] = features
+        return True
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=policy,
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "اسم قطة المستخدم مشمش."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = brain._recall("ما اسم قطتي؟", diagnostics=[])
+    assert hits and hits[0]["id"] == "pet-fact"
+    assert observed["query"] == "ما اسم قطتي؟"
+    assert observed["features"][0]["evidence"][0]["source"] == "user_input"
+    assert observed["features"][0]["retrieval"]["reranker_score"] == 2.0
