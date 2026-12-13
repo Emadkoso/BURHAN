@@ -123,7 +123,7 @@ class NPCBrain:
             for dx in range(-r, r + 1):
                 nx = px + dx
                 for dy in range(-r, r + 1):
-                    if (nx, dy) in cells:
+                    if (nx, py + dy) in cells:
                         local_known += 1
         else:
             local_known = 0
