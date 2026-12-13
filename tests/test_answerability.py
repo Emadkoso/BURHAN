@@ -4,7 +4,10 @@ import urllib.error
 
 import pytest
 
-from sentience.answerability import build_semantic_answerability_policy
+from sentience.answerability import (
+    build_semantic_answerability_policy,
+    is_semantic_answerability_gate_passed,
+)
 from sentience.universal_agent import (
     OpenAICompatibleChatAdapter,
     _redact_model_error_detail,
@@ -173,3 +176,24 @@ def test_provider_request_pacing_enforces_minimum_interval(monkeypatch):
         adapter(messages)
 
     assert sleeps == pytest.approx([3.1])
+
+
+def test_configured_semantic_verifier_must_pass_its_own_gate():
+    assert is_semantic_answerability_gate_passed(
+        {"accepted_answer_recall_at_5": 0.90, "false_positive_rate_on_unanswerable": 0.10},
+        verifier_configured=True,
+    ) is True
+    assert is_semantic_answerability_gate_passed(
+        {"accepted_answer_recall_at_5": 0.899, "false_positive_rate_on_unanswerable": 0.0},
+        verifier_configured=True,
+    ) is False
+    assert is_semantic_answerability_gate_passed(
+        {"accepted_answer_recall_at_5": 1.0, "false_positive_rate_on_unanswerable": 0.101},
+        verifier_configured=True,
+    ) is False
+
+
+def test_configured_but_unavailable_verifier_fails_closed():
+    assert is_semantic_answerability_gate_passed(None, verifier_configured=True) is False
+    assert is_semantic_answerability_gate_passed({}, verifier_configured=True) is False
+    assert is_semantic_answerability_gate_passed(None, verifier_configured=False) is True
