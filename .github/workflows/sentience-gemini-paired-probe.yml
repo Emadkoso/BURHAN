@@ -3,11 +3,6 @@ name: SENTIENCE Gemini Free Paired Probe
 on:
   workflow_dispatch:
     inputs:
-      repetitions:
-        description: "Trials per scenario; keep at 2 to stay within the visible 20 RPD free quota"
-        required: true
-        default: "2"
-        type: string
       seed:
         description: "Deterministic order-shuffle seed"
         required: true
@@ -37,7 +32,7 @@ jobs:
           OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
           export OPENAI_API_KEY
           python benchmarks/agent_brain_paired.py \
-            --repetitions "${{ inputs.repetitions }}" \
+            --repetitions "2" \
             --seed "${{ inputs.seed }}" \
             --request-delay-seconds 12.5 \
             --output sentience-gemini-paired-results.json
