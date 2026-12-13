@@ -1,6 +1,7 @@
 import json
 
 from sentience.answerability import build_semantic_answerability_policy
+from sentience.universal_agent import _redact_model_error_detail
 
 
 def test_semantic_policy_selects_only_known_eligible_candidate():
@@ -71,3 +72,21 @@ def test_semantic_policy_abstains_without_eligible_evidence():
         "candidate": {"properties": {"statement": "model guess"}},
     }]) is None
     assert called == []
+
+
+def test_provider_error_diagnostics_keep_http_status_and_redact_credentials():
+    detail = (
+        "Model endpoint returned HTTP 429: "
+        '{"error":"rate limit","api_key":"sk-or-v1-1234567890abcdef",'
+        '"authorization":"Bearer secret-token-value"}'
+    )
+    safe = _redact_model_error_detail(detail)
+    assert "HTTP 429" in safe
+    assert "rate limit" in safe
+    assert "sk-or-v1-1234567890abcdef" not in safe
+    assert "secret-token-value" not in safe
+    assert "[REDACTED]" in safe
+
+
+def test_provider_error_diagnostics_are_bounded():
+    assert len(_redact_model_error_detail("x" * 1000)) == 500
