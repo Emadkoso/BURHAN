@@ -320,7 +320,7 @@ class UniversalAgentBrain:
                 relevance = 0.25 * coverage + 0.75 * semantic
                 threshold = 0.38
             else:
-                threshold = 0.20
+                threshold = 0.35
             if relevance < threshold:
                 return 0.0
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
@@ -388,7 +388,10 @@ class UniversalAgentBrain:
         """Create/cache one validated vector per normalized text and encoder role."""
         normalized = self._normalize_retrieval_text(text)
         key = hashlib.sha256((role + ":" + normalized).encode("utf-8")).hexdigest()
-        persisted = self.memory.working_memory.setdefault("semantic_embeddings", {})
+        persisted = (
+            self.memory.working_memory.setdefault("semantic_embeddings", {})
+            if role == "passage" else {}
+        )
         cached = persisted.get(key) if isinstance(persisted, dict) else None
         if cached is None:
             cached = self._embedding_cache.get(key)
@@ -404,8 +407,8 @@ class UniversalAgentBrain:
         if len(self._embedding_cache) >= 2048:
             self._embedding_cache.clear()
         self._embedding_cache[key] = values
-        if isinstance(persisted, dict):
-            if len(persisted) >= 4096:
+        if role == "passage" and isinstance(persisted, dict):
+            if len(persisted) >= 1024:
                 persisted.pop(next(iter(persisted)))
             persisted[key] = values
         return values
