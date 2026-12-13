@@ -279,3 +279,37 @@ def test_benchmark_script_syntax_and_module_invocation():
     assert "python3 -m benchmarks.run_all" in content
     res = subprocess.run(["sh", "-n", str(script)], capture_output=True, text=True)
     assert res.returncode == 0, res.stderr
+
+
+def test_local_uncertainty_large_memory_uses_absolute_y_coordinate():
+    """The large-memory scan must center its window on the NPC's full position."""
+    brain = NPCBrain(
+        seed=1,
+        budget=BudgetConfig(
+            local_uncertainty_radius=5,
+            max_belief_size=5000,
+            max_belief_updates_per_tick=1000,
+        ),
+    )
+    position = (200, 200)
+    local_cells = [
+        CellPerception(x=x, y=y, tile_type=TileType.EMPTY.value)
+        for x in range(position[0] - 5, position[0] + 6)
+        for y in range(position[1] - 5, position[1] + 6)
+    ]
+    distant_cells = [
+        CellPerception(x=x, y=y, tile_type=TileType.EMPTY.value)
+        for x in range(500, 520)
+        for y in range(500, 520)
+    ]
+    brain.beliefs.update_from_observation(0, distant_cells + local_cells)
+
+    observation = WorldObservation(
+        step=1,
+        position=position,
+        energy=100.0,
+        max_energy=100.0,
+        visible_cells=local_cells,
+    )
+    assert len(brain.beliefs.cells) >= 121
+    assert brain.compute_local_unknown_ratio(observation) == 0.0
