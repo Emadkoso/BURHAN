@@ -132,9 +132,15 @@ objects. Unknown tools and malformed arguments are rejected.
   application/provider gateway.
 - Pending approvals expire after the configured TTL and are bound to the
   registered tool version. Changing the handler version invalidates an
-  outstanding approval. A successful approval resumes the model once with the
-  tool result, subject to the configured estimated token and daily cost budgets. A subsequent tool request is surfaced to the application rather
-  than silently executed.
+  outstanding approval. `max_pending_approvals` limits active requests;
+  `max_approval_history` bounds the persisted lookup history (default 1,024,
+  and never lower than the active-request limit). The oldest terminal records
+  are evicted first. Pending and indeterminate executing records are retained;
+  if they fill the history cap, new approval requests are rejected until space
+  becomes available. Execution outcomes also enter TII's bounded history.
+  A successful approval resumes the model once with the tool result, subject
+  to the configured estimated token and daily cost budgets. A subsequent tool
+  request is surfaced to the application rather than silently executed.
 - TII persistence applies its configured `memory_limit` to structured
   collections (knowledge nodes, relationships, evidence, predictions,
   decisions, procedures, and per-node evidence history). Oldest records are
