@@ -1,3 +1,9 @@
+## 1.5.1-rc.1 — CI validation evidence
+
+- The merged RC commit `4954f82906a537f3094d64473aa94f50b10d8191` passed all 8 main CI jobs (run 49095605172).
+- Python 3.12 reported 120 passing tests; wheel/sdist and the versioned source archive were built, with archive installation and TestPyPI baseline checks passing.
+- Retained distribution artifact: 16668456740. The RC has not been uploaded to TestPyPI or PyPI and has not been tagged as a GitHub prerelease.
+
 ## 1.5.1-rc.1 — Release candidate
 
 - Release candidate includes the NPC coordinate correctness fix, bounded TII persistence, monotonic Agent Brain turn IDs, and bounded approval/cost history.
