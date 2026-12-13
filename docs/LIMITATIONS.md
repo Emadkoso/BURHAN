@@ -1,5 +1,7 @@
 # Limitations & Honest Scope (v1.5.1-rc.1)
 
+**Evidence baseline:** see [Project Status](PROJECT_STATUS.md). Performance figures in this report are historical measurements tied to the named harness and hardware; they are not current release guarantees.
+
 ## ملخص بالعربية
 
 يوضح هذا المستند حدود الأداء والتحقق والتكاملات المتاحة، ويميّز بين القياسات المختبرية والضمانات العملية. لا يوجد تحقق من تشغيل Unity أو محركات المجتمع في بيئة الاختبار هذه.
