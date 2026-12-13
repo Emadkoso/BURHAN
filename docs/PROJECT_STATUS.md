@@ -13,7 +13,7 @@
 SENTIENCE contains two distinct runtimes:
 
 1. **NPC Brain:** local, deterministic game-NPC decision runtime. Its core decision path does not require an LLM.
-2. **Universal Agent Brain:** model-agnostic middleware around a model supplied by the host application. It adds memory, retrieval, evidence governance, bounded tool orchestration, approvals, and persistence. It is not itself an LLM.
+2. **Universal Agent Brain:** model-agnostic middleware around a model supplied by the host application. It adds memory, retrieval, bounded tool orchestration, approvals, audit records, and persistence. It is not itself an LLM. AL-MIZAN is a separate evidence-assessment component integrated into the Python NPCBrain path, not a general Agent Brain or Unity C# governance layer.
 
 Do not describe the two paths as one model or claim that Agent Brain is equivalent to GPT, Claude, Gemini, or another language model.
 
