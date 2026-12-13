@@ -101,11 +101,13 @@ namespace Sentience.Demo.Tests
             var store = new BeliefStore();
             store.UpdateFromObservation(7, new List<CellPerception>
             {
-                new CellPerception { X = 3, Y = 9, TileType = TileType.Goal }
+                new CellPerception { X = 3, Y = 9, TileType = TileType.Goal },
+                new CellPerception { X = 8, Y = 2, TileType = TileType.Unknown }
             });
 
             Assert.IsTrue(store.SemanticMemory.TryGet("cell:3:9", "tile_type", out var fact));
             Assert.AreEqual("Goal", fact.Value);
+            Assert.IsFalse(store.SemanticMemory.TryGet("cell:8:2", "tile_type", out _));
         }
     }
 }
