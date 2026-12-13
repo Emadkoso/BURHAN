@@ -1,3 +1,9 @@
+## Unreleased — Agent Brain evaluation protocol
+
+- Add a pre-registered 1,000-task evaluation protocol that separates runtime-contract checks from live-model capability claims.
+- Define four balanced task strata, three experimental conditions, paired randomization, restart and adversarial controls, metrics, exclusion rules, and release gates.
+- Explicitly prohibit treating deterministic mock-model tests as evidence of improved reasoning or treating an unexecuted live benchmark as a result.
+
 ## 1.5.1-rc.1 — CI validation evidence
 
 - The merged RC commit `4954f82906a537f3094d64473aa94f50b10d8191` passed all 8 main CI jobs (run 49095605172).
