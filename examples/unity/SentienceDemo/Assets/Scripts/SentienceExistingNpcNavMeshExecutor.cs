@@ -35,29 +35,24 @@ namespace Sentience.Demo
             switch ((SentienceActionType)request.Action)
             {
                 case SentienceActionType.MoveN:
-                    destination += Vector3.forward * worldUnitsPerGridCell;
+                    destination += Vector3.forward * Mathf.Max(0.01f, worldUnitsPerGridCell);
                     break;
                 case SentienceActionType.MoveS:
-                    destination += Vector3.back * worldUnitsPerGridCell;
+                    destination += Vector3.back * Mathf.Max(0.01f, worldUnitsPerGridCell);
                     break;
                 case SentienceActionType.MoveE:
-                    destination += Vector3.right * worldUnitsPerGridCell;
+                    destination += Vector3.right * Mathf.Max(0.01f, worldUnitsPerGridCell);
                     break;
                 case SentienceActionType.MoveW:
-                    destination += Vector3.left * worldUnitsPerGridCell;
+                    destination += Vector3.left * Mathf.Max(0.01f, worldUnitsPerGridCell);
                     break;
                 case SentienceActionType.Wait:
                     _agent.ResetPath();
-                    _pendingId = request.DecisionId;
-                    _hasPending = true;
-                    _cancelled = false;
                     return SentienceAdapterFeedbackStatus.Completed;
                 case SentienceActionType.Interact:
-                    _agent.ResetPath();
-                    _pendingId = request.DecisionId;
-                    _hasPending = true;
-                    _cancelled = false;
-                    return SentienceAdapterFeedbackStatus.Completed;
+                    // This sample has no game-specific interaction handler.
+                    // Reject rather than falsely reporting an interaction as completed.
+                    return SentienceAdapterFeedbackStatus.Rejected;
                 default:
                     return SentienceAdapterFeedbackStatus.Rejected;
             }
@@ -96,7 +91,18 @@ namespace Sentience.Demo
                 !_agent.isOnNavMesh || _agent.pathPending)
                 return;
 
-            if (_agent.remainingDistance <= completionDistance)
+            if (_agent.hasPath && _agent.pathStatus != NavMeshPathStatus.PathComplete)
+            {
+                if (bridge != null)
+                {
+                    bridge.ReportExecutionFeedback(
+                        _pendingId, SentienceAdapterFeedbackStatus.Failed);
+                }
+                _hasPending = false;
+                return;
+            }
+
+            if (_agent.remainingDistance <= Mathf.Max(0.01f, completionDistance))
             {
                 if (bridge != null)
                 {
