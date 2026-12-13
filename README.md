@@ -28,6 +28,10 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
+## Commercial productization
+
+See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. SENTIENCE is in commercialization preparation; Unity Editor/Play Mode validation and a file-level licensing audit remain open gates.
+
 ## Documentation & Quickstart
 - **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
 - **Architecture**: `docs/ARCHITECTURE.md`
