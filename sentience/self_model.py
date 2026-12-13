@@ -6,7 +6,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Deque, Dict, Tuple
 
-from sentience.numeric import clamp_finite_unit_interval
+from sentience.numeric import clamp_finite_unit_interval, finite_float
 
 
 @dataclass
@@ -61,7 +61,34 @@ class SelfModel:
         deceptions_encountered: int,
         false_trust: int,
     ) -> None:
-        st = self.scenarios.setdefault(scenario, ScenarioStats())
+        if not isinstance(scenario, str) or not scenario.strip():
+            raise ValueError("scenario must be a non-empty string")
+        if not isinstance(success, bool):
+            raise TypeError("success must be a bool")
+        counters = {
+            "steps": steps,
+            "stuck_events": stuck_events,
+            "escape_successes": escape_successes,
+            "deceptions_detected": deceptions_detected,
+            "deceptions_encountered": deceptions_encountered,
+            "false_trust": false_trust,
+        }
+        normalized = {}
+        for name, value in counters.items():
+            try:
+                numeric = int(value)
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ValueError("%s must be a non-negative integer" % name) from exc
+            if isinstance(value, bool) or numeric != value or numeric < 0:
+                raise ValueError("%s must be a non-negative integer" % name)
+            normalized[name] = numeric
+        steps = normalized["steps"]
+        stuck_events = normalized["stuck_events"]
+        escape_successes = normalized["escape_successes"]
+        deceptions_detected = normalized["deceptions_detected"]
+        deceptions_encountered = normalized["deceptions_encountered"]
+        false_trust = normalized["false_trust"]
+        st = self.scenarios.setdefault(scenario.strip(), ScenarioStats())
         st.episodes += 1
         if success:
             st.successes += 1
