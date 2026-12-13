@@ -1,4 +1,5 @@
 ## Unreleased
+- Separate candidate-ranking acceptance from raw-threshold filtering in the multilingual memory diagnostic; explicitly report that no semantic answerability verifier is measured.
 - Add evidence-citing answerability decisions: host verifiers can select one memory candidate with an exact quote; structured acceptance fails closed for untrusted provenance or superseded evidence. Legacy explicit-True policies remain backward compatible.
 
 ## Unreleased
