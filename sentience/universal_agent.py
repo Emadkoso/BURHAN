@@ -610,21 +610,26 @@ class UniversalAgentBrain:
                 # answerability callback may further restrict the result, but
                 # cannot override abstention, conflict, or select another item.
                 mizan_decision = self._assess_with_al_mizan(answerability_features)
+                # Run the host callback for diagnostics/policy inspection even
+                # when AL-MIZAN will abstain. Its result can never override that
+                # deterministic abstention or conflict.
+                host_decision = (
+                    self.answerability_fn(query, answerability_features)
+                    if self.answerability_fn is not None else None
+                )
                 if mizan_decision is None:
                     decision = False
                 elif self.answerability_fn is None:
                     decision = mizan_decision
+                elif host_decision is True:
+                    decision = mizan_decision
+                elif (
+                    isinstance(host_decision, dict)
+                    and str(host_decision.get("id")) == str(mizan_decision["id"])
+                ):
+                    decision = host_decision
                 else:
-                    host_decision = self.answerability_fn(query, answerability_features)
-                    if host_decision is True:
-                        decision = mizan_decision
-                    elif (
-                        isinstance(host_decision, dict)
-                        and str(host_decision.get("id")) == str(mizan_decision["id"])
-                    ):
-                        decision = host_decision
-                    else:
-                        decision = False
+                    decision = False
             except Exception as exc:
                 decision = False
                 safe_detail = _redact_model_error_detail(exc)
@@ -702,52 +707,80 @@ class UniversalAgentBrain:
             "user_input", "user_saved_memory",
             "host_verified_feedback", "verified_tool",
         }
-        evidence_items = []
-        for feature in features:
-            if feature.get("evidence_eligible") is not True:
-                continue
-            candidate = feature.get("candidate", {})
-            content = (
-                candidate.get("properties", candidate.get("data", {}))
-                if isinstance(candidate, dict) else {}
+        if not features:
+            return None
+
+        # Evidence confidence answers "how trustworthy is this record?";
+        # retrieval score answers "which record best matches this query?".
+        # Do not compare confidence values from several unrelated records and
+        # call equal provenance confidence a factual conflict. First require a
+        # decisive retrieval winner, then assess that candidate's evidence.
+        ranked = sorted(
+            features,
+            key=lambda feature: float(feature.get("score", float("-inf"))),
+            reverse=True,
+        )
+        feature = ranked[0]
+        try:
+            top_score = float(feature.get("score", float("nan")))
+            second_score = (
+                float(ranked[1].get("score", float("nan")))
+                if len(ranked) > 1 else None
             )
-            quote = json.dumps(
-                content, ensure_ascii=False, sort_keys=True, default=str
-            )
-            trusted = []
-            for item in feature.get("evidence", []):
-                if not isinstance(item, dict) or item.get("source") not in trusted_sources:
-                    continue
-                raw_score = item.get("confidence", 0.0)
-                if isinstance(raw_score, bool):
-                    continue
-                try:
-                    score = float(raw_score)
-                except (TypeError, ValueError, OverflowError):
-                    continue
-                if math.isfinite(score) and 0.0 <= score <= 1.0:
-                    trusted.append((score, item))
-            if not trusted or not quote or quote == "{}":
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(top_score):
+            return None
+        if second_score is not None:
+            if not math.isfinite(second_score):
+                return None
+            if top_score - second_score < self.al_mizan_governance.min_margin:
+                return None
+        if feature.get("evidence_eligible") is not True:
+            return None
+
+        candidate = feature.get("candidate", {})
+        content = (
+            candidate.get("properties", candidate.get("data", {}))
+            if isinstance(candidate, dict) else {}
+        )
+        quote = json.dumps(
+            content, ensure_ascii=False, sort_keys=True, default=str
+        )
+        trusted = []
+        for item in feature.get("evidence", []):
+            if not isinstance(item, dict) or item.get("source") not in trusted_sources:
                 continue
-            best_score, best = max(trusted, key=lambda pair: pair[0])
-            raw_candidate_confidence = feature.get("confidence", 0.0)
-            if isinstance(raw_candidate_confidence, bool):
+            raw_score = item.get("confidence", 0.0)
+            if isinstance(raw_score, bool):
                 continue
             try:
-                candidate_confidence = float(raw_candidate_confidence)
+                score = float(raw_score)
             except (TypeError, ValueError, OverflowError):
                 continue
-            if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
-                continue
-            confidence = min(best_score, candidate_confidence)
-            evidence_items.append(EvidenceItem(
-                evidence_id=str(feature.get("id", "")),
-                source=str(best.get("source", "")),
-                quote=quote,
-                confidence=confidence,
-                verified=True,
-                superseded=feature.get("superseded_conflict") is True,
-            ))
+            if math.isfinite(score) and 0.0 <= score <= 1.0:
+                trusted.append((score, item))
+        if not trusted or not quote or quote == "{}":
+            return None
+        best_score, best = max(trusted, key=lambda pair: pair[0])
+        raw_candidate_confidence = feature.get("confidence", 0.0)
+        if isinstance(raw_candidate_confidence, bool):
+            return None
+        try:
+            candidate_confidence = float(raw_candidate_confidence)
+        except (TypeError, ValueError, OverflowError):
+            return None
+        if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
+            return None
+        confidence = min(best_score, candidate_confidence)
+        evidence_items = [EvidenceItem(
+            evidence_id=str(feature.get("id", "")),
+            source=str(best.get("source", "")),
+            quote=quote,
+            confidence=confidence,
+            verified=True,
+            superseded=feature.get("superseded_conflict") is True,
+        )]
 
         assessment = self.al_mizan_governance.assess(evidence_items)
         if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
