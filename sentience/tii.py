@@ -1,9 +1,9 @@
 """TII 2.0 universal cognitive engine.
 
 The implementation is deliberately domain-independent and standard-library-only.
-It provides bounded working memory, append-only episodic/event records, a small
-knowledge graph, evidence tracking, conditional predictions, decisions, and
-JSON-compatible persistence.
+It provides application-owned working state, bounded episodic/event histories,
+size-limited knowledge and evidence collections, conditional predictions,
+decisions, and JSON-compatible persistence.
 """
 
 from __future__ import annotations
@@ -127,13 +127,62 @@ class TIIEngine:
         self.events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self._sequence = 0
         if self.persistence_path is not None:
-            self.persistence_path.parent.mkdir(parents=True, exist_ok=True)
-            if self.persistence_path.exists():
+            target_path = self.persistence_path
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            if target_path.exists():
                 data = json.loads(
-                    self.persistence_path.read_text(encoding="utf-8")
+                    target_path.read_text(encoding="utf-8")
                 )
                 restored = self.from_dict(data)
                 self.__dict__.update(restored.__dict__)
+                # from_dict creates a detached engine; retain this instance's
+                # configured path so subsequent save() calls remain persistent.
+                self.persistence_path = target_path
+        self._enforce_limits()
+
+    def _trim_mapping(self, mapping: Dict[str, Any], timestamp: Callable[[Any], float]) -> set:
+        """Keep the most recently updated entries in a persistent mapping."""
+        excess = len(mapping) - self.memory_limit
+        if excess <= 0:
+            return set()
+        ordered = sorted(
+            mapping.items(),
+            key=lambda item: float(timestamp(item[1]) or 0.0),
+        )
+        removed = {key for key, _ in ordered[:excess]}
+        for key in removed:
+            mapping.pop(key, None)
+        return removed
+
+    def _enforce_limits(self) -> None:
+        """Bound persistent collections; recent updates win over stale records."""
+        for node in self.knowledge_nodes.values():
+            if len(node.evidence) > self.memory_limit:
+                node.evidence = node.evidence[-self.memory_limit:]
+
+        removed_nodes = self._trim_mapping(
+            self.knowledge_nodes, lambda node: node.updated_at
+        )
+        for node_id in removed_nodes:
+            self.semantic_memory.pop(node_id, None)
+        for node_id in list(self.semantic_memory):
+            if node_id not in self.knowledge_nodes:
+                self.semantic_memory.pop(node_id, None)
+
+        if removed_nodes:
+            for relationship_id, relationship in list(self.relationships.items()):
+                if (relationship.source_id in removed_nodes
+                        or relationship.target_id in removed_nodes):
+                    self.relationships.pop(relationship_id, None)
+
+        self._trim_mapping(self.relationships, lambda item: item.recorded_at)
+        self._trim_mapping(self.evidence_memory, lambda item: item.ingested_at)
+        self._trim_mapping(self.predictions, lambda item: item.created_at)
+        self._trim_mapping(self.decisions, lambda item: item.created_at)
+        self._trim_mapping(
+            self.procedural_memory,
+            lambda item: item.get("updated_at", 0.0),
+        )
 
     def _id(self, prefix: str) -> str:
         self._sequence += 1
@@ -185,6 +234,7 @@ class TIIEngine:
             self._record_temporal(entity_id, previous, dict(existing.properties), now)
             node = existing
         self._record_event("observation", entity_id, dict(properties or {}), evidence, now)
+        self._enforce_limits()
         return node
 
     def connect(
@@ -211,6 +261,7 @@ class TIIEngine:
             verified=verified,
         )
         self.relationships[relationship_id] = relation
+        self._enforce_limits()
         return relation
 
     def _record_temporal(
@@ -267,6 +318,7 @@ class TIIEngine:
             "updated_at": time.time(),
         }
         self.procedural_memory[name] = procedure
+        self._enforce_limits()
         return procedure
 
     def record_prediction(
@@ -298,6 +350,7 @@ class TIIEngine:
             confidence=max(0.0, min(1.0, float(confidence))),
         )
         self.predictions[prediction.prediction_id] = prediction
+        self._enforce_limits()
         return prediction
 
     def resolve_prediction(
@@ -338,6 +391,7 @@ class TIIEngine:
             reversible=reversible,
         )
         self.decisions[decision.decision_id] = decision
+        self._enforce_limits()
         return decision
 
     def evaluate_decision(self, decision_id: str, outcome: Any) -> Decision:
@@ -427,6 +481,7 @@ class TIIEngine:
         return {
             "version": self.version,
             "seed": self.seed,
+            "memory_limit": self.memory_limit,
             "created_at": self.created_at,
             "working_memory": dict(self.working_memory),
             "episodic_memory": [dict(record) for record in self.episodic_memory],
@@ -533,6 +588,7 @@ class TIIEngine:
             }
         )
         engine._sequence = int(data.get("sequence", 0))
+        engine._enforce_limits()
         return engine
 
     @classmethod

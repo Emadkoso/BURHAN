@@ -505,3 +505,29 @@ def test_user_scoped_namespaces_isolate_users_within_one_tenant(tmp_path):
     other.run("unrelated query")
     assert "USER-A-PRIVATE" not in json.dumps(other.memory.to_dict())
     assert owner.persistence_path != other.persistence_path
+
+
+
+def test_turn_sequence_survives_bounded_memory_and_restart(tmp_path):
+    path = tmp_path / "bounded-agent-memory.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("one"), encoded("two")]),
+        persistence_path=str(path),
+        agent_id="bounded-agent",
+    )
+    first.memory.memory_limit = 1
+    first_result = first.run("first request")
+    second_result = first.run("second request")
+
+    restored = UniversalAgentBrain(
+        ScriptedModel([encoded("three")]),
+        persistence_path=str(path),
+        agent_id="bounded-agent",
+    )
+    third_result = restored.run("third request")
+
+    assert [first_result["turn_id"], second_result["turn_id"], third_result["turn_id"]] == [
+        "bounded-agent:1", "bounded-agent:2", "bounded-agent:3"
+    ]
+    assert restored.memory.working_memory["agent_turn_sequence"] == 3
+    assert restored.memory.memory_limit == 1

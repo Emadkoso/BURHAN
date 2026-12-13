@@ -135,6 +135,16 @@ objects. Unknown tools and malformed arguments are rejected.
   outstanding approval. A successful approval resumes the model once with the
   tool result, subject to the configured estimated token and daily cost budgets. A subsequent tool request is surfaced to the application rather
   than silently executed.
+- TII persistence applies its configured `memory_limit` to structured
+  collections (knowledge nodes, relationships, evidence, predictions,
+  decisions, procedures, and per-node evidence history). Oldest records are
+  evicted by update/creation time; this is bounded working-state retention, not
+  an archival store. The application-owned `working_memory` dictionary and
+  individual property payload sizes are not capped by this policy; hosts must
+  keep those values bounded. Export or archive records externally when full
+  historical retention is required. The Agent Brain turn sequence is stored
+  separately from retained conversation nodes so memory eviction does not
+  recycle turn IDs.
 - The HTTP adapter caps response bytes. Configure trusted model endpoints and
   protect credentials in the host application. The adapter currently does not
   expose provider usage metadata or implement provider retries.
