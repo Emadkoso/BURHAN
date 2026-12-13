@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import Any, Optional
 
 
 def finite_float(value: Any, field_name: str) -> float:
@@ -15,6 +15,13 @@ def finite_float(value: Any, field_name: str) -> float:
     if not math.isfinite(result):
         raise ValueError("%s must be a finite number" % field_name)
     return result
+
+
+def optional_finite_float(value: Any, field_name: str) -> Optional[float]:
+    """Validate an optional timestamp or measurement, preserving None."""
+    if value is None:
+        return None
+    return finite_float(value, field_name)
 
 
 def clamp_finite_unit_interval(value: Any, field_name: str) -> float:

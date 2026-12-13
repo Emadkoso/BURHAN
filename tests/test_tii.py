@@ -198,3 +198,53 @@ def test_observe_normalizes_numeric_string_confidence_before_update():
     node = engine.observe("fact", {"value": "known"}, confidence="0.75")
     assert node.confidence == 0.75
     assert node.evidence[-1].confidence == 0.75
+
+
+def test_non_finite_event_time_and_validity_window_are_rejected():
+    engine = TIIEngine()
+    with pytest.raises(ValueError, match="event_time"):
+        engine.observe("gate", {"open": True}, event_time=float("nan"))
+    with pytest.raises(ValueError, match="valid_from"):
+        engine.connect("gate", "affects", "route", valid_from=float("inf"))
+    with pytest.raises(ValueError, match="observed_at"):
+        Evidence(source="sensor", observed_at=float("nan"))
+    prediction = engine.record_prediction(
+        statement="test", domain="test", target_variable="x",
+        forecast_horizon=1, probability=0.5, conditions={},
+        resolution_criteria={}, confidence=0.5,
+    )
+    with pytest.raises(ValueError, match="error_measurement"):
+        engine.resolve_prediction(
+            prediction.prediction_id, True, error_measurement=float("nan")
+        )
+
+
+def test_load_rejects_non_finite_timestamps(tmp_path):
+    path = tmp_path / "bad-time.json"
+    path.write_text(json.dumps({
+        "seed": 0,
+        "memory_limit": 100,
+        "created_at": 1.0,
+        "knowledge_nodes": [{
+            "node_id": "n1",
+            "node_type": "fact",
+            "properties": {},
+            "evidence": [],
+            "confidence": 0.5,
+            "created_at": float("nan"),
+            "updated_at": 1.0,
+        }],
+    }), encoding="utf-8")
+    with pytest.raises(ValueError, match="created_at"):
+        TIIEngine.load(str(path))
+
+
+def test_superseding_observation_does_not_keep_old_confidence():
+    engine = TIIEngine()
+    engine.observe("gate", {"open": False}, confidence=0.9)
+    updated = engine.observe("gate", {"open": True}, confidence=0.2)
+    assert updated.properties["open"] is True
+    assert updated.confidence == 0.2
+    corroborated = engine.observe("gate", {"open": True}, confidence=0.4)
+    assert corroborated.confidence == 0.4
+

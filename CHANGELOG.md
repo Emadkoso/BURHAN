@@ -1,4 +1,6 @@
 ## Unreleased
+- Reject non-finite observation times, relationship validity windows, and restored timestamps so NaN or infinity cannot enter temporal state.
+- When a later observation changes a stored fact, set node confidence from that new evidence instead of keeping the superseded value's higher confidence.
 - Validate meta-monitor inputs and self-model episode counters so malformed numeric values cannot silently suppress safety interventions or corrupt calibration statistics.
 - Centralize finite numeric validation across TII, self-calibration, and NPC homeostasis; reject non-finite confidence, prediction, and control inputs before they can corrupt ranking or planning state.
 - Reject non-finite confidence and probability values in TII evidence, knowledge nodes, relationships, and predictions; add regression tests to prevent malformed numeric values from being interpreted as full confidence.

@@ -20,7 +20,11 @@ from typing import Any, Callable, Deque, Dict, Iterable, List, Optional
 
 
 
-from sentience.numeric import clamp_finite_unit_interval
+from sentience.numeric import (
+    clamp_finite_unit_interval,
+    finite_float,
+    optional_finite_float,
+)
 
 
 @dataclass
@@ -33,6 +37,8 @@ class Evidence:
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
+        self.observed_at = finite_float(self.observed_at, "observed_at")
+        self.ingested_at = finite_float(self.ingested_at, "ingested_at")
 
 
 @dataclass
@@ -47,6 +53,8 @@ class KnowledgeNode:
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
+        self.created_at = finite_float(self.created_at, "created_at")
+        self.updated_at = finite_float(self.updated_at, "updated_at")
 
 
 @dataclass
@@ -64,6 +72,9 @@ class Relationship:
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
+        self.recorded_at = finite_float(self.recorded_at, "recorded_at")
+        self.valid_from = optional_finite_float(self.valid_from, "valid_from")
+        self.valid_until = optional_finite_float(self.valid_until, "valid_until")
 
 
 @dataclass
@@ -88,6 +99,13 @@ class Prediction:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
         if self.probability is not None:
             self.probability = clamp_finite_unit_interval(self.probability, "probability")
+        self.created_at = finite_float(self.created_at, "created_at")
+        self.resolution_date = optional_finite_float(
+            self.resolution_date, "resolution_date"
+        )
+        self.error_measurement = optional_finite_float(
+            self.error_measurement, "error_measurement"
+        )
 
 
 @dataclass
@@ -105,6 +123,10 @@ class Decision:
     outcome: Any = None
     evaluated_at: Optional[float] = None
     created_at: float = field(default_factory=time.time)
+
+    def __post_init__(self) -> None:
+        self.created_at = finite_float(self.created_at, "created_at")
+        self.evaluated_at = optional_finite_float(self.evaluated_at, "evaluated_at")
 
 
 class TIIEngine:
@@ -212,6 +234,8 @@ class TIIEngine:
         event_time: Optional[float] = None,
     ) -> KnowledgeNode:
         confidence = clamp_finite_unit_interval(confidence, "confidence")
+        if event_time is not None:
+            event_time = finite_float(event_time, "event_time")
         now = time.time()
         evidence = Evidence(
             source=source,
@@ -237,9 +261,17 @@ class TIIEngine:
             self.semantic_memory[entity_id] = node
         else:
             previous = dict(existing.properties)
-            existing.properties.update(properties or {})
+            incoming = dict(properties or {})
+            value_changed = any(
+                previous.get(key) != value for key, value in incoming.items()
+            )
+            existing.properties.update(incoming)
             existing.evidence.append(evidence)
-            existing.confidence = max(existing.confidence, confidence)
+            # A changed fact is supported by the new evidence, not the superseded one.
+            if value_changed:
+                existing.confidence = confidence
+            else:
+                existing.confidence = max(existing.confidence, confidence)
             existing.updated_at = now
             self._record_temporal(entity_id, previous, dict(existing.properties), now)
             node = existing
@@ -381,7 +413,9 @@ class TIIEngine:
         prediction.actual_outcome = actual_outcome
         prediction.resolution_date = time.time()
         prediction.status = "resolved"
-        prediction.error_measurement = error_measurement
+        prediction.error_measurement = optional_finite_float(
+            error_measurement, "error_measurement"
+        )
         return prediction
 
     def make_decision(
@@ -549,7 +583,9 @@ class TIIEngine:
             seed=int(data.get("seed", 0)),
             memory_limit=max(1, int(data.get("memory_limit", 10000))),
         )
-        engine.created_at = float(data.get("created_at", engine.created_at))
+        engine.created_at = finite_float(
+            data.get("created_at", engine.created_at), "created_at"
+        )
         engine.working_memory = dict(data.get("working_memory", {}))
 
         for record in data.get("knowledge_nodes", data.get("semantic_memory", [])):
