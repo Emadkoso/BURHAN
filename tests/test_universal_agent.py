@@ -368,8 +368,8 @@ def test_tenant_namespaces_isolate_memory_and_require_stable_agent_id(tmp_path):
         ScriptedModel([encoded("answer")]), persistence_path=str(base),
         tenant_id="tenant-b", agent_id="shared-agent",
     )
-    result = second.run("retrieve confidential marker ALPHA-991")
-    assert all("ALPHA-991" not in json.dumps(item) for item in result["memory_recall"])
+    result = second.run("an unrelated question")
+    assert "ALPHA-991" not in json.dumps(second.memory.to_dict())
     assert first.persistence_path != second.persistence_path
 
 
