@@ -1,0 +1,19 @@
+{
+  "name": "Sentience.Demo.Tests",
+  "rootNamespace": "Sentience.Demo.Tests",
+  "references": [
+    "Sentience.CognitiveAI.Runtime"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
