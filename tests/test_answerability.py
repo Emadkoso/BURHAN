@@ -147,3 +147,29 @@ def test_provider_rate_limit_is_cached_without_repeating_http_requests(monkeypat
         adapter(messages)
 
     assert calls == ["https://openrouter.ai/api/v1/chat/completions"]
+
+
+
+def test_provider_request_pacing_enforces_minimum_interval(monkeypatch):
+    sleeps = []
+    clock = iter([100.0, 100.1, 100.2, 103.3, 103.4, 106.6])
+    monkeypatch.setattr("sentience.universal_agent.time.monotonic", lambda: next(clock))
+    monkeypatch.setattr("sentience.universal_agent.time.sleep", sleeps.append)
+
+    def unavailable_urlopen(request, timeout):
+        raise urllib.error.URLError("offline")
+
+    monkeypatch.setattr("urllib.request.urlopen", unavailable_urlopen)
+    adapter = OpenAICompatibleChatAdapter(
+        base_url="https://api.example.test/v1",
+        model="test-model",
+        min_request_interval_seconds=3.2,
+    )
+    messages = [{"role": "user", "content": "test"}]
+
+    with pytest.raises(RuntimeError, match="connection failed"):
+        adapter(messages)
+    with pytest.raises(RuntimeError, match="connection failed"):
+        adapter(messages)
+
+    assert sleeps == pytest.approx([3.1])
