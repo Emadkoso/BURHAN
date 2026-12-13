@@ -102,7 +102,7 @@ class OpenAICompatibleChatAdapter:
                     time.sleep(remaining)
             self._last_request_started_at = time.monotonic()
             try:
-                    with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
                     raw = response.read(self.max_response_bytes + 1)
                     if len(raw) > self.max_response_bytes:
                         raise ValueError("Model endpoint response exceeds max_response_bytes")
