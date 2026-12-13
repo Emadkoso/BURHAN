@@ -412,6 +412,13 @@ class UniversalAgentBrain:
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             shortlist = candidates[:max(50, self.recall_limit * 10)]
             passages = [item[3] for item in shortlist]
+            if diagnostics is not None:
+                for diagnostic in diagnostics:
+                    diagnostic["accepted"] = False
+                    diagnostic["reranker_score"] = None
+                    diagnostic["threshold"] = 1.0 / (
+                        1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                    )
             try:
                 score_many = getattr(self.reranker_fn, "score_many", None)
                 if callable(score_many):
@@ -437,7 +444,9 @@ class UniversalAgentBrain:
                         diagnostic["relevance"] = 1.0 / (
                             1.0 + math.exp(-max(-60.0, min(60.0, raw_score)))
                         )
-                        diagnostic["threshold"] = self.reranker_threshold
+                        diagnostic["threshold"] = 1.0 / (
+                            1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                        )
                         diagnostic["accepted"] = raw_score >= self.reranker_threshold
                     if raw_score >= self.reranker_threshold:
                         verified.append((raw_score, candidate[1], candidate[2]))
