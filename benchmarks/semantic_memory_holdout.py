@@ -300,7 +300,7 @@ def main():
 
     brain.embedding_fn = provider
     brain.reranker_fn = reranker
-    brain.reranker_threshold = 0.0
+    brain.reranker_threshold = None  # ranking-only; raw cross-encoder logits are not calibrated
     brain._retrieval_warning = None
 
     candidate_score_diagnostics = []
@@ -354,7 +354,7 @@ def main():
             "retrieval_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
         "answerability_policy_configured": brain.answerability_fn is not None,
-        "decision_layer_measured": "cross_encoder_raw_logit_threshold_only",
+        "decision_layer_measured": "embedding_relevance_floor_then_cross_encoder_ranking",
         "answerability_calibration_claim": False,
         "candidate_score_diagnostics": candidate_score_diagnostics,
         "embedding_model": args.model,
