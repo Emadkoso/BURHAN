@@ -46,6 +46,7 @@ See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the targe
 - **ABI & Decision Lifecycle**: `docs/ABI_LIFECYCLE_REFERENCE.md`
 - **Performance Evidence**: `docs/PERFORMANCE_SCALABILITY_REPORT.md`
 - **Unity Existing-NPC Tutorial**: `docs/UNITY_EXISTING_NPC_TUTORIAL.md`
+- **Unity Developer Onboarding**: `docs/UNITY_DEVELOPER_ONBOARDING.md`
 - **Unity Quickstart & Troubleshooting**: `docs/UNITY_QUICKSTART.md`
 - **Honest Limitations**: `docs/LIMITATIONS.md`
 - **Unity Demo Project**: `examples/unity/SentienceDemo/` (Unity Editor/Play Mode validation is pending)
