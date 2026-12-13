@@ -1,3 +1,10 @@
+## Unreleased — Native host-verified feedback ingestion
+
+- Add `UniversalAgentBrain.record_verified_feedback()` to validate structured lesson fields, require an application-supplied verifier to return exact boolean `True`, and persist an auditable `VerifiedLesson` node.
+- Enforce existing host authorization policy for the `record_feedback` action, bound serialized feedback size, and make repeated submissions idempotent.
+- Add tests for persistence across restart, retrieval into model context, verifier rejection, strict boolean verification, idempotency, and authorization.
+- Explicitly keep evidence verification in the host application; this API does not autonomously determine truth or infer lessons from model errors.
+
 ## Unreleased — Verified-feedback transfer probe
 
 - Add a deterministic, credential-free 250-task probe across five diagnostic domains.
