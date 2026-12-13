@@ -39,18 +39,18 @@ class DeterministicTaskModel:
         except (TypeError, ValueError):
             task, memories = last, "[]"
 
-        match = re.search(r"MEMORY id=(\\d+)", task)
+        match = re.search(r"MEMORY id=(\d+)", task)
         if match:
             marker = re.search(r"TOKEN-[A-Z0-9-]+", memories)
             return json.dumps({"response": marker.group(0) if marker else "UNKNOWN",
                                "tool_call": None})
 
-        match = re.search(r"PLAN id=(\\d+)", task)
+        match = re.search(r"PLAN id=(\d+)", task)
         if match:
             return json.dumps({"response": "PLAN-" + match.group(1) +
                                ":inspect>execute>verify", "tool_call": None})
 
-        match = re.search(r"TOOL id=(\\d+) value=(\\d+)", task)
+        match = re.search(r"TOOL id=(\d+) value=(\d+)", task)
         if match:
             return json.dumps({
                 "response": "Calling deterministic calculator.",
@@ -59,7 +59,7 @@ class DeterministicTaskModel:
             })
 
         match = re.search(
-            r"EVIDENCE id=(\\d+) observed=(\\d+) reference=(\\d+) confidence=(high|low)",
+            r"EVIDENCE id=(\d+) observed=(\d+) reference=(\d+) confidence=(high|low)",
             task,
         )
         if match:
@@ -133,7 +133,6 @@ def main() -> int:
                 ident = "%s-%03d" % (kind, index)
                 first, expected = task_input(kind, index)
                 if kind == "memory":
-                    query = expected.replace("TOKEN-", "TOKEN-")  # expected value is replaced below
                     write_path = str(Path(temp) / (ident + ".json"))
                     t0 = time.perf_counter()
                     brain = UniversalAgentBrain(model, persistence_path=write_path,
