@@ -272,13 +272,23 @@ class TIIEngine:
         at: float,
     ) -> None:
         changed = {
-            key: {"before": previous.get(key), "after": current.get(key)}
+            key: {
+                "before": previous.get(key),
+                "after": current.get(key),
+                "superseded": True,
+                "superseded_at": at,
+            }
             for key in sorted(set(previous) | set(current))
             if previous.get(key) != current.get(key)
         }
         if changed:
             self.temporal_memory.append(
-                {"entity_id": entity_id, "changed": changed, "recorded_at": at}
+                {
+                    "entity_id": entity_id,
+                    "changed": changed,
+                    "recorded_at": at,
+                    "status": "superseded_history",
+                }
             )
 
     def _record_event(

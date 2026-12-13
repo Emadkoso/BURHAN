@@ -1,3 +1,23 @@
+## Unreleased
+
+- When a host answerability policy is configured, preserve the cross-encoder-ranked shortlist for policy evaluation instead of pre-filtering it with the raw-logit cutoff; retain the cutoff-only behavior when no policy is supplied. Add regression coverage for below-cutoff candidates and `None` abstention.
+
+- Separate semantic candidate-ranking metrics (candidate Recall@5 and top-1 accuracy) from accepted-answer recall and unanswerable false-positive rate; label the previously inspected 100-query set as diagnostic rather than blind holdout.
+
+- Add an optional multilingual cross-encoder relevance verifier after semantic memory candidate scoring, with a configurable raw-logit threshold and lexical/embedding fallback if the verifier fails.
+- Add an independent, optional answerability-policy hook receiving ranked candidate score/margin, evidence provenance/confidence, and superseded-history features; reject on policy failure or any return value other than exact `True`. Calibration remains the host application's responsibility.
+- Add diagnostics for verifier scores and evaluate on the previously inspected 100-query Arabic/English/code-switching diagnostic set; it is not a blind holdout.
+- Keep the cross-encoder opt-in in hosted deployments because it adds model download, startup latency, and memory use.
+
+## Unreleased — Multilingual semantic memory retrieval
+
+- Retrieve prior context before recording the current user turn, preventing a query from retrieving itself.
+- Add Arabic orthographic normalization and hybrid lexical/optional multilingual E5 retrieval with a conservative semantic relevance gate; keep lexical-only fallback separately calibrated.
+- Tighten semantic acceptance after the first real-model holdout exposed a 100% false-positive rate on unanswerable queries despite 98.75% Recall@5.
+- Persist and reuse passage embeddings; deduplicate knowledge nodes against their corresponding episodic events.
+- Prefer user-reported facts over generated responses, mark superseded temporal values, and expose a lexical-fallback warning.
+- Use the same retrieval implementation in the vendored runtime and hosted API; add focused regression coverage.
+
 ## Unreleased — Gemini response compatibility
 
 - Normalize fenced JSON and common tool-call argument aliases in the universal agent response decoder.

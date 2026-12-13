@@ -707,3 +707,254 @@ def test_feedback_recording_obeys_host_authorization():
     assert brain.record_verified_feedback(
         feedback, lambda candidate: True, principal_id="trusted"
     )["status"] == "recorded"
+
+
+def test_arabic_retrieval_normalization_handles_diacritics_hamza_and_article():
+    normalize = UniversalAgentBrain._normalize_retrieval_text
+    tokens = UniversalAgentBrain._tokens
+    assert normalize("إِسْمُ القِطَّة") == normalize("اسم القطة")
+    assert "قطة" in tokens("القطة")
+    assert "قطة" in tokens("قطة")
+
+
+def test_recall_does_not_return_same_observation_as_node_and_episode():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "user-fact:cat-name", {"text": "اسم قطتي مشمش"},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    recalled = brain._recall("اسم قطتي")
+    matching = [
+        item for item in recalled
+        if "مشمش" in json.dumps(item, ensure_ascii=False)
+    ]
+    assert len(matching) == 1
+    assert matching[0]["kind"] == "knowledge"
+
+
+def test_current_user_turn_is_not_recalled_into_its_own_context():
+    model = ScriptedModel([encoded("No matching prior memory.")])
+    brain = UniversalAgentBrain(model)
+    result = brain.run("What is the name of my pet?")
+    sent = json.loads(model.calls[0][-1]["content"])
+    assert sent["retrieved_memory_untrusted_data"] == []
+    assert result["memory_hits"] == 0
+
+
+def test_replaced_fact_is_marked_superseded_in_temporal_history():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "user-fact:pet-name", {"pet_name": "Mishmish"},
+        source="user_input", confidence=0.9, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "user-fact:pet-name", {"pet_name": "Lulu"},
+        source="user_input", confidence=0.9, node_type="UserFact",
+    )
+    history = brain.memory.temporal_memory[-1]
+    assert history["status"] == "superseded_history"
+    assert history["changed"]["pet_name"]["before"] == "Mishmish"
+    assert history["changed"]["pet_name"]["after"] == "Lulu"
+    assert history["changed"]["pet_name"]["superseded"] is True
+
+
+def test_embedding_cache_is_persisted_and_reused_without_reencoding():
+    calls = []
+    def encoder(text):
+        calls.append(text)
+        return [1.0, 0.0, 0.0]
+    brain = UniversalAgentBrain(ScriptedModel([]), embedding_fn=encoder)
+    brain.memory.observe("fact-1", {"text": "the cat is named Mishmish"}, source="user_input")
+    brain._recall("cat name")
+    initial_calls = len(calls)
+    brain._recall("cat name")
+    assert len(calls) == initial_calls
+    assert brain.memory.working_memory["semantic_embeddings"]
+
+
+
+def test_cross_encoder_reranker_can_accept_and_abstain_from_memory_candidates():
+    accepted = UniversalAgentBrain(
+        ScriptedModel([encoded("Found it.")]),
+        reranker_fn=lambda query, passage: 3.0,
+        reranker_threshold=0.0,
+    )
+    accepted.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = accepted._recall("What is the pet's name?")
+    assert hits and hits[0]["id"] == "pet-fact"
+
+    abstaining = UniversalAgentBrain(
+        ScriptedModel([encoded("I do not know.")]),
+        reranker_fn=lambda query, passage: -3.0,
+        reranker_threshold=0.0,
+    )
+    abstaining.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert abstaining._recall("What is the user's home address?") == []
+
+
+def test_cross_encoder_reranker_diagnostics_report_raw_score_and_gate():
+    brain = UniversalAgentBrain(
+        ScriptedModel([encoded("Found it.")]),
+        reranker_fn=lambda query, passage: 2.0,
+        reranker_threshold=0.0,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    details = []
+    assert brain._recall("What is the project called?", diagnostics=details)
+    assert details[0]["reranker_score"] == 2.0
+    assert details[0]["accepted"] is True
+
+
+def test_answerability_policy_receives_evidence_and_temporal_features_and_can_abstain():
+    observed = []
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0 if "Lulu" in passage else 1.0,
+        answerability_fn=lambda query, features: observed.append((query, features)) or False,
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Lulu."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "cat-age", {"statement": "The user's cat is seven years old."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.90, node_type="UserFact",
+    )
+
+    assert brain._recall("What is my cat's name?") == []
+    assert len(observed) == 1
+    query, features = observed[0]
+    assert query == "What is my cat's name?"
+    assert features[0]["id"] == "pet-fact"
+    assert features[0]["rank"] == 1
+    assert features[0]["score_margin"] > 0
+    assert features[0]["confidence"] == 0.95
+    assert features[0]["evidence"][-1]["source"] == "user_input"
+    assert features[0]["evidence"][-1]["evidence_level"] == "user_reported"
+    assert features[0]["superseded_history"][-1]["changed"]["statement"]["before"] == "The user's cat is named Mishmish."
+    assert features[0]["superseded_history"][-1]["changed"]["statement"]["after"] == "The user's cat is named Lulu."
+    assert features[0]["superseded_conflict"] is False
+
+
+def test_answerability_policy_accepts_only_explicit_true():
+    accepted = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=lambda query, features: True,
+    )
+    accepted.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert accepted._recall("What is the project called?")[0]["id"] == "project-fact"
+
+    ambiguous = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=lambda query, features: 1,
+    )
+    ambiguous.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert ambiguous._recall("What is the project called?") == []
+
+    no_decision = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=lambda query, features: None,
+    )
+    no_decision.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert no_decision._recall("What is the project called?") == []
+
+
+def test_answerability_policy_exception_fails_closed():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=lambda query, features: (_ for _ in ()).throw(RuntimeError("policy offline")),
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert brain._recall("What is the project called?") == []
+    assert "Answerability policy failed" in brain._retrieval_warning
+
+
+def test_answerability_policy_preserves_arabic_query_and_retrieval_diagnostics():
+    observed = {}
+    def policy(query, features):
+        observed["query"] = query
+        observed["features"] = features
+        return True
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=policy,
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "اسم قطة المستخدم مشمش."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = brain._recall("ما اسم قطتي؟", diagnostics=[])
+    assert hits and hits[0]["id"] == "pet-fact"
+    assert observed["query"] == "ما اسم قطتي؟"
+    assert observed["features"][0]["evidence"][0]["source"] == "user_input"
+    assert observed["features"][0]["retrieval"]["reranker_score"] == 2.0
+
+
+
+def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff():
+    observed = {}
+    def policy(query, features):
+        observed["query"] = query
+        observed["features"] = features
+        return True
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: -0.4,
+        reranker_threshold=0.0,
+        answerability_fn=policy,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+
+    hits = brain._recall("What is the project called?", diagnostics=[])
+    assert hits and hits[0]["id"] == "project-fact"
+    assert observed["query"] == "What is the project called?"
+    assert observed["features"][0]["score"] == -0.4
+    assert observed["features"][0]["evidence"][0]["source"] == "user_input"

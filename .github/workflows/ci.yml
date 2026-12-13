@@ -73,6 +73,30 @@ jobs:
         run: |
           sh -n run_full_benchmark.sh
 
+  semantic-memory-holdout:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE with multilingual embedding and reranking support
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[semantic]"
+      - name: Run 100-question multilingual diagnostic with cross-encoder verification
+        run: |
+          python benchmarks/semantic_memory_holdout.py --output semantic-memory-holdout.json
+      - name: Upload semantic retrieval metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semantic-memory-holdout-${{ github.sha }}
+          path: semantic-memory-holdout.json
+          if-no-files-found: warn
+          retention-days: 30
+
   python-distribution-build:
     runs-on: ubuntu-latest
     steps:

@@ -129,12 +129,15 @@ class UniversalAgentBrain:
         tenant_id: Optional[str] = None,
         user_id: Optional[str] = None,
         embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
+        reranker_fn: Optional[Callable[[str, str], float]] = None,
+        reranker_threshold: float = 0.0,
         max_requests_per_minute: Optional[int] = None,
         max_estimated_tokens_per_run: Optional[int] = None,
         max_daily_cost_usd: Optional[float] = None,
         input_cost_per_1k_tokens: float = 0.0,
         output_cost_per_1k_tokens: float = 0.0,
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
+        answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], bool]] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -147,6 +150,19 @@ class UniversalAgentBrain:
         if embedding_fn is not None and not callable(embedding_fn):
             raise TypeError("embedding_fn must be callable")
         self.embedding_fn = embedding_fn
+        if reranker_fn is not None and not callable(reranker_fn):
+            raise TypeError("reranker_fn must be callable")
+        self.reranker_fn = reranker_fn
+        if answerability_fn is not None and not callable(answerability_fn):
+            raise TypeError("answerability_fn must be callable")
+        self.answerability_fn = answerability_fn
+        self.reranker_threshold = float(reranker_threshold)
+        if not math.isfinite(self.reranker_threshold):
+            raise ValueError("reranker_threshold must be finite")
+        self._retrieval_warning = (
+            None if embedding_fn else
+            "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        )
         self._embedding_cache: Dict[str, List[float]] = {}
         self.max_requests_per_minute = (
             None if max_requests_per_minute is None else int(max_requests_per_minute)
@@ -245,27 +261,71 @@ class UniversalAgentBrain:
         return max(persisted, observed)
 
     @staticmethod
-    def _tokens(text: str) -> set:
-        return set(re.findall(r"[\w-]{2,}", text.lower(), flags=re.UNICODE))
+    def _normalize_retrieval_text(text: str) -> str:
+        """Normalize Arabic orthography and Unicode without language-specific synonyms."""
+        import unicodedata
+        value = unicodedata.normalize("NFKC", str(text)).lower()
+        chars = []
+        for char in value:
+            category = unicodedata.category(char)
+            if category == "Mn" or char in "\u0640":
+                continue
+            chars.append(char)
+        value = "".join(chars)
+        value = re.sub(r"[إأآٱ]", "ا", value)
+        value = value.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
+        return value
 
-    def _recall(self, query: str) -> List[Dict[str, Any]]:
-        """Rank lexical matches by coverage, confidence, and recency.
+    @classmethod
+    def _tokens(cls, text: str) -> set:
+        normalized = cls._normalize_retrieval_text(text)
+        tokens = set(re.findall(r"[\w-]{2,}", normalized, flags=re.UNICODE))
+        # Normalize the Arabic definite article as a morphological prefix.
+        return {token[2:] if token.startswith("ال") and len(token) > 4 else token
+                for token in tokens}
 
-        This is deterministic lexical retrieval, not embedding-based semantic search.
-        """
+    def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
+                diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+        """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
         if not terms and self.embedding_fn is None:
             return []
         now = time.time()
         candidates = []
-        query_vector = self._embed(query) if self.embedding_fn else None
+        query_vector = None
+        if self.embedding_fn:
+            try:
+                query_vector = self._embed(query, role="query")
+            except Exception as exc:
+                self.embedding_fn = None
+                self._retrieval_warning = (
+                    "Semantic embedding provider unavailable (%s); using lexical retrieval only."
+                    % type(exc).__name__
+                )
+        seen = set()
+        current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
-        def rank(payload: str, confidence: float, updated_at: float) -> float:
-            matched = len(terms & self._tokens(payload))
+        def rank(payload: str, confidence: float, updated_at: float,
+                 source: str = "", is_question: bool = False,
+                 candidate_id: str = "") -> float:
+            nonlocal query_vector
+            payload_terms = self._tokens(payload)
+            matched = len(terms & payload_terms)
             coverage = matched / len(terms) if terms else 0.0
             relevance = coverage
+            semantic = None
+            reranker_score = None
             if query_vector is not None:
-                candidate_vector = self._embed(payload)
+                try:
+                    candidate_vector = self._embed(payload, role="passage")
+                except Exception as exc:
+                    self.embedding_fn = None
+                    self._retrieval_warning = (
+                        "Semantic embedding provider unavailable (%s); using lexical retrieval only."
+                        % type(exc).__name__
+                    )
+                    query_vector = None
+                    return rank(payload, confidence, updated_at, source, is_question, candidate_id)
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -273,44 +333,254 @@ class UniversalAgentBrain:
                 cnorm = math.sqrt(sum(b * b for b in candidate_vector))
                 cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
                 semantic = max(0.0, min(1.0, cosine))
-                relevance = 0.3 * coverage + 0.7 * semantic
-            if relevance <= 0:
+                relevance = 0.25 * coverage + 0.75 * semantic
+                threshold = 0.68  # Used when no cross-encoder verifier is configured.
+            else:
+                threshold = 0.35
+            if self.reranker_fn is not None:
+                # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
+                threshold = 0.0
+            if diagnostics is not None:
+                diagnostics.append({
+                    "id": candidate_id,
+                    "relevance": relevance,
+                    "semantic_similarity": semantic,
+                    "reranker_score": None,
+                    "lexical_coverage": coverage,
+                    "threshold": threshold,
+                    "accepted": relevance >= threshold,
+                })
+            if relevance < threshold:
                 return 0.0
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
-            return relevance * recency * certainty
+            # User assertions outrank generated assistant prose and old questions.
+            provenance = 1.0
+            if source in {"user_input", "user_saved_memory", "host_verified_feedback"}:
+                provenance = 1.18
+            elif source in {"agent_output", "model_output"}:
+                provenance = 0.78
+            if is_question:
+                provenance *= 0.72
+            return relevance * recency * certainty * provenance
 
         for node in self.memory.knowledge_nodes.values():
+            if current_node_id and node.node_id == current_node_id:
+                continue
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
-            score = rank(node.node_id + " " + node.node_type + " " + payload,
-                         node.confidence, node.updated_at)
+            source = node.evidence[-1].source if node.evidence else ""
+            question = any(mark in payload for mark in ("?", "؟"))
+            score = rank(payload, node.confidence, node.updated_at,
+                         source, question, node.node_id)
             if score:
+                fingerprint = hashlib.sha256(
+                    self._normalize_retrieval_text(payload).encode("utf-8")
+                ).hexdigest()
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
                 candidates.append((score, node.updated_at, {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
-                }))
+                }, payload))
+
+        # TIIEngine.observe writes an episodic event for every knowledge node.
+        # Prefer the canonical node so the same fact cannot occupy two result slots.
         for event in self.memory.episodic_memory:
+            if event.get("entity_id") in self.memory.knowledge_nodes:
+                continue
+            if current_node_id and event.get("entity_id") == current_node_id:
+                continue
             payload = json.dumps(event, ensure_ascii=False, sort_keys=True, default=str)
             evidence = event.get("evidence", {})
             confidence = evidence.get("confidence", 0.5) if isinstance(evidence, dict) else 0.5
             recorded_at = event.get("recorded_at", now)
-            score = rank(payload, confidence, recorded_at)
+            source = evidence.get("source", "") if isinstance(evidence, dict) else ""
+            score = rank(payload, confidence, recorded_at, source,
+                         any(mark in payload for mark in ("?", "؟")),
+                         str(event.get("event_id") or event.get("entity_id") or "episode"))
             if score:
+                fingerprint = hashlib.sha256(
+                    self._normalize_retrieval_text(payload).encode("utf-8")
+                ).hexdigest()
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
                 candidates.append((score, recorded_at, {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
-                }))
+                }, payload))
+        if self.reranker_fn is not None and candidates:
+            # Retrieve broadly with E5, then verify the shortlist in a single model batch.
+            candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            shortlist = candidates[:max(50, self.recall_limit * 10)]
+            passages = [item[3] for item in shortlist]
+            if diagnostics is not None:
+                for diagnostic in diagnostics:
+                    diagnostic["accepted"] = False
+                    diagnostic["reranker_score"] = None
+                    diagnostic["threshold"] = 1.0 / (
+                        1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                    )
+            try:
+                score_many = getattr(self.reranker_fn, "score_many", None)
+                if callable(score_many):
+                    reranker_scores = list(score_many(query, passages))
+                else:
+                    reranker_scores = [
+                        self.reranker_fn(query, passage) for passage in passages
+                    ]
+                if len(reranker_scores) != len(shortlist):
+                    raise ValueError("reranker_fn returned an inconsistent score count")
+                verified = []
+                diagnostic_by_id = {
+                    str(item.get("id")): item for item in diagnostics
+                } if diagnostics is not None else {}
+                for candidate, raw_score in zip(shortlist, reranker_scores):
+                    raw_score = float(raw_score)
+                    if not math.isfinite(raw_score):
+                        raise ValueError("reranker_fn returned a non-finite score")
+                    candidate_id = str(candidate[2].get("id"))
+                    diagnostic = diagnostic_by_id.get(candidate_id)
+                    if diagnostic is not None:
+                        diagnostic["reranker_score"] = raw_score
+                        diagnostic["relevance"] = 1.0 / (
+                            1.0 + math.exp(-max(-60.0, min(60.0, raw_score)))
+                        )
+                        diagnostic["threshold"] = 1.0 / (
+                            1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
+                        )
+                        diagnostic["accepted"] = raw_score >= self.reranker_threshold
+                    # With a host answerability policy, retain the ranked shortlist
+                    # for that policy to inspect. The raw-logit cutoff is only the
+                    # fallback decision when no independent policy is configured.
+                    if raw_score >= self.reranker_threshold or self.answerability_fn is not None:
+                        verified.append((raw_score, candidate[1], candidate[2]))
+                candidates = verified
+            except Exception as exc:
+                self.reranker_fn = None
+                self._retrieval_warning = (
+                    "Semantic reranker unavailable (%s); using embedding relevance gate."
+                    % type(exc).__name__
+                )
+                candidates = [
+                    (item[0], item[1], item[2])
+                    for item in candidates if item[0] >= 0.68
+                ]
+        else:
+            candidates = [(item[0], item[1], item[2]) for item in candidates]
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
+        selected = candidates[:self.recall_limit]
+        if self.answerability_fn is not None and selected:
+            # Answerability is a separate decision from candidate ranking. The
+            # host supplies a policy calibrated on its own development data.
+            # Never silently accept results if that policy fails.
+            answerability_features = []
+            diagnostic_by_id = {
+                str(item.get("id")): item for item in diagnostics
+            } if diagnostics is not None else {}
+            for index, candidate in enumerate(selected):
+                candidate_id = str(candidate[2].get("id"))
+                node = self.memory.knowledge_nodes.get(candidate_id)
+                evidence = []
+                confidence = candidate[2].get("confidence", 0.5)
+                if node is not None:
+                    confidence = node.confidence
+                    evidence = [{
+                        "source": item.source,
+                        "evidence_level": item.evidence_level,
+                        "confidence": item.confidence,
+                        "observed_at": item.observed_at,
+                    } for item in node.evidence]
+                else:
+                    for event in self.memory.episodic_memory:
+                        if str(event.get("event_id")) == candidate_id:
+                            raw = event.get("evidence", {})
+                            if isinstance(raw, dict):
+                                evidence = [{
+                                    "source": raw.get("source", ""),
+                                    "evidence_level": raw.get("evidence_level", "source_reported"),
+                                    "confidence": raw.get("confidence", 0.5),
+                                    "observed_at": raw.get("observed_at"),
+                                }]
+                                confidence = raw.get("confidence", confidence)
+                            break
+                temporal_history = [
+                    item for item in self.memory.temporal_memory
+                    if isinstance(item, dict) and item.get("entity_id") == candidate_id
+                ][-5:]
+                candidate_text = json.dumps(candidate[2], ensure_ascii=False, default=str)
+                superseded_conflict = False
+                for history_item in temporal_history:
+                    changes = history_item.get("changed", {})
+                    if not isinstance(changes, dict):
+                        continue
+                    for change in changes.values():
+                        if not isinstance(change, dict):
+                            continue
+                        before = json.dumps(change.get("before"), ensure_ascii=False, default=str)
+                        after = json.dumps(change.get("after"), ensure_ascii=False, default=str)
+                        if before != "null" and before in candidate_text and after not in candidate_text:
+                            superseded_conflict = True
+                answerability_features.append({
+                    "id": candidate_id,
+                    "rank": index + 1,
+                    "score": candidate[0],
+                    "score_margin": (
+                        candidate[0] - selected[1][0] if len(selected) > 1 and index == 0
+                        else (selected[index - 1][0] - candidate[0] if index > 0 else 0.0)
+                    ),
+                    "confidence": confidence,
+                    "evidence": evidence,
+                    "superseded_history": temporal_history,
+                    "superseded_conflict": superseded_conflict,
+                    "retrieval": diagnostic_by_id.get(candidate_id, {}),
+                })
+            try:
+                accepted = self.answerability_fn(query, answerability_features)
+            except Exception as exc:
+                accepted = False
+                self._retrieval_warning = (
+                    "Answerability policy failed (%s); abstaining from memory retrieval."
+                    % type(exc).__name__
+                )
+            if accepted is not True:
+                if diagnostics is not None:
+                    for item in diagnostics:
+                        item["answerability_accepted"] = False
+                return []
+            if diagnostics is not None:
+                for item in diagnostics:
+                    item["answerability_accepted"] = True
+        elif diagnostics is not None:
+            for item in diagnostics:
+                item["answerability_accepted"] = None
+        return [self._bounded_value(item[2]) for item in selected]
 
-    def _embed(self, text: str) -> List[float]:
-        """Create/cache a validated embedding from the caller-supplied encoder."""
-        key = hashlib.sha256(text.encode("utf-8")).hexdigest()
-        cached = self._embedding_cache.get(key)
+    def _embed(self, text: str, role: str = "passage") -> List[float]:
+        """Create/cache one validated vector per normalized text and encoder role."""
+        normalized = self._normalize_retrieval_text(text)
+        key = hashlib.sha256((role + ":" + normalized).encode("utf-8")).hexdigest()
+        persisted = (
+            self.memory.working_memory.setdefault("semantic_embeddings", {})
+            if role == "passage" else {}
+        )
+        cached = persisted.get(key) if isinstance(persisted, dict) else None
+        if cached is None:
+            cached = self._embedding_cache.get(key)
         if cached is not None:
-            return cached
-        vector = self.embedding_fn(text)
+            try:
+                cached_values = [float(item) for item in cached]
+                if cached_values and all(math.isfinite(item) for item in cached_values):
+                    return cached_values
+            except (TypeError, ValueError, OverflowError):
+                pass
+            if isinstance(persisted, dict):
+                persisted.pop(key, None)
+            self._embedding_cache.pop(key, None)
+        method = getattr(self.embedding_fn, "embed_query" if role == "query" else "embed_passage", None)
+        vector = method(text) if callable(method) else self.embedding_fn(text)
         if not isinstance(vector, (list, tuple)) or not vector:
             raise ValueError("embedding_fn must return a non-empty numeric vector")
         values = [float(item) for item in vector]
@@ -319,6 +589,10 @@ class UniversalAgentBrain:
         if len(self._embedding_cache) >= 2048:
             self._embedding_cache.clear()
         self._embedding_cache[key] = values
+        if role == "passage" and isinstance(persisted, dict):
+            if len(persisted) >= 1024:
+                persisted.pop(next(iter(persisted)))
+            persisted[key] = values
         return values
 
     def _bounded_value(self, value: Any) -> Any:
@@ -712,11 +986,13 @@ class UniversalAgentBrain:
         self._turn += 1
         self.memory.working_memory["agent_turn_sequence"] = self._turn
         turn_id = "%s:%d" % (self.agent_id, self._turn)
+        # Retrieve before recording the current query: a question must never
+        # consume one of its own memory slots.
+        recalled = self._recall(user_input, exclude_turn_id=turn_id)
         self.memory.observe(
             "turn:%s:user" % turn_id, {"text": user_input}, source="user_input",
             evidence_level="user_reported", confidence=0.9, node_type="ConversationTurn",
         )
-        recalled = self._recall(user_input)
         self.memory.set_goal("Respond to the current user request", {"turn_id": turn_id})
         # Persist the monotonic sequence and user turn before invoking an external model.
         self._persist()
@@ -870,5 +1146,9 @@ class UniversalAgentBrain:
             "agent_id": self.agent_id, "turn_id": turn_id, "response": final_response,
             "tool_events": tool_events, "memory_hits": len(recalled),
             "memory_recall": recalled, "model_calls": model_calls,
+            "memory_retrieval": {
+                "mode": "semantic+lexical" if self.embedding_fn else "lexical_only",
+                "warning": self._retrieval_warning,
+            },
             "memory_state": self.memory.self_evaluate(),
         }
