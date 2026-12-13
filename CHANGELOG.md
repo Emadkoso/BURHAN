@@ -1,6 +1,7 @@
 ## Unreleased — Agent Brain tenant, persistence, retrieval and runtime controls
 
 - Add opaque tenant/agent storage namespaces that require a trusted tenant identifier and stable agent ID.
+- Add an optional host-delegated authorization callback for run, approval, and rejection actions.
 - Add advisory local OS file locking, latest-snapshot reload across cooperating processes, and atomic TII JSON snapshots.
 - Add optional embedding-assisted cosine retrieval blended with lexical relevance, confidence, and recency.
 - Add persisted rolling request limits, estimated per-run token limits, and optional estimated daily cost budgets.
