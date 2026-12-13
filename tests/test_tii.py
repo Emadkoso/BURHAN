@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from sentience import (
     Decision,
     Evidence,
@@ -156,3 +158,36 @@ def test_memory_limit_bounds_persistent_collections_and_round_trips():
     assert restored.memory_limit == 3
     assert len(restored.knowledge_nodes) <= 3
     assert len(restored.evidence_memory) <= 3
+
+
+def test_non_finite_confidence_is_rejected_in_all_evidence_bearing_records():
+    invalid_values = (float("nan"), float("inf"), float("-inf"))
+    for value in invalid_values:
+        with pytest.raises(ValueError, match="finite"):
+            Evidence(source="sensor", confidence=value)
+        with pytest.raises(ValueError, match="finite"):
+            KnowledgeNode(node_id="n", node_type="fact", confidence=value)
+        with pytest.raises(ValueError, match="finite"):
+            Relationship(
+                relationship_id="r", source_id="a", relation_type="rel",
+                target_id="b", confidence=value,
+            )
+        engine = TIIEngine()
+        with pytest.raises(ValueError, match="finite"):
+            engine.record_prediction(
+                statement="test", domain="test", target_variable="x",
+                forecast_horizon=1, probability=0.5, conditions={},
+                resolution_criteria={}, confidence=value,
+            )
+        with pytest.raises(ValueError, match="finite"):
+            engine.record_prediction(
+                statement="test", domain="test", target_variable="x",
+                forecast_horizon=1, probability=value, conditions={},
+                resolution_criteria={}, confidence=0.5,
+            )
+
+
+def test_finite_confidence_values_are_clamped_not_rejected():
+    assert Evidence(source="sensor", confidence=-2).confidence == 0.0
+    assert Evidence(source="sensor", confidence=2).confidence == 1.0
+    assert KnowledgeNode(node_id="n", node_type="fact", confidence=0.25).confidence == 0.25
