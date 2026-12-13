@@ -24,7 +24,8 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | Python SDK | CI #239: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
 | Python distribution | Package build and release-archive install smoke jobs succeeded in CI #239 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
-| Unity portable C# core | Portable C# core job succeeded in CI #239 | Portable build/test only |\n| Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
+| Unity portable C# core | Portable C# core job succeeded in CI #239 | Portable build/test only |
+| Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
 | Unreal / Godot | Community source materials; no engine runtime validation | Source only |
 | Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
 | Agent Brain live-model utility | Small historical paired probe exists; no broad, current held-out evaluation | Not established |
