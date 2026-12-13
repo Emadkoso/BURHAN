@@ -126,6 +126,7 @@ class UniversalAgentBrain:
         max_pending_approvals: int = 256,
         approval_ttl_seconds: float = 900.0,
         tenant_id: Optional[str] = None,
+        user_id: Optional[str] = None,
         embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
         max_requests_per_minute: Optional[int] = None,
         max_estimated_tokens_per_run: Optional[int] = None,
@@ -173,12 +174,15 @@ class UniversalAgentBrain:
             raise ValueError("token cost rates must be finite")
         if tenant_id is not None and (not isinstance(agent_id, str) or not agent_id.strip()):
             raise ValueError("tenant-scoped brains require an explicit stable agent_id")
+        if user_id is not None and (tenant_id is None or not isinstance(user_id, str) or not user_id.strip()):
+            raise ValueError("user_id requires a tenant_id and must be a non-empty trusted identifier")
         self.agent_id = agent_id or "agent-" + uuid.uuid4().hex[:10]
         self.tenant_id = tenant_id
+        self.user_id = user_id
         self.persistence_path = Path(persistence_path) if persistence_path else None
         if self.persistence_path and tenant_id is not None:
             self.persistence_path = namespaced_path(
-                str(self.persistence_path), tenant_id, self.agent_id
+                str(self.persistence_path), tenant_id, self.agent_id, user_id or ""
             )
         self._file_lock = (
             FileLock(str(self.persistence_path) + ".lock")
