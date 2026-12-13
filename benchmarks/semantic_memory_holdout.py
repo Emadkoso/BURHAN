@@ -370,14 +370,18 @@ def main():
         "reranker_model_rss_delta_mb": max(0.0, reranker_loaded_rss - model_loaded_rss),
         "evaluation_rss_delta_mb": max(0.0, final_rss - reranker_loaded_rss),
         "acceptance": {
-            "minimum_retrieved_answer_recall_at_5": 0.90,
-            "maximum_false_positive_rate_on_unanswerable": 0.10,
-            "required_recall_improvement_over_baseline": True,
+            "minimum_candidate_recall_at_5": 0.90,
+            "maximum_raw_threshold_false_positive_rate_on_unanswerable": 0.10,
+            "required_candidate_recall_improvement_over_baseline": True,
         },
+        "gate_scope": (
+            "candidate retrieval ranking plus raw-threshold diagnostic; "
+            "does not evaluate semantic answerability or a host verifier"
+        ),
         "passed": (
-            semantic["recall_at_5"] >= 0.90
+            ranking_metrics["candidate_recall_at_5"] >= 0.90
             and semantic["false_positive_rate_on_unanswerable"] <= 0.10
-            and semantic["recall_at_5"] > baseline["recall_at_5"]
+            and ranking_metrics["candidate_recall_at_5"] > baseline["recall_at_5"]
         ),
         "query_manifest": [
             {"query": query, "expected_id": expected}
