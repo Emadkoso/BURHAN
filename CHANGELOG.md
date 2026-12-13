@@ -1,3 +1,10 @@
+## Unreleased — Bounded TII persistence and monotonic Agent Brain turns
+
+- Enforce the configured TII memory limit across knowledge nodes, relationships, evidence, predictions, decisions, procedures, and per-node evidence histories; prune dangling relationships when old nodes are evicted.
+- Persist the TII memory limit in snapshots and enforce it when restoring existing state.
+- Persist Agent Brain's monotonic turn sequence independently of retained conversation nodes and save each incoming turn before external model invocation.
+- Add retention and restart regression tests for TII and Agent Brain.
+
 ## Unreleased — Agent Brain tenant, persistence, retrieval and runtime controls
 - **[NPC REGRESSION FIX]** Correct local-uncertainty window lookup to offset both coordinates by the NPC position; add a large-memory regression test at non-zero world coordinates.
 
