@@ -37,6 +37,10 @@ The run completed with overall conclusion **success**. The following jobs succee
 
 The semantic-memory-holdout job was **skipped** in this run. Do not count it as passed or cite CI #239 as a fresh holdout result. The separate Vercel deployment check is not part of this CI conclusion.
 
+## Licensing audit note
+
+The repository-root LICENSE and NOTICE state the current project-level dual-license options. Some source files still contain historical Apache-2.0 and legacy copyright headers. This pass intentionally did not rewrite those headers without a verified file-by-file rights and contribution audit. Do not assume every file has been conclusively reconciled to the current project-level options.
+
 ## Claims that are not established
 
 - SENTIENCE is not a standalone language model and has not been shown to outperform general-purpose LLMs.
