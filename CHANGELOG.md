@@ -1,7 +1,8 @@
 ## Unreleased — Multilingual semantic memory retrieval
 
 - Retrieve prior context before recording the current user turn, preventing a query from retrieving itself.
-- Add Arabic orthographic normalization and hybrid lexical/optional multilingual E5 retrieval with a relevance threshold.
+- Add Arabic orthographic normalization and hybrid lexical/optional multilingual E5 retrieval with a conservative semantic relevance gate; keep lexical-only fallback separately calibrated.
+- Tighten semantic acceptance after the first real-model holdout exposed a 100% false-positive rate on unanswerable queries despite 98.75% Recall@5.
 - Persist and reuse passage embeddings; deduplicate knowledge nodes against their corresponding episodic events.
 - Prefer user-reported facts over generated responses, mark superseded temporal values, and expose a lexical-fallback warning.
 - Use the same retrieval implementation in the vendored runtime and hosted API; add focused regression coverage.
