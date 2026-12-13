@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sentience.numeric import clamp_finite_unit_interval, finite_float
+
 
 @dataclass
 class HomeostasisState:
@@ -18,11 +20,24 @@ class HomeostasisState:
     memory_pressure: float = 0.0
     goal_progress: float = 0.0
 
+    def __post_init__(self) -> None:
+        self.energy = max(0.0, finite_float(self.energy, "energy"))
+        self.max_energy = finite_float(self.max_energy, "max_energy")
+        if self.max_energy <= 0:
+            raise ValueError("max_energy must be positive")
+        self.stress = clamp_finite_unit_interval(self.stress, "stress")
+        self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
+        self.uncertainty = clamp_finite_unit_interval(self.uncertainty, "uncertainty")
+        self.memory_pressure = clamp_finite_unit_interval(self.memory_pressure, "memory_pressure")
+        self.goal_progress = clamp_finite_unit_interval(self.goal_progress, "goal_progress")
+
     @property
     def energy_ratio(self) -> float:
-        if self.max_energy <= 0:
+        max_energy = finite_float(self.max_energy, "max_energy")
+        if max_energy <= 0:
             return 0.0
-        return max(0.0, min(1.0, self.energy / self.max_energy))
+        energy = max(0.0, finite_float(self.energy, "energy"))
+        return clamp_finite_unit_interval(energy / max_energy, "energy_ratio")
 
 
 class HomeostasisController:
@@ -41,10 +56,18 @@ class HomeostasisController:
         goal_progress: float,
         prediction_error: float = 0.0,
     ) -> HomeostasisState:
-        self.state.energy = max(0.0, energy)
-        self.state.memory_pressure = max(0.0, min(1.0, belief_ratio))
-        self.state.uncertainty = max(0.0, min(1.0, 0.85 * unknown_ratio + 0.3 * prediction_error))
-        self.state.goal_progress = max(0.0, min(1.0, goal_progress))
+        energy = max(0.0, finite_float(energy, "energy"))
+        last_damage = max(0.0, finite_float(last_damage, "last_damage"))
+        belief_ratio = clamp_finite_unit_interval(belief_ratio, "belief_ratio")
+        unknown_ratio = clamp_finite_unit_interval(unknown_ratio, "unknown_ratio")
+        goal_progress = clamp_finite_unit_interval(goal_progress, "goal_progress")
+        prediction_error = max(0.0, finite_float(prediction_error, "prediction_error"))
+        self.state.energy = energy
+        self.state.memory_pressure = belief_ratio
+        self.state.uncertainty = clamp_finite_unit_interval(
+            0.85 * unknown_ratio + 0.3 * prediction_error, "uncertainty"
+        )
+        self.state.goal_progress = goal_progress
 
         # Stress increases on damage, blocked moves, low energy, or prediction errors; decays otherwise
         stress_delta = -0.06
@@ -71,6 +94,9 @@ class HomeostasisController:
         return self.state
 
     def hazard_multiplier(self, documented_hazard_damage: float = 0.0) -> float:
+        documented_hazard_damage = max(
+            0.0, finite_float(documented_hazard_damage, "documented_hazard_damage")
+        )
         if documented_hazard_damage >= self.state.energy and documented_hazard_damage > 0:
             return 25.0
         mult = 1.0
