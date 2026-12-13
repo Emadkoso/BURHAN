@@ -42,12 +42,7 @@ jobs:
           SENTIENCE_OPENAI_BASE_URL: ${{ secrets.SENTIENCE_OPENAI_BASE_URL }}
           SENTIENCE_API_KEY: ${{ secrets.SENTIENCE_API_KEY }}
           SENTIENCE_MODEL: ${{ inputs.model_id }}
-        run: |
-          python -m benchmarks.blind_holdout_evaluator \\
-            --dataset /dev/shm/holdout_dataset.json \\
-            --ground-truth /dev/shm/holdout_ground_truth.json \\
-            --model-id "${{ inputs.model_id }}" \\
-            --model-version "${{ inputs.model_version }}"
+        run: python -m benchmarks.blind_holdout_evaluator --dataset /dev/shm/holdout_dataset.json --ground-truth /dev/shm/holdout_ground_truth.json --model-id "${{ inputs.model_id }}" --model-version "${{ inputs.model_version }}"
       - name: Publish aggregate summary
         if: always() && hashFiles('blind_holdout_summary.md') != ''
         run: cat blind_holdout_summary.md >> "$GITHUB_STEP_SUMMARY"
