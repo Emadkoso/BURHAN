@@ -263,6 +263,33 @@ def evaluate(brain, queries, recall_fn, diagnostics=None):
     }
 
 
+def select_answerability_diagnostic_queries(queries):
+    """Select a bounded, deterministic live-verifier sample for free-tier APIs.
+
+    Keep one answerable query for every fact, add a second variant for the first
+    ten facts, and include ten unanswerable queries: 40 model calls total.
+    Candidate-ranking diagnostics still run on the complete 100-query set.
+    """
+    answerable = {}
+    unanswerable = []
+    for query, expected_id in queries:
+        if expected_id is None:
+            unanswerable.append((query, expected_id))
+        else:
+            answerable.setdefault(expected_id, []).append((query, expected_id))
+
+    selected = [variants[0] for variants in answerable.values() if variants]
+    for variants in list(answerable.values())[:10]:
+        if len(variants) > 1:
+            selected.append(variants[1])
+    selected.extend(unanswerable[:10])
+
+    if len(selected) > 40:
+        raise ValueError("answerability diagnostic sample exceeds the 40-request budget")
+    if not answerable or not unanswerable:
+        raise ValueError("answerability diagnostic sample requires positive and negative queries")
+    return selected
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="semantic-memory-holdout.json")
@@ -319,7 +346,23 @@ def main():
 
     brain.embedding_fn = provider
     brain.reranker_fn = reranker
+    brain.reranker_threshold = 0.0
+    brain._retrieval_warning = None
+
+    # Run candidate ranking on the full diagnostic set without consuming any
+    # host-LLM requests. The verifier is evaluated separately on a bounded sample.
+    brain.answerability_fn = None
+    candidate_score_diagnostics = []
+    semantic = evaluate(
+        brain, queries,
+        lambda agent, q, details: agent._recall(q, diagnostics=details),
+        diagnostics=candidate_score_diagnostics,
+    )
+
     answerability_verifier = None
+    answerability_semantic = None
+    answerability_score_diagnostics = []
+    answerability_queries = []
     if args.answerability_base_url and args.answerability_model:
         chat_adapter = OpenAICompatibleChatAdapter(
             base_url=args.answerability_base_url,
@@ -327,16 +370,13 @@ def main():
             api_key=args.answerability_api_key,
         )
         answerability_verifier = build_semantic_answerability_policy(chat_adapter)
-    brain.answerability_fn = answerability_verifier
-    brain.reranker_threshold = 0.0
-    brain._retrieval_warning = None
-
-    candidate_score_diagnostics = []
-    semantic = evaluate(
-        brain, queries,
-        lambda agent, q, details: agent._recall(q, diagnostics=details),
-        diagnostics=candidate_score_diagnostics,
-    )
+        answerability_queries = select_answerability_diagnostic_queries(queries)
+        brain.answerability_fn = answerability_verifier
+        answerability_semantic = evaluate(
+            brain, answerability_queries,
+            lambda agent, q, details: agent._recall(q, diagnostics=details),
+            diagnostics=answerability_score_diagnostics,
+        )
     final_rss = rss_mb()
 
     # Measure ranking independently from the current answerability/acceptance gate.
@@ -381,26 +421,39 @@ def main():
             "threshold_filtered_recall_at_5": semantic["recall_at_5"],
             "raw_threshold_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
-        "semantic_answerability_metrics": {
-            "accepted_answer_recall_at_5": semantic["recall_at_5"],
-            "false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
-        },
+        "semantic_answerability_metrics": (
+            {
+                "accepted_answer_recall_at_5": answerability_semantic["recall_at_5"],
+                "false_positive_rate_on_unanswerable": (
+                    answerability_semantic["false_positive_rate_on_unanswerable"]
+                ),
+            }
+            if answerability_semantic is not None else None
+        ),
+        "answerability_evaluation_sample": {
+            "question_count": len(answerability_queries),
+            "answerable_queries": sum(1 for _, expected in answerability_queries if expected is not None),
+            "unanswerable_queries": sum(1 for _, expected in answerability_queries if expected is None),
+            "maximum_live_model_requests": 40,
+            "selection": "one query per fact, a second variant for ten facts, and ten unanswerable queries",
+            "note": "bounded diagnostic sample only; not a blind release holdout",
+        } if answerability_verifier is not None else None,
         "answerability_evidence_eligibility": {
             "candidate_count": sum(
-                1 for item in candidate_score_diagnostics
+                1 for item in answerability_score_diagnostics
                 if "answerability_evidence_eligible" in item
             ),
             "eligible_count": sum(
-                1 for item in candidate_score_diagnostics
+                1 for item in answerability_score_diagnostics
                 if item.get("answerability_evidence_eligible") is True
             ),
             "ineligible_count": sum(
-                1 for item in candidate_score_diagnostics
+                1 for item in answerability_score_diagnostics
                 if item.get("answerability_evidence_eligible") is False
             ),
             "eligible_source_sets": sorted({
                 tuple(item.get("answerability_evidence_sources", []))
-                for item in candidate_score_diagnostics
+                for item in answerability_score_diagnostics
                 if item.get("answerability_evidence_eligible") is True
             }),
         },
@@ -414,6 +467,7 @@ def main():
         ),
         "answerability_calibration_claim": False,
         "candidate_score_diagnostics": candidate_score_diagnostics,
+        "answerability_score_diagnostics": answerability_score_diagnostics,
         "embedding_model": args.model,
         "reranker_model": reranker.model_name,
         "embedding_model_load_seconds": embedding_load_seconds,
@@ -434,9 +488,9 @@ def main():
         "gate_scope": (
             "candidate ranking and diagnostic answerability; "
             + (
-                "host LLM verifier was configured, but this dataset is previously inspected "
-                "and is not a blind release holdout"
-                if brain.answerability_fn is not None
+                "host LLM verifier was configured on a bounded 40-request diagnostic sample; "
+                "the dataset is previously inspected and is not a blind release holdout"
+                if answerability_verifier is not None
                 else "no semantic answerability verifier configured"
             )
         ),
@@ -446,9 +500,9 @@ def main():
             and ranking_metrics["candidate_recall_at_5"] > baseline["recall_at_5"]
         ),
         "semantic_answerability_gate_passed": (
-            brain.answerability_fn is not None
-            and semantic["recall_at_5"] >= 0.90
-            and semantic["false_positive_rate_on_unanswerable"] <= 0.10
+            answerability_semantic is not None
+            and answerability_semantic["recall_at_5"] >= 0.90
+            and answerability_semantic["false_positive_rate_on_unanswerable"] <= 0.10
         ),
         "release_gate_passed": False,
         "query_manifest": [
