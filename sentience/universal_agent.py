@@ -136,7 +136,12 @@ class UniversalAgentBrain:
         self.tools = {tool.name: tool for tool in tool_list}
         if len(self.tools) != len(tool_list):
             raise ValueError("tool names must be unique")
-        self._approval_lock = RLock()
+        # Serialize all state mutations for this brain instance. This protects
+        # turn IDs, memory updates, pending approvals, and persistence from
+        # concurrent calls within one process. Separate instances/processes
+        # must not share a persistence file without external coordination.
+        self._state_lock = RLock()
+        self._approval_lock = self._state_lock
         saved = self.memory.working_memory.get("pending_tool_approvals", {})
         self._pending_actions: Dict[str, Dict[str, Any]] = (
             dict(saved) if isinstance(saved, dict) else {}
@@ -321,7 +326,17 @@ class UniversalAgentBrain:
             }
 
     def run(self, user_input: str) -> Dict[str, Any]:
-        """Run one cognitive turn and return an auditable result."""
+        """Run one serialized cognitive turn and return an auditable result.
+
+        Calls on the same instance are serialized. Do not share one persistence
+        path across separate brain instances or processes without external
+        coordination; this lock is intentionally process-local.
+        """
+        with self._state_lock:
+            return self._run_locked(user_input)
+
+    def _run_locked(self, user_input: str) -> Dict[str, Any]:
+        """Execute a turn while the instance state lock is held."""
         if not isinstance(user_input, str) or not user_input.strip():
             raise ValueError("user_input must be a non-empty string")
         if len(user_input) > self.max_input_chars:

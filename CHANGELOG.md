@@ -1,5 +1,11 @@
 # SENTIENCE Changelog
 
+## Unreleased — Agent Brain in-process concurrency safety
+
+- Serialize concurrent turns, approvals, and rejections on a single `UniversalAgentBrain` instance to prevent overlapping state mutation and persistence writes.
+- Document that separate instances or processes must not share a persistence file without external coordination; the lock is process-local.
+- Add a concurrent-turn regression test covering unique turn IDs and persisted memory.
+
 ## Unreleased — Agent Brain paired benchmark v2
 
 - Expand the live paired probe to up to 20 repetitions per scenario, with 10 as the default.
