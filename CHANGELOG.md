@@ -1,3 +1,8 @@
+## Unreleased — NPC Brain AL-MIZAN evidence audit
+- Reuse the deterministic AL-MIZAN evidence assessor in NPCBrain to audit the current world-observation provenance and confidence on each tick.
+- Record ACCEPT/ABSTAIN/CONFLICT audit metadata in TII decision risks and expose the latest assessment in the debug snapshot without changing deterministic action selection.
+- Add a regression test proving insufficient evidence is reported as ABSTAIN while the NPC action and TII decision are still produced.
+
 ## Unreleased — AL-MIZAN evidence governance
 - Add a dependency-free, deterministic evidence assessment layer with explicit ACCEPT, ABSTAIN, and CONFLICT outcomes.
 - Require non-empty provenance and quotes, finite confidence in [0, 1], current evidence, and independently verified evidence by default; reject malformed trust flags and ambiguous top-ranked evidence.
