@@ -21,10 +21,11 @@
   Python runtime   Native C++17   Model adapter          TII memory
   NPCBrain         core + C ABI   supplied by host       + retrieval
       |                |             |                       |
-  Beliefs / TII    C# portable   AL-MIZAN evidence      Tool allowlist
-  AL-MIZAN audit   core / Unity  governance              + approvals
-  bounded semantic adapter           |                       |
-  memory (C#)          |         bounded tool loop       persistence
+  Beliefs / TII    C# portable   Tool allowlist          Tool approvals
+  AL-MIZAN audit   core / Unity  + bounded loop          + audit records
+      |                |             |                       |
+  Python save/   C# bounded    host executes tools       local snapshot
+  restore state  semantic facts                         persistence
       |                |             |                       |
       +-------+--------+             +-----------+-----------+
               |                                  |
@@ -68,7 +69,7 @@ See [Universal Agent Brain guide](UNIVERSAL_AGENT_BRAIN.md) and the [1,000-task 
 
 ## 3. Evidence governance
 
-AL-MIZAN provides explicit evidence decisions (ACCEPT, ABSTAIN, CONFLICT) over host-supplied evidence records and provenance. Its verified-source allowlist is a policy boundary, not an independent truth oracle. Generated model output must not be silently promoted to verified evidence.
+AL-MIZAN is integrated into the Python NPCBrain evidence-assessment path. It provides explicit decisions (ACCEPT, ABSTAIN, CONFLICT) over caller-supplied evidence records. In the current Python implementation, the `verified` flag is supplied by the caller-side observation classification; `AlMizanGovernance` checks that flag, confidence, supersession, and score margins, but does not itself maintain a source-provenance allowlist or independently prove source truth. The inspected Unity C# NPCBrain path has belief/evidence state and semantic memory, but no equivalent AL-MIZAN governance integration was found. Generated model output must not be silently promoted to verified evidence.
 
 ## 4. Integration boundary
 
