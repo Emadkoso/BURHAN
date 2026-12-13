@@ -126,3 +126,31 @@ memory; the other three strata use the same deterministic test logic in both
 conditions. These results validate persistence, orchestration, and tool
 plumbing only. They are not the 1,000-task live-model A/B study described
 above and cannot establish reasoning uplift.
+
+
+## 11. Verified-feedback transfer probe
+
+The repository includes `benchmarks/agent_brain_feedback_transfer.py`, a
+credential-free probe with 250 task instances across five diagnostic domains.
+Each task first records a known failed action. The benchmark verifier can then
+write a structured, evidence-backed lesson into TII memory. A new
+`UniversalAgentBrain` instance must retrieve that lesson and select the
+correct action for a different incident prompt.
+
+Three conditions are compared: verified feedback, transcript-only memory, and
+a raw model with no memory. The benchmark also checks that the harness rejects
+unverified feedback before writing it to memory.
+
+Run locally:
+
+```bash
+python benchmarks/agent_brain_feedback_transfer.py --output agent-brain-feedback-transfer-results.json
+```
+
+Important scope: feedback verification and lesson ingestion are performed by
+the benchmark harness, not automatically by Agent Brain. The deterministic
+test model is explicitly programmed to apply a matching `VerifiedLesson`
+record. A passing result demonstrates that persisted structured feedback can
+be retrieved and transferred through the runtime path; it does not establish
+autonomous learning, LLM reasoning improvement, or broad generalization. CI
+runs the probe in the Python 3.9–3.12 matrix and uploads each JSON report.
