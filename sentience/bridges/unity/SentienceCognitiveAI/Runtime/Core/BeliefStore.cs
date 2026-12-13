@@ -149,6 +149,7 @@ namespace Sentience.CognitiveAI
         public BudgetConfig Budget { get; set; }
         public Dictionary<Coord, BeliefCell> Cells { get; private set; } = new Dictionary<Coord, BeliefCell>();
         public EvidenceTracker Evidence { get; } = new EvidenceTracker();
+        public SemanticMemoryStore SemanticMemory { get; }
         public bool BoundaryChanged { get; private set; }
         public int ContradictionsDetected { get; private set; }
         public int TotalUpdatesApplied { get; private set; }
@@ -157,6 +158,7 @@ namespace Sentience.CognitiveAI
         public BeliefStore(BudgetConfig budget = null)
         {
             Budget = budget ?? new BudgetConfig();
+            SemanticMemory = new SemanticMemoryStore(Budget.MaxSemanticFacts);
         }
 
         public int DeceptionsDetected => Evidence.DeceptionsDetected;
@@ -210,10 +212,25 @@ namespace Sentience.CognitiveAI
                 }
 
                 var coord = new Coord(cp.X, cp.Y);
+                string entityId = "cell:" + cp.X.ToString() + ":" + cp.Y.ToString();
+                SemanticMemory.Observe(
+                    entityId, "tile_type", cp.TileType.ToString(), "world_observation",
+                    SemanticEvidenceKind.DirectObservation, 1.0f, step);
+                if (cp.Overlay != OverlayType.None)
+                    SemanticMemory.Observe(
+                        entityId, "overlay", cp.Overlay.ToString(), "world_observation",
+                        SemanticEvidenceKind.DirectObservation, 1.0f, step);
                 Evidence.VerifyAgainstObservation(cp, step);
 
                 if (cp.SignClaim != null && !string.IsNullOrEmpty(cp.SignSource))
+                {
                     Evidence.RegisterClaim(cp.SignClaim, cp.SignSource, step);
+                    string claimedEntity = "cell:" + cp.SignClaim.X.ToString() + ":" + cp.SignClaim.Y.ToString();
+                    SemanticMemory.Observe(
+                        claimedEntity, "tile_type", cp.SignClaim.Kind, cp.SignSource,
+                        SemanticEvidenceKind.UnverifiedClaim,
+                        Evidence.GetSource(cp.SignSource).TrustScore, step);
+                }
 
                 if (!Cells.TryGetValue(coord, out var prev))
                 {
