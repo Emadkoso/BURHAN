@@ -15,8 +15,12 @@
 | Unity Editor / Play Mode | Unity 2021.3+ project sources | No current Unity Editor or Play Mode result recorded | Not runtime-verified |
 | Unity native binary | Linux x86_64 artifact | Portable managed interop check is not proof of loading in a Unity player/editor | Target-engine verification pending |
 | Unreal Engine 5 | Community plugin source | No current UnrealBuildTool/UHT or PIE evidence | Community source only |
-| Godot 4 | Community GDExtension source | No current Godot runtime or GDExtension validation | Community source only |
+| Godot 4 demo | Community demo project | Project owner reports successful Godot 4 demo execution; not independently reproduced; no verified GDExtension build/CI result | Owner-reported demo runtime; broader integration unverified |
 | Godot 3D | Node3D / CharacterBody3D | Not implemented in the documented adapter path | Not implemented |
+
+## Godot evidence note
+
+The project owner reports a successful run of the Godot 4 demo and supplied screenshots of three agents reaching their targets; the owner also reports observing different routes. This is useful runtime evidence for that demo in the owner's environment, but it is not an independent reproduction, a verified GDExtension build, or proof of a reusable production-ready Godot plugin. The Godot 3D path remains unimplemented as documented below.
 
 ## Interpretation rules
 
