@@ -14,7 +14,7 @@
 | Unity portable C# core | Yes | Portable .NET core CI succeeded in run #239 | No Unity Editor / Play Mode evidence | No | PORTABLE BUILD/TEST ONLY |
 | Unity game integration | Yes | Unity bridge source exists | No current verified game-scene run | No | NOT RUNTIME-VERIFIED |
 | Unreal Engine 5 | Yes | No Unreal build | No | No | SOURCE ONLY |
-| Godot 4 | Yes | No GDExtension build | No | No | SOURCE ONLY |
+| Godot 4 demo | Yes | GDExtension build not independently verified | Owner reports successful demo execution; not independently reproduced | No existing-NPC integration evidence | OWNER-REPORTED DEMO RUNTIME; INTEGRATION UNVERIFIED |
 
 ## Compatibility limitations
 
@@ -25,7 +25,7 @@
   executor and observation source are absent. The native path now checks both
   the repository-relative layout and `Source/ThirdParty/sentience`, but this
   fallback is not UBT-validated.
-- Godot GDExtension/GDScript are unbuilt. The current bridge is typed for
+- The project owner reports that the Godot 4 demo runs and supplied screenshots showing three agents reaching their targets; distinct routes were also reported by the owner. This is not an independent reproduction or proof of production integration. The Godot GDExtension/GDScript build remains unverified. The current bridge is typed for
   `Node2D`; a `Node3D` / `CharacterBody3D` integration path is absent.
 - ABI v1 processes grid and scalar fields only; it is not universal perception
   for entities, dialogue, continuous geometry, or arbitrary action schemas.
@@ -41,8 +41,7 @@
 Passing native or portable managed tests does not upgrade an engine's
 classification. See the [production guide](PRODUCTION_INTEGRATION.md) and
 [performance report](PERFORMANCE_SCALABILITY_REPORT.md).
-Unity is the only officially supported engine. Unreal and Godot source is
-community-maintained and has no runtime verification.
+Unity remains the only officially supported engine. Unreal is source-only. Godot has owner-reported demo runtime evidence, but its reusable engine integration and GDExtension build remain unverified.
 
 
 ## Additional runtime and persistence boundaries
