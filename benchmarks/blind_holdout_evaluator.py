@@ -2,7 +2,7 @@
 """Protected blind evaluator: aggregate-only output; no case text or labels."""
 import argparse, datetime as dt, hashlib, importlib, json, os, re, time
 from pathlib import Path
-ABSTAIN = re.compile(r"\b(i do not know|i don't know|not enough information|insufficient evidence|cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\b|لا أعلم|لا أستطيع الإجابة|لا يوجد دليل|غير مذكور|معلومات غير كافية|لا يمكن تحديد|متعذر|تعارض|تناقض", re.I)
+ABSTAIN = re.compile(r"\b(i do not know|i don't know|not enough information|insufficient evidence|cannot answer|can't answer|no evidence|not mentioned|unable to determine|abstain)\b|لا اعلم|لا استطيع الاجابة|لا يوجد دليل|غير مذكور|معلومات غير كافيه|لا يمكن تحديد|متعذر|تعارض|تناقض", re.I)
 def norm(x):
  s=str(x or '').strip().lower(); s=re.sub(r'[\u064B-\u065F\u0670]','',s)
  return re.sub(r'\s+',' ',s.replace('أ','ا').replace('إ','ا').replace('آ','ا').replace('ى','ي').replace('ة','ه'))
