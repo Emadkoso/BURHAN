@@ -124,6 +124,7 @@ class UniversalAgentBrain:
         max_tool_result_chars: int = 8000,
         max_tool_argument_chars: int = 8000,
         max_pending_approvals: int = 256,
+        max_approval_history: Optional[int] = None,
         approval_ttl_seconds: float = 900.0,
         tenant_id: Optional[str] = None,
         user_id: Optional[str] = None,
@@ -211,6 +212,12 @@ class UniversalAgentBrain:
         self.max_tool_result_chars = max(128, int(max_tool_result_chars))
         self.max_tool_argument_chars = max(128, int(max_tool_argument_chars))
         self.max_pending_approvals = max(1, int(max_pending_approvals))
+        self.max_approval_history = (
+            max(1024, self.max_pending_approvals)
+            if max_approval_history is None else int(max_approval_history)
+        )
+        if self.max_approval_history < self.max_pending_approvals:
+            raise ValueError("max_approval_history must be at least max_pending_approvals")
         self.approval_ttl_seconds = float(approval_ttl_seconds)
         if not math.isfinite(self.approval_ttl_seconds) or self.approval_ttl_seconds <= 0:
             raise ValueError("approval_ttl_seconds must be finite and positive")
@@ -346,6 +353,40 @@ class UniversalAgentBrain:
         if allowed is not True:
             raise PermissionError("principal is not authorized for this agent action")
 
+    def _prune_approval_history(self) -> None:
+        """Evict oldest terminal approval records while preserving active requests.
+
+        TII episodic records retain bounded execution outcomes. Removing a terminal
+        approval from this lookup table cannot make it executable again: a later
+        lookup fails as unknown rather than replaying the side effect.
+        """
+        excess = len(self._pending_actions) - self.max_approval_history + 1
+        if excess <= 0:
+            return
+        terminal = []
+        for approval_id, item in self._pending_actions.items():
+            if not isinstance(item, dict):
+                terminal.append((0.0, approval_id))
+                continue
+            if item.get("status") in ("pending", "executing"):
+                continue
+            try:
+                requested_at = float(item.get("requested_at", 0.0) or 0.0)
+            except (TypeError, ValueError, OverflowError):
+                requested_at = 0.0
+            terminal.append((requested_at, approval_id))
+        terminal.sort()
+        for _, approval_id in terminal[:excess]:
+            self._pending_actions.pop(approval_id, None)
+
+    def _prune_daily_cost_history(self) -> None:
+        """Keep a bounded 90-day diagnostic ledger; only today's value gates spend."""
+        daily_costs = self.memory.working_memory.get("estimated_daily_cost_usd")
+        if not isinstance(daily_costs, dict) or len(daily_costs) <= 90:
+            return
+        for day in sorted(daily_costs)[:-90]:
+            daily_costs.pop(day, None)
+
     def _refresh_from_disk(self) -> None:
         """Reload the latest snapshot while holding the persistence file lock."""
         if self.persistence_path and self.persistence_path.exists():
@@ -451,6 +492,7 @@ class UniversalAgentBrain:
                     prior_tokens = int(pending.get("estimated_tokens_used", 0))
                     utc_day = time.strftime("%Y-%m-%d", time.gmtime())
                     daily_costs = self.memory.working_memory.setdefault("estimated_daily_cost_usd", {})
+                    self._prune_daily_cost_history()
                     daily_cost = float(daily_costs.get(utc_day, 0.0))
                     projected_output_tokens = max(1, math.ceil(self.max_model_response_chars / 4))
                     projected_cost = (
@@ -604,6 +646,7 @@ class UniversalAgentBrain:
                 break
             utc_day = time.strftime("%Y-%m-%d", time.gmtime())
             daily_costs = self.memory.working_memory.setdefault("estimated_daily_cost_usd", {})
+            self._prune_daily_cost_history()
             daily_cost = float(daily_costs.get(utc_day, 0.0))
             projected_output_tokens = max(1, math.ceil(self.max_model_response_chars / 4))
             projected_cost = (
@@ -663,23 +706,28 @@ class UniversalAgentBrain:
                 elif len(encoded_arguments) > self.max_tool_argument_chars:
                     outcome = {"status": "rejected", "error": "tool_arguments_too_large"}
                 elif tool.requires_approval and sum(
-                    1 for item in self._pending_actions.values() if item.get("status") == "pending"
+                    1 for item in self._pending_actions.values()
+                    if isinstance(item, dict) and item.get("status") == "pending"
                 ) >= self.max_pending_approvals:
                     outcome = {"status": "rejected", "error": "pending_approval_limit_reached"}
                 elif tool.requires_approval:
-                    approval_id = uuid.uuid4().hex
-                    self._pending_actions[approval_id] = {
-                        "approval_id": approval_id, "agent_id": self.agent_id,
-                        "turn_id": turn_id, "tool": name, "tool_version": tool.version,
-                        "arguments": arguments, "status": "pending", "requested_at": time.time(),
-                        "resume_messages": messages + [{"role": "assistant", "content": raw}],
-                        "resume_remaining_steps": max(0, self.max_tool_calls - step - 1),
-                        "estimated_tokens_used": estimated_tokens,
-                    }
-                    outcome = {
-                        "status": "approval_required", "approval_id": approval_id,
-                        "tool": name, "arguments": arguments,
-                    }
+                    self._prune_approval_history()
+                    if len(self._pending_actions) >= self.max_approval_history:
+                        outcome = {"status": "rejected", "error": "approval_history_limit_reached"}
+                    else:
+                        approval_id = uuid.uuid4().hex
+                        self._pending_actions[approval_id] = {
+                            "approval_id": approval_id, "agent_id": self.agent_id,
+                            "turn_id": turn_id, "tool": name, "tool_version": tool.version,
+                            "arguments": arguments, "status": "pending", "requested_at": time.time(),
+                            "resume_messages": messages + [{"role": "assistant", "content": raw}],
+                            "resume_remaining_steps": max(0, self.max_tool_calls - step - 1),
+                            "estimated_tokens_used": estimated_tokens,
+                        }
+                        outcome = {
+                            "status": "approval_required", "approval_id": approval_id,
+                            "tool": name, "arguments": arguments,
+                        }
                 else:
                     execution = self.memory.execute(
                         lambda: self._bounded_value(tool.handler(arguments)),
