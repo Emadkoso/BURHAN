@@ -34,6 +34,10 @@ def _redact_model_error_detail(value: Any, limit: int = 500) -> str:
         r"\1[REDACTED]", detail,
     )
     detail = re.sub(
+        r"""(?i)(["']?authorization["']?\s*[:=]\s*["']?Bearer\s+)[^\s,"'}]+""",
+        r"\1[REDACTED]", detail,
+    )
+    detail = re.sub(
         r"(?i)(api[_-]?key|access[_-]?token|secret|bearer)\s*[:=]\s*['\"]?[^\s,'\"}]+",
         r"\1=[REDACTED]", detail,
     )
