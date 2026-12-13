@@ -104,3 +104,25 @@ Production-readiness requires additional deployment-specific load, resilience, d
 The repository currently contains an A/B live-model probe with two cases and a credential-free offline probe. The live probe requires a configured `OPENAI_API_KEY` and model ID. No API credential is assumed or embedded by this protocol. CI can validate repository tests without a live provider, but only a separately executed live run can establish model-level task utility.
 
 See [the existing paired harness](../benchmarks/agent_brain_paired.py) and [the integration guide](UNIVERSAL_AGENT_BRAIN.md).
+
+## 10. Executable offline runtime suite
+
+The repository now includes `benchmarks/agent_brain_1000_offline.py`. It generates
+exactly 250 deterministic tasks in each of the four strata and executes both
+Agent Brain and raw-model harness conditions (2,000 observations total). It
+writes a JSON report and exits non-zero if a required deterministic contract
+check fails.
+
+Run locally:
+
+```bash
+python benchmarks/agent_brain_1000_offline.py --output agent-brain-1000-offline-results.json
+```
+
+CI runs this suite in the Python 3.9–3.12 matrix and uploads the JSON report
+for each matrix version. The suite uses a transparent scripted test double,
+not a live LLM. Its memory baseline deliberately has no prior fact or durable
+memory; the other three strata use the same deterministic test logic in both
+conditions. These results validate persistence, orchestration, and tool
+plumbing only. They are not the 1,000-task live-model A/B study described
+above and cannot establish reasoning uplift.
