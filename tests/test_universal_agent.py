@@ -851,7 +851,9 @@ def test_answerability_policy_receives_evidence_and_temporal_features_and_can_ab
     assert features[0]["confidence"] == 0.95
     assert features[0]["evidence"][-1]["source"] == "user_input"
     assert features[0]["evidence"][-1]["evidence_level"] == "user_reported"
-    assert features[0]["superseded_history"] is True
+    assert features[0]["superseded_history"][-1]["changed"]["statement"]["before"] == "The user's cat is named Mishmish."
+    assert features[0]["superseded_history"][-1]["changed"]["statement"]["after"] == "The user's cat is named Lulu."
+    assert features[0]["superseded_conflict"] is False
 
 
 def test_answerability_policy_accepts_only_explicit_true():
