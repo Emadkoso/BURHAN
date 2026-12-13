@@ -211,6 +211,7 @@ class TIIEngine:
         node_type: str = "Entity",
         event_time: Optional[float] = None,
     ) -> KnowledgeNode:
+        confidence = clamp_finite_unit_interval(confidence, "confidence")
         now = time.time()
         evidence = Evidence(
             source=source,
