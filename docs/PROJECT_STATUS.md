@@ -26,13 +26,18 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
 | Unity portable C# core | Portable C# core job succeeded in CI #239 | Portable build/test only |
 | Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
-| Unreal / Godot | Community source materials; no engine runtime validation | Source only |
+| Godot 4 demo | Project owner reports successful execution of the Godot 4 demo; screenshots show three agents progressing to reached state. Not independently reproduced in CI or by this session. | Owner-reported demo runtime; integration scope not fully verified |
+| Unreal | Community source materials; no engine runtime validation | Source only |
 | Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
 | Agent Brain live-model utility | Small historical paired probe exists; no broad, current held-out evaluation | Not established |
 | NPC C# semantic memory | Bounded in-process structured facts; no persistence contract in this store | Runtime state only |
 | Python NPC save/load | Python NPCBrain to_dict()/from_dict() API is documented | Implementation-specific persistence |
 
-### CI #239 details
+### Godot 4 demo — owner-reported runtime evidence
+
+The project owner reports that the SENTIENCE Godot 4 demo runs successfully and has supplied screenshots showing three agents progressing through the demo to a reached state; the owner also reports observing distinct routes. This is recorded as **owner-reported demo runtime evidence**, not as an independently reproduced test result. No Godot Editor/CI run, GDExtension build verification, general-purpose plugin certification, or production integration test is recorded here. Do not generalize the demo result to every Godot project or describe the integration as production-certified.
+
+## CI #239 details
 
 The run completed with overall conclusion **success**. The following jobs succeeded: portable-unity-core; Python SDK jobs for 3.9, 3.10, 3.11 and 3.12; Python distribution build; release archive install smoke; and previous TestPyPI release install verification.
 
