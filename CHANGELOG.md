@@ -189,3 +189,12 @@
 - Print each failed live-provider trial's exception type and sanitized message to the Actions log.
 - Include structured benchmark errors in the JSON report and summary output.
 - Redact the configured API key from diagnostic text before writing logs or artifacts; failed trials continue to return a non-zero exit code.
+
+
+## Unreleased — Sequestered blind holdout evaluation
+
+- Added an isolated adapter that seeds each case's evidence into UniversalAgentBrain and invokes the configured model.
+- Added aggregate-only blind scoring with dataset integrity checks, reproducibility hashes, category/language breakdowns, and separate operational-error accounting.
+- Fixed abstention scoring so explicit false cannot mask clear abstention language, including normalized Arabic patterns.
+- Added a protected manual workflow that reads the dataset and ground truth from environment secrets without committing either file.
+- Live evaluation remains pending protected environment setup and provider quota approval.
