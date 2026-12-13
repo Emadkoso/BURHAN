@@ -114,7 +114,7 @@ def record_verified_feedback(
             "recommended_action": item["good"],
             "verification_evidence": item["evidence"],
         },
-        source="benchmark_verified_feedback",
+        source="host_verified_feedback",
         evidence_level="verified_fact",
         confidence=1.0,
         node_type="VerifiedLesson",
