@@ -574,9 +574,12 @@ class UniversalAgentBrain:
                     item for item in answerability_features
                     if str(item.get("id")) == str(chosen_id)
                 ), None)
-                candidate_text = (
-                    json.dumps(chosen[2], ensure_ascii=False, sort_keys=True, default=str)
-                    if chosen is not None else ""
+                candidate_content = (
+                    chosen[2].get("properties", chosen[2].get("data", {}))
+                    if chosen is not None else {}
+                )
+                candidate_text = json.dumps(
+                    candidate_content, ensure_ascii=False, sort_keys=True, default=str
                 )
                 if (
                     chosen is None or feature is None
