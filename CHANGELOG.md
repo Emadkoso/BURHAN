@@ -1,3 +1,10 @@
+## Unreleased — Gemini response compatibility
+
+- Normalize fenced JSON and common tool-call argument aliases in the universal agent response decoder.
+- Support function-call envelopes and JSON-encoded argument strings.
+- Reuse the same decoder in the paired benchmark raw-model baseline.
+- Add regression tests for Gemini-style Markdown JSON, parameter aliases, function envelopes, and plain-text fallbacks.
+
 ## Unreleased — Gemini free-tier paired probe
 
 - Add a manually dispatched GitHub Actions workflow for the Gemini API OpenAI-compatible endpoint using the `GEMINI_API_KEY` Actions secret.
