@@ -331,6 +331,7 @@ def main() -> int:
     parser.add_argument("--repetitions", type=int, default=10)
     parser.add_argument("--seed", type=int, default=20261213)
     parser.add_argument("--output", default="agent-brain-paired-results.json")
+    parser.add_argument("--request-delay-seconds", type=float, default=0.0)
     args = parser.parse_args()
     api_key = os.getenv("OPENAI_API_KEY")
     if not api_key:
@@ -340,7 +341,21 @@ def main() -> int:
     if not 1 <= args.repetitions <= 20:
         parser.error("--repetitions must be between 1 and 20")
 
-    model = OpenAICompatibleChatAdapter(args.base_url, args.model, api_key=api_key)
+    if not 0.0 <= args.request_delay_seconds <= 60.0:
+        parser.error("--request-delay-seconds must be between 0 and 60")
+    adapter = OpenAICompatibleChatAdapter(args.base_url, args.model, api_key=api_key)
+    last_model_call = [0.0]
+
+    def model(messages):
+        # Respect provider RPM limits by spacing every actual model request.
+        now = time.monotonic()
+        if last_model_call[0]:
+            remaining = args.request_delay_seconds - (now - last_model_call[0])
+            if remaining > 0:
+                time.sleep(remaining)
+        last_model_call[0] = time.monotonic()
+        return adapter(messages)
+
     rows = []
     rng = random.Random(args.seed)
     with tempfile.TemporaryDirectory(prefix="sentience-paired-") as temp:
