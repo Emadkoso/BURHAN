@@ -119,6 +119,17 @@ class OpenAICompatibleChatAdapter:
                     message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
                     if exc.code != 429:
                         raise RuntimeError(message)
+                    # Daily quota exhaustion is not transient; cache it
+                    # immediately. Ordinary short-window throttling may recover.
+                    if re.search(
+                        r"daily.{0,20}(limit|quota)|"
+                        r"(limit|quota).{0,20}(exhausted|depleted)|"
+                        r"insufficient credits",
+                        detail,
+                        flags=re.IGNORECASE,
+                    ):
+                        self._rate_limit_error = message
+                        raise RuntimeError(message)
                     if attempt >= 2:
                         self._rate_limit_error = message
                         raise RuntimeError(message)
