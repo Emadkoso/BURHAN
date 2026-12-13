@@ -531,3 +531,65 @@ def test_turn_sequence_survives_bounded_memory_and_restart(tmp_path):
     ]
     assert restored.memory.working_memory["agent_turn_sequence"] == 3
     assert restored.memory.memory_limit == 1
+
+
+
+def test_approval_history_is_bounded_without_replaying_old_requests():
+    calls = []
+    outputs = []
+    for index in range(3):
+        outputs.append(encoded("Awaiting approval.", {
+            "name": "record", "arguments": {"value": index}
+        }))
+        outputs.append(encoded("Approved operation recorded."))
+
+    brain = UniversalAgentBrain(
+        ScriptedModel(outputs),
+        max_pending_approvals=1,
+        max_approval_history=2,
+        tools=[AgentTool(
+            "record", "Record a value",
+            lambda args: calls.append(args["value"]) or {"recorded": True},
+        )],
+    )
+    approval_ids = []
+    for index in range(3):
+        event = brain.run("record value %d" % index)["tool_events"][0]
+        assert event["status"] == "approval_required"
+        approval_ids.append(event["approval_id"])
+        assert brain.approve_tool_call(event["approval_id"])["status"] == "success"
+        assert len(brain._pending_actions) <= 2
+
+    assert calls == [0, 1, 2]
+    assert approval_ids[0] not in brain._pending_actions
+    with pytest.raises(KeyError, match="unknown approval"):
+        brain.approve_tool_call(approval_ids[0])
+    assert calls == [0, 1, 2]
+
+
+def test_approval_history_cap_must_cover_pending_limit():
+    with pytest.raises(ValueError, match="at least max_pending_approvals"):
+        UniversalAgentBrain(
+            ScriptedModel([]),
+            max_pending_approvals=3,
+            max_approval_history=2,
+        )
+
+
+def test_approval_history_limit_blocks_when_only_active_records_remain():
+    model = ScriptedModel([
+        encoded("Need approval.", {"name": "record", "arguments": {"value": 1}})
+    ])
+    brain = UniversalAgentBrain(
+        model,
+        max_pending_approvals=2,
+        max_approval_history=2,
+        tools=[AgentTool("record", "Record", lambda args: True)],
+    )
+    brain._pending_actions = {
+        "pending-1": {"status": "pending", "requested_at": time.time()},
+        "executing-1": {"status": "executing", "requested_at": time.time()},
+    }
+    result = brain.run("record")
+    assert result["tool_events"][0]["error"] == "approval_history_limit_reached"
+    assert len(brain._pending_actions) == 2
