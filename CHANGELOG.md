@@ -1,3 +1,9 @@
+## Unreleased — Gemini free-tier paired probe
+
+- Add a manually dispatched GitHub Actions workflow for the Gemini API OpenAI-compatible endpoint using the `GEMINI_API_KEY` Actions secret.
+- Add configurable per-request pacing to the paired live-model benchmark; the Gemini workflow spaces requests by 12.5 seconds and defaults to two repetitions per scenario to stay within the observed 5 RPM / 20 RPD account limits.
+- Retain the existing memory-persistence and local-tool-use paired scenarios; results remain exploratory and do not establish general reasoning improvement.
+
 ## Unreleased — Hosted SENTIENCE Personal runtime adapter
 
 - Add a FastAPI adapter that invokes the vendored `UniversalAgentBrain` runtime using an AppDeploy-authenticated user identity and model callback.
