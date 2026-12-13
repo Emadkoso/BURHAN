@@ -1,3 +1,10 @@
+## Unreleased — Bounded Agent Brain approval history
+
+- Add a configurable cap for persisted approval history; evict the oldest terminal records while preserving pending and executing approvals.
+- Reject new approval requests when the history cap is full of active or indeterminate records rather than allowing unbounded state growth.
+- Keep the estimated daily-cost diagnostic ledger to the most recent 90 days.
+- Add tests for history eviction, replay prevention, active-record saturation, and configuration validation.
+
 ## Unreleased — Bounded TII persistence and monotonic Agent Brain turns
 
 - Enforce the configured TII memory limit across knowledge nodes, relationships, evidence, predictions, decisions, procedures, and per-node evidence histories; prune dangling relationships when old nodes are evicted.
