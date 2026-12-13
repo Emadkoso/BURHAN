@@ -9,7 +9,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 _pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-_version_match = re.search(r'^version = "([^"]+)"
+_version_match = re.search(r'^version = "([^"]+)"$', _pyproject_text, re.MULTILINE)
+if not _version_match:
+    raise RuntimeError("pyproject.toml: canonical project version is missing")
+EXPECTED = _version_match.group(1)
 
 
 def check(path: str, pattern: str, *, group: int = 1) -> str:
@@ -52,63 +55,6 @@ def main() -> int:
         archive_script = (ROOT / "scripts/package_release_candidate.sh").read_text(encoding="utf-8")
         if 'OUT="$ROOT/dist/sentience-$VERSION"' not in archive_script:
             raise ValueError("scripts/package_release_candidate.sh: output directory must derive from VERSION")
-        manifest = json.loads((ROOT / "release/manifest.json").read_text(encoding="utf-8"))
-        if manifest.get("version") != EXPECTED:
-            raise ValueError(f"release/manifest.json: found {manifest.get('version')!r}, expected {EXPECTED}")
-    except (OSError, ValueError, json.JSONDecodeError) as error:
-        print(error, file=sys.stderr)
-        return 1
-
-    print(f"All canonical SENTIENCE release versions match {EXPECTED}.")
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-, _pyproject_text, re.MULTILINE)
-if not _version_match:
-    raise RuntimeError("pyproject.toml: canonical project version is missing")
-EXPECTED = _version_match.group(1)
-
-
-def check(path: str, pattern: str, *, group: int = 1) -> str:
-    text = (ROOT / path).read_text(encoding="utf-8")
-    match = re.search(pattern, text, re.MULTILINE)
-    if not match:
-        raise ValueError(f"{path}: expected a version field matching {pattern!r}")
-    version = match.group(group)
-    if version != EXPECTED:
-        raise ValueError(f"{path}: found {version}, expected {EXPECTED}")
-    return version
-
-
-def main() -> int:
-    checks = [
-        ("pyproject.toml", r'^version = "([^"]+)"$'),
-        ("README.md", r"^# SENTIENCE.*\(v([^)]+)\)$"),
-        ("CHANGELOG.md", r"^## ([0-9][^\s]*)"),
-        ("docs/LIMITATIONS.md", r"^# .*\(v([^)]+)\)$"),
-        ("sentience/__init__.py", r'^__version__ = "([^"]+)"$'),
-        ("sentience/brain.py", r'^\s+"version": "([^"]+)",$'),
-        (
-            "sentience/bridges/unity/SentienceCognitiveAI/package.json",
-            r'"version":\s*"([^"]+)"',
-        ),
-        (
-            "sentience/community/unreal/SentienceUE5/SentienceUE5.uplugin",
-            r'"VersionName":\s*"([^"]+)"',
-        ),
-        ("release/manifest.json", r'"version":\s*"([^"]+)"'),
-        ("scripts/package_release_candidate.sh", r'OUT="\$ROOT/dist/sentience-([^"]+)"'),
-    ]
-    checks.extend(
-        (str(path.relative_to(ROOT)), r'^version="([^"]+)"$')
-        for path in sorted((ROOT / "sentience/community/godot").rglob("plugin.cfg"))
-    )
-
-    try:
-        for path, pattern in checks:
-            check(path, pattern)
         manifest = json.loads((ROOT / "release/manifest.json").read_text(encoding="utf-8"))
         if manifest.get("version") != EXPECTED:
             raise ValueError(f"release/manifest.json: found {manifest.get('version')!r}, expected {EXPECTED}")
