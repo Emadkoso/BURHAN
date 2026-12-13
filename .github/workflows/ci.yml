@@ -74,8 +74,11 @@ jobs:
           sh -n run_full_benchmark.sh
 
   semantic-memory-holdout:
-    # The live verifier uses a shared provider trial key. Run it only once per
-    # PR update; the matching push event must not consume the same rate quota.
+    # Serialize this job across all PR updates because the provider trial key
+    # is shared. Queued runs wait rather than cancelling or overlapping.
+    concurrency:
+      group: ${{ github.repository }}-semantic-memory-live-verifier
+      cancel-in-progress: false
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-22.04
     timeout-minutes: 45
