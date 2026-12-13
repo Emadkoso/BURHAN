@@ -822,7 +822,7 @@ def test_answerability_policy_receives_evidence_and_temporal_features_and_can_ab
     observed = []
     brain = UniversalAgentBrain(
         ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0 if "Mishmish" in passage else 1.0,
+        reranker_fn=lambda query, passage: 2.0 if "Lulu" in passage else 1.0,
         answerability_fn=lambda query, features: observed.append((query, features)) or False,
     )
     brain.memory.observe(
