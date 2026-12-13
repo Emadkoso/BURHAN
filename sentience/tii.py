@@ -19,6 +19,22 @@ from pathlib import Path
 from typing import Any, Callable, Deque, Dict, Iterable, List, Optional
 
 
+def _clamp_finite_unit_interval(value: Any, field_name: str) -> float:
+    """Clamp a finite confidence/probability value; reject NaN and infinities.
+
+    Python's min/max operations can silently turn NaN into an apparently valid
+    endpoint. Cognitive confidence must never become certainty because its
+    input was malformed.
+    """
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError("%s must be a finite number" % field_name) from exc
+    if not math.isfinite(numeric):
+        raise ValueError("%s must be a finite number" % field_name)
+    return max(0.0, min(1.0, numeric))
+
+
 @dataclass
 class Evidence:
     source: str
@@ -28,7 +44,7 @@ class Evidence:
     ingested_at: float = field(default_factory=time.time)
 
     def __post_init__(self) -> None:
-        self.confidence = max(0.0, min(1.0, float(self.confidence)))
+        self.confidence = _clamp_finite_unit_interval(self.confidence, "confidence")
 
 
 @dataclass
@@ -79,6 +95,11 @@ class Prediction:
     resolution_date: Optional[float] = None
     error_measurement: Optional[float] = None
     created_at: float = field(default_factory=time.time)
+
+    def __post_init__(self) -> None:
+        self.confidence = _clamp_finite_unit_interval(self.confidence, "confidence")
+        if self.probability is not None:
+            self.probability = _clamp_finite_unit_interval(self.probability, "probability")
 
 
 @dataclass
@@ -344,9 +365,7 @@ class TIIEngine:
         confidence: float = 0.5,
     ) -> Prediction:
         if probability is not None:
-            if not math.isfinite(probability):
-                raise ValueError("probability must be finite")
-            probability = max(0.0, min(1.0, float(probability)))
+            probability = _clamp_finite_unit_interval(probability, "probability")
         prediction = Prediction(
             prediction_id=self._id("prediction"),
             statement=statement,
@@ -357,7 +376,7 @@ class TIIEngine:
             conditions=dict(conditions or {}),
             resolution_criteria=dict(resolution_criteria or {}),
             evidence_used=list(evidence_used or []),
-            confidence=max(0.0, min(1.0, float(confidence))),
+            confidence=_clamp_finite_unit_interval(confidence, "confidence"),
         )
         self.predictions[prediction.prediction_id] = prediction
         self._enforce_limits()
