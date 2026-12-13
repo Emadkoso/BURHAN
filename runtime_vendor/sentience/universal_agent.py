@@ -272,7 +272,8 @@ class UniversalAgentBrain:
         return {token[2:] if token.startswith("ال") and len(token) > 4 else token
                 for token in tokens}
 
-    def _recall(self, query: str, exclude_turn_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
+                diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
         if not terms and self.embedding_fn is None:
@@ -293,12 +294,14 @@ class UniversalAgentBrain:
         current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
         def rank(payload: str, confidence: float, updated_at: float,
-                 source: str = "", is_question: bool = False) -> float:
+                 source: str = "", is_question: bool = False,
+                 candidate_id: str = "") -> float:
             nonlocal query_vector
             payload_terms = self._tokens(payload)
             matched = len(terms & payload_terms)
             coverage = matched / len(terms) if terms else 0.0
             relevance = coverage
+            semantic = None
             if query_vector is not None:
                 try:
                     candidate_vector = self._embed(payload, role="passage")
@@ -309,7 +312,7 @@ class UniversalAgentBrain:
                         % type(exc).__name__
                     )
                     query_vector = None
-                    return rank(payload, confidence, updated_at, source, is_question)
+                    return rank(payload, confidence, updated_at, source, is_question, candidate_id)
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -321,6 +324,15 @@ class UniversalAgentBrain:
                 threshold = 0.68  # Conservative semantic gate; lexical-only fallback remains separately calibrated.
             else:
                 threshold = 0.35
+            if diagnostics is not None:
+                diagnostics.append({
+                    "id": candidate_id,
+                    "relevance": relevance,
+                    "semantic_similarity": semantic,
+                    "lexical_coverage": coverage,
+                    "threshold": threshold,
+                    "accepted": relevance >= threshold,
+                })
             if relevance < threshold:
                 return 0.0
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
@@ -343,7 +355,7 @@ class UniversalAgentBrain:
             source = node.evidence[-1].source if node.evidence else ""
             question = any(mark in payload for mark in ("?", "؟"))
             score = rank(node.node_id + " " + node.node_type + " " + payload,
-                         node.confidence, node.updated_at, source, question)
+                         node.confidence, node.updated_at, source, question, node.node_id)
             if score:
                 fingerprint = hashlib.sha256(
                     self._normalize_retrieval_text(payload).encode("utf-8")
@@ -369,7 +381,8 @@ class UniversalAgentBrain:
             recorded_at = event.get("recorded_at", now)
             source = evidence.get("source", "") if isinstance(evidence, dict) else ""
             score = rank(payload, confidence, recorded_at, source,
-                         any(mark in payload for mark in ("?", "؟")))
+                         any(mark in payload for mark in ("?", "؟")),
+                         str(event.get("event_id") or event.get("entity_id") or "episode"))
             if score:
                 fingerprint = hashlib.sha256(
                     self._normalize_retrieval_text(payload).encode("utf-8")
