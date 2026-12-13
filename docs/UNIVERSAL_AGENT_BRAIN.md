@@ -30,6 +30,8 @@ brain = UniversalAgentBrain(
     agent_id="stable-agent-id",
     max_requests_per_minute=30,
     max_estimated_tokens_per_run=12000,
+    # Optional callback: (tenant_id, agent_id, principal_id, action) -> bool.
+    authorization_fn=authorize_agent_action,
     tools=[
         AgentTool(
             name="lookup_status",
@@ -107,9 +109,11 @@ objects. Unknown tools and malformed arguments are rejected.
   `persistence_path` to derive an opaque, separate local storage namespace
   for each tenant/agent pair. The caller must derive tenant IDs from a trusted
   authenticated identity, never from model output or untrusted request data.
-  This is storage isolation, not an authentication or per-user authorization
-  system. The host application must still authorize every read, run, approval,
-  and rejection.
+  Pass `authorization_fn(tenant_id, agent_id, principal_id, action) -> bool`
+  to delegate run/approval/rejection authorization to the host application's
+  policy. The callback must use authenticated principal IDs and return exactly
+  `True` to allow an action. Without the callback, SENTIENCE provides storage
+  namespacing only; it does not authenticate users or authorize access.
 - Local persistence uses an advisory OS file lock around a complete run or
   approval operation, reloads the latest snapshot while holding the lock, and
   writes snapshots atomically. This coordinates cooperating processes on a
