@@ -396,7 +396,15 @@ class UniversalAgentBrain:
         if cached is None:
             cached = self._embedding_cache.get(key)
         if cached is not None:
-            return list(cached)
+            try:
+                cached_values = [float(item) for item in cached]
+                if cached_values and all(math.isfinite(item) for item in cached_values):
+                    return cached_values
+            except (TypeError, ValueError, OverflowError):
+                pass
+            if isinstance(persisted, dict):
+                persisted.pop(key, None)
+            self._embedding_cache.pop(key, None)
         method = getattr(self.embedding_fn, "embed_query" if role == "query" else "embed_passage", None)
         vector = method(text) if callable(method) else self.embedding_fn(text)
         if not isinstance(vector, (list, tuple)) or not vector:
