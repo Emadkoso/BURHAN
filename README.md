@@ -1,6 +1,6 @@
-# SENTIENCE — Game NPC Cognitive SDK (v1.5.0)
+# SENTIENCE — NPC & Agent Cognitive Runtime (v1.5.1-rc.1)
 
-> **Offline, Deterministic NPC AI (No LLM / No Cloud API Cost / Zero GPU Overhead)** — A modular C++17 & Python alternative to hand-authored Behavior Trees and GOAP for Unity, simulation, strategy, and survival games. Built for predictable frame budgets, auditable decisions, belief revision, and deception filtering.
+> **Two specialized cognitive runtimes:** NPC Brain provides offline, deterministic game-NPC decisions without an LLM; Agent Brain is a model-agnostic runtime preview that wraps a model supplied by the application. The NPC path has no cloud inference cost; the Agent path inherits the provider, latency, and cost of the configured model.
 
 ## Quickstart (English)
 
@@ -22,7 +22,7 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 [![15-second preview](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
 
-[![Tests](https://img.shields.io/badge/tests-77%2F77-brightgreen)]() [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-Apache--2.0-blue)]()
+[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)]() [![License](https://img.shields.io/badge/license-Apache--2.0-blue)]()
 
 SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
@@ -59,6 +59,15 @@ decision = tii.make_decision(
     chosen_option="cross",
 )
 ```
+
+## Universal Agent Brain (Development Preview)
+
+The package also exposes `UniversalAgentBrain`: a provider-neutral agent runtime
+with TII-backed memory, lexical/optional embedding retrieval, allowlisted tools,
+human approvals, local persistence, and runtime budgets. It does not include or
+train an LLM; the application supplies the model callable and owns provider
+credentials. This component remains a development preview and is not production
+certified. See [the Agent Brain guide](docs/UNIVERSAL_AGENT_BRAIN.md).
 
 ## When to use SENTIENCE
 
@@ -98,7 +107,7 @@ decision = brain.think()
 brain.act(decision); print(decision, brain.audit_trail())
 ```
 
-التجربة التفاعلية: [`python -m sentience.demo`](sentience/demo.py). الحزمة لم تُنشر بعد على PyPI.
+التجربة التفاعلية: [`python -m sentience.demo`](sentience/demo.py). الإصدار 1.5.0 منشور على TestPyPI، أما مرشح الإصدار الحالي فلم يُنشر بعد على PyPI أو TestPyPI.
 
 [شاهد البدء السريع في 60 ثانية](docs/media/quickstart.mp4) · [التسجيل النصي للطرفية](docs/media/quickstart.cast) · [سيناريو الفيديو](docs/VIDEO_SCRIPT.md)<br />
 [![معاينة 15 ثانية](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
@@ -115,7 +124,7 @@ brain.act(decision); print(decision, brain.audit_trail())
 
 Unity هو المحرك الوحيد المدعوم رسميًا؛ وتكاملات Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل.
 
-تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.0**.
+تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
 
 ## Reproduce All Verified Checks
 ```bash
