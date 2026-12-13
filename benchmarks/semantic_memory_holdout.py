@@ -12,7 +12,9 @@ import resource
 import time
 from pathlib import Path
 
-from sentience.semantic_embeddings import MultilingualE5Small
+from sentience.semantic_embeddings import (
+    MultilingualE5Small, MultilingualMMARCOCrossEncoder,
+)
 from sentience.universal_agent import UniversalAgentBrain
 
 
@@ -282,9 +284,19 @@ def main():
     provider = MultilingualE5Small(model_name=args.model)
     # Force real model download/load before measuring retrieval latency.
     provider.embed_query("independent multilingual retrieval benchmark")
-    model_load_seconds = time.perf_counter() - model_load_start
+    embedding_load_seconds = time.perf_counter() - model_load_start
     model_loaded_rss = rss_mb()
+
+    reranker_load_start = time.perf_counter()
+    reranker = MultilingualMMARCOCrossEncoder()
+    # Warm the verifier before measuring per-query retrieval latency.
+    reranker("What is the project name?", "The project is named SENTIENCE.")
+    reranker_load_seconds = time.perf_counter() - reranker_load_start
+    reranker_loaded_rss = rss_mb()
+
     brain.embedding_fn = provider
+    brain.reranker_fn = reranker
+    brain.reranker_threshold = 0.0
     brain._retrieval_warning = None
 
     candidate_score_diagnostics = []
@@ -304,12 +316,18 @@ def main():
         "baseline_pre_change_lexical": baseline,
         "candidate_hybrid_semantic": semantic,
         "candidate_score_diagnostics": candidate_score_diagnostics,
-        "model_load_seconds": model_load_seconds,
+        "embedding_model": args.model,
+        "reranker_model": reranker.model_name,
+        "embedding_model_load_seconds": embedding_load_seconds,
+        "reranker_model_load_seconds": reranker_load_seconds,
+        "total_model_load_seconds": embedding_load_seconds + reranker_load_seconds,
         "rss_mb_before_model": baseline_rss,
-        "rss_mb_after_model_load": model_loaded_rss,
+        "rss_mb_after_embedding_load": model_loaded_rss,
+        "rss_mb_after_reranker_load": reranker_loaded_rss,
         "rss_mb_after_evaluation": final_rss,
-        "model_load_rss_delta_mb": max(0.0, model_loaded_rss - baseline_rss),
-        "evaluation_rss_delta_mb": max(0.0, final_rss - model_loaded_rss),
+        "embedding_model_rss_delta_mb": max(0.0, model_loaded_rss - baseline_rss),
+        "reranker_model_rss_delta_mb": max(0.0, reranker_loaded_rss - model_loaded_rss),
+        "evaluation_rss_delta_mb": max(0.0, final_rss - reranker_loaded_rss),
         "acceptance": {
             "minimum_recall_at_5": 0.90,
             "maximum_false_positive_rate_on_unanswerable": 0.10,
