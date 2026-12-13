@@ -4,6 +4,7 @@
 - Export the governance API from the package root and add focused regression tests. This policy evaluates host-supplied metadata; it does not independently establish truth.
 - Integrate AL-MIZAN as the mandatory answerability gate in UniversalAgentBrain: trusted memory provenance is assessed before a recall is accepted; generated model output is not treated as verified evidence, and ambiguous evidence causes abstention.
 - Resolve candidate ambiguity using the retrieval-score margin before evaluating evidence confidence; preserve host-verifier diagnostics while ensuring its result cannot override AL-MIZAN abstention.
+- Align the verified-feedback transfer probe with the canonical `host_verified_feedback` provenance source so AL-MIZAN can recognize only the same host-verified records used by the runtime.
 
 ## Unreleased
 - Reject non-finite observation times, relationship validity windows, and restored timestamps so NaN or infinity cannot enter temporal state.
