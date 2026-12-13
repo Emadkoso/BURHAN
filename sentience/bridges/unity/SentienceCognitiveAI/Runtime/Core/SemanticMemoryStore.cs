@@ -174,6 +174,12 @@ namespace Sentience.CognitiveAI
             return _entries.TryGetValue(MakeKey(entityId, predicate), out entry);
         }
 
+        public static string CellEntityId(int x, int y)
+        {
+            return "cell:" + x.ToString(CultureInfo.InvariantCulture) + ":" +
+                   y.ToString(CultureInfo.InvariantCulture);
+        }
+
         public void Clear()
         {
             _entries.Clear();
