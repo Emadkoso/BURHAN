@@ -323,3 +323,33 @@ def test_tool_argument_budget_can_be_configured_separately():
     )
     assert brain.max_tool_result_chars == 4096
     assert brain.max_tool_argument_chars == 256
+
+
+
+def test_concurrent_runs_on_one_instance_are_serialized(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "concurrent-memory.json"
+
+    class ConcurrentModel:
+        def __call__(self, messages):
+            time.sleep(0.005)
+            return encoded("ok")
+
+    brain = UniversalAgentBrain(
+        ConcurrentModel(), persistence_path=str(path), agent_id="concurrent-agent"
+    )
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(brain.run, ["request-%d" % i for i in range(8)]))
+
+    turn_ids = [item["turn_id"] for item in results]
+    assert len(set(turn_ids)) == 8
+    assert {int(turn_id.rsplit(":", 1)[1]) for turn_id in turn_ids} == set(range(1, 9))
+
+    restored = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="concurrent-agent"
+    )
+    assert len([
+        node for node in restored.memory.knowledge_nodes.values()
+        if node.node_type == "ConversationTurn"
+    ]) == 8
