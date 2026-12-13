@@ -349,10 +349,13 @@ def main():
         "baseline_pre_change_lexical": baseline,
         "candidate_hybrid_semantic": semantic,
         "candidate_ranking_metrics": ranking_metrics,
-        "accepted_answer_metrics": {
-            "accepted_answer_recall": semantic["recall_at_5"],
-            "false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
+        "retrieval_acceptance_metrics": {
+            "retrieved_answer_recall_at_5": semantic["recall_at_5"],
+            "retrieval_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
+        "answerability_policy_configured": brain.answerability_fn is not None,
+        "decision_layer_measured": "cross_encoder_raw_logit_threshold_only",
+        "answerability_calibration_claim": False,
         "candidate_score_diagnostics": candidate_score_diagnostics,
         "embedding_model": args.model,
         "reranker_model": reranker.model_name,
@@ -367,7 +370,7 @@ def main():
         "reranker_model_rss_delta_mb": max(0.0, reranker_loaded_rss - model_loaded_rss),
         "evaluation_rss_delta_mb": max(0.0, final_rss - reranker_loaded_rss),
         "acceptance": {
-            "minimum_accepted_answer_recall": 0.90,
+            "minimum_retrieved_answer_recall_at_5": 0.90,
             "maximum_false_positive_rate_on_unanswerable": 0.10,
             "required_recall_improvement_over_baseline": True,
         },
