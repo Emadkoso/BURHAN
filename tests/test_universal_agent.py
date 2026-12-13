@@ -457,3 +457,19 @@ def test_approval_resumes_suspended_model_turn():
     assert outcome["continuation_status"] == "completed"
     assert outcome["resumed_response"] == "The approved lookup returned the answer."
     assert len(model.calls) == 2
+
+
+def test_host_authorization_callback_protects_agent_operations():
+    model = ScriptedModel([encoded("ok")])
+    brain = UniversalAgentBrain(
+        model, tenant_id="tenant-1", agent_id="agent-1",
+        authorization_fn=lambda tenant, agent, principal, action:
+            tenant == "tenant-1" and agent == "agent-1"
+            and principal == "trusted-user" and action in {"run", "approve", "reject"},
+    )
+    with pytest.raises(PermissionError, match="principal_id"):
+        brain.run("denied")
+    with pytest.raises(PermissionError, match="not authorized"):
+        brain.run("denied", principal_id="other-user")
+    assert brain.run("allowed", principal_id="trusted-user")["response"] == "ok"
+    assert len(model.calls) == 1
