@@ -8,8 +8,7 @@
 
 This repository does not yet qualify as a production-ready Unity NPC
 integration. Unity is the only officially supported engine, but no Unity
-toolchain was available to build or run its project. Unreal and Godot artifacts
-are community-maintained, source-level only, and have no runtime verification.
+toolchain was available to build or run its project. Unreal remains source-level only. The project owner reports a successful Godot 4 demo run, but that result has not been independently reproduced and does not verify the GDExtension build or a production integration.
 No existing game NPC has been runtime-validated with the adapter.
 
 | Integration | Current evidence | Classification |
@@ -17,7 +16,7 @@ No existing game NPC has been runtime-validated with the adapter.
 | Native C ABI | External C consumer, lifecycle tests, ASan/LSan command | RUNTIME TESTED |
 | Unity managed ABI wrapper | .NET portable build and managed ABI consumer; not Unity Editor | SOURCE ONLY |
 | Unreal component (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
-| Godot GDExtension and GDScript bridge (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
+| Godot 4 demo (community) | Owner-reported successful demo run; no independent reproduction or verified GDExtension build | OWNER-REPORTED DEMO RUNTIME; INTEGRATION UNVERIFIED |
 
 These are evidence classifications, not claims about intended capability.
 Do not treat passing native or .NET tests as engine validation.
@@ -54,8 +53,8 @@ threats, or arbitrary action sets. Keep unmapped fields in game code.
    library absence before enabling the adapter in a production build.
 6. Disable or remove SENTIENCE and confirm the original NPC still operates.
 
-The current engine bridges do not provide concrete, runtime-validated game
-executors or prove steps 1 and 6. See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
+The current engine bridges do not provide concrete, independently runtime-validated game
+executors or prove steps 1 and 6. The Godot 4 demo has owner-reported runtime evidence, but this does not establish an existing-NPC executor or production lifecycle validation. See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
 [Unreal](community/UNREAL_EXISTING_NPC_TUTORIAL.md), and
 [Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) source status notes.
 
