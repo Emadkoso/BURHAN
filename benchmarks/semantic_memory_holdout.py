@@ -307,14 +307,48 @@ def main():
     )
     final_rss = rss_mb()
 
+    # Measure ranking independently from the current answerability/acceptance gate.
+    # Cross-encoder outputs are raw ranking scores, not calibrated probabilities.
+    answerable_diagnostics = [
+        item for item in candidate_score_diagnostics
+        if item.get("expected_id") is not None
+    ]
+    ranking_hits = 0
+    top1_hits = 0
+    ranking_count = 0
+    for item in answerable_diagnostics:
+        expected_id = item["expected_id"]
+        scored = [
+            score for score in item.get("candidate_scores", [])
+            if score.get("reranker_score") is not None
+        ]
+        scored.sort(key=lambda score: float(score["reranker_score"]), reverse=True)
+        ranked_ids = [score.get("id") for score in scored]
+        ranking_count += 1
+        if expected_id in ranked_ids[:5]:
+            ranking_hits += 1
+        if ranked_ids and ranked_ids[0] == expected_id:
+            top1_hits += 1
+    ranking_metrics = {
+        "answerable_queries": ranking_count,
+        "candidate_recall_at_5": ranking_hits / ranking_count if ranking_count else 0.0,
+        "top1_accuracy": top1_hits / ranking_count if ranking_count else 0.0,
+        "score_semantics": "raw cross-encoder ranking logits; not calibrated probabilities",
+    }
+
     report = {
-        "benchmark": "independent multilingual semantic-memory holdout",
+        "benchmark": "multilingual semantic-memory diagnostic (previously inspected; not a blind holdout)",
         "model": args.model,
         "question_count": len(queries),
         "fact_count": len(FACTS),
         "languages": ["Arabic", "English", "Arabic-English mixed"],
         "baseline_pre_change_lexical": baseline,
         "candidate_hybrid_semantic": semantic,
+        "candidate_ranking_metrics": ranking_metrics,
+        "accepted_answer_metrics": {
+            "accepted_answer_recall": semantic["recall_at_5"],
+            "false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
+        },
         "candidate_score_diagnostics": candidate_score_diagnostics,
         "embedding_model": args.model,
         "reranker_model": reranker.model_name,
