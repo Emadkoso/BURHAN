@@ -191,3 +191,10 @@ def test_finite_confidence_values_are_clamped_not_rejected():
     assert Evidence(source="sensor", confidence=-2).confidence == 0.0
     assert Evidence(source="sensor", confidence=2).confidence == 1.0
     assert KnowledgeNode(node_id="n", node_type="fact", confidence=0.25).confidence == 0.25
+
+
+def test_observe_normalizes_numeric_string_confidence_before_update():
+    engine = TIIEngine()
+    node = engine.observe("fact", {"value": "known"}, confidence="0.75")
+    assert node.confidence == 0.75
+    assert node.evidence[-1].confidence == 0.75
