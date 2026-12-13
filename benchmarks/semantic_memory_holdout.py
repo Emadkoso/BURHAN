@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import resource
 import time
 from pathlib import Path
@@ -19,7 +20,8 @@ from pathlib import Path
 from sentience.semantic_embeddings import (
     MultilingualE5Small, MultilingualMMARCOCrossEncoder,
 )
-from sentience.universal_agent import UniversalAgentBrain
+from sentience.universal_agent import OpenAICompatibleChatAdapter, UniversalAgentBrain
+from sentience.answerability import build_semantic_answerability_policy
 
 
 FACTS = [
@@ -265,7 +267,24 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="semantic-memory-holdout.json")
     parser.add_argument("--model", default="intfloat/multilingual-e5-small")
+    parser.add_argument(
+        "--answerability-base-url",
+        default=os.environ.get("SENTIENCE_ANSWERABILITY_BASE_URL"),
+    )
+    parser.add_argument(
+        "--answerability-model",
+        default=os.environ.get("SENTIENCE_ANSWERABILITY_MODEL"),
+    )
+    parser.add_argument(
+        "--answerability-api-key",
+        default=os.environ.get("SENTIENCE_ANSWERABILITY_API_KEY"),
+    )
     args = parser.parse_args()
+    if bool(args.answerability_base_url) != bool(args.answerability_model):
+        parser.error(
+            "configure both --answerability-base-url and --answerability-model "
+            "(or their SENTIENCE_ANSWERABILITY_* environment variables)"
+        )
 
     queries = []
     for fact_id, statement, variants in FACTS:
@@ -300,6 +319,15 @@ def main():
 
     brain.embedding_fn = provider
     brain.reranker_fn = reranker
+    answerability_verifier = None
+    if args.answerability_base_url and args.answerability_model:
+        chat_adapter = OpenAICompatibleChatAdapter(
+            base_url=args.answerability_base_url,
+            model=args.answerability_model,
+            api_key=args.answerability_api_key,
+        )
+        answerability_verifier = build_semantic_answerability_policy(chat_adapter)
+    brain.answerability_fn = answerability_verifier
     brain.reranker_threshold = 0.0
     brain._retrieval_warning = None
 
@@ -354,7 +382,12 @@ def main():
             "raw_threshold_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
         "answerability_policy_configured": brain.answerability_fn is not None,
-        "decision_layer_measured": "cross_encoder_raw_logit_threshold_only",
+        "answerability_verifier_model": args.answerability_model,
+        "decision_layer_measured": (
+            "host_llm_semantic_verifier_with_evidence_quote"
+            if brain.answerability_fn is not None
+            else "cross_encoder_raw_logit_threshold_only"
+        ),
         "answerability_calibration_claim": False,
         "candidate_score_diagnostics": candidate_score_diagnostics,
         "embedding_model": args.model,
@@ -375,8 +408,13 @@ def main():
             "required_candidate_recall_improvement_over_baseline": True,
         },
         "gate_scope": (
-            "candidate retrieval ranking plus raw-threshold diagnostic; "
-            "does not evaluate semantic answerability or a host verifier"
+            "candidate ranking and diagnostic answerability; "
+            + (
+                "host LLM verifier was configured, but this dataset is previously inspected "
+                "and is not a blind release holdout"
+                if brain.answerability_fn is not None
+                else "no semantic answerability verifier configured"
+            )
         ),
         "passed": (
             ranking_metrics["candidate_recall_at_5"] >= 0.90
