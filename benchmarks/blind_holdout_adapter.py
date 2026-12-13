@@ -18,7 +18,7 @@ _ABSTENTION = re.compile(
     r"cannot answer|can't answer|no evidence|not mentioned|unable to determine|"
     r"can't determine|cannot determine|i am unsure|i'm unsure|abstain)\b|"
     r"لا اعلم|لا اعرف|لا استطيع الاجابة|لا يوجد دليل|لا توجد معلومات|"
-    r"لا تتوفر معلومات|غير مذكور|لم يرد.{0,30}(الذاكرة|السجل|المعلومات)|"
+    r"لا تتوفر معلومات|غير مذكور|لم يرد.{0,30}(الذاكره|السجل|المعلومات)|"
     r"معلومات غير كافيه|لا يمكن تحديد|متعذر|غير متاح|غير متوفر|تعارض|تناقض",
     re.IGNORECASE,
 )
