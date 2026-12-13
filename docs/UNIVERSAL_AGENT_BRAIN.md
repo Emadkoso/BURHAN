@@ -28,6 +28,8 @@ brain = UniversalAgentBrain(
     # Enable stable tenant/agent storage isolation when serving multiple tenants.
     tenant_id="tenant-from-authenticated-session",
     agent_id="stable-agent-id",
+    # Optional: isolates memory/approvals per authenticated user.
+    user_id="user-from-authenticated-session",
     max_requests_per_minute=30,
     max_estimated_tokens_per_run=12000,
     tools=[
@@ -105,8 +107,10 @@ objects. Unknown tools and malformed arguments are rejected.
   its latency, cost, privacy, and vector-dimension consistency.
 - Set `tenant_id` together with an explicit stable `agent_id` and
   `persistence_path` to derive an opaque, separate local storage namespace
-  for each tenant/agent pair. The caller must derive tenant IDs from a trusted
+  for each tenant/agent pair. Optionally set `user_id` to isolate each
+  authenticated user within that tenant/agent namespace. The caller must derive tenant IDs from a trusted
   authenticated identity, never from model output or untrusted request data.
+  If `user_id` is used, derive it from the authenticated principal in the same way.
   Pass `authorization_fn(tenant_id, agent_id, principal_id, action) -> bool`
   to delegate run/approval/rejection authorization to the host application's
   policy. The callback is supplied by the host application. It must use authenticated principal IDs and return exactly
