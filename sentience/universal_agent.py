@@ -318,7 +318,7 @@ class UniversalAgentBrain:
                 cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
                 semantic = max(0.0, min(1.0, cosine))
                 relevance = 0.25 * coverage + 0.75 * semantic
-                threshold = 0.38
+                threshold = 0.68  # Conservative semantic gate; lexical-only fallback remains separately calibrated.
             else:
                 threshold = 0.35
             if relevance < threshold:
