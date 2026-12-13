@@ -1,3 +1,31 @@
+## Unreleased — Native host-verified feedback ingestion
+
+- Add `UniversalAgentBrain.record_verified_feedback()` to validate structured lesson fields, require an application-supplied verifier to return exact boolean `True`, and persist an auditable `VerifiedLesson` node.
+- Enforce existing host authorization policy for the `record_feedback` action, bound serialized feedback size, and make repeated submissions idempotent.
+- Add tests for persistence across restart, retrieval into model context, verifier rejection, strict boolean verification, idempotency, and authorization.
+- Explicitly keep evidence verification in the host application; this API does not autonomously determine truth or infer lessons from model errors.
+
+## Unreleased — Verified-feedback transfer probe
+
+- Add a deterministic, credential-free 250-task probe across five diagnostic domains.
+- Compare verified structured feedback, transcript-only memory, and a raw no-memory baseline after a fresh Agent Brain instance reload.
+- Reject unverified feedback in the benchmark harness and preserve task-level JSON results as CI artifacts.
+- Explicitly scope the result to feedback persistence/retrieval plumbing; it is not evidence of autonomous learning or LLM reasoning uplift.
+- Configure the Python version matrix to finish independent jobs after an individual runner failure, preserving diagnostics across supported versions.
+
+## Unreleased — 1,000-task offline Agent Brain runtime suite
+
+- Add a 1,000-task deterministic, credential-free suite with 250 tasks each for persistence after restart, planning orchestration, allowlisted tool execution, and evidence/contradiction handling.
+- Compare Agent Brain with a raw-model harness using the same scripted test double for paired non-memory tasks; explicitly scope memory-baseline differences.
+- Run the suite in the Python CI matrix and retain its JSON report as a workflow artifact.
+- Label results as runtime-contract evidence only, not live-model reasoning uplift or production certification.
+
+## Unreleased — Agent Brain evaluation protocol
+
+- Add a pre-registered 1,000-task evaluation protocol that separates runtime-contract checks from live-model capability claims.
+- Define four balanced task strata, three experimental conditions, paired randomization, restart and adversarial controls, metrics, exclusion rules, and release gates.
+- Explicitly prohibit treating deterministic mock-model tests as evidence of improved reasoning or treating an unexecuted live benchmark as a result.
+
 ## 1.5.1-rc.1 — CI validation evidence
 
 - The merged RC commit `4954f82906a537f3094d64473aa94f50b10d8191` passed all 8 main CI jobs (run 49095605172).

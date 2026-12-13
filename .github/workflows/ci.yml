@@ -4,12 +4,13 @@ on:
   push:
     branches: [ main, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, feat/tii-agent-brain-evaluation-v1 ]
 
 jobs:
   python-sdk-and-benchmarks:
     runs-on: ubuntu-22.04
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.9", "3.10", "3.11", "3.12"]
 
@@ -43,6 +44,24 @@ jobs:
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
         run: python benchmarks/agent_brain_offline_probe.py
+      - name: Run 1,000-task deterministic Agent Brain runtime suite
+        run: python benchmarks/agent_brain_1000_offline.py --output agent-brain-1000-offline-results.json
+      - name: Upload 1,000-task offline evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-1000-offline-${{ matrix.python-version }}-${{ github.sha }}
+          path: agent-brain-1000-offline-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run verified-feedback transfer benchmark
+        run: python benchmarks/agent_brain_feedback_transfer.py --output agent-brain-feedback-transfer-results.json
+      - name: Upload verified-feedback transfer report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-feedback-transfer-${{ matrix.python-version }}-${{ github.sha }}
+          path: agent-brain-feedback-transfer-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run Python examples
         run: |
           for f in examples/python/*.py; do PYTHONPATH="$PWD" python "$f"; done

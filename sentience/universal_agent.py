@@ -577,6 +577,104 @@ class UniversalAgentBrain:
                 "status": "rejected", "reason": str(reason),
             }
 
+    def record_verified_feedback(
+        self,
+        feedback: Dict[str, Any],
+        verifier: Callable[[Dict[str, Any]], bool],
+        principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Persist a lesson only after an application-supplied verifier approves it.
+
+        The verifier is a trust boundary owned by the host application. This
+        method does not decide whether evidence is true and does not infer
+        lessons autonomously; it validates the payload shape, delegates the
+        verification decision, then stores an auditable VerifiedLesson node.
+        """
+        self._authorize(principal_id, "record_feedback")
+        if not isinstance(feedback, dict):
+            raise TypeError("feedback must be a dictionary")
+        if not callable(verifier):
+            raise TypeError("verifier must be callable")
+        required = (
+            "domain", "failed_action", "recommended_action", "evidence", "outcome"
+        )
+        normalized: Dict[str, str] = {}
+        for key in required:
+            value = feedback.get(key)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("feedback.%s must be a non-empty string" % key)
+            normalized[key] = value.strip()
+        optional = feedback.get("context", "")
+        if not isinstance(optional, str):
+            raise TypeError("feedback.context must be a string")
+        normalized["context"] = optional.strip()
+        encoded = json.dumps(
+            normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        if len(encoded) > 8000:
+            raise ValueError("feedback exceeds 8000 serialized characters")
+
+        # Only an exact True from the host verifier is accepted. Model output,
+        # user assertions, and truthy non-boolean values cannot self-certify.
+        try:
+            verified = verifier(dict(normalized))
+        except Exception as exc:
+            raise ValueError("feedback verifier failed") from exc
+        if verified is not True:
+            raise PermissionError("feedback was not verified by the host application")
+
+        digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+        lesson_id = "verified-lesson:" + digest
+        verifier_name = getattr(verifier, "__name__", verifier.__class__.__name__)
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    existing = self.memory.knowledge_nodes.get(lesson_id)
+                    if existing is not None:
+                        return {
+                            "status": "already_recorded", "lesson_id": lesson_id,
+                            "verified": True,
+                        }
+                    self.memory.observe(
+                        lesson_id,
+                        {
+                            **normalized,
+                            "lesson_status": "verified",
+                            "verification_method": "host_callback",
+                            "verifier": str(verifier_name)[:120],
+                            "content_sha256": digest,
+                        },
+                        source="host_verified_feedback",
+                        evidence_level="host_verified",
+                        confidence=1.0,
+                        node_type="VerifiedLesson",
+                    )
+                    self._persist()
+            else:
+                existing = self.memory.knowledge_nodes.get(lesson_id)
+                if existing is not None:
+                    return {
+                        "status": "already_recorded", "lesson_id": lesson_id,
+                        "verified": True,
+                    }
+                self.memory.observe(
+                    lesson_id,
+                    {
+                        **normalized,
+                        "lesson_status": "verified",
+                        "verification_method": "host_callback",
+                        "verifier": str(verifier_name)[:120],
+                        "content_sha256": digest,
+                    },
+                    source="host_verified_feedback",
+                    evidence_level="host_verified",
+                    confidence=1.0,
+                    node_type="VerifiedLesson",
+                )
+                self._persist()
+        return {"status": "recorded", "lesson_id": lesson_id, "verified": True}
+
     def run(
         self, user_input: str, principal_id: Optional[str] = None
     ) -> Dict[str, Any]:
