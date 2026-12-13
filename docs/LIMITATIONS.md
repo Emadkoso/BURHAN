@@ -1,4 +1,4 @@
-# Limitations & Honest Scope (v1.5.0)
+# Limitations & Honest Scope (v1.5.1-rc.1)
 
 ## ملخص بالعربية
 
