@@ -350,8 +350,8 @@ def main():
         "candidate_hybrid_semantic": semantic,
         "candidate_ranking_metrics": ranking_metrics,
         "retrieval_acceptance_metrics": {
-            "retrieved_answer_recall_at_5": semantic["recall_at_5"],
-            "retrieval_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
+            "threshold_filtered_recall_at_5": semantic["recall_at_5"],
+            "raw_threshold_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
         "answerability_policy_configured": brain.answerability_fn is not None,
         "decision_layer_measured": "cross_encoder_raw_logit_threshold_only",
