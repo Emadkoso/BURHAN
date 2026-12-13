@@ -1,3 +1,10 @@
+## Unreleased — Hosted SENTIENCE Personal runtime adapter
+
+- Add a FastAPI adapter that invokes the vendored `UniversalAgentBrain` runtime using an AppDeploy-authenticated user identity and model callback.
+- Scope runtime state by tenant, agent, and verified user ID; accept and return a bounded JSON snapshot so the AppDeploy backend can persist each account's state independently.
+- Keep external tool execution disabled in the hosted personal assistant and enforce request, response, token-estimate, and memory-snapshot bounds.
+- Add the runtime API deployment and health-check route; end-to-end account-isolation and live model behavior still require separate verification.
+
 ## Unreleased — Native host-verified feedback ingestion
 
 - Add `UniversalAgentBrain.record_verified_feedback()` to validate structured lesson fields, require an application-supplied verifier to return exact boolean `True`, and persist an auditable `VerifiedLesson` node.
