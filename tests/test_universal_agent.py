@@ -958,3 +958,72 @@ def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff()
     assert observed["query"] == "What is the project called?"
     assert observed["features"][0]["score"] == -0.4
     assert observed["features"][0]["evidence"][0]["source"] == "user_input"
+
+
+def test_structured_answerability_decision_requires_trusted_evidence_and_exact_quote():
+    accepted = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 1.5,
+        answerability_fn=lambda query, features: {
+            "id": features[0]["id"],
+            "quote": "The project is called SENTIENCE.",
+        },
+    )
+    accepted.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = accepted._recall("What is the project called?")
+    assert len(hits) == 1 and hits[0]["id"] == "project-fact"
+
+    fabricated_quote = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 1.5,
+        answerability_fn=lambda query, features: {
+            "id": features[0]["id"], "quote": "The project is called EXAMPLE.",
+        },
+    )
+    fabricated_quote.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert fabricated_quote._recall("What is the project called?") == []
+
+    untrusted_source = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 1.5,
+        answerability_fn=lambda query, features: {
+            "id": features[0]["id"],
+            "quote": "The project is called SENTIENCE.",
+        },
+    )
+    untrusted_source.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="agent_output", evidence_level="model_generated",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert untrusted_source._recall("What is the project called?") == []
+
+
+def test_structured_answerability_rejects_superseded_candidate():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 1.5,
+        answerability_fn=lambda query, features: {
+            "id": features[0]["id"],
+            "quote": "Mishmish",
+        },
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "The cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    brain.memory.observe(
+        "pet-fact", {"statement": "The cat is named Lulu."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert brain._recall("What is the cat's name?") == []
