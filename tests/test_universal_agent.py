@@ -881,6 +881,18 @@ def test_answerability_policy_accepts_only_explicit_true():
     )
     assert ambiguous._recall("What is the project called?") == []
 
+    no_decision = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=lambda query, features: None,
+    )
+    no_decision.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert no_decision._recall("What is the project called?") == []
+
 
 def test_answerability_policy_exception_fails_closed():
     brain = UniversalAgentBrain(
@@ -919,3 +931,30 @@ def test_answerability_policy_preserves_arabic_query_and_retrieval_diagnostics()
     assert observed["query"] == "ما اسم قطتي؟"
     assert observed["features"][0]["evidence"][0]["source"] == "user_input"
     assert observed["features"][0]["retrieval"]["reranker_score"] == 2.0
+
+
+
+def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff():
+    observed = {}
+    def policy(query, features):
+        observed["query"] = query
+        observed["features"] = features
+        return True
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: -0.4,
+        reranker_threshold=0.0,
+        answerability_fn=policy,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+
+    hits = brain._recall("What is the project called?", diagnostics=[])
+    assert hits and hits[0]["id"] == "project-fact"
+    assert observed["query"] == "What is the project called?"
+    assert observed["features"][0]["score"] == -0.4
+    assert observed["features"][0]["evidence"][0]["source"] == "user_input"
