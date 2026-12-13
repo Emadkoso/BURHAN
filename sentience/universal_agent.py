@@ -714,18 +714,32 @@ class UniversalAgentBrain:
             quote = json.dumps(
                 content, ensure_ascii=False, sort_keys=True, default=str
             )
-            trusted = [
-                item for item in feature.get("evidence", [])
-                if isinstance(item, dict) and item.get("source") in trusted_sources
-            ]
+            trusted = []
+            for item in feature.get("evidence", []):
+                if not isinstance(item, dict) or item.get("source") not in trusted_sources:
+                    continue
+                raw_score = item.get("confidence", 0.0)
+                if isinstance(raw_score, bool):
+                    continue
+                try:
+                    score = float(raw_score)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if math.isfinite(score) and 0.0 <= score <= 1.0:
+                    trusted.append((score, item))
             if not trusted or not quote or quote == "{}":
                 continue
-            best = max(
-                trusted,
-                key=lambda item: float(item.get("confidence", 0.0)),
-            )
-            raw_confidence = best.get("confidence", feature.get("confidence", 0.0))
-            confidence = min(float(raw_confidence), float(feature.get("confidence", 0.0)))
+            best_score, best = max(trusted, key=lambda pair: pair[0])
+            raw_candidate_confidence = feature.get("confidence", 0.0)
+            if isinstance(raw_candidate_confidence, bool):
+                continue
+            try:
+                candidate_confidence = float(raw_candidate_confidence)
+            except (TypeError, ValueError, OverflowError):
+                continue
+            if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
+                continue
+            confidence = min(best_score, candidate_confidence)
             evidence_items.append(EvidenceItem(
                 evidence_id=str(feature.get("id", "")),
                 source=str(best.get("source", "")),
