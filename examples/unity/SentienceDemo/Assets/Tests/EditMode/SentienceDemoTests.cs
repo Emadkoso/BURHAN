@@ -48,5 +48,64 @@ namespace Sentience.Demo.Tests
             Assert.AreEqual(0.7f, bs.Get(new Coord(1, 1)).Confidence, 0.001f);
             Assert.AreEqual(1.0f, bs.Get(new Coord(2, 2)).Confidence, 0.001f);
         }
+
+        [Test]
+        public void SemanticMemoryPrefersDirectObservationOverUnverifiedClaim()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("cell:4:7", "tile_type", "Goal", "sign_1",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+            memory.Observe("cell:4:7", "tile_type", "Wall", "world_observation",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+
+            Assert.IsTrue(memory.TryGet("cell:4:7", "tile_type", out var fact));
+            Assert.AreEqual("Wall", fact.Value);
+            Assert.AreEqual(SemanticEvidenceKind.DirectObservation, fact.EvidenceKind);
+            Assert.AreEqual(0, memory.ConflictCount);
+        }
+
+        [Test]
+        public void SemanticMemoryAbstainsOnEqualAuthorityIndependentConflict()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("door:west", "state", "open", "sensor_A",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+            memory.Observe("door:west", "state", "closed", "sensor_B",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+
+            Assert.IsFalse(memory.TryGet("door:west", "state", out _));
+            Assert.IsTrue(memory.TryGetEntry("door:west", "state", out var entry));
+            Assert.IsTrue(entry.HasConflict);
+            Assert.AreEqual(1, memory.ConflictCount);
+        }
+
+        [Test]
+        public void SemanticMemoryCapacityRemainsBounded()
+        {
+            var memory = new SemanticMemoryStore(2);
+            memory.Observe("entity:1", "kind", "A", "source",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 1);
+            memory.Observe("entity:2", "kind", "B", "source",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+            memory.Observe("entity:3", "kind", "C", "source",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+
+            Assert.AreEqual(2, memory.Count);
+            Assert.IsFalse(memory.TryGet("entity:1", "kind", out _));
+            Assert.IsTrue(memory.TryGet("entity:3", "kind", out _));
+        }
+
+        [Test]
+        public void BeliefStoreMirrorsDirectObservationsIntoSemanticMemory()
+        {
+            var store = new BeliefStore();
+            store.UpdateFromObservation(7, new List<CellPerception>
+            {
+                new CellPerception { X = 3, Y = 9, TileType = TileType.Goal }
+            });
+
+            Assert.IsTrue(store.SemanticMemory.TryGet("cell:3:9", "tile_type", out var fact));
+            Assert.AreEqual("Goal", fact.Value);
+        }
     }
 }
