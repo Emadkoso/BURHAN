@@ -353,3 +353,155 @@ def test_concurrent_runs_on_one_instance_are_serialized(tmp_path):
         node for node in restored.memory.knowledge_nodes.values()
         if node.node_type == "ConversationTurn"
     ]) == 8
+
+
+def test_tenant_namespaces_isolate_memory_and_require_stable_agent_id(tmp_path):
+    base = tmp_path / "brain.json"
+    with pytest.raises(ValueError, match="stable agent_id"):
+        UniversalAgentBrain(ScriptedModel([]), persistence_path=str(base), tenant_id="tenant-a")
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("stored")]), persistence_path=str(base),
+        tenant_id="tenant-a", agent_id="shared-agent",
+    )
+    first.run("confidential marker ALPHA-991")
+    second = UniversalAgentBrain(
+        ScriptedModel([encoded("answer")]), persistence_path=str(base),
+        tenant_id="tenant-b", agent_id="shared-agent",
+    )
+    result = second.run("an unrelated question")
+    assert "ALPHA-991" not in json.dumps(second.memory.to_dict())
+    assert first.persistence_path != second.persistence_path
+
+
+def test_separate_brain_instances_share_file_without_lost_updates(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    path = tmp_path / "shared.json"
+
+    class Model:
+        def __call__(self, messages):
+            return encoded("ok")
+
+    brains = [
+        UniversalAgentBrain(Model(), persistence_path=str(path), agent_id="shared")
+        for _ in range(4)
+    ]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda pair: pair[0].run(pair[1]), zip(
+            brains, ["request one", "request two", "request three", "request four"]
+        )))
+    restored = UniversalAgentBrain(ScriptedModel([]), persistence_path=str(path), agent_id="shared")
+    records = [
+        node for node in restored.memory.knowledge_nodes.values()
+        if node.node_type == "ConversationTurn"
+    ]
+    assert len(records) == 4
+
+
+def test_semantic_retrieval_uses_optional_embedding_callback():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        embedding_fn=lambda text: [1.0, 0.0] if ("car" in text or "automobile" in text)
+        else [0.0, 1.0],
+    )
+    brain.memory.observe("vehicle-fact", {"description": "car"}, source="test")
+    recalled = brain._recall("automobile")
+    assert any(item.get("id") == "vehicle-fact" for item in recalled)
+
+
+def test_rate_limit_is_enforced_and_persisted(tmp_path):
+    path = tmp_path / "rate.json"
+    brain = UniversalAgentBrain(
+        ScriptedModel([encoded("one")]), persistence_path=str(path),
+        max_requests_per_minute=1,
+    )
+    brain.run("first request")
+    restored = UniversalAgentBrain(
+        ScriptedModel([encoded("two")]), persistence_path=str(path),
+        max_requests_per_minute=1,
+    )
+    with pytest.raises(RuntimeError, match="rate limit"):
+        restored.run("second request")
+
+
+def test_estimated_token_budget_blocks_before_model_call():
+    model = ScriptedModel([encoded("should not run")])
+    brain = UniversalAgentBrain(model, max_estimated_tokens_per_run=1)
+    result = brain.run("a prompt larger than one estimated token")
+    assert result["tool_events"][0]["reason"] == "estimated_token_budget_exceeded"
+    assert model.calls == []
+
+
+def test_estimated_daily_cost_budget_blocks_before_model_call():
+    model = ScriptedModel([encoded("should not run")])
+    brain = UniversalAgentBrain(
+        model, max_daily_cost_usd=0.000001,
+        input_cost_per_1k_tokens=1.0, output_cost_per_1k_tokens=1.0,
+    )
+    result = brain.run("estimate cost")
+    assert result["tool_events"][0]["reason"] == "estimated_daily_cost_budget_exceeded"
+    assert model.calls == []
+
+
+def test_approval_resumes_suspended_model_turn():
+    model = ScriptedModel([
+        encoded("I need approval.", {"name": "lookup", "arguments": {"key": "x"}}),
+        encoded("The approved lookup returned the answer."),
+    ])
+    brain = UniversalAgentBrain(
+        model, tools=[AgentTool("lookup", "Lookup", lambda args: {"value": 42})]
+    )
+    approval_id = brain.run("look up x")["tool_events"][0]["approval_id"]
+    outcome = brain.approve_tool_call(approval_id)
+    assert outcome["status"] == "success"
+    assert outcome["continuation_status"] == "completed"
+    assert outcome["resumed_response"] == "The approved lookup returned the answer."
+    assert len(model.calls) == 2
+
+
+def test_host_authorization_callback_protects_agent_operations():
+    model = ScriptedModel([encoded("ok")])
+    brain = UniversalAgentBrain(
+        model, tenant_id="tenant-1", agent_id="agent-1",
+        authorization_fn=lambda tenant, agent, principal, action:
+            tenant == "tenant-1" and agent == "agent-1"
+            and principal == "trusted-user" and action in {"run", "approve", "reject"},
+    )
+    with pytest.raises(PermissionError, match="principal_id"):
+        brain.run("denied")
+    with pytest.raises(PermissionError, match="not authorized"):
+        brain.run("denied", principal_id="other-user")
+    assert brain.run("allowed", principal_id="trusted-user")["response"] == "ok"
+    assert len(model.calls) == 1
+
+
+def test_approval_continuation_respects_daily_cost_budget():
+    model = ScriptedModel([
+        encoded("Awaiting.", {"name": "lookup", "arguments": {"key": "x"}}),
+        encoded("Continuation should be blocked."),
+    ])
+    brain = UniversalAgentBrain(
+        model, max_daily_cost_usd=0.006,
+        output_cost_per_1k_tokens=0.001,
+        tools=[AgentTool("lookup", "Lookup", lambda args: {"value": 42})],
+    )
+    approval_id = brain.run("lookup x")["tool_events"][0]["approval_id"]
+    outcome = brain.approve_tool_call(approval_id)
+    assert outcome["continuation_status"] == "daily_cost_budget_exceeded"
+    assert len(model.calls) == 1
+
+
+def test_user_scoped_namespaces_isolate_users_within_one_tenant(tmp_path):
+    base = tmp_path / "shared-agent.json"
+    owner = UniversalAgentBrain(
+        ScriptedModel([encoded("stored")]), persistence_path=str(base),
+        tenant_id="tenant-a", agent_id="shared-agent", user_id="user-a",
+    )
+    owner.run("private memory marker USER-A-PRIVATE")
+    other = UniversalAgentBrain(
+        ScriptedModel([encoded("answer")]), persistence_path=str(base),
+        tenant_id="tenant-a", agent_id="shared-agent", user_id="user-b",
+    )
+    other.run("unrelated query")
+    assert "USER-A-PRIVATE" not in json.dumps(other.memory.to_dict())
+    assert owner.persistence_path != other.persistence_path

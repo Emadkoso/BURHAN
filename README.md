@@ -29,6 +29,7 @@ SENTIENCE provides a small deterministic, offline-first NPC decision API. The qu
 ## Documentation & Quickstart
 - **Release readiness checklist**: `release/RELEASE_CHECKLIST.md`
 - **API Reference**: `docs/API_REFERENCE.md`
+- **Universal Agent Brain (development preview)**: `docs/UNIVERSAL_AGENT_BRAIN.md`
 - **Universal NPC Adapter ABI**: `docs/UNIVERSAL_NPC_ADAPTER.md`
 - **Production Integration Status**: `docs/PRODUCTION_INTEGRATION.md`
 - **Known Limitations & Compatibility**: `docs/KNOWN_LIMITATIONS.md`

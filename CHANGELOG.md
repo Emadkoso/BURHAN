@@ -1,3 +1,15 @@
+## Unreleased — Agent Brain tenant, persistence, retrieval and runtime controls
+
+- Add opaque tenant/agent storage namespaces that require a trusted tenant identifier and stable agent ID, with optional user-level namespace isolation.
+- Add an optional host-delegated authorization callback for run, approval, and rejection actions.
+- Add advisory local OS file locking, latest-snapshot reload across cooperating processes, and atomic TII JSON snapshots.
+- Add optional embedding-assisted cosine retrieval blended with lexical relevance, confidence, and recency.
+- Add persisted rolling request limits, estimated per-run token limits, and optional estimated daily cost budgets.
+- Resume the suspended model turn once after a successful human-approved tool execution, subject to the configured token and estimated daily cost budgets.
+- Add regression tests and document the limits of local locks, estimated usage, and host-owned authorization.
+- Link the Agent Brain development-preview guide from the main README.
+- Record the prior three-repetition live paired probe and explicitly scope its results to the two tested memory/tool scenarios.
+
 # SENTIENCE Changelog
 
 ## Unreleased — Agent Brain in-process concurrency safety
