@@ -16,16 +16,16 @@ jobs:
   blind-holdout:
     environment: blind-holdout-vault
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install SENTIENCE
+      - name: Install SENTIENCE with multilingual semantic retrieval
         run: |
           python -m pip install --upgrade pip
-          pip install -e .
+          pip install -e ".[semantic]"
       - name: Materialize protected inputs in runner memory
         env:
           DATASET_B64: ${{ secrets.BLIND_HOLDOUT_DATASET_B64 }}
@@ -37,6 +37,14 @@ jobs:
           printf '%s' "$DATASET_B64" | base64 -d > /dev/shm/holdout_dataset.json
           printf '%s' "$GROUND_TRUTH_B64" | base64 -d > /dev/shm/holdout_ground_truth.json
           chmod 600 /dev/shm/holdout_*.json
+      - name: Verify provider configuration before evaluation
+        env:
+          SENTIENCE_OPENAI_BASE_URL: ${{ secrets.SENTIENCE_OPENAI_BASE_URL }}
+          SENTIENCE_API_KEY: ${{ secrets.SENTIENCE_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$SENTIENCE_OPENAI_BASE_URL" || { echo 'Missing SENTIENCE_OPENAI_BASE_URL' >&2; exit 2; }
+          test -n "$SENTIENCE_API_KEY" || { echo 'Missing SENTIENCE_API_KEY' >&2; exit 2; }
       - name: Run blind evaluation
         env:
           SENTIENCE_OPENAI_BASE_URL: ${{ secrets.SENTIENCE_OPENAI_BASE_URL }}
