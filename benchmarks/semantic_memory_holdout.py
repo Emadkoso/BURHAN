@@ -442,22 +442,28 @@ def main():
             "note": "bounded diagnostic sample only; not a blind release holdout",
         } if answerability_verifier is not None else None,
         "answerability_evidence_eligibility": {
+            # evaluate() stores per-query diagnostics with candidate details
+            # nested under "candidate_scores"; aggregate those records rather
+            # than looking for candidate-level fields on the query wrapper.
             "candidate_count": sum(
-                1 for item in answerability_score_diagnostics
-                if "answerability_evidence_eligible" in item
+                len(item.get("candidate_scores", []))
+                for item in answerability_score_diagnostics
             ),
             "eligible_count": sum(
                 1 for item in answerability_score_diagnostics
-                if item.get("answerability_evidence_eligible") is True
+                for candidate in item.get("candidate_scores", [])
+                if candidate.get("answerability_evidence_eligible") is True
             ),
             "ineligible_count": sum(
                 1 for item in answerability_score_diagnostics
-                if item.get("answerability_evidence_eligible") is False
+                for candidate in item.get("candidate_scores", [])
+                if candidate.get("answerability_evidence_eligible") is False
             ),
             "eligible_source_sets": sorted({
-                tuple(item.get("answerability_evidence_sources", []))
+                tuple(candidate.get("answerability_evidence_sources", []))
                 for item in answerability_score_diagnostics
-                if item.get("answerability_evidence_eligible") is True
+                for candidate in item.get("candidate_scores", [])
+                if candidate.get("answerability_evidence_eligible") is True
             }),
         },
         "retrieval_warning": brain._retrieval_warning,
