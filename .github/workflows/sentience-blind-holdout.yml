@@ -1,0 +1,65 @@
+name: SENTIENCE Blind Holdout
+on:
+  workflow_dispatch:
+    inputs:
+      model_id:
+        description: Exact OpenAI-compatible model identifier
+        required: true
+        type: string
+      model_version:
+        description: Runtime version or commit under test
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  blind-holdout:
+    environment: blind-holdout-vault
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SENTIENCE
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Materialize protected inputs in runner memory
+        env:
+          DATASET_B64: ${{ secrets.BLIND_HOLDOUT_DATASET_B64 }}
+          GROUND_TRUTH_B64: ${{ secrets.BLIND_HOLDOUT_GT_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$DATASET_B64" || { echo 'Missing BLIND_HOLDOUT_DATASET_B64' >&2; exit 2; }
+          test -n "$GROUND_TRUTH_B64" || { echo 'Missing BLIND_HOLDOUT_GT_B64' >&2; exit 2; }
+          printf '%s' "$DATASET_B64" | base64 -d > /dev/shm/holdout_dataset.json
+          printf '%s' "$GROUND_TRUTH_B64" | base64 -d > /dev/shm/holdout_ground_truth.json
+          chmod 600 /dev/shm/holdout_*.json
+      - name: Run blind evaluation
+        env:
+          SENTIENCE_OPENAI_BASE_URL: ${{ secrets.SENTIENCE_OPENAI_BASE_URL }}
+          SENTIENCE_API_KEY: ${{ secrets.SENTIENCE_API_KEY }}
+          SENTIENCE_MODEL: ${{ inputs.model_id }}
+        run: |
+          python -m benchmarks.blind_holdout_evaluator \\
+            --dataset /dev/shm/holdout_dataset.json \\
+            --ground-truth /dev/shm/holdout_ground_truth.json \\
+            --model-id "${{ inputs.model_id }}" \\
+            --model-version "${{ inputs.model_version }}"
+      - name: Publish aggregate summary
+        if: always() && hashFiles('blind_holdout_summary.md') != ''
+        run: cat blind_holdout_summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload aggregate-only report
+        if: always() && hashFiles('blind_holdout_report.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-blind-holdout-${{ github.run_number }}
+          path: |
+            blind_holdout_report.json
+            blind_holdout_summary.md
+          retention-days: 30
+      - name: Remove protected inputs
+        if: always()
+        run: rm -f /dev/shm/holdout_dataset.json /dev/shm/holdout_ground_truth.json
