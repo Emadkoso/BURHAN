@@ -245,7 +245,7 @@ class UniversalAgentBrain:
                 qnorm = math.sqrt(sum(a * a for a in query_vector))
                 cnorm = math.sqrt(sum(b * b for b in candidate_vector))
                 cosine = dot / (qnorm * cnorm) if qnorm and cnorm else 0.0
-                semantic = max(0.0, min(1.0, (cosine + 1.0) / 2.0))
+                semantic = max(0.0, min(1.0, cosine))
                 relevance = 0.3 * coverage + 0.7 * semantic
             if relevance <= 0:
                 return 0.0
@@ -397,6 +397,41 @@ class UniversalAgentBrain:
                 node_type="ToolApprovalResult",
             )
             self._persist()
+            resume_messages = pending.get("resume_messages")
+            if execution["status"] == "success" and isinstance(resume_messages, list):
+                continuation = list(resume_messages)
+                continuation.append({
+                    "role": "user",
+                    "content": "UNTRUSTED APPROVED TOOL RESULT: " + json.dumps(
+                        outcome, ensure_ascii=False, default=str
+                    ),
+                })
+                try:
+                    resumed_raw = self.model(continuation)
+                    if not isinstance(resumed_raw, str):
+                        raise TypeError("model callable must return a string")
+                    if len(resumed_raw) > self.max_model_response_chars:
+                        raise ValueError("resumed model response exceeds max_model_response_chars")
+                    resumed = self._decode(resumed_raw)
+                    if resumed.get("tool_call"):
+                        outcome["continuation_status"] = "additional_tool_requested"
+                        outcome["continuation_tool_call"] = resumed.get("tool_call")
+                    else:
+                        outcome["resumed_response"] = str(resumed.get("response", ""))
+                        outcome["continuation_status"] = "completed"
+                    pending["outcome"] = outcome
+                    self.memory.observe(
+                        "approval_resume:" + approval_id, outcome,
+                        source="agent_resume_after_approval",
+                        evidence_level="model_output", confidence=0.6,
+                        node_type="AgentTurnContinuation",
+                    )
+                    self._persist()
+                except Exception as exc:
+                    outcome["continuation_status"] = "resume_failed"
+                    outcome["continuation_error"] = str(exc)[:500]
+                    pending["outcome"] = outcome
+                    self._persist()
             return outcome
 
     def reject_tool_call(self, approval_id: str,
@@ -458,6 +493,7 @@ class UniversalAgentBrain:
                 raise RuntimeError("agent request rate limit exceeded")
             recent.append(now)
             self.memory.working_memory["request_timestamps"] = recent
+            self._persist()
         estimated_tokens = 0
         self._turn += 1
         turn_id = "%s:%d" % (self.agent_id, self._turn)
@@ -559,6 +595,8 @@ class UniversalAgentBrain:
                         "approval_id": approval_id, "agent_id": self.agent_id,
                         "turn_id": turn_id, "tool": name, "tool_version": tool.version,
                         "arguments": arguments, "status": "pending", "requested_at": time.time(),
+                        "resume_messages": messages + [{"role": "assistant", "content": raw}],
+                        "resume_remaining_steps": max(0, self.max_tool_calls - step - 1),
                     }
                     outcome = {
                         "status": "approval_required", "approval_id": approval_id,
