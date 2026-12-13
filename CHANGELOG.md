@@ -1,3 +1,9 @@
+## Unreleased — NPC Brain bounded semantic memory
+- Add a dependency-free, per-NPC structured semantic fact store with bounded capacity and culture-invariant entity keys.
+- Ingest direct world observations and unverified sign claims as separate evidence levels; direct observations supersede weaker claims.
+- Preserve equal-authority disagreements as explicit conflicts and make lookups abstain until stronger evidence resolves them.
+- Include semantic fact and conflict counts in the NPC memory-footprint estimate; add regression coverage for precedence, conflict abstention, capacity, and observation ingestion.
+
 ## Unreleased — NPC Brain AL-MIZAN evidence audit
 - Reuse the deterministic AL-MIZAN evidence assessor in NPCBrain to audit the current world-observation provenance and confidence on each tick.
 - Record ACCEPT/ABSTAIN/CONFLICT audit metadata in TII decision risks and expose the latest assessment in the debug snapshot without changing deterministic action selection.
