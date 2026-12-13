@@ -18,6 +18,7 @@
 - [ABI and Decision Lifecycle](ABI_LIFECYCLE_REFERENCE.md) — native ABI and lifecycle.
 - [Production Integration](PRODUCTION_INTEGRATION.md) — host/game integration responsibilities; not production certification.
 - [Python Quickstart](PYTHON_QUICKSTART.md) — local Python setup.
+- [Unity Developer Onboarding](UNITY_DEVELOPER_ONBOARDING.md) — step-by-step UPM setup, existing-NPC wiring, runtime contract, and validation checklist.
 - [Unity Quickstart](UNITY_QUICKSTART.md) — Unity source setup and troubleshooting.
 - [Existing NPC tutorial](UNITY_EXISTING_NPC_TUTORIAL.md) — Unity adapter integration.
 - [Quickstart video script](VIDEO_SCRIPT.md) — bilingual script and media references.
