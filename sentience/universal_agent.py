@@ -334,27 +334,14 @@ class UniversalAgentBrain:
             else:
                 threshold = 0.35
             if self.reranker_fn is not None:
-                try:
-                    reranker_score = float(self.reranker_fn(query, payload))
-                    if not math.isfinite(reranker_score):
-                        raise ValueError("reranker_fn returned a non-finite score")
-                    relevance = 1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, reranker_score))))
-                    threshold = 1.0 / (1.0 + math.exp(-max(
-                        -60.0, min(60.0, self.reranker_threshold)
-                    )))
-                except Exception as exc:
-                    self.reranker_fn = None
-                    self._retrieval_warning = (
-                        "Semantic reranker unavailable (%s); falling back to embedding retrieval."
-                        % type(exc).__name__
-                    )
-                    return rank(payload, confidence, updated_at, source, is_question, candidate_id)
+                # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
+                threshold = 0.0
             if diagnostics is not None:
                 diagnostics.append({
                     "id": candidate_id,
                     "relevance": relevance,
                     "semantic_similarity": semantic,
-                    "reranker_score": reranker_score,
+                    "reranker_score": None,
                     "lexical_coverage": coverage,
                     "threshold": threshold,
                     "accepted": relevance >= threshold,
@@ -392,7 +379,7 @@ class UniversalAgentBrain:
                 candidates.append((score, node.updated_at, {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
-                }))
+                }, payload))
 
         # TIIEngine.observe writes an episodic event for every knowledge node.
         # Prefer the canonical node so the same fact cannot occupy two result slots.
@@ -419,7 +406,54 @@ class UniversalAgentBrain:
                 candidates.append((score, recorded_at, {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
-                }))
+                }, payload))
+        if self.reranker_fn is not None and candidates:
+            # Retrieve broadly with E5, then verify the shortlist in a single model batch.
+            candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            shortlist = candidates[:max(50, self.recall_limit * 10)]
+            passages = [item[3] for item in shortlist]
+            try:
+                score_many = getattr(self.reranker_fn, "score_many", None)
+                if callable(score_many):
+                    reranker_scores = list(score_many(query, passages))
+                else:
+                    reranker_scores = [
+                        self.reranker_fn(query, passage) for passage in passages
+                    ]
+                if len(reranker_scores) != len(shortlist):
+                    raise ValueError("reranker_fn returned an inconsistent score count")
+                verified = []
+                diagnostic_by_id = {
+                    str(item.get("id")): item for item in diagnostics
+                } if diagnostics is not None else {}
+                for candidate, raw_score in zip(shortlist, reranker_scores):
+                    raw_score = float(raw_score)
+                    if not math.isfinite(raw_score):
+                        raise ValueError("reranker_fn returned a non-finite score")
+                    candidate_id = str(candidate[2].get("id"))
+                    diagnostic = diagnostic_by_id.get(candidate_id)
+                    if diagnostic is not None:
+                        diagnostic["reranker_score"] = raw_score
+                        diagnostic["relevance"] = 1.0 / (
+                            1.0 + math.exp(-max(-60.0, min(60.0, raw_score)))
+                        )
+                        diagnostic["threshold"] = self.reranker_threshold
+                        diagnostic["accepted"] = raw_score >= self.reranker_threshold
+                    if raw_score >= self.reranker_threshold:
+                        verified.append((raw_score, candidate[1], candidate[2]))
+                candidates = verified
+            except Exception as exc:
+                self.reranker_fn = None
+                self._retrieval_warning = (
+                    "Semantic reranker unavailable (%s); using embedding relevance gate."
+                    % type(exc).__name__
+                )
+                candidates = [
+                    (item[0], item[1], item[2])
+                    for item in candidates if item[0] >= 0.68
+                ]
+        else:
+            candidates = [(item[0], item[1], item[2]) for item in candidates]
         candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [self._bounded_value(item[2]) for item in candidates[:self.recall_limit]]
 
