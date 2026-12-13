@@ -771,3 +771,48 @@ def test_embedding_cache_is_persisted_and_reused_without_reencoding():
     brain._recall("cat name")
     assert len(calls) == initial_calls
     assert brain.memory.working_memory["semantic_embeddings"]
+
+
+
+def test_cross_encoder_reranker_can_accept_and_abstain_from_memory_candidates():
+    accepted = UniversalAgentBrain(
+        ScriptedModel([encoded("Found it.")]),
+        reranker_fn=lambda query, passage: 3.0,
+        reranker_threshold=0.0,
+    )
+    accepted.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = accepted._recall("What is the pet's name?")
+    assert hits and hits[0]["id"] == "pet-fact"
+
+    abstaining = UniversalAgentBrain(
+        ScriptedModel([encoded("I do not know.")]),
+        reranker_fn=lambda query, passage: -3.0,
+        reranker_threshold=0.0,
+    )
+    abstaining.memory.observe(
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert abstaining._recall("What is the user's home address?") == []
+
+
+def test_cross_encoder_reranker_diagnostics_report_raw_score_and_gate():
+    brain = UniversalAgentBrain(
+        ScriptedModel([encoded("Found it.")]),
+        reranker_fn=lambda query, passage: 2.0,
+        reranker_threshold=0.0,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    details = []
+    assert brain._recall("What is the project called?", diagnostics=details)
+    assert details[0]["reranker_score"] == 2.0
+    assert details[0]["accepted"] is True
