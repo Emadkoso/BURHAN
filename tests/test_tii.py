@@ -80,6 +80,12 @@ def test_tii_persistence_loads_existing_state(tmp_path):
 
     restored = TIIEngine(seed=99, persistence_path=str(path))
     assert restored.knowledge_nodes["cache"].properties["charged"] is True
+    assert restored.persistence_path == path
+
+    restored.working_memory["saved_again"] = True
+    restored.save()
+    reloaded = TIIEngine.load(str(path))
+    assert reloaded.working_memory["saved_again"] is True
 
 
 def test_tii_public_architecture_aliases_and_brain_integration():
