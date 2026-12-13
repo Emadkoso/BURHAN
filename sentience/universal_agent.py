@@ -215,7 +215,7 @@ class UniversalAgentBrain:
             "inferences, and uncertainty. When a tool is needed, return one JSON object "
             "with response and tool_call; otherwise set tool_call to null."
         )
-        self._turn = len(self.memory.events)
+        self._turn = sum(1 for node in self.memory.knowledge_nodes.values() if node.node_type == "ConversationTurn")
 
     @staticmethod
     def _tokens(text: str) -> set:
@@ -317,7 +317,7 @@ class UniversalAgentBrain:
             self.memory = TIIEngine.load(str(self.persistence_path))
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
-            self._turn = len(self.memory.events)
+            self._turn = sum(1 for node in self.memory.knowledge_nodes.values() if node.node_type == "ConversationTurn")
 
     def _persist(self) -> None:
         self.memory.working_memory["pending_tool_approvals"] = self._pending_actions
