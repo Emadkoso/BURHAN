@@ -213,13 +213,13 @@ namespace Sentience.CognitiveAI
 
                 var coord = new Coord(cp.X, cp.Y);
                 string entityId = SemanticMemoryStore.CellEntityId(cp.X, cp.Y);
-                SemanticMemory.Observe(
-                    entityId, "tile_type", cp.TileType.ToString(), "world_observation",
-                    SemanticEvidenceKind.DirectObservation, 1.0f, step);
-                if (cp.Overlay != OverlayType.None)
+                if (cp.TileType != TileType.Unknown)
                     SemanticMemory.Observe(
-                        entityId, "overlay", cp.Overlay.ToString(), "world_observation",
+                        entityId, "tile_type", cp.TileType.ToString(), "world_observation",
                         SemanticEvidenceKind.DirectObservation, 1.0f, step);
+                SemanticMemory.Observe(
+                    entityId, "overlay", cp.Overlay.ToString(), "world_observation",
+                    SemanticEvidenceKind.DirectObservation, 1.0f, step);
                 Evidence.VerifyAgainstObservation(cp, step);
 
                 if (cp.SignClaim != null && !string.IsNullOrEmpty(cp.SignSource))
