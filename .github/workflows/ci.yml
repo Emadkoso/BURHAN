@@ -43,6 +43,15 @@ jobs:
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
         run: python benchmarks/agent_brain_offline_probe.py
+      - name: Run 1,000-task deterministic Agent Brain runtime suite
+        run: python benchmarks/agent_brain_1000_offline.py --output agent-brain-1000-offline-results.json
+      - name: Upload 1,000-task offline evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-1000-offline-${{ matrix.python-version }}-${{ github.sha }}
+          path: agent-brain-1000-offline-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run Python examples
         run: |
           for f in examples/python/*.py; do PYTHONPATH="$PWD" python "$f"; done
