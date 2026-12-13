@@ -450,14 +450,12 @@ class UniversalAgentBrain:
                     diagnostic = diagnostic_by_id.get(candidate_id)
                     if diagnostic is not None:
                         diagnostic["reranker_score"] = raw_score
-                        diagnostic["relevance"] = 1.0 / (
+                        diagnostic["reranker_relevance_sigmoid_display_only"] = 1.0 / (
                             1.0 + math.exp(-max(-60.0, min(60.0, raw_score)))
                         )
-                        diagnostic["threshold"] = (
-                            None if self.reranker_threshold is None else
-                            1.0 / (1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold))))
-                        )
+                        diagnostic["reranker_threshold"] = self.reranker_threshold
                         diagnostic["accepted"] = (
+                            None if self.answerability_fn is not None else
                             self.reranker_threshold is None or raw_score >= self.reranker_threshold
                         )
                     # With a host answerability policy, retain the ranked shortlist
