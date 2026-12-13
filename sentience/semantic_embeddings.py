@@ -45,3 +45,37 @@ class MultilingualE5Small:
 
     def __call__(self, text: str) -> List[float]:
         return self.embed_passage(text)
+
+
+class MultilingualMMARCOCrossEncoder:
+    """Optional multilingual pairwise relevance verifier for retrieval candidates.
+
+    Returns the model's raw relevance logit. Configure the acceptance threshold
+    using a separate calibration set; the default zero is a neutral logit cutoff.
+    """
+
+    def __init__(self, model_name: str = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+                 device: Optional[str] = None) -> None:
+        self.model_name = model_name
+        self.device = device
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            try:
+                from sentence_transformers import CrossEncoder
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Semantic reranking requires the optional 'semantic' extra."
+                ) from exc
+            kwargs = {"device": self.device} if self.device else {}
+            self._model = CrossEncoder(self.model_name, **kwargs)
+        return self._model
+
+    def __call__(self, query: str, passage: str) -> float:
+        scores = self._load().predict(
+            [(str(query), str(passage))],
+            show_progress_bar=False,
+            convert_to_numpy=True,
+        )
+        return float(scores[0])
