@@ -190,6 +190,7 @@ namespace Sentience.CognitiveAI
         public int MaxErrorHistory = 500;
         public int MaxPredictionOutcomes = 2000;
         public int MaxPendingClaims = 500;
+        public int MaxSemanticFacts = 10000;
         public int ClaimMaxAgeSteps = 200;
         public int LocalUncertaintyRadius = 5;
     }

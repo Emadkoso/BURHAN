@@ -488,6 +488,8 @@ namespace Sentience.CognitiveAI
             long totalBytes =
                 Beliefs.Cells.Count * 160L +
                 Beliefs.Evidence.Sources.Count * 96L +
+                Beliefs.SemanticMemory.Count * 112L +
+                Beliefs.SemanticMemory.ConflictCount * 48L +
                 TickTimesMs.Count * 4L;
             return (float)Math.Round(totalBytes / 1024.0, 3);
         }
