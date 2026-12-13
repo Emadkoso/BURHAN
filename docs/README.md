@@ -1,39 +1,37 @@
 # SENTIENCE Documentation
 
-**Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md). It defines the current repository baseline, CI evidence, support classifications, and documentation authority.
+**Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
 
 ## Core references
-
-- [Architecture](ARCHITECTURE.md) — NPC Brain and Universal Agent Brain boundaries.
-- [API Reference](API_REFERENCE.md) — Python, NPC, scheduler, and native bridge APIs.
-- [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, persistence, and host responsibilities.
-- [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — paired evaluation design and acceptance criteria.
-- [ABI and Decision Lifecycle](ABI_LIFECYCLE_REFERENCE.md) — native ABI, decision states, feedback, and lifecycle.
-- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and evidence classifications.
-- [Known Limitations](KNOWN_LIMITATIONS.md) — unverified integrations and current constraints.
-- [Performance and Scalability](PERFORMANCE_SCALABILITY_REPORT.md) — measurement methodology and historical results.
-- [Production Integration](PRODUCTION_INTEGRATION.md) — safe host/game integration boundaries; not a production certification.
-- [Python Quickstart](PYTHON_QUICKSTART.md) — beginner Python API.
-- [Unity Quickstart](UNITY_QUICKSTART.md) — Unity source setup and validation caveats.
+- [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
+- [API Reference](API_REFERENCE.md) — public API contracts.
+- [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, persistence.
+- [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
+- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and validation evidence.
+- [Known Limitations](KNOWN_LIMITATIONS.md) — compatibility and runtime limits.
+- [Limitations and Honest Scope](LIMITATIONS.md) — performance and scope caveats.
+- [Performance and Scalability Report](PERFORMANCE_SCALABILITY_REPORT.md) — historical measurements and methodology.
+- [Benchmark](BENCHMARK.md) — benchmark methodology and experiment summaries.
+- [ABI and Decision Lifecycle](ABI_LIFECYCLE_REFERENCE.md) — native ABI and lifecycle.
+- [Production Integration](PRODUCTION_INTEGRATION.md) — host/game integration responsibilities; not production certification.
+- [Python Quickstart](PYTHON_QUICKSTART.md) — local Python setup.
+- [Unity Quickstart](UNITY_QUICKSTART.md) — Unity source setup and troubleshooting.
 - [Existing NPC tutorial](UNITY_EXISTING_NPC_TUTORIAL.md) — Unity adapter integration.
-- [Quickstart video script](VIDEO_SCRIPT.md) — script and media references.
+- [Quickstart video script](VIDEO_SCRIPT.md) — bilingual script and media references.
 - [Root changelog](../CHANGELOG.md) — canonical change history.
 
-## Specialized and community material
-
+## Quickstarts and community material
+- [Five-line bilingual quickstart](quickstart.md) — compact starter example.
 - [Universal NPC Adapter](UNIVERSAL_NPC_ADAPTER.md) and [Universal NPC Integration](UNIVERSAL_NPC_INTEGRATION.md) — adapter-specific contracts.
-- [Quick Start](QUICK_START.md) and [five-line quickstart](quickstart.md) — focused examples; the Python Quickstart is the canonical beginner walkthrough.
-- [Community integrations](community/README.md) — Unreal and Godot source-only examples. These are not official engine support and are not runtime-verified.
+- [Community integrations](community/README.md) — Unreal and Godot source-only examples; not official engine support and not runtime-verified.
 
 ## Documentation conventions
-
-- The root README.md is the public overview and entry point.
+- The root README is the public overview and entry point.
 - This index routes readers to detailed references; it does not redefine their technical contracts.
 - Project Status is the canonical source for current validation claims.
-- The root CHANGELOG.md is the canonical history. docs/CHANGELOG.md is retained as a historical summary.
-- Performance values must retain their benchmark context and must not be presented as hardware-independent guarantees.
-- CI, portable builds, engine runtime tests, and production certification are different evidence levels.
+- The root CHANGELOG is the canonical history; docs/CHANGELOG.md is historical material.
+- Performance figures must retain their benchmark context and must not be presented as hardware-independent guarantees.
+- CI, portable builds, engine runtime tests, and production certification are distinct evidence levels.
 
 ## العربية
-
-ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم انتقل إلى [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.
