@@ -2,7 +2,7 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-VERSION=$(sed -n 's/^version = "\\([^"]*\\)"$/\\1/p' "$ROOT/pyproject.toml")
+VERSION=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' "$ROOT/pyproject.toml")
 test -n "$VERSION"
 OUT="$ROOT/dist/sentience-$VERSION"
 
