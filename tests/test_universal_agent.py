@@ -976,7 +976,8 @@ def test_default_cross_encoder_is_rank_only_and_does_not_cut_negative_logits():
     hits = brain._recall("What is the project called?", diagnostics=details)
     assert hits and hits[0]["id"] == "project-fact"
     assert details[0]["reranker_score"] == -0.4
-    assert details[0]["threshold"] is None
+    assert details[0]["threshold"] == 0.68
+    assert details[0]["reranker_threshold"] is None
     assert details[0]["accepted"] is True
 
 
