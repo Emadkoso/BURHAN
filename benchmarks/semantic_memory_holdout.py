@@ -385,6 +385,26 @@ def main():
             "accepted_answer_recall_at_5": semantic["recall_at_5"],
             "false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
+        "answerability_evidence_eligibility": {
+            "candidate_count": sum(
+                1 for item in candidate_score_diagnostics
+                if "answerability_evidence_eligible" in item
+            ),
+            "eligible_count": sum(
+                1 for item in candidate_score_diagnostics
+                if item.get("answerability_evidence_eligible") is True
+            ),
+            "ineligible_count": sum(
+                1 for item in candidate_score_diagnostics
+                if item.get("answerability_evidence_eligible") is False
+            ),
+            "eligible_source_sets": sorted({
+                tuple(item.get("answerability_evidence_sources", []))
+                for item in candidate_score_diagnostics
+                if item.get("answerability_evidence_eligible") is True
+            }),
+        },
+        "retrieval_warning": brain._retrieval_warning,
         "answerability_policy_configured": brain.answerability_fn is not None,
         "answerability_verifier_model": args.answerability_model,
         "decision_layer_measured": (
