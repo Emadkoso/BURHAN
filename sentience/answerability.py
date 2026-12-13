@@ -79,3 +79,31 @@ def build_semantic_answerability_policy(
         return {"id": candidate_id, "quote": quote}
 
     return verify
+
+
+def is_semantic_answerability_gate_passed(
+    metrics: Any,
+    verifier_configured: bool,
+    minimum_recall: float = 0.90,
+    maximum_false_positive_rate: float = 0.10,
+) -> bool:
+    """Require live-verifier metrics whenever a host verifier is configured.
+
+    A configured verifier that errors or abstains on every request must fail the
+    diagnostic gate rather than allowing candidate-ranking metrics to mask it.
+    Offline runs without a configured verifier may still exercise retrieval-only
+    diagnostics, but they cannot claim the semantic verifier was validated.
+    """
+    if not verifier_configured:
+        return True
+    if not isinstance(metrics, dict):
+        return False
+    recall = metrics.get("accepted_answer_recall_at_5")
+    false_positive_rate = metrics.get("false_positive_rate_on_unanswerable")
+    if isinstance(recall, bool) or isinstance(false_positive_rate, bool):
+        return False
+    if not isinstance(recall, (int, float)) or not isinstance(false_positive_rate, (int, float)):
+        return False
+    if not (0.0 <= recall <= 1.0 and 0.0 <= false_positive_rate <= 1.0):
+        return False
+    return recall >= minimum_recall and false_positive_rate <= maximum_false_positive_rate
