@@ -578,7 +578,8 @@ def test_approval_history_cap_must_cover_pending_limit():
 
 def test_approval_history_limit_blocks_when_only_active_records_remain():
     model = ScriptedModel([
-        encoded("Need approval.", {"name": "record", "arguments": {"value": 1}})
+        encoded("Need approval.", {"name": "record", "arguments": {"value": 1}}),
+        encoded("The approval history is full; no operation was queued."),
     ])
     brain = UniversalAgentBrain(
         model,
