@@ -91,7 +91,7 @@ namespace Sentience.Demo
                 !_agent.isOnNavMesh || _agent.pathPending)
                 return;
 
-            if (_agent.hasPath && _agent.pathStatus != NavMeshPathStatus.PathComplete)
+            if (!_agent.hasPath || _agent.pathStatus != NavMeshPathStatus.PathComplete)
             {
                 if (bridge != null)
                 {
