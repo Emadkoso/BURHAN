@@ -1,3 +1,10 @@
+## Unreleased — Quality and documentation unification
+- Replace the obsolete architecture overview with the current separation between deterministic NPC Brain and model-wrapping Universal Agent Brain.
+- Add a canonical project-status page pinned to the current main commit and CI evidence, including an explicit record that the semantic-memory-holdout job was skipped in the baseline run.
+- Align the root README, documentation index, compatibility matrix, known limitations, and Python quickstart with current support and validation boundaries.
+- Clarify that the Unity C# semantic-memory store is bounded in-process state without a persistence/restore contract; keep this distinct from Python NPCBrain save/load and Agent Brain persistence.
+- Update the project-level NOTICE to point to the current dual-license notice while preserving historical release and file-level license notices.
+
 ## Unreleased — Dual licensing
 - Introduce the SENTIENCE dual-license notice: GNU AGPL-3.0-or-later OR SENTIENCE Commercial License.
 - Add the complete AGPL-3.0-or-later license text and a separate commercial license document.
