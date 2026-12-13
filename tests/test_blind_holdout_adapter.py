@@ -1,5 +1,3 @@
-import json
-
 import benchmarks.blind_holdout_adapter as adapter
 
 
@@ -50,6 +48,6 @@ def test_adapter_wires_shared_multilingual_encoder_and_abstention(monkeypatch):
 def test_adapter_detects_arabic_abstention():
     answer = "لا أعلم، لا توجد معلومات كافية."
     normalized = adapter.re.sub(
-        r"[\\u064B-\\u065F\\u0670]", "", answer.lower()
+        r"[\u064B-\u065F\u0670]", "", answer.lower()
     )
     assert adapter._ABSTENTION.search(normalized)
