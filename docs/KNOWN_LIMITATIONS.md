@@ -56,3 +56,5 @@ community-maintained and has no runtime verification.
 - The Agent runtime wraps a host-supplied model callable; it is not a standalone language model and is not production-certified.
 
 See [Project Status](PROJECT_STATUS.md) for the canonical validation baseline and [Architecture](ARCHITECTURE.md) for system boundaries.
+
+- Some source files retain historical Apache-2.0 and legacy copyright headers. Their ownership and current licensing scope require a file-by-file audit; do not rewrite notices or claim uniform dual licensing without that review.
