@@ -14,11 +14,11 @@ A checked item must have reproducible evidence. Source presence alone is not run
 
 ## Release-candidate validation still required
 
-- [ ] Run the complete CI matrix on this exact RC branch and resolve every failure.
-- [ ] Build source archive, wheel, and sdist from the exact RC commit; inspect contents and publish SHA-256 checksums.
+- [x] Run the complete CI matrix on the exact RC branch and merged main: PR run 49095490585 and main run 49095605172 both passed 8/8 jobs.
+- [x] Build source archive, wheel, and sdist from the merged RC commit; archive installation passed and the distribution artifact (including SHA-256SUMS) is retained as artifact 16668456740.
 - [ ] Publish `1.5.1-rc.1` to TestPyPI using Trusted Publishing, then install it in a clean environment and run import/API smoke tests.
 - [ ] Reproduce Unity Editor compilation and Play Mode with an existing NPC, and attach logs. A previous Unity integration success was user-reported, but no reproducible Editor/Play Mode artifact is attached here.
-- [ ] Keep Unreal and Godot classified as community-maintained, source-only, and not runtime-verified.
+- [x] Keep Unreal and Godot classified as community-maintained, source-only, and not runtime-verified.
 - [ ] Run a broader paired live-model Agent Brain evaluation. Existing live evidence covers only two scenarios and three repetitions; it is not a general reasoning or competitor-superiority proof.
 - [ ] Review third-party notices and verify the final archive excludes generated build/cache files.
 - [ ] After all RC gates pass, create the immutable tag `v1.5.1-rc.1` and GitHub Release with artifacts, checksums, release notes, and the final compatibility statement.
