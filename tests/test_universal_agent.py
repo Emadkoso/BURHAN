@@ -1039,3 +1039,20 @@ def test_structured_answerability_accepts_current_value_after_memory_update():
         observed["features"][0]["candidate"], ensure_ascii=False, sort_keys=True
     )
     assert observed["features"][0]["evidence_eligible"] is True
+
+
+def test_structured_answerability_rejects_quotes_from_candidate_metadata():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 1.5,
+        answerability_fn=lambda query, features: {
+            "id": features[0]["id"],
+            "quote": "knowledge",
+        },
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert brain._recall("What is the project called?") == []
