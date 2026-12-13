@@ -4,6 +4,7 @@
 - Compare verified structured feedback, transcript-only memory, and a raw no-memory baseline after a fresh Agent Brain instance reload.
 - Reject unverified feedback in the benchmark harness and preserve task-level JSON results as CI artifacts.
 - Explicitly scope the result to feedback persistence/retrieval plumbing; it is not evidence of autonomous learning or LLM reasoning uplift.
+- Configure the Python version matrix to finish independent jobs after an individual runner failure, preserving diagnostics across supported versions.
 
 ## Unreleased — 1,000-task offline Agent Brain runtime suite
 
