@@ -1,3 +1,8 @@
+## Unreleased — Cross-encoder ranking and answerability separation
+
+- Stop treating uncalibrated cross-encoder logits as probabilities or using a zero-logit cutoff by default. With no host answerability policy, use the existing embedding relevance floor for candidate eligibility and use the cross-encoder only to rank eligible candidates. Explicit raw-logit thresholds remain opt-in; host answerability policies continue to receive a broader ranked shortlist and fail closed.
+- Update the multilingual diagnostic to exercise rank-only cross-encoder behavior and report the decision layer distinctly. Add regression tests for negative raw logits, semantic eligibility, and explicit threshold compatibility.
+
 ## Unreleased
 
 - When a host answerability policy is configured, preserve the cross-encoder-ranked shortlist for policy evaluation instead of pre-filtering it with the raw-logit cutoff; retain the cutoff-only behavior when no policy is supplied. Add regression coverage for below-cutoff candidates and `None` abstention.
