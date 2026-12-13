@@ -212,7 +212,7 @@ namespace Sentience.CognitiveAI
                 }
 
                 var coord = new Coord(cp.X, cp.Y);
-                string entityId = "cell:" + cp.X.ToString() + ":" + cp.Y.ToString();
+                string entityId = SemanticMemoryStore.CellEntityId(cp.X, cp.Y);
                 SemanticMemory.Observe(
                     entityId, "tile_type", cp.TileType.ToString(), "world_observation",
                     SemanticEvidenceKind.DirectObservation, 1.0f, step);
@@ -225,7 +225,7 @@ namespace Sentience.CognitiveAI
                 if (cp.SignClaim != null && !string.IsNullOrEmpty(cp.SignSource))
                 {
                     Evidence.RegisterClaim(cp.SignClaim, cp.SignSource, step);
-                    string claimedEntity = "cell:" + cp.SignClaim.X.ToString() + ":" + cp.SignClaim.Y.ToString();
+                    string claimedEntity = SemanticMemoryStore.CellEntityId(cp.SignClaim.X, cp.SignClaim.Y);
                     SemanticMemory.Observe(
                         claimedEntity, "tile_type", cp.SignClaim.Kind, cp.SignSource,
                         SemanticEvidenceKind.UnverifiedClaim,
