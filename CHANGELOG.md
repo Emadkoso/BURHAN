@@ -1,4 +1,5 @@
 ## Unreleased — Agent Brain tenant, persistence, retrieval and runtime controls
+- **[NPC REGRESSION FIX]** Correct local-uncertainty window lookup to offset both coordinates by the NPC position; add a large-memory regression test at non-zero world coordinates.
 
 - Add opaque tenant/agent storage namespaces that require a trusted tenant identifier and stable agent ID, with optional user-level namespace isolation.
 - Add an optional host-delegated authorization callback for run, approval, and rejection actions.
