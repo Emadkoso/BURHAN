@@ -1,3 +1,10 @@
+## Unreleased — 1,000-task offline Agent Brain runtime suite
+
+- Add a 1,000-task deterministic, credential-free suite with 250 tasks each for persistence after restart, planning orchestration, allowlisted tool execution, and evidence/contradiction handling.
+- Compare Agent Brain with a raw-model harness using the same scripted test double for paired non-memory tasks; explicitly scope memory-baseline differences.
+- Run the suite in the Python CI matrix and retain its JSON report as a workflow artifact.
+- Label results as runtime-contract evidence only, not live-model reasoning uplift or production certification.
+
 ## Unreleased — Agent Brain evaluation protocol
 
 - Add a pre-registered 1,000-task evaluation protocol that separates runtime-contract checks from live-model capability claims.
