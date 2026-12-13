@@ -26,6 +26,22 @@ ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
 
 
+def _redact_model_error_detail(value: Any, limit: int = 500) -> str:
+    """Return bounded provider diagnostics without exposing credentials."""
+    detail = str(value)
+    detail = re.sub(
+        r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+",
+        r"\\1[REDACTED]", detail,
+    )
+    detail = re.sub(
+        r"(?i)(api[_-]?key|access[_-]?token|secret|bearer)\\s*[:=]\\s*['\\\"]?[^\\s,'\\\"}]+",
+        r"\\1=[REDACTED]", detail,
+    )
+    detail = re.sub(r"\\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\\b", "[REDACTED]", detail)
+    detail = re.sub(r"\\bAIza[0-9A-Za-z_-]{20,}\\b", "[REDACTED]", detail)
+    return detail[:limit]
+
+
 class OpenAICompatibleChatAdapter:
     """Standard-library adapter for OpenAI-compatible chat-completions APIs."""
 
@@ -65,10 +81,10 @@ class OpenAICompatibleChatAdapter:
                     raise ValueError("Model endpoint response exceeds max_response_bytes")
                 data = json.loads(raw.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1000]
+            detail = _redact_model_error_detail(exc.read().decode("utf-8", errors="replace"))
             raise RuntimeError("Model endpoint returned HTTP %s: %s" % (exc.code, detail))
         except urllib.error.URLError as exc:
-            raise RuntimeError("Model endpoint connection failed: %s" % exc.reason)
+            raise RuntimeError("Model endpoint connection failed: %s" % _redact_model_error_detail(exc.reason))
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -558,9 +574,10 @@ class UniversalAgentBrain:
                 decision = self.answerability_fn(query, answerability_features)
             except Exception as exc:
                 decision = False
+                safe_detail = _redact_model_error_detail(exc)
                 self._retrieval_warning = (
-                    "Answerability policy failed (%s); abstaining from memory retrieval."
-                    % type(exc).__name__
+                    "Answerability policy failed (%s: %s); abstaining from memory retrieval."
+                    % (type(exc).__name__, safe_detail)
                 )
             if decision is True:
                 # Backward-compatible host policy: explicit True accepts the
