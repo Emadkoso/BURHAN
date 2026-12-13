@@ -6,7 +6,7 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Deque, Dict, Tuple
 
-from sentience.numeric import clamp_finite_unit_interval, finite_float
+from sentience.numeric import clamp_finite_unit_interval
 
 
 @dataclass
