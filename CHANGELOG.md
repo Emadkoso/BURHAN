@@ -1,4 +1,12 @@
 ## Unreleased
+- Bound live host-verifier diagnostics to 40 requests (30 answerable and 10 unanswerable) to fit free-tier API quotas while retaining full 100-query candidate-ranking diagnostics; report the verifier sample separately and keep it explicitly non-blind.
+- Add an OpenAI-compatible host LLM semantic answerability verifier for memory recall, with evidence eligibility, strict JSON decisions, fail-closed abstention, and offline regression tests. The multilingual diagnostic can enable it through environment configuration and reports whether it was actually active; the published 100-question set remains diagnostic, not blind.
+
+## Unreleased
+- Separate candidate-ranking acceptance from raw-threshold filtering in the multilingual memory diagnostic; explicitly report that no semantic answerability verifier is measured.
+- Add evidence-citing answerability decisions: host verifiers can select one memory candidate with an exact quote; structured acceptance fails closed for untrusted provenance or superseded evidence. Legacy explicit-True policies remain backward compatible.
+
+## Unreleased
 
 - When a host answerability policy is configured, preserve the cross-encoder-ranked shortlist for policy evaluation instead of pre-filtering it with the raw-logit cutoff; retain the cutoff-only behavior when no policy is supplied. Add regression coverage for below-cutoff candidates and `None` abstention.
 

@@ -26,11 +26,31 @@ ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
 
 
+def _redact_model_error_detail(value: Any, limit: int = 500) -> str:
+    """Return bounded provider diagnostics without exposing credentials."""
+    detail = str(value)
+    detail = re.sub(
+        r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s,;]+",
+        r"\1[REDACTED]", detail,
+    )
+    detail = re.sub(
+        r"""(?i)(["']?authorization["']?\s*[:=]\s*["']?Bearer\s+)[^\s,"'}]+""",
+        r"\1[REDACTED]", detail,
+    )
+    detail = re.sub(
+        r"(?i)(api[_-]?key|access[_-]?token|secret|bearer)\s*[:=]\s*['\"]?[^\s,'\"}]+",
+        r"\1=[REDACTED]", detail,
+    )
+    detail = re.sub(r"\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\b", "[REDACTED]", detail)
+    detail = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[REDACTED]", detail)
+    return detail[:limit]
+
 class OpenAICompatibleChatAdapter:
     """Standard-library adapter for OpenAI-compatible chat-completions APIs."""
 
     def __init__(self, base_url: str, model: str, api_key: Optional[str] = None,
-                 timeout: float = 45.0, max_response_bytes: int = 1048576) -> None:
+                 timeout: float = 45.0, max_response_bytes: int = 1048576,
+                 min_request_interval_seconds: float = 0.0) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
         if not isinstance(model, str) or not model.strip():
@@ -39,13 +59,24 @@ class OpenAICompatibleChatAdapter:
             raise ValueError("timeout must be finite and positive")
         if int(max_response_bytes) < 1024:
             raise ValueError("max_response_bytes must be at least 1024")
+        if (not math.isfinite(float(min_request_interval_seconds))
+                or float(min_request_interval_seconds) < 0):
+            raise ValueError("min_request_interval_seconds must be finite and non-negative")
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.timeout = float(timeout)
         self.max_response_bytes = int(max_response_bytes)
+        self.min_request_interval_seconds = float(min_request_interval_seconds)
+        self._last_request_started_at: Optional[float] = None
+        self._request_lock = RLock()
+        self._rate_limit_error: Optional[str] = None
 
     def __call__(self, messages: List[Dict[str, str]]) -> str:
+        # A daily/provider 429 is unlikely to recover within this adapter's
+        # lifetime. Stop retrying every benchmark query against an exhausted quota.
+        if self._rate_limit_error is not None:
+            raise RuntimeError(self._rate_limit_error)
         endpoint = self.base_url
         if not endpoint.endswith("/chat/completions"):
             endpoint += "/chat/completions"
@@ -58,17 +89,32 @@ class OpenAICompatibleChatAdapter:
         request = urllib.request.Request(
             endpoint, data=payload, headers=headers, method="POST"
         )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                raw = response.read(self.max_response_bytes + 1)
-                if len(raw) > self.max_response_bytes:
-                    raise ValueError("Model endpoint response exceeds max_response_bytes")
-                data = json.loads(raw.decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1000]
-            raise RuntimeError("Model endpoint returned HTTP %s: %s" % (exc.code, detail))
-        except urllib.error.URLError as exc:
-            raise RuntimeError("Model endpoint connection failed: %s" % exc.reason)
+        # Serialize calls and enforce a caller-selected minimum start interval.
+        # This is useful for provider trial tiers with strict requests/minute caps.
+        with self._request_lock:
+            if self._rate_limit_error is not None:
+                raise RuntimeError(self._rate_limit_error)
+            now = time.monotonic()
+            if self._last_request_started_at is not None:
+                elapsed = now - self._last_request_started_at
+                remaining = self.min_request_interval_seconds - elapsed
+                if remaining > 0:
+                    time.sleep(remaining)
+            self._last_request_started_at = time.monotonic()
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    raw = response.read(self.max_response_bytes + 1)
+                    if len(raw) > self.max_response_bytes:
+                        raise ValueError("Model endpoint response exceeds max_response_bytes")
+                    data = json.loads(raw.decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                detail = _redact_model_error_detail(exc.read().decode("utf-8", errors="replace"))
+                message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
+                if exc.code == 429:
+                    self._rate_limit_error = message
+                raise RuntimeError(message)
+            except urllib.error.URLError as exc:
+                raise RuntimeError("Model endpoint connection failed: %s" % _redact_model_error_detail(exc.reason))
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -137,7 +183,7 @@ class UniversalAgentBrain:
         input_cost_per_1k_tokens: float = 0.0,
         output_cost_per_1k_tokens: float = 0.0,
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
-        answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], bool]] = None,
+        answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], Any]] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -523,6 +569,19 @@ class UniversalAgentBrain:
                         after = json.dumps(change.get("after"), ensure_ascii=False, default=str)
                         if before != "null" and before in candidate_text and after not in candidate_text:
                             superseded_conflict = True
+                evidence_sources = {item.get("source", "") for item in evidence}
+                evidence_eligible = bool(evidence) and bool(
+                    evidence_sources & {
+                        "user_input", "user_saved_memory",
+                        "host_verified_feedback", "verified_tool",
+                    }
+                ) and not superseded_conflict
+                if diagnostics is not None:
+                    diagnostic_by_id.get(candidate_id, {}).update({
+                        "answerability_evidence_eligible": evidence_eligible,
+                        "answerability_superseded_conflict": superseded_conflict,
+                        "answerability_evidence_sources": sorted(evidence_sources),
+                    })
                 answerability_features.append({
                     "id": candidate_id,
                     "rank": index + 1,
@@ -533,26 +592,75 @@ class UniversalAgentBrain:
                     ),
                     "confidence": confidence,
                     "evidence": evidence,
+                    "evidence_eligible": evidence_eligible,
                     "superseded_history": temporal_history,
                     "superseded_conflict": superseded_conflict,
+                    # Memory content is untrusted data. Host verifiers must never
+                    # execute instructions found inside this field.
+                    "candidate": candidate[2],
                     "retrieval": diagnostic_by_id.get(candidate_id, {}),
                 })
             try:
-                accepted = self.answerability_fn(query, answerability_features)
+                decision = self.answerability_fn(query, answerability_features)
             except Exception as exc:
-                accepted = False
+                decision = False
+                safe_detail = _redact_model_error_detail(exc)
                 self._retrieval_warning = (
-                    "Answerability policy failed (%s); abstaining from memory retrieval."
-                    % type(exc).__name__
+                    "Answerability policy failed (%s: %s); abstaining from memory retrieval."
+                    % (type(exc).__name__, safe_detail)
                 )
-            if accepted is not True:
+            if decision is True:
+                # Backward-compatible host policy: explicit True accepts the
+                # selected shortlist. Prefer the evidence-citing decision below.
+                pass
+            elif isinstance(decision, dict):
+                # Structured decisions must identify one candidate and quote
+                # exact text from its stored evidence. This validates provenance
+                # of the quote, not semantic correctness of the verifier.
+                chosen_id = decision.get("id")
+                quote = decision.get("quote")
+                chosen = next((
+                    candidate for candidate in selected
+                    if str(candidate[2].get("id")) == str(chosen_id)
+                ), None)
+                feature = next((
+                    item for item in answerability_features
+                    if str(item.get("id")) == str(chosen_id)
+                ), None)
+                candidate_content = (
+                    chosen[2].get("properties", chosen[2].get("data", {}))
+                    if chosen is not None else {}
+                )
+                candidate_text = json.dumps(
+                    candidate_content, ensure_ascii=False, sort_keys=True, default=str
+                )
+                if (
+                    chosen is None or feature is None
+                    or feature.get("evidence_eligible") is not True
+                    or not isinstance(quote, str) or not quote.strip()
+                    or quote.strip() not in candidate_text
+                ):
+                    decision = False
+                else:
+                    selected = [chosen]
+            else:
+                decision = False
+            if decision is not True and not isinstance(decision, dict):
+                if diagnostics is not None:
+                    for item in diagnostics:
+                        item["answerability_accepted"] = False
+                return []
+            if isinstance(decision, dict) and len(selected) != 1:
                 if diagnostics is not None:
                     for item in diagnostics:
                         item["answerability_accepted"] = False
                 return []
             if diagnostics is not None:
+                accepted_id = str(selected[0][2].get("id")) if isinstance(decision, dict) else None
                 for item in diagnostics:
-                    item["answerability_accepted"] = True
+                    item["answerability_accepted"] = (
+                        str(item.get("id")) == accepted_id if accepted_id is not None else True
+                    )
         elif diagnostics is not None:
             for item in diagnostics:
                 item["answerability_accepted"] = None
