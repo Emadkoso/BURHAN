@@ -489,3 +489,19 @@ def test_approval_continuation_respects_daily_cost_budget():
     outcome = brain.approve_tool_call(approval_id)
     assert outcome["continuation_status"] == "daily_cost_budget_exceeded"
     assert len(model.calls) == 1
+
+
+def test_user_scoped_namespaces_isolate_users_within_one_tenant(tmp_path):
+    base = tmp_path / "shared-agent.json"
+    owner = UniversalAgentBrain(
+        ScriptedModel([encoded("stored")]), persistence_path=str(base),
+        tenant_id="tenant-a", agent_id="shared-agent", user_id="user-a",
+    )
+    owner.run("private memory marker USER-A-PRIVATE")
+    other = UniversalAgentBrain(
+        ScriptedModel([encoded("answer")]), persistence_path=str(base),
+        tenant_id="tenant-a", agent_id="shared-agent", user_id="user-b",
+    )
+    other.run("unrelated query")
+    assert "USER-A-PRIVATE" not in json.dumps(other.memory.to_dict())
+    assert owner.persistence_path != other.persistence_path
