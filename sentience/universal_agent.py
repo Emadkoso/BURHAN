@@ -429,18 +429,49 @@ class UniversalAgentBrain:
                     ),
                 })
                 try:
-                    resumed_raw = self.model(continuation)
-                    if not isinstance(resumed_raw, str):
-                        raise TypeError("model callable must return a string")
-                    if len(resumed_raw) > self.max_model_response_chars:
-                        raise ValueError("resumed model response exceeds max_model_response_chars")
-                    resumed = self._decode(resumed_raw)
-                    if resumed.get("tool_call"):
-                        outcome["continuation_status"] = "additional_tool_requested"
-                        outcome["continuation_tool_call"] = resumed.get("tool_call")
+                    resume_input_tokens = max(
+                        1, math.ceil(len(json.dumps(continuation, ensure_ascii=False)) / 4)
+                    )
+                    prior_tokens = int(pending.get("estimated_tokens_used", 0))
+                    utc_day = time.strftime("%Y-%m-%d", time.gmtime())
+                    daily_costs = self.memory.working_memory.setdefault("estimated_daily_cost_usd", {})
+                    daily_cost = float(daily_costs.get(utc_day, 0.0))
+                    projected_output_tokens = max(1, math.ceil(self.max_model_response_chars / 4))
+                    projected_cost = (
+                        resume_input_tokens * self.input_cost_per_1k_tokens
+                        + projected_output_tokens * self.output_cost_per_1k_tokens
+                    ) / 1000.0
+                    if (self.max_estimated_tokens_per_run is not None
+                            and prior_tokens + resume_input_tokens > self.max_estimated_tokens_per_run):
+                        outcome["continuation_status"] = "token_budget_exceeded"
+                    elif (self.max_daily_cost_usd is not None
+                            and daily_cost + projected_cost > self.max_daily_cost_usd):
+                        outcome["continuation_status"] = "daily_cost_budget_exceeded"
                     else:
-                        outcome["resumed_response"] = str(resumed.get("response", ""))
-                        outcome["continuation_status"] = "completed"
+                        resumed_raw = self.model(continuation)
+                        if not isinstance(resumed_raw, str):
+                            raise TypeError("model callable must return a string")
+                        if len(resumed_raw) > self.max_model_response_chars:
+                            raise ValueError("resumed model response exceeds max_model_response_chars")
+                        resume_output_tokens = max(1, math.ceil(len(resumed_raw) / 4))
+                        resume_cost = (
+                            resume_input_tokens * self.input_cost_per_1k_tokens
+                            + resume_output_tokens * self.output_cost_per_1k_tokens
+                        ) / 1000.0
+                        if self.max_daily_cost_usd is not None:
+                            daily_costs[utc_day] = daily_cost + resume_cost
+                        if (self.max_estimated_tokens_per_run is not None
+                                and prior_tokens + resume_input_tokens + resume_output_tokens
+                                > self.max_estimated_tokens_per_run):
+                            outcome["continuation_status"] = "token_budget_exceeded"
+                        else:
+                            resumed = self._decode(resumed_raw)
+                            if resumed.get("tool_call"):
+                                outcome["continuation_status"] = "additional_tool_requested"
+                                outcome["continuation_tool_call"] = resumed.get("tool_call")
+                            else:
+                                outcome["resumed_response"] = str(resumed.get("response", ""))
+                                outcome["continuation_status"] = "completed"
                     pending["outcome"] = outcome
                     self.memory.observe(
                         "approval_resume:" + approval_id, outcome,
@@ -493,9 +524,8 @@ class UniversalAgentBrain:
     ) -> Dict[str, Any]:
         """Run one serialized cognitive turn and return an auditable result.
 
-        Calls on the same instance are serialized. Do not share one persistence
-        path across separate brain instances or processes without external
-        coordination; this lock is intentionally process-local.
+        Calls on the same instance are serialized. When persistence is enabled,
+        cooperating local processes are also serialized by an advisory file lock.
         """
         self._authorize(principal_id, "run")
         with self._state_lock:
@@ -625,6 +655,7 @@ class UniversalAgentBrain:
                         "arguments": arguments, "status": "pending", "requested_at": time.time(),
                         "resume_messages": messages + [{"role": "assistant", "content": raw}],
                         "resume_remaining_steps": max(0, self.max_tool_calls - step - 1),
+                        "estimated_tokens_used": estimated_tokens,
                     }
                     outcome = {
                         "status": "approval_required", "approval_id": approval_id,
