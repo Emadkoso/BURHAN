@@ -1,3 +1,9 @@
+## Unreleased — Dual licensing
+- Introduce the SENTIENCE dual-license notice: GNU AGPL-3.0-or-later OR SENTIENCE Commercial License.
+- Add the complete AGPL-3.0-or-later license text and a separate commercial license document.
+- Update README licensing guidance, the limitations document, and Python package license/author metadata.
+- Attribute the new licensing materials to Emad Koso; prior Apache-2.0 commits remain governed by their original license terms.
+
 ## Unreleased — NPC Brain bounded semantic memory
 - Add a dependency-free, per-NPC structured semantic fact store with bounded capacity and culture-invariant entity keys.
 - Ingest direct world observations and unverified sign claims as separate evidence levels; direct observations supersede weaker claims.
