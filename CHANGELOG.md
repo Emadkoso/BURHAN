@@ -1,4 +1,7 @@
 ## Unreleased
+- Add evidence-citing answerability decisions: host verifiers can select one memory candidate with an exact quote; structured acceptance fails closed for untrusted provenance or superseded evidence. Legacy explicit-True policies remain backward compatible.
+
+## Unreleased
 
 - When a host answerability policy is configured, preserve the cross-encoder-ranked shortlist for policy evaluation instead of pre-filtering it with the raw-logit cutoff; retain the cutoff-only behavior when no policy is supplied. Add regression coverage for below-cutoff candidates and `None` abstention.
 
