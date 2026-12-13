@@ -1,12 +1,6 @@
 import benchmarks.blind_holdout_adapter as adapter
 
 
-def normalize_arabic(text):
-    return adapter.re.sub(
-        r"[\u064B-\u065F\u0670]", "", text.lower()
-    ).replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ى", "ي").replace("ة", "ه")
-
-
 def test_adapter_wires_shared_multilingual_encoder_and_abstention(monkeypatch):
     captured = {}
 
@@ -52,8 +46,7 @@ def test_adapter_wires_shared_multilingual_encoder_and_abstention(monkeypatch):
 
 
 def test_adapter_detects_arabic_abstention():
-    answer = "لا أعلم، لا توجد معلومات كافية."
-    assert adapter._ABSTENTION.search(normalize_arabic(answer))
+    assert adapter._ABSTENTION.search(adapter._normalize_answer("لا أعلم، لا توجد معلومات كافية."))
 
 
 def test_adapter_detects_common_arabic_missing_evidence_phrases():
@@ -65,4 +58,4 @@ def test_adapter_detects_common_arabic_missing_evidence_phrases():
         "المعلومات غير متاحة",
     ]
     for phrase in phrases:
-        assert adapter._ABSTENTION.search(normalize_arabic(phrase)), phrase
+        assert adapter._ABSTENTION.search(adapter._normalize_answer(phrase)), phrase
