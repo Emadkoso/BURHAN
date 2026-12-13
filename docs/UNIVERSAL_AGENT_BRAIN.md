@@ -173,3 +173,16 @@ token/cost measurements because the current adapter does not expose provider
 usage metadata. Run more repetitions and a broader held-out task suite before
 drawing general conclusions. The baseline has no persistent memory; that
 difference is the feature under test in the memory scenario.
+
+### Recorded live run (pre-hardening baseline)
+
+The recorded three-repetition run `49089585816` reported SENTIENCE success on
+6/6 probes (100%) versus 3/6 (50%) for the raw-model baseline. Mean response
+latency was 3.959 s versus 6.676 s; median 3.453 s versus 5.566 s; and P95
+7.179 s versus 14.564 s. This run covered only the two configured memory/tool
+probes and predates the tenant, file-lock, embedding, budget, and approval-
+continuation changes in this branch. It is not evidence that those new controls
+improve model reasoning or that SENTIENCE outperforms competing frameworks.
+
+Run details: https://github.com/Emadkoso/Npc-brain-/actions/runs/49089585816
+
