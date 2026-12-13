@@ -1,4 +1,5 @@
 ## Unreleased
+- Validate meta-monitor inputs and self-model episode counters so malformed numeric values cannot silently suppress safety interventions or corrupt calibration statistics.
 - Centralize finite numeric validation across TII, self-calibration, and NPC homeostasis; reject non-finite confidence, prediction, and control inputs before they can corrupt ranking or planning state.
 - Reject non-finite confidence and probability values in TII evidence, knowledge nodes, relationships, and predictions; add regression tests to prevent malformed numeric values from being interpreted as full confidence.
 - Bound live host-verifier diagnostics to 40 requests (30 answerable and 10 unanswerable) to fit free-tier API quotas while retaining full 100-query candidate-ranking diagnostics; report the verifier sample separately and keep it explicitly non-blind.
