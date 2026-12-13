@@ -21,7 +21,10 @@ from sentience.semantic_embeddings import (
     MultilingualE5Small, MultilingualMMARCOCrossEncoder,
 )
 from sentience.universal_agent import OpenAICompatibleChatAdapter, UniversalAgentBrain
-from sentience.answerability import build_semantic_answerability_policy
+from sentience.answerability import (
+    build_semantic_answerability_policy,
+    is_semantic_answerability_gate_passed,
+)
 
 
 FACTS = [
@@ -381,6 +384,15 @@ def main():
             diagnostics=answerability_score_diagnostics,
         )
     final_rss = rss_mb()
+    semantic_gate_passed = is_semantic_answerability_gate_passed(
+        {
+            "accepted_answer_recall_at_5": answerability_semantic["recall_at_5"],
+            "false_positive_rate_on_unanswerable": (
+                answerability_semantic["false_positive_rate_on_unanswerable"]
+            ),
+        } if answerability_semantic is not None else None,
+        verifier_configured=answerability_verifier is not None,
+    )
 
     # Measure ranking independently from the current answerability/acceptance gate.
     # Cross-encoder outputs are raw ranking scores, not calibrated probabilities.
@@ -507,12 +519,9 @@ def main():
             ranking_metrics["candidate_recall_at_5"] >= 0.90
             and semantic["false_positive_rate_on_unanswerable"] <= 0.10
             and ranking_metrics["candidate_recall_at_5"] > baseline["recall_at_5"]
+            and semantic_gate_passed
         ),
-        "semantic_answerability_gate_passed": (
-            answerability_semantic is not None
-            and answerability_semantic["recall_at_5"] >= 0.90
-            and answerability_semantic["false_positive_rate_on_unanswerable"] <= 0.10
-        ),
+        "semantic_answerability_gate_passed": semantic_gate_passed,
         "release_gate_passed": False,
         "query_manifest": [
             {"query": query, "expected_id": expected}
