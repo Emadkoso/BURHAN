@@ -1,3 +1,10 @@
+## Unreleased — Verified-feedback transfer probe
+
+- Add a deterministic, credential-free 250-task probe across five diagnostic domains.
+- Compare verified structured feedback, transcript-only memory, and a raw no-memory baseline after a fresh Agent Brain instance reload.
+- Reject unverified feedback in the benchmark harness and preserve task-level JSON results as CI artifacts.
+- Explicitly scope the result to feedback persistence/retrieval plumbing; it is not evidence of autonomous learning or LLM reasoning uplift.
+
 ## Unreleased — 1,000-task offline Agent Brain runtime suite
 
 - Add a 1,000-task deterministic, credential-free suite with 250 tasks each for persistence after restart, planning orchestration, allowlisted tool execution, and evidence/contradiction handling.
