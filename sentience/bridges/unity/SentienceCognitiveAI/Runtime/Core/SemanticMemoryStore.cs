@@ -1,0 +1,246 @@
+// Copyright (c) 2026 ENTITY 8 / SENTIENCE Research. Licensed under the Apache License, Version 2.0.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Sentience.CognitiveAI
+{
+    public enum SemanticEvidenceKind
+    {
+        Inference = 0,
+        UnverifiedClaim = 1,
+        VerifiedClaim = 2,
+        DirectObservation = 3
+    }
+
+    public sealed class SemanticFact
+    {
+        public string EntityId { get; internal set; }
+        public string Predicate { get; internal set; }
+        public string Value { get; internal set; }
+        public string SourceId { get; internal set; }
+        public SemanticEvidenceKind EvidenceKind { get; internal set; }
+        public float Confidence { get; internal set; }
+        public int FirstSeenStep { get; internal set; }
+        public int LastSeenStep { get; internal set; }
+    }
+
+    public sealed class SemanticMemoryEntry
+    {
+        public SemanticFact Current { get; internal set; }
+        public bool HasConflict { get; internal set; }
+        public int ConflictCount { get; internal set; }
+        internal readonly List<SemanticFact> CompetingFacts = new List<SemanticFact>();
+    }
+
+    /// <summary>
+    /// Bounded, deterministic, structured semantic facts for the real-time NPC core.
+    /// This intentionally uses no embedding model, network call, or external dependency.
+    /// </summary>
+    public sealed class SemanticMemoryStore
+    {
+        private readonly Dictionary<string, SemanticMemoryEntry> _entries =
+            new Dictionary<string, SemanticMemoryEntry>(StringComparer.Ordinal);
+
+        public int Capacity { get; }
+        public int Count => _entries.Count;
+        public int ConflictCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var entry in _entries.Values)
+                    if (entry.HasConflict) count++;
+                return count;
+            }
+        }
+
+        public SemanticMemoryStore(int capacity = 10000)
+        {
+            Capacity = Math.Max(1, capacity);
+        }
+
+        public void Observe(
+            string entityId,
+            string predicate,
+            string value,
+            string sourceId,
+            SemanticEvidenceKind evidenceKind,
+            float confidence,
+            int step)
+        {
+            if (string.IsNullOrWhiteSpace(entityId))
+                throw new ArgumentException("entityId must be non-empty.", nameof(entityId));
+            if (string.IsNullOrWhiteSpace(predicate))
+                throw new ArgumentException("predicate must be non-empty.", nameof(predicate));
+            if (value == null)
+                throw new ArgumentNullException(nameof(value));
+            if (string.IsNullOrWhiteSpace(sourceId))
+                throw new ArgumentException("sourceId must be non-empty.", nameof(sourceId));
+            if (float.IsNaN(confidence) || float.IsInfinity(confidence) ||
+                confidence < 0f || confidence > 1f)
+                throw new ArgumentOutOfRangeException(nameof(confidence));
+
+            string key = MakeKey(entityId, predicate);
+            var incoming = new SemanticFact
+            {
+                EntityId = entityId,
+                Predicate = predicate,
+                Value = value,
+                SourceId = sourceId,
+                EvidenceKind = evidenceKind,
+                Confidence = confidence,
+                FirstSeenStep = step,
+                LastSeenStep = step
+            };
+
+            if (!_entries.TryGetValue(key, out var entry))
+            {
+                entry = new SemanticMemoryEntry { Current = incoming };
+                _entries[key] = entry;
+                EnforceCapacity();
+                return;
+            }
+
+            if (string.Equals(entry.Current.Value, value, StringComparison.Ordinal))
+            {
+                if (CompareAuthority(incoming, entry.Current) >= 0)
+                {
+                    incoming.FirstSeenStep = entry.Current.FirstSeenStep;
+                    entry.Current = incoming;
+                }
+                else
+                {
+                    entry.Current.LastSeenStep = Math.Max(entry.Current.LastSeenStep, step);
+                }
+
+                // A repeated corroboration of the current value resolves a tie only
+                // when it carries strictly stronger evidence than every challenger.
+                bool strongerThanAll = true;
+                foreach (var competing in entry.CompetingFacts)
+                {
+                    if (CompareAuthority(incoming, competing) <= 0)
+                    {
+                        strongerThanAll = false;
+                        break;
+                    }
+                }
+                if (strongerThanAll)
+                {
+                    entry.CompetingFacts.Clear();
+                    entry.HasConflict = false;
+                }
+                return;
+            }
+
+            int comparison = CompareAuthority(incoming, entry.Current);
+            if (comparison > 0)
+            {
+                incoming.FirstSeenStep = entry.Current.FirstSeenStep;
+                entry.Current = incoming;
+                entry.CompetingFacts.Clear();
+                entry.HasConflict = false;
+                return;
+            }
+
+            if (comparison < 0)
+            {
+                AddCompeting(entry, incoming);
+                return;
+            }
+
+            AddCompeting(entry, incoming);
+            entry.HasConflict = true;
+        }
+
+        public bool TryGet(string entityId, string predicate, out SemanticFact fact)
+        {
+            fact = null;
+            if (string.IsNullOrWhiteSpace(entityId) || string.IsNullOrWhiteSpace(predicate))
+                return false;
+            if (!_entries.TryGetValue(MakeKey(entityId, predicate), out var entry) ||
+                entry.HasConflict)
+                return false;
+            fact = entry.Current;
+            return fact != null;
+        }
+
+        public bool TryGetEntry(string entityId, string predicate, out SemanticMemoryEntry entry)
+        {
+            entry = null;
+            if (string.IsNullOrWhiteSpace(entityId) || string.IsNullOrWhiteSpace(predicate))
+                return false;
+            return _entries.TryGetValue(MakeKey(entityId, predicate), out entry);
+        }
+
+        public void Clear()
+        {
+            _entries.Clear();
+        }
+
+        private static int CompareAuthority(SemanticFact left, SemanticFact right)
+        {
+            int kind = ((int)left.EvidenceKind).CompareTo((int)right.EvidenceKind);
+            if (kind != 0) return kind;
+
+            int confidence = left.Confidence.CompareTo(right.Confidence);
+            if (confidence != 0) return confidence;
+
+            // Newer evidence from the same source supersedes that source's older
+            // observation; equal-authority independent sources remain a conflict.
+            if (string.Equals(left.SourceId, right.SourceId, StringComparison.Ordinal))
+                return left.LastSeenStep.CompareTo(right.LastSeenStep);
+            return 0;
+        }
+
+        private static void AddCompeting(SemanticMemoryEntry entry, SemanticFact fact)
+        {
+            for (int i = 0; i < entry.CompetingFacts.Count; i++)
+            {
+                var existing = entry.CompetingFacts[i];
+                if (string.Equals(existing.Value, fact.Value, StringComparison.Ordinal) &&
+                    string.Equals(existing.SourceId, fact.SourceId, StringComparison.Ordinal))
+                {
+                    existing.LastSeenStep = Math.Max(existing.LastSeenStep, fact.LastSeenStep);
+                    if (fact.Confidence >= existing.Confidence)
+                    {
+                        existing.Confidence = fact.Confidence;
+                        existing.EvidenceKind = fact.EvidenceKind;
+                    }
+                    return;
+                }
+            }
+            entry.CompetingFacts.Add(fact);
+            entry.ConflictCount++;
+        }
+
+        private void EnforceCapacity()
+        {
+            while (_entries.Count > Capacity)
+            {
+                string oldestKey = null;
+                int oldestStep = int.MaxValue;
+                foreach (var pair in _entries)
+                {
+                    int step = pair.Value.Current.LastSeenStep;
+                    if (oldestKey == null || step < oldestStep ||
+                        (step == oldestStep && string.CompareOrdinal(pair.Key, oldestKey) < 0))
+                    {
+                        oldestKey = pair.Key;
+                        oldestStep = step;
+                    }
+                }
+                if (oldestKey == null) break;
+                _entries.Remove(oldestKey);
+            }
+        }
+
+        private static string MakeKey(string entityId, string predicate)
+        {
+            return entityId.Length.ToString(CultureInfo.InvariantCulture) + ":" +
+                   entityId + predicate.Length.ToString(CultureInfo.InvariantCulture) + ":" +
+                   predicate;
+        }
+    }
+}
