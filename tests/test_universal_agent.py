@@ -1007,14 +1007,20 @@ def test_structured_answerability_decision_requires_trusted_evidence_and_exact_q
     assert untrusted_source._recall("What is the project called?") == []
 
 
-def test_structured_answerability_rejects_superseded_candidate():
+def test_structured_answerability_accepts_current_value_after_memory_update():
+    observed = {}
+
+    def policy(query, features):
+        observed["features"] = features
+        return {
+            "id": features[0]["id"],
+            "quote": "The cat is named Lulu.",
+        }
+
     brain = UniversalAgentBrain(
         ScriptedModel([]),
         reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=lambda query, features: {
-            "id": features[0]["id"],
-            "quote": "Mishmish",
-        },
+        answerability_fn=policy,
     )
     brain.memory.observe(
         "pet-fact", {"statement": "The cat is named Mishmish."},
@@ -1026,4 +1032,8 @@ def test_structured_answerability_rejects_superseded_candidate():
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
-    assert brain._recall("What is the cat's name?") == []
+
+    hits = brain._recall("What is the cat's name?")
+    assert len(hits) == 1 and hits[0]["id"] == "pet-fact"
+    assert observed["features"][0]["candidate"]["statement"] == "The cat is named Lulu."
+    assert observed["features"][0]["evidence_eligible"] is True
