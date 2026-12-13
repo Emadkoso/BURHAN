@@ -1,3 +1,9 @@
+## Unreleased
+
+- Add an optional multilingual cross-encoder relevance verifier after semantic memory candidate scoring, with a configurable raw-logit threshold and lexical/embedding fallback if the verifier fails.
+- Add diagnostics for verifier scores and evaluate the verifier on the independent 100-query Arabic/English/code-switching holdout.
+- Keep the cross-encoder opt-in in hosted deployments because it adds model download, startup latency, and memory use.
+
 ## Unreleased — Multilingual semantic memory retrieval
 
 - Retrieve prior context before recording the current user turn, preventing a query from retrieving itself.
