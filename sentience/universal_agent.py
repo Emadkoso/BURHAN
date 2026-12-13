@@ -530,6 +530,12 @@ class UniversalAgentBrain:
                         "host_verified_feedback", "verified_tool",
                     }
                 ) and not superseded_conflict
+                if diagnostics is not None:
+                    diagnostic_by_id.get(candidate_id, {}).update({
+                        "answerability_evidence_eligible": evidence_eligible,
+                        "answerability_superseded_conflict": superseded_conflict,
+                        "answerability_evidence_sources": sorted(evidence_sources),
+                    })
                 answerability_features.append({
                     "id": candidate_id,
                     "rank": index + 1,
