@@ -594,3 +594,116 @@ def test_approval_history_limit_blocks_when_only_active_records_remain():
     result = brain.run("record")
     assert result["tool_events"][0]["error"] == "approval_history_limit_reached"
     assert len(brain._pending_actions) == 2
+
+
+def test_host_verified_feedback_is_persisted_and_recalled_after_restart(tmp_path):
+    path = tmp_path / "verified-feedback.json"
+    feedback = {
+        "domain": "cooling",
+        "failed_action": "replace_fan",
+        "recommended_action": "inspect_coolant_level",
+        "evidence": "coolant level measured below the verified operating range",
+        "outcome": "fan replacement did not reduce temperature",
+        "context": "case-104",
+    }
+    verifier_calls = []
+
+    def host_verifier(candidate):
+        verifier_calls.append(candidate)
+        return candidate["evidence"].startswith("coolant level measured")
+
+    first = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="feedback-agent"
+    )
+    saved = first.record_verified_feedback(feedback, host_verifier)
+    assert saved["status"] == "recorded"
+    assert saved["verified"] is True
+    assert len(verifier_calls) == 1
+
+    second_model = ScriptedModel([encoded("Retrieved verified lesson.")])
+    second = UniversalAgentBrain(
+        second_model, persistence_path=str(path), agent_id="feedback-agent"
+    )
+    result = second.run("cooling coolant level fan replacement diagnosis")
+    assert result["memory_hits"] >= 1
+    sent = json.loads(second_model.calls[0][-1]["content"])
+    lessons = [
+        item for item in sent["retrieved_memory_untrusted_data"]
+        if item.get("properties", {}).get("lesson_status") == "verified"
+    ]
+    assert lessons
+    assert lessons[0]["properties"]["recommended_action"] == "inspect_coolant_level"
+    assert lessons[0]["properties"]["verification_method"] == "host_callback"
+
+
+def test_unverified_feedback_is_rejected_and_not_persisted():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    feedback = {
+        "domain": "power",
+        "failed_action": "replace_power_supply",
+        "recommended_action": "test_fuse_continuity",
+        "evidence": "fuse was open",
+        "outcome": "replacement did not restore circuit",
+    }
+    with pytest.raises(PermissionError, match="not verified"):
+        brain.record_verified_feedback(feedback, lambda candidate: False)
+    assert not any(
+        node.node_type == "VerifiedLesson"
+        for node in brain.memory.knowledge_nodes.values()
+    )
+
+
+def test_feedback_verifier_must_return_exact_true():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    feedback = {
+        "domain": "power",
+        "failed_action": "replace_power_supply",
+        "recommended_action": "test_fuse_continuity",
+        "evidence": "fuse was open",
+        "outcome": "replacement did not restore circuit",
+    }
+    with pytest.raises(PermissionError, match="not verified"):
+        brain.record_verified_feedback(feedback, lambda candidate: 1)
+
+
+def test_verified_feedback_is_idempotent(tmp_path):
+    path = tmp_path / "idempotent-feedback.json"
+    brain = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="idempotent-agent"
+    )
+    feedback = {
+        "domain": "network",
+        "failed_action": "reinstall_router",
+        "recommended_action": "verify_dns_configuration",
+        "evidence": "resolver unreachable on direct probe",
+        "outcome": "router reinstall did not restore name resolution",
+    }
+    verifier = lambda candidate: True
+    first = brain.record_verified_feedback(feedback, verifier)
+    second = brain.record_verified_feedback(feedback, verifier)
+    assert first["status"] == "recorded"
+    assert second["status"] == "already_recorded"
+    assert sum(
+        1 for node in brain.memory.knowledge_nodes.values()
+        if node.node_type == "VerifiedLesson"
+    ) == 1
+
+
+def test_feedback_recording_obeys_host_authorization():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]), tenant_id="tenant-1", agent_id="agent-1",
+        authorization_fn=lambda tenant, agent, principal, action:
+            principal == "trusted" and action == "record_feedback",
+    )
+    feedback = {
+        "domain": "storage",
+        "failed_action": "reformat_disk",
+        "recommended_action": "check_mount_permissions",
+        "evidence": "mount owner mismatch",
+        "outcome": "format did not fix access",
+    }
+    with pytest.raises(PermissionError):
+        brain.record_verified_feedback(feedback, lambda candidate: True)
+    assert brain.record_verified_feedback(
+        feedback, lambda candidate: True, principal_id="trusted"
+    )["status"] == "recorded"
