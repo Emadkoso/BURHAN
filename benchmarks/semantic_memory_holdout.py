@@ -171,14 +171,15 @@ def rss_mb() -> float:
 
 def baseline_recall(brain: UniversalAgentBrain, query: str):
     """Reproduce the pre-change lexical ranking: no threshold or deduplication."""
-    terms = brain._tokens(query)
+    legacy_tokens = lambda value: set(__import__("re").findall(r"[\\w-]{2,}", value.lower(), flags=__import__("re").UNICODE))
+    terms = legacy_tokens(query)
     if not terms:
         return []
     now = time.time()
     candidates = []
 
     def score(payload, confidence, updated_at):
-        coverage = len(terms & brain._tokens(payload)) / len(terms)
+        coverage = len(terms & legacy_tokens(payload)) / len(terms)
         if coverage <= 0:
             return 0.0
         age_days = max(0.0, now - float(updated_at or now)) / 86400.0
