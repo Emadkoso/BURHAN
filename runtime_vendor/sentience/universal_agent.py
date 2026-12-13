@@ -147,6 +147,10 @@ class UniversalAgentBrain:
         if embedding_fn is not None and not callable(embedding_fn):
             raise TypeError("embedding_fn must be callable")
         self.embedding_fn = embedding_fn
+        self._retrieval_warning = (
+            None if embedding_fn else
+            "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        )
         self._embedding_cache: Dict[str, List[float]] = {}
         self.max_requests_per_minute = (
             None if max_requests_per_minute is None else int(max_requests_per_minute)
@@ -275,7 +279,16 @@ class UniversalAgentBrain:
             return []
         now = time.time()
         candidates = []
-        query_vector = self._embed(query, role="query") if self.embedding_fn else None
+        query_vector = None
+        if self.embedding_fn:
+            try:
+                query_vector = self._embed(query, role="query")
+            except Exception as exc:
+                self.embedding_fn = None
+                self._retrieval_warning = (
+                    "Semantic embedding provider unavailable (%s); using lexical retrieval only."
+                    % type(exc).__name__
+                )
         seen = set()
         current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
@@ -286,7 +299,16 @@ class UniversalAgentBrain:
             coverage = matched / len(terms) if terms else 0.0
             relevance = coverage
             if query_vector is not None:
-                candidate_vector = self._embed(payload, role="passage")
+                try:
+                    candidate_vector = self._embed(payload, role="passage")
+                except Exception as exc:
+                    self.embedding_fn = None
+                    self._retrieval_warning = (
+                        "Semantic embedding provider unavailable (%s); using lexical retrieval only."
+                        % type(exc).__name__
+                    )
+                    query_vector = None
+                    return rank(payload, confidence, updated_at, source, is_question)
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -940,8 +962,7 @@ class UniversalAgentBrain:
             "memory_recall": recalled, "model_calls": model_calls,
             "memory_retrieval": {
                 "mode": "semantic+lexical" if self.embedding_fn else "lexical_only",
-                "warning": None if self.embedding_fn else
-                    "Multilingual embeddings are not configured; using thresholded lexical retrieval only.",
+                "warning": self._retrieval_warning,
             },
             "memory_state": self.memory.self_evaluate(),
         }
