@@ -2,6 +2,9 @@
 
 **Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
 
+## Product and commercial adoption
+- [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — target customers, packaging, rights gates, pilot sequence, and product metrics.
+
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
 - [API Reference](API_REFERENCE.md) — public API contracts.
