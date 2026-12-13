@@ -198,3 +198,5 @@
 - Fixed abstention scoring so explicit false cannot mask clear abstention language, including normalized Arabic patterns.
 - Added a protected manual workflow that reads the dataset and ground truth from environment secrets without committing either file.
 - Live evaluation remains pending protected environment setup and provider quota approval.
+
+- Follow-up: target the integration PR at `main` so the repository's normal CI policy evaluates the full candidate plus blind-holdout adapter.
