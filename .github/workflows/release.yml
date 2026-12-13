@@ -39,8 +39,7 @@ jobs:
 
           tag_version = os.environ["RELEASE_TAG"].removeprefix("v")
           package_version = tomllib.loads(Path("pyproject.toml").read_text())["project"]["version"]
-          expected_tag = re.escape(package_version) + r"(?:-rc\d+)?"
-          if not re.fullmatch(expected_tag, tag_version):
+          if tag_version != package_version:
               raise SystemExit(
                   f"Tag {tag_version!r} does not match package version {package_version!r}."
               )
