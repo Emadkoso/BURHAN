@@ -1,48 +1,103 @@
-# SENTIENCE — Commercial Proprietary License
+# SENTIENCE — Proprietary Software License (Draft)
 
-**Copyright (c) 2026 Emad Koso. All Rights Reserved.**
+**Copyright (c) 2026 Emad Koso. All rights reserved.**
 
-This Commercial License governs the use of **SENTIENCE** (`sentience-npc`), including its C++17 native core, C99 ABI, Python SDK, Agent Brain runtime, bounded semantic memory and conflict-resolution modules, AL-MIZAN evidence governance, and game engine integrations (Unity, Godot, Unreal Engine) for licensees who elect **not** to be bound by the GNU Affero General Public License v3.0 (`LICENSE-AGPL-3.0.txt`).
+> **Draft status:** This document is a working commercial-license template, not a final legal instrument. It must be reviewed by qualified counsel in the applicable jurisdictions before it is offered to or signed by customers.
 
----
+## 1. Ownership and scope
 
-## 1. License Tiers & Grant of Rights
+“SENTIENCE” means the proprietary software components specifically identified
+in an order form, statement of work, or other written agreement signed by the
+Licensor. It may include NPC Brain, Universal Agent Brain, TII 2.0 components,
+AL-MIZAN, memory modules, SDKs, adapters, documentation, and related materials,
+but only to the extent the Licensor owns or is authorized to license them.
 
-Subject to payment of the applicable license fee and compliance with this Agreement, **Emad Koso** ("Licensor") grants you ("Licensee") a non-exclusive, non-transferable, worldwide license under one of the following tiers:
+The Licensor retains all right, title, and interest in SENTIENCE. No ownership
+is transferred to the Licensee.
 
-1. **Individual / Indie License (Single Seat)**
-   - Install and use the SENTIENCE source code and compiled binaries on workstations operated by a single named developer.
-   - Integrate and distribute compiled binaries (or encrypted/obfuscated game builds) as part of unlimited commercial or non-commercial games or interactive applications.
+## 2. Limited license
 
-2. **Studio License (Single Legal Entity)**
-   - Install and use SENTIENCE across all developers within a single legal studio entity.
-   - Modify the SDK internally for the Studio's own titles and distribute compiled binaries as an integrated part of unlimited commercial titles.
+After the parties sign an applicable order form and the required fees are paid,
+the Licensor may grant the Licensee a limited, non-exclusive,
+non-transferable, non-sublicensable right to use the specified compiled
+SENTIENCE deliverables solely for the purpose, term, territory, products, and
+number of seats stated in that order form.
 
-3. **Enterprise / SaaS & OEM License**
-   - Required for deploying SENTIENCE (including Agent Brain, semantic memory, or AL-MIZAN governance) in hosted cloud/SaaS APIs, enterprise agent platforms, or OEM/middleware products, subject to a separate written Enterprise Agreement.
+Unless a signed agreement expressly says otherwise, the Licensee receives
+compiled/object-code deliverables only. No SENTIENCE source code is provided
+or licensed.
 
----
+## 3. License models
 
-## 2. Restrictions
+The parties may select one of the following models in a signed order form:
 
-Unless expressly authorized in a written Enterprise Agreement, Licensee **SHALL NOT**:
+- **Individual / Indie:** a named individual developer and the permitted
+  project scope specified in the order form.
+- **Studio:** use by the named legal entity and its authorized personnel for
+  the studio's own products.
+- **Enterprise / SaaS / OEM:** hosted services, platform embedding, OEM
+  distribution, or sublicensing rights only where expressly described in a
+  separately negotiated agreement.
 
-1. Resell, sublicense, rent, lease, publish, or redistribute the SENTIENCE source code or SDK binaries (in original or modified form) as a standalone asset, plugin, library, template, or competing AI SDK.
-2. Upload the commercially licensed or modified source code to any public repository (including GitHub, GitLab, or public package registries) or re-license any portion of a commercial derivative under an open-source license.
-3. Remove or alter copyright, attribution, or license notices from any source or binary file.
+No tier, seat count, price, support commitment, or distribution right is
+created merely by this draft.
 
----
+## 4. Restrictions
 
-## 3. Ownership & Updates
+Except to the extent a mandatory law or a signed written agreement permits
+otherwise, the Licensee must not:
 
-Licensor retains all right, title, and interest in and to SENTIENCE. Licensee retains ownership of their own game assets, game code, and proprietary modifications created solely for internal integration, subject to the restrictions in Section 2.
+1. Reverse engineer, decompile, disassemble, or attempt to derive source code
+   from the deliverables, except where such restriction is prohibited by law.
+2. Copy, modify, adapt, translate, or create derivative works of SENTIENCE.
+3. Publish, distribute, sublicense, rent, lease, sell, or make SENTIENCE
+   available as a standalone SDK, library, plugin, middleware product, or
+   competing service.
+4. Remove or alter proprietary notices, identifiers, or license controls.
+5. Use Licensor trademarks or branding without written permission.
+6. Provide access to SENTIENCE to anyone not authorized under the applicable
+   order form.
 
----
+## 5. Customer materials and feedback
 
-## 4. Disclaimer of Warranty & Limitation of Liability
+The Licensee retains ownership of its independently developed game assets,
+application code, and other materials that do not contain or derive from
+SENTIENCE. Feedback may be used by the Licensor to improve SENTIENCE, subject
+to any confidentiality obligations in a separately signed agreement.
 
-THE SOFTWARE IS PROVIDED **"AS IS"**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+## 6. Confidentiality
 
----
+If the Licensee receives non-public technical, product, or business
+information, the parties must protect it under a separate NDA or express
+confidentiality terms in the signed agreement. This section alone does not
+create a complete NDA.
 
-*For commercial licensing, Studio seats, or Enterprise/OEM agreements, contact the repository maintainer at `https://github.com/Emadkoso/Npc-brain-`.*
+## 7. Term, suspension, and termination
+
+The term, renewal, termination rights, cure periods, and post-termination
+obligations must be specified in the signed order form or master agreement.
+Upon termination, the Licensee must stop using the licensed deliverables,
+except for any continued-use rights expressly stated in that agreement.
+
+## 8. Warranty, support, liability, and governing law
+
+Any warranties, support levels, service levels, indemnities, liability caps,
+dispute process, and governing law must be expressly stated in the signed
+master agreement or order form. This draft does not establish final terms for
+those matters.
+
+## 9. Third-party and historical materials
+
+SENTIENCE may include third-party or historically licensed material. Such
+material remains subject to its applicable notices and license terms. No
+provision of this draft overrides third-party rights or retroactively
+terminates permissions granted under earlier releases.
+
+## 10. Entire agreement
+
+The executed master agreement, order form, and any incorporated schedules
+constitute the agreement between the parties for the licensed deliverables.
+This draft is not an offer and creates no license until signed by the parties.
+
+For licensing inquiries, contact the repository owner through:
+https://github.com/Emadkoso/Npc-brain-
