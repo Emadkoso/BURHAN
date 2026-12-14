@@ -154,6 +154,20 @@ typedef struct SentienceBrainStats {
     uint64_t estimated_memory_bytes;
 } SentienceBrainStats;
 
+/* Additive diagnostic counters for cached-fast-path attribution. */
+typedef struct SentienceCacheMissCounters {
+    uint64_t total_calls;
+    uint64_t hit_fast_path;
+    uint64_t miss_no_cache;
+    uint64_t miss_energy_low_with_cache;
+    uint64_t miss_observation_changed;
+    uint64_t miss_boundary_changed;
+    uint64_t miss_short_path;
+    uint64_t miss_npc_not_on_path;
+    uint64_t miss_cannot_advance;
+    uint64_t replan_interval_due;
+} SentienceCacheMissCounters;
+
 typedef struct SentienceBrainHandle SentienceBrainHandle;
 typedef struct SentienceAdapterHandle SentienceAdapterHandle;
 
@@ -276,6 +290,8 @@ SENTIENCE_API int32_t sentience_brain_step_batch_sliced(
 
 /* Debug inspection */
 SENTIENCE_API void sentience_brain_get_stats(const SentienceBrainHandle* brain, SentienceBrainStats* out_stats);
+SENTIENCE_API void sentience_brain_get_cache_miss_counters(const SentienceBrainHandle* brain, SentienceCacheMissCounters* out_counters);
+SENTIENCE_API void sentience_brain_reset_cache_miss_counters(SentienceBrainHandle* brain);
 SENTIENCE_API float sentience_brain_get_source_trust(const SentienceBrainHandle* brain, int32_t source_id);
 
 /* Universal NPC Adapter lifecycle. A handle belongs to exactly one NPC. */
