@@ -66,6 +66,19 @@ jobs:
           path: ${{ runner.temp }}/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Run cache tie-break and insertion-order serialization test
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          set -o pipefail
+          make test-cache-tiebreak CXX="$CXX" | tee "$RUNNER_TEMP/cache-tiebreak-${{ matrix.os }}-${{ matrix.compiler }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cache-tiebreak-${{ matrix.os }}-${{ matrix.compiler }}
+          path: ${{ runner.temp }}/cache-tiebreak-${{ matrix.os }}-${{ matrix.compiler }}.txt
+          if-no-files-found: error
+          retention-days: 30
       - name: Build and run 16-case native command parity matrix
         working-directory: sentience/core/native
         env:
