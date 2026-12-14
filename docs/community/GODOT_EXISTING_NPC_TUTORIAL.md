@@ -2,13 +2,15 @@
 
 ## ملخص بالعربية
 
-هذا دليل مجتمعي لشيفرة مصدرية فقط؛ لم تُبنَ أو تُشغّل إضافة Godot، ولا يوجد دعم رسمي أو تحقق وقت التشغيل. Unity هو المحرك المدعوم رسميًا الوحيد.
+أكد مالك المشروع تشغيل SENTIENCE فعليًا داخل Godot. يظل هذا الدليل مرجعًا لمسار GDExtension/GDScript الموثق هنا، ولا يعني تأكيد التشغيل أن كل إصدارات Godot أو مسارات 2D/3D قد تم التحقق منها.
 
-## Verification classification: SOURCE ONLY
+## Verification classification: RUNTIME INTEGRATION — OWNER-CONFIRMED
 
-The GDExtension and GDScript adapter have not been built or run. Godot, CMake,
-and `godot-cpp` are unavailable in this environment. No existing-NPC scene has
-been demonstrated.
+The project owner confirms that SENTIENCE has been run inside Godot. This
+repository review did not independently reproduce that run or find a
+versioned Godot runtime log attached to this guide. Record the exact Godot
+version, platform, GDExtension build target, and scene used when the evidence
+bundle is updated.
 
 ## Current source entry points
 
@@ -42,6 +44,7 @@ cmake --build sentience/community/godot/SentienceGDExtension/build --config Rele
 godot4 --headless --path sentience/community/godot/SentienceDemo --quit
 ```
 
-Those are instructions, not results from this environment. Both 2D and 3D
-engine builds, script parsing, native loading, action feedback, and NPC
-preservation remain unverified.
+These commands document one reproducible build path; they are not a claim
+that every Godot target or both 2D and 3D node paths have been tested. The
+owner-confirmed runtime status applies to the integration that was run; do
+not extend it to unverified 3D paths or other platforms without evidence.
