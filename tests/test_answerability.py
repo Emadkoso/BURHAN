@@ -154,12 +154,20 @@ def test_provider_rate_limit_is_cached_without_repeating_http_requests(monkeypat
 
 
 def test_provider_request_pacing_enforces_minimum_interval(monkeypatch):
-    sleeps = []
-    clock = iter([100.0, 100.1, 100.2, 103.3, 103.4, 106.6])
-    monkeypatch.setattr("sentience.universal_agent.time.monotonic", lambda: next(clock))
-    monkeypatch.setattr("sentience.universal_agent.time.sleep", sleeps.append)
+    starts = []
+    clock = [100.0]
+
+    def monotonic():
+        return clock[0]
+
+    def sleep(seconds):
+        clock[0] += seconds
+
+    monkeypatch.setattr("sentience.universal_agent.time.monotonic", monotonic)
+    monkeypatch.setattr("sentience.universal_agent.time.sleep", sleep)
 
     def unavailable_urlopen(request, timeout):
+        starts.append(clock[0])
         raise urllib.error.URLError("offline")
 
     monkeypatch.setattr("urllib.request.urlopen", unavailable_urlopen)
@@ -167,15 +175,20 @@ def test_provider_request_pacing_enforces_minimum_interval(monkeypatch):
         base_url="https://api.example.test/v1",
         model="test-model",
         min_request_interval_seconds=3.2,
+        retry_budget_seconds=20.0,
     )
     messages = [{"role": "user", "content": "test"}]
 
-    with pytest.raises(RuntimeError, match="connection failed"):
+    with pytest.raises(RuntimeError, match="bounded retries"):
         adapter(messages)
-    with pytest.raises(RuntimeError, match="connection failed"):
+    with pytest.raises(RuntimeError, match="bounded retries"):
         adapter(messages)
 
-    assert sleeps == pytest.approx([3.1])
+    assert len(starts) == 6
+    assert all(
+        later - earlier >= 3.2
+        for earlier, later in zip(starts, starts[1:])
+    )
 
 
 def test_configured_semantic_verifier_must_pass_its_own_gate():
