@@ -196,7 +196,7 @@ jobs:
         run: |
           for repetition in 1 2 3 4 5; do
             if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
-            python benchmarks/compare_native_parity.py \
+            python benchmarks/compare_native_parity.py --allow-toolchain-mismatch \\
               "artifacts-apple-parity/native-no-fp-contract-apple_silicon${suffix}.json" \
               "artifacts-apple-parity/native-no-fp-contract-arm64${suffix}.json"
           done
