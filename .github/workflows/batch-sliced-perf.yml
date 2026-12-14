@@ -18,14 +18,22 @@ permissions:
 
 jobs:
   sliced-benchmark:
-    name: Apple Silicon / Clang / 2000 NPC
+    name: Apple Silicon / Clang / 2000 NPC / FMA ${{ matrix.fma }} / tie-break ${{ matrix.tiebreak }}
     runs-on: macos-15
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        fma: [on, off]
+        tiebreak: [on, off]
+    env:
+      SENTIENCE_DISABLE_FMA: ${{ matrix.fma == 'off' && '1' || '0' }}
+      SENTIENCE_DISABLE_TIEBREAK: ${{ matrix.tiebreak == 'off' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Build sliced benchmark
         working-directory: sentience/core/native
-        run: make batch-sliced-perf-runner CXX=clang++
+        run: make batch-sliced-perf-runner CXX=clang++ SENTIENCE_DISABLE_FMA=$SENTIENCE_DISABLE_FMA SENTIENCE_DISABLE_TIEBREAK=$SENTIENCE_DISABLE_TIEBREAK
       - name: Measure observe setup, sliced brain cost, overruns, throughput, and fairness
         working-directory: sentience/core/native
         run: |
@@ -33,7 +41,7 @@ jobs:
           ./build/batch_sliced_perf_runner | tee "$RUNNER_TEMP/batch-sliced-perf.csv"
       - uses: actions/upload-artifact@v4
         with:
-          name: batch-sliced-perf-apple-2000
+          name: batch-sliced-perf-apple-2000-fma-${{ matrix.fma }}-tiebreak-${{ matrix.tiebreak }}
           path: ${{ runner.temp }}/batch-sliced-perf.csv
           if-no-files-found: error
           retention-days: 30
