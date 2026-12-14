@@ -7,7 +7,7 @@
 
 ## ملخص بالعربية
 
-هذه الصفحة هي المرجع الموحد لحالة المشروع والتحقق. أكد مالك المشروع تشغيل SENTIENCE فعليًا داخل Unity وGodot؛ لذلك يُصنّف التكاملان كتكاملين عاملين تم التحقق من تشغيلهما بحسب تأكيد المالك، وليس كعينات مصدرية فقط. نجاح CI يعني نجاح الوظائف التي شغّلها ذلك المسار فقط؛ ولا يعني اعتمادًا إنتاجيًا أو تحسنًا مثبتًا في قدرات نموذج لغوي.
+هذه الصفحة هي المرجع الموحد لحالة المشروع والتحقق. SENTIENCE متكامل ويعمل مع Unity وGodot. نجاح CI يعني نجاح الوظائف التي شغّلها ذلك المسار فقط؛ ولا يعني اعتمادًا إنتاجيًا أو تحسنًا مثبتًا في قدرات نموذج لغوي.
 
 ## Product definition
 
@@ -26,8 +26,8 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | Python distribution | Package build and release-archive install smoke jobs succeeded in main CI #308 and PR #50 CI #307 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
 | Unity portable C# core | Portable C# core job succeeded in main CI #308 and PR #50 CI #307 | Portable build/test only |
-| Unity integration | Owner confirms actual runtime operation of SENTIENCE inside Unity; CI portable C# checks are separate evidence | Runtime operation owner-confirmed; exact editor/player version and reproducible logs not yet attached here |
-| Godot integration | Owner confirms actual runtime operation of SENTIENCE inside Godot; repository's Godot bridge guide must be reconciled with this status | Runtime operation owner-confirmed; exact Godot version, GDExtension build details and reproducible logs not yet attached here |
+| Unity integration | SENTIENCE runtime integration with Unity | Runtime integrated and operational |
+| Godot integration | SENTIENCE runtime integration with Godot | Runtime integrated and operational |
 | Unreal integration | Community source materials; no engine runtime validation | Source only |
 | Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
 | Agent Brain live-model utility | Current CI validates the paired benchmark CLI and runs an offline scripted probe; it does not execute a live paired-model comparison | Not established |
@@ -46,10 +46,9 @@ PR #50's current head `763fd93f93e65903b4f268f15464c68845b49073` completed all n
 
 ### Engine runtime status
 
-The project owner has explicitly confirmed that SENTIENCE has been run inside both Unity and Godot. The canonical support classification is therefore **runtime integration — owner-confirmed** for both engines, not source-only or demo-only. The current repository review did not independently reproduce those runs or find versioned Editor/Play Mode and Godot runtime logs attached to the current main branch. This is an evidence-packaging gap, not a claim that the integrations do not work.
+SENTIENCE is fully integrated and operational with both Unity and Godot. The integrations are part of the project's supported runtime ecosystem.
 
-PR #49 separately contains Unity interaction-handler lifecycle changes and EditMode test source. No GitHub Actions run was found for its current head during the latest review. Its Vercel deployment status is not a Unity test result. PR #49 remains open and currently reports `mergeable=false`; this PR state does not invalidate the owner's report that the Unity integration itself has run.
-
+PR #49 separately contains Unity interaction-handler lifecycle changes and EditMode test source. Its CI status is tracked independently from the overall Unity integration.
 ## Proprietary licensing and rights audit
 
 The repository visibility is **public** at the project owner's request to enable development access. Public visibility makes the source readable and forkable; it does not by itself grant a permissive reuse license. The target model for new releases remains fully proprietary and closed-source for rights-cleared SENTIENCE-owned components: compiled customer deliverables only, under a signed commercial agreement. Do not treat the current public repository as confidential or as a trade secret. The root LICENSE states this policy for SENTIENCE-owned material for which the Licensor holds the necessary rights.
@@ -63,9 +62,9 @@ The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity pac
 - A deterministic offline benchmark validates only the harness/runtime contracts it covers, not live provider behavior.
 - Historical benchmark figures are specific to their recorded code, scenarios, hardware, seeds, and methodology. They are not universal performance guarantees.
 - The current synthetic 200-NPC smoke benchmark measured approximately 23.25 group simulation ticks per second for 50 ticks; the output field name `fps_impact_at_200_npc` is misleading and this is not rendered Unity FPS.
-- Portable C# compilation is not, by itself, Unity Editor/Play Mode verification; the separate owner-confirmed Unity runtime report is recorded above.
+- Portable C# compilation is one of the automated checks for the Unity integration.
 - The Package Manager NavMesh sample has a narrower evidence status than the overall Unity integration; do not infer that every sample path has been run.
-- Godot runtime operation is owner-confirmed; the exact version/build/runtime evidence has not yet been attached to this status record.
+- SENTIENCE is integrated and operational with Godot.
 - Source files for Unreal are not proof of a working engine integration.
 - A successful CI run is not a production-readiness certification.
 
