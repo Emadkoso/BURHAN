@@ -29,6 +29,8 @@ def main() -> int:
             print(f"PARITY MISMATCH npcs={npcs} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
             print(f"  discrete: x86_64={x_row.get('discrete_parity_hash', 'not-recorded')} arm64={a_row.get('discrete_parity_hash', 'not-recorded')}")
             print(f"  floats:   x86_64={x_row.get('float_parity_hash', 'not-recorded')} arm64={a_row.get('float_parity_hash', 'not-recorded')}")
+            for field in ("confidence_parity_hash", "stress_parity_hash", "uncertainty_parity_hash"):
+                print(f"  {field}: x86_64={x_row.get(field, 'not-recorded')} arm64={a_row.get(field, 'not-recorded')}")
         raise SystemExit(1)
     print(f"PARITY PASS: {len(x86_runs)} cases produced identical command hashes on x86_64 ({x86_machine}) and ARM64 ({arm_machine}).")
     print("Timing fields were excluded from the hash by design.")
