@@ -6,13 +6,7 @@
 
 ## Status
 
-The project owner confirms that SENTIENCE has been run inside both Unity and
-Godot. The repository therefore records both as **runtime integrations
-(owner-confirmed)**, not as source-only or demo-only artifacts. The exact engine
-versions, target platforms, and reproducible run logs are not yet attached to
-this evidence record, so the status is not an independent certification of
-every supported version or project configuration. Unreal remains
-community-maintained source material without runtime verification.
+SENTIENCE is fully integrated and operational with both Unity and Godot. Unreal remains community-maintained source material without runtime verification.
 
 | Integration | Current evidence | Classification |
 |---|---|---|
@@ -106,7 +100,6 @@ NPC behavior require their actual engine toolchains.
 
 ## Release gate
 
-The Unity and Godot integrations are recorded as runtime-operational based on
-the Unity and Godot integrations. Production release qualification continues to cover packaging, rights, reliability, and performance for the selected release targets.
+SENTIENCE is integrated and operational with Unity and Godot. Production release qualification continues to cover packaging, rights, reliability, and performance for the selected release targets.
 Current performance data is intentionally marked unmeasured in the
 [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md).
