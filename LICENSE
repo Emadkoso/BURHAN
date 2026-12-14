@@ -1,32 +1,25 @@
-SENTIENCE Dual License (AGPL-3.0-or-later OR SENTIENCE Commercial License)
-
+SENTIENCE — PROPRIETARY SOFTWARE
 Copyright (c) 2026 Emad Koso. All rights reserved.
 
-SENTIENCE (sentience-npc), including the C++17 native core, C99 ABI, Python SDK,
-Agent Brain runtime, AL-MIZAN evidence governance, and engine integrations
-(Unity, Godot, Unreal Engine), is dual-licensed. You may choose EITHER of the
-following licenses depending on your use case:
+SENTIENCE is intended to be distributed as a closed-source, proprietary
+software product. No license to access, use, copy, modify, create derivative
+works from, publish, distribute, sublicense, or otherwise exploit SENTIENCE
+source code is granted by making this repository private or by providing
+access to it, except under a separate written agreement signed by the
+copyright holder.
 
-1. Open-Source License — GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)
-   - Full license text: `LICENSE-AGPL-3.0.txt`
-   - Suitable for open-source projects, academic research, and evaluation that
-     comply with all AGPL-3.0 copyleft requirements (including disclosing the
-     complete corresponding source code of any modified, distributed, or
-     network-accessible / SaaS derivative work under AGPL-3.0).
+This notice applies only to SENTIENCE-owned material for which the licensor
+holds the necessary rights and which is not governed by a separate
+third-party, contributor, or file-level license notice. Third-party
+components remain subject to their own license terms. Historical releases
+and copies previously distributed under Apache-2.0, AGPL-3.0, or another
+license remain governed by the terms applicable to those copies; this notice
+does not retroactively revoke previously granted rights.
 
-2. Commercial License — SENTIENCE Commercial Proprietary License
-   - Full license text: `LICENSE-COMMERCIAL.md`
-   - Required if you incorporate SENTIENCE (in source or compiled binary form) into
-     any closed-source / proprietary game, commercial application, internal
-     enterprise system, or commercial network/SaaS service without complying with
-     the source-disclosure obligations of AGPL-3.0.
+Commercial use, binary SDK distribution, source access, support, and
+enterprise/OEM rights require a separate written agreement. The current
+customer-facing agreement is a draft and must receive qualified legal review
+before execution.
 
-Note on Prior Versions:
-- Commits prior to the dual-license transition on `main` were distributed under
-  Apache-2.0. The permissions already granted for those versions remain subject
-  to their original license terms. This dual-license notice applies to the
-  versions and contributions for which Emad Koso has the rights to grant it,
-  beginning with the commit that introduces this change.
-
-For commercial licensing inquiries (Indie, Studio, or Enterprise/OEM):
+For licensing inquiries, contact the repository owner through:
 https://github.com/Emadkoso/Npc-brain-
