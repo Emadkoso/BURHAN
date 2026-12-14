@@ -8,6 +8,9 @@
 
 namespace sentience {
 
+// Version 2 canonicalizes serialized belief-cell ordering. Version 1 remains loadable.
+inline constexpr uint32_t SENTIENCE_STATE_VERSION = 2;
+
 inline uint64_t pack_coord(int32_t x, int32_t y) noexcept {
     return (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 32) |
            static_cast<uint64_t>(static_cast<uint32_t>(y));
