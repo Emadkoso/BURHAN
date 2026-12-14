@@ -5,6 +5,7 @@
 - Add bounded provider retry budgets, exponential backoff for transient transport/server failures, and quota-aware 429 handling.
 - Add precision-recall threshold calibration that selects the highest-recall operating point with exactly zero false accepts, with an explicit 85% recall target.
 - Calibrate the cross-encoder threshold on a separate validation partition and compute release-gate status from numeric requirements; the known diagnostic dataset remains ineligible as a blind release holdout.
+- Use the multilingual BGE reranker in the diagnostic harness after the previous mMARCO model failed the zero-false-accept / 85% recall operating-point requirement on Arabic-English cases.
 
 ## Unreleased — English Agent Brain semantic retrieval
 - Add an optional lazy-loaded `intfloat/e5-small-v2` embedding provider with distinct query and passage prefixes; the default installation remains free of eager model downloads.
