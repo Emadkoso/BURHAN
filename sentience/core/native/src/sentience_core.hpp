@@ -8,6 +8,14 @@
 
 namespace sentience {
 
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+enum class CellCostOutcome : uint8_t {
+    NOT_CALLED = 0,
+    CALLED_EARLY_RETURN = 1,
+    CALLED_FULL_COMPUTE = 2
+};
+#endif
+
 inline uint64_t pack_coord(int32_t x, int32_t y) noexcept {
     return (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 32) |
            static_cast<uint64_t>(static_cast<uint32_t>(y));
@@ -359,9 +367,9 @@ public:
     uint64_t try_cached_fast_step_miss_path_exhausted = 0;
     uint64_t try_cached_fast_step_miss_next_not_passable = 0;
     uint64_t try_cached_fast_step_miss_next_blacklisted = 0;
-    uint64_t cell_cost_calls_entry = 0;
-    uint64_t cell_cost_early_return = 0;
-    uint64_t cell_cost_full_compute = 0;
+    mutable uint64_t cell_cost_calls_entry = 0;
+    mutable uint64_t cell_cost_early_return = 0;
+    mutable uint64_t cell_cost_full_compute = 0;
 #endif
 
 private:
@@ -412,6 +420,7 @@ public:
     void get_stats(SentienceBrainStats& out_stats) const noexcept;
     void get_belief_map_stats(SentienceBeliefMapStats& out_stats) const noexcept;
     void get_cache_miss_counters(SentienceCacheMissCounters& out) const noexcept;
+    void get_fma_path_coverage(SentienceFmaPathCoverage& out) const noexcept;
     void reset_cache_miss_counters() noexcept;
     float get_source_trust(int32_t source_id) const noexcept;
 
