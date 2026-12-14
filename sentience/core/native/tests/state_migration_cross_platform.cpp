@@ -24,12 +24,6 @@ SentienceBudgetConfig budget() {
     return cfg;
 }
 
-void write_u32_le(std::vector<uint8_t>& bytes, size_t offset, uint32_t value) {
-    for (int i = 0; i < 4; ++i)
-        bytes.at(offset + static_cast<size_t>(i)) =
-            static_cast<uint8_t>((value >> (i * 8)) & 0xffu);
-}
-
 std::vector<SentienceCellInput> fixture_cells(bool reverse_input) {
     std::vector<SentienceCellInput> cells;
     for (int32_t x = -5; x <= 5; ++x) {
