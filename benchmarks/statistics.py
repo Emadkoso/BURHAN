@@ -50,12 +50,13 @@ def paired_bootstrap_p(a: Sequence[float], b: Sequence[float], n_boot: int = 100
 
 def _wilcoxon_normal_approx(diff: np.ndarray) -> float:
     """Two-sided Wilcoxon signed-rank normal approximation with tie correction."""
-    nonzero = diff[diff != 0]
-    n = int(len(nonzero))
+    # Match SciPy's zero_method="zsplit": rank every absolute difference,
+    # then split the rank mass of zero differences equally between both tails.
+    n = int(len(diff))
     if n == 0:
         return 1.0
 
-    abs_diff = np.abs(nonzero)
+    abs_diff = np.abs(diff)
     order = np.argsort(abs_diff, kind="mergesort")
     sorted_abs = abs_diff[order]
     ranks = np.empty(n, dtype=float)
@@ -72,7 +73,9 @@ def _wilcoxon_normal_approx(diff: np.ndarray) -> float:
             tie_term += tie_size ** 3 - tie_size
         start = end
 
-    positive_rank_sum = float(np.sum(ranks[nonzero > 0]))
+    positive_rank_sum = float(
+        np.sum(ranks[diff > 0]) + 0.5 * np.sum(ranks[diff == 0])
+    )
     mean = n * (n + 1) / 4.0
     variance = (n * (n + 1) * (2 * n + 1) - tie_term / 2.0) / 24.0
     if variance <= 0:
