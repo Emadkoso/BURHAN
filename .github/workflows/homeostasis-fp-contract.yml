@@ -1,0 +1,64 @@
+name: Homeostasis FP contraction portability
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sentience/core/native/src/sentience_core.cpp"
+      - ".github/workflows/homeostasis-fp-contract.yml"
+  push:
+    branches: [fix/fp-contract-homeostasis]
+    paths:
+      - "sentience/core/native/src/sentience_core.cpp"
+      - ".github/workflows/homeostasis-fp-contract.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compiler-matrix:
+    name: ${{ matrix.os }} / ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            compiler: g++
+          - os: ubuntu-24.04
+            compiler: clang++
+          - os: ubuntu-24.04-arm
+            compiler: g++
+          - os: ubuntu-24.04-arm
+            compiler: clang++
+          - os: macos-15
+            compiler: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Clang on Linux
+        if: runner.os == 'Linux' && matrix.compiler == 'clang++'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang
+      - name: Compile native core with warnings enabled
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          "$CXX" --version
+          "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
+      - name: Verify Homeostasis update contains no fused multiply-add
+        if: runner.os == 'Linux'
+        env:
+          CXX: ${{ matrix.compiler }}
+        working-directory: sentience/core/native
+        run: |
+          "$CXX" -std=c++17 -O3 -fPIC -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
+          objdump -d -C "$RUNNER_TEMP/sentience_core.o" |
+            awk '/<.*HomeostasisController::update\(/ { inside=1 } inside && /<.*>:/ && !/HomeostasisController::update\(/ { exit } inside { print }' |
+            tee "$RUNNER_TEMP/homeostasis-update.asm"
+          if grep -Eiq '\\b(vfmadd|vfnmadd|fmadd|fmsub|fnmadd|fmla|fmls)\\b' "$RUNNER_TEMP/homeostasis-update.asm"; then
+            echo "Fused multiply-add instruction found in HomeostasisController::update"
+            exit 1
+          fi
+          test -s "$RUNNER_TEMP/homeostasis-update.asm"
