@@ -1,0 +1,71 @@
+name: Belief Map Reserve Sizing Experiment
+
+on:
+  push:
+    branches: [exp/reserve-sizing]
+
+permissions:
+  contents: read
+
+jobs:
+  reserve-sizing:
+    name: Belief map sizing (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+            expected_machine: x86_64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            expected_machine: aarch64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        env:
+          EXPECTED_MACHINE: ${{ matrix.expected_machine }}
+        run: |
+          ACTUAL_MACHINE="$(uname -m)"
+          echo "Expected: $EXPECTED_MACHINE"
+          echo "Actual:   $ACTUAL_MACHINE"
+          test "$ACTUAL_MACHINE" = "$EXPECTED_MACHINE"
+      - name: Build baseline and sizing variants
+        run: make -C sentience/core/native baseline-runner reserve-sizing-runners CXX=c++
+      - name: Run 2,000-NPC cached sizing scenarios
+        run: |
+          mkdir -p reserve-sizing-results
+          for energy in 60 85; do
+            for variant in baseline reserve256 reserve512 load85; do
+              case "$variant" in
+                baseline) runner="sentience/core/native/build/native_baseline_runner" ;;
+                reserve256) runner="sentience/core/native/build/native_baseline_runner_reserve256" ;;
+                reserve512) runner="sentience/core/native/build/native_baseline_runner_reserve512" ;;
+                load85) runner="sentience/core/native/build/native_baseline_runner_load85" ;;
+              esac
+              "$runner" --npcs 2000 --ticks 100 --mode cached --energy "$energy" \
+                > "reserve-sizing-results/$variant-energy$energy-${{ matrix.arch }}.json"
+            done
+          done
+      - name: Compare behavior hashes against baseline
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("reserve-sizing-results")
+          fields = ("parity_hash", "discrete_parity_hash", "confidence_parity_hash",
+                    "stress_parity_hash", "uncertainty_parity_hash")
+          for energy in (60, 85):
+              base = json.loads((root / f"baseline-energy{energy}-${{ matrix.arch }}.json").read_text())
+              for variant in ("reserve256", "reserve512", "load85"):
+                  candidate = json.loads((root / f"{variant}-energy{energy}-${{ matrix.arch }}.json").read_text())
+                  changed = [field for field in fields if candidate[field] != base[field]]
+                  print(f"energy={energy} variant={variant} behavior_hashes_match={not changed} changed={changed}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reserve-sizing-${{ matrix.arch }}
+          path: reserve-sizing-results/*.json
+          if-no-files-found: error
+          retention-days: 30
