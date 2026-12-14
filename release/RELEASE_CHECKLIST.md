@@ -34,6 +34,7 @@ A checked item must have reproducible evidence tied to the exact commit being re
 
 ### Proprietary licensing and provenance
 - [ ] Complete file-by-file copyright, contributor, and license-header review, including historical Apache-2.0, AGPL-3.0, and legacy notices.
+- [ ] Resolve the Unity package's explicit Apache-2.0 LICENSE, NOTICE, package.json declaration, and ENTITY 8 / SENTIENCE Research source header; obtain documented relicensing authority or exclude/replace it before claiming a fully proprietary Unity release.
 - [ ] Review every dependency and third-party notice in the exact distribution archive.
 - [ ] Confirm every component in the closed-source build is owned by the Licensor or can lawfully be distributed in compiled form under its applicable license.
 - [ ] Exclude, replace, or separately comply with any component that cannot be included in the proprietary distribution.
