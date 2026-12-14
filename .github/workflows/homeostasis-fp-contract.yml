@@ -66,6 +66,19 @@ jobs:
           path: ${{ runner.temp }}/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt
           if-no-files-found: error
           retention-days: 30
+      - name: Build and run 16-case native command parity matrix
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          make native-parity-runner CXX="$CXX"
+          ./build/native_parity_runner | tee "$RUNNER_TEMP/native-parity-${{ matrix.os }}-${{ matrix.compiler }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-parity-${{ matrix.os }}-${{ matrix.compiler }}
+          path: ${{ runner.temp }}/native-parity-${{ matrix.os }}-${{ matrix.compiler }}.txt
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
@@ -130,3 +143,32 @@ jobs:
           diff -u \
             consolidate-artifacts/consolidate-stress-macos-15-clang++.txt \
             consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-clang++.txt
+
+  compare-native-parity:
+    name: Compare native parity fingerprints across architectures
+    needs: compiler-matrix
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-parity-*
+          path: native-parity-artifacts
+          merge-multiple: true
+      - name: Require x86_64 and Linux ARM64 GCC fingerprints to match
+        run: |
+          diff -u \
+            native-parity-artifacts/native-parity-ubuntu-24.04-g++.txt \
+            native-parity-artifacts/native-parity-ubuntu-24.04-arm-g++.txt
+      - name: Require x86_64 and Linux ARM64 Clang fingerprints to match
+        run: |
+          diff -u \
+            native-parity-artifacts/native-parity-ubuntu-24.04-clang++.txt \
+            native-parity-artifacts/native-parity-ubuntu-24.04-arm-clang++.txt
+      - name: Require Apple Silicon fingerprints to match Linux ARM64 GCC and Clang
+        run: |
+          diff -u \
+            native-parity-artifacts/native-parity-macos-15-clang++.txt \
+            native-parity-artifacts/native-parity-ubuntu-24.04-arm-g++.txt
+          diff -u \
+            native-parity-artifacts/native-parity-macos-15-clang++.txt \
+            native-parity-artifacts/native-parity-ubuntu-24.04-arm-clang++.txt
