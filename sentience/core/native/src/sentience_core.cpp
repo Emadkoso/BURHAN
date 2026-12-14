@@ -575,9 +575,17 @@ bool Navigator::try_cached_fast(
     int32_t step,
     bool has_key,
     const AntiStuckMonitor& anti_stuck,
-    int32_t& out_next_x, int32_t& out_next_y
+    int32_t& out_next_x, int32_t& out_next_y,
+    SentienceCacheMissCounters* diagnostics
 ) noexcept {
-    if (beliefs.boundary_changed || cached_path.size() < 2) return false;
+    if (beliefs.boundary_changed) {
+        if (diagnostics) ++diagnostics->miss_boundary_changed;
+        return false;
+    }
+    if (cached_path.size() < 2) {
+        if (diagnostics) ++diagnostics->miss_short_path;
+        return false;
+    }
     bool located = cached_path_index < cached_path.size() &&
                    cached_path[cached_path_index].x == pos_x &&
                    cached_path[cached_path_index].y == pos_y;
@@ -599,12 +607,19 @@ bool Navigator::try_cached_fast(
             }
         }
     }
-    if (!located) return false;
-    if (cached_path_index + 1 >= cached_path.size()) return false;
+    if (!located) {
+        if (diagnostics) ++diagnostics->miss_npc_not_on_path;
+        return false;
+    }
+    if (cached_path_index + 1 >= cached_path.size()) {
+        if (diagnostics) ++diagnostics->miss_cannot_advance;
+        return false;
+    }
 
     int32_t nx = cached_path[cached_path_index + 1].x;
     int32_t ny = cached_path[cached_path_index + 1].y;
     if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
+        if (diagnostics) ++diagnostics->miss_cannot_advance;
         return false;
     }
     out_next_x = nx;
@@ -625,9 +640,15 @@ Navigator::PlanOutput Navigator::plan(
     PlanOutput out;
     if (!force_replan && !beliefs.boundary_changed && has_cached_goal &&
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
+        (step - last_plan_step) >= budget_.re_plan_interval) {
+        ++replan_interval_due;
+    }
+    if (!force_replan && !beliefs.boundary_changed && has_cached_goal &&
+
+        cached_goal_x == goal_x && cached_goal_y == goal_y &&
         (step - last_plan_step) < budget_.re_plan_interval) {
         int32_t nx = 0, ny = 0;
-        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny)) {
+        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny, nullptr)) {
             out.found = true;
             out.replanned = false;
             out.algorithm = SENTIENCE_ALGO_ASTAR;
@@ -873,6 +894,7 @@ void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, 
 
 void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd) {
     auto t0 = std::chrono::steady_clock::now();
+    ++cache_miss_counters_.total_calls;
     int32_t nx = 0, ny = 0;
     const float energy = std::isfinite(obs.energy) ? std::max(0.0f, obs.energy) : 0.0f;
     const float energy_ratio = homeostasis_.max_energy > 0.0f
@@ -920,11 +942,23 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
             }
         }
     }
-    if (has_known_cache || observation_changed) {
+    if (has_known_cache) {
+        ++cache_miss_counters_.miss_energy_low_with_cache;
         step(obs, out_cmd);
         return;
     }
-    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny)) {
+    if (!navigator_.has_cached_goal || navigator_.cached_path.empty()) {
+        ++cache_miss_counters_.miss_no_cache;
+        step(obs, out_cmd);
+        return;
+    }
+    if (observation_changed) {
+        ++cache_miss_counters_.miss_observation_changed;
+        step(obs, out_cmd);
+        return;
+    }
+    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny, &cache_miss_counters_)) {
+        ++cache_miss_counters_.hit_fast_path;
         ++total_ticks_;
         auto t1 = std::chrono::steady_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -1429,6 +1463,16 @@ float BrainInstance::get_source_trust(int32_t source_id) const noexcept {
     return beliefs_.get_source_trust(source_id);
 }
 
+void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) const noexcept {
+    out = cache_miss_counters_;
+    out.replan_interval_due = navigator_.replan_interval_due;
+}
+
+void BrainInstance::reset_cache_miss_counters() noexcept {
+    cache_miss_counters_ = SentienceCacheMissCounters{};
+    navigator_.replan_interval_due = 0;
+}
+
 } // namespace sentience
 
 /* ============================================================================
@@ -1840,6 +1884,16 @@ SENTIENCE_API void sentience_brain_get_stats(
     const SentienceBrainHandle* brain, SentienceBrainStats* out_stats
 ) {
     if (brain && out_stats) brain->impl.get_stats(*out_stats);
+}
+
+SENTIENCE_API void sentience_brain_get_cache_miss_counters(
+    const SentienceBrainHandle* brain, SentienceCacheMissCounters* out_counters
+) {
+    if (brain && out_counters) brain->impl.get_cache_miss_counters(*out_counters);
+}
+
+SENTIENCE_API void sentience_brain_reset_cache_miss_counters(SentienceBrainHandle* brain) {
+    if (brain) brain->impl.reset_cache_miss_counters();
 }
 
 SENTIENCE_API float sentience_brain_get_source_trust(
