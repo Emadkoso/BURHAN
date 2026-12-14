@@ -30,7 +30,7 @@ SENTIENCE provides a small deterministic, offline-first NPC decision API. The qu
 
 ## Commercial productization
 
-See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. SENTIENCE is in commercialization preparation; Unity Editor/Play Mode validation and a file-level licensing audit remain open gates.
+See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. SENTIENCE is in commercialization preparation; broader release qualification, reproducible engine-version evidence, and a file-level licensing audit remain open gates.
 
 ## Documentation & Quickstart
 - **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
@@ -49,8 +49,9 @@ See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the targe
 - **Unity Developer Onboarding**: `docs/UNITY_DEVELOPER_ONBOARDING.md`
 - **Unity Quickstart & Troubleshooting**: `docs/UNITY_QUICKSTART.md`
 - **Honest Limitations**: `docs/LIMITATIONS.md`
-- **Unity Demo Project**: `examples/unity/SentienceDemo/` (Unity Editor/Play Mode validation is pending)
-- **Community integrations**: Unreal and Godot source-only materials are maintained in `docs/community/`; they are not officially supported or runtime-verified.
+- **Unity integration**: runtime operation with SENTIENCE has been confirmed by the project owner; see [Production Integration Status](docs/PRODUCTION_INTEGRATION.md).
+- **Godot integration**: runtime operation with SENTIENCE has been confirmed by the project owner; see [Godot integration guide](docs/community/GODOT_EXISTING_NPC_TUTORIAL.md).
+- **Unreal integration**: community source materials only; runtime operation is not established.
 
 ## TII 2.0 Cognitive Engine
 
@@ -133,7 +134,7 @@ brain.act(decision); print(decision, brain.audit_trail())
 | GOAP | تخطيط أهداف وشروط مسبقة؛ واجهة البدء في SENTIENCE سياسة حدث-إلى-قرار وليست مخطط GOAP. |
 | LLM | صياغة لغوية مرنة لكن قد تكون متغيرة أو سحابية؛ SENTIENCE محلي وحتمي لكنه أقل فهمًا للغة الطبيعية. |
 
-Unity هو المحرك الوحيد المدعوم رسميًا؛ وتكاملات Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل.
+Unity وGodot تكاملان عاملان مع SENTIENCE وفق تأكيد مالك المشروع بالتشغيل الفعلي. حالة التحقق موضحة في مصفوفة التوافق؛ ولا يعني ذلك اعتماد كل إصدارات المحركين أو كل أنواع المشاريع. تكامل Unreal ما زال مصدريًا فقط.
 
 تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
 
