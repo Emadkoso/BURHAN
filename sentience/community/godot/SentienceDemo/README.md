@@ -50,7 +50,7 @@ The adapter exposes the native SENTIENCE decision lifecycle to the existing NPC 
 2. Build the GDExtension using the command above; CMake places the native library in the demo addon's `bin` directory.
 3. Confirm the `sentience_native.gdextension` manifest is present in `addons/sentience_ai/`.
 4. Press **F5** (Run Project) to launch `scenes/SentienceDemo.tscn`.
-4. Headless verification command (locally):
+5. Headless verification command (locally):
    ```bash
    godot4 --headless --path sentience/community/godot/SentienceDemo --quit
    ```
