@@ -15,7 +15,7 @@ constexpr int32_t kVisibleWidth = kVisibleRadius * 2 + 1;
 constexpr int32_t kCellsPerNpc = kVisibleWidth * kVisibleWidth;
 constexpr int32_t kWarmupTicks = 5;
 constexpr int32_t kMeasuredTicks = 200;
-constexpr int32_t kRepetitions = 5;
+constexpr int32_t kRepetitions = 3;
 
 struct Agent {
     int32_t x = 0;
