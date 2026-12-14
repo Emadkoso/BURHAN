@@ -353,7 +353,6 @@ void HomeostasisController::reset(float max_e) noexcept {
 }
 
 #if defined(__clang__)
-#pragma clang fp push
 #pragma clang fp contract(off)
 #elif defined(__GNUC__)
 #pragma GCC push_options
@@ -394,7 +393,7 @@ void HomeostasisController::update(
 }
 
 #if defined(__clang__)
-#pragma clang fp pop
+#pragma clang fp contract(fast)
 #elif defined(__GNUC__)
 #pragma GCC pop_options
 #endif
