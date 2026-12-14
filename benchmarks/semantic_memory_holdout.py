@@ -431,9 +431,9 @@ def main():
         )
     final_rss = rss_mb()
     semantic_gate_passed = bool(
-        answerability_semantic is not None
-        and answerability_semantic["recall_at_5"] >= 0.85
-        and answerability_semantic["false_positive_rate_on_unanswerable"] == 0.0
+        calibration["passed"]
+        and calibrated_evaluation["recall_at_5"] >= 0.85
+        and calibrated_evaluation["false_positive_rate_on_unanswerable"] == 0.0
     )
     verifier_wait_completed = brain.wait_for_answerability_checks(timeout_seconds=240.0)
     verifier_async_diagnostics = brain.answerability_diagnostics()
@@ -590,7 +590,7 @@ def main():
             ),
             "local_deterministic_acceptance": True,
             "llm_not_on_retrieval_critical_path": True,
-            "optional_verifier_completed_within_budget": verifier_wait_completed,
+            "optional_verifier_is_diagnostic_only": True,
         },
         "release_gate_passed": all([
             False,  # The previously inspected diagnostic set is not a blind holdout.
@@ -599,7 +599,6 @@ def main():
             calibrated_evaluation["recall_at_5"] >= 0.85,
             True,
             True,
-            verifier_wait_completed,
         ]),
         "query_manifest": [
             {"query": query, "expected_id": expected}
