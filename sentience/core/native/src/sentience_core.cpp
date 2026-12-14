@@ -966,6 +966,50 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
             }
         }
     }
+
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    /* First-difference attribution; diagnostic-only and deliberately mirrors
+       the existing observation_changed precedence without changing its result. */
+    uint8_t observation_change_reason = 0; /* 1=goal/event, 2=energy, 3=new cell, 4=known cell, 5=other */
+    if (obs.goal_reached != 0 ||
+        (obs.last_action_event != SENTIENCE_EVENT_NONE &&
+         obs.last_action_event != SENTIENCE_EVENT_MOVED) ||
+        (obs.has_goal == 0 && navigator_.has_cached_goal) ||
+        (obs.has_goal != 0 &&
+         (!navigator_.has_cached_goal ||
+          navigator_.cached_goal_x != obs.goal_x ||
+          navigator_.cached_goal_y != obs.goal_y))) {
+        observation_change_reason = 1;
+    } else if (energy <= max_hazard_damage_observed_) {
+        observation_change_reason = 2;
+    } else if (obs.visible_cells && obs.visible_cell_count > 0) {
+        for (int32_t i = 0; i < obs.visible_cell_count && observation_change_reason == 0; ++i) {
+            const SentienceCellInput& cell = obs.visible_cells[i];
+            const BeliefCell* known = beliefs_.get(cell.x, cell.y);
+            if (!known) {
+                const bool relevant_new_cell =
+                    cell.tile_type == SENTIENCE_TILE_WALL ||
+                    cell.tile_type == SENTIENCE_TILE_HAZARD ||
+                    cell.tile_type == SENTIENCE_TILE_DOOR ||
+                    cell.tile_type == SENTIENCE_TILE_GATE ||
+                    cell.tile_type == SENTIENCE_TILE_PIT ||
+                    cell.tile_type == SENTIENCE_TILE_CACHE ||
+                    cell.overlay != SENTIENCE_OVERLAY_NONE;
+                if (relevant_new_cell) observation_change_reason = 3;
+            } else if (known->tile_type != cell.tile_type ||
+                       known->overlay != cell.overlay ||
+                       known->gate_open != cell.gate_open ||
+                       known->relay_active != cell.relay_active ||
+                       (cell.hazard_damage > 0.0f &&
+                        cell.hazard_damage != known->observed_damage)) {
+                observation_change_reason = 4;
+            }
+        }
+    }
+    if (observation_changed && observation_change_reason == 0) {
+        observation_change_reason = 5;
+    }
+#endif
     if (has_known_cache) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_energy_low_with_cache;
@@ -983,6 +1027,13 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
     if (observation_changed) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_observation_changed;
+        switch (observation_change_reason) {
+            case 1: ++cache_miss_counters_.miss_observation_goal_or_event; break;
+            case 2: ++cache_miss_counters_.miss_observation_energy_threshold; break;
+            case 3: ++cache_miss_counters_.miss_observation_new_relevant_cell; break;
+            case 4: ++cache_miss_counters_.miss_observation_known_cell_changed; break;
+            default: ++cache_miss_counters_.miss_observation_other; break;
+        }
 #endif
         step(obs, out_cmd);
         return;
