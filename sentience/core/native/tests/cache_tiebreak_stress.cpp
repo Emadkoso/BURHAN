@@ -99,7 +99,7 @@ int main() {
         return 4;
     }
 
-    // Equivalent belief sets observed in opposite orders must serialize identically.
+    // Same-platform regression: upsert the same 24-cell set in orders A and B.
     std::vector<SentienceCellInput> cells;
     for (int32_t i = 0; i < 24; ++i) {
         SentienceCellInput cell{};
@@ -111,12 +111,16 @@ int main() {
         cell.gate_open = 1;
         cells.push_back(cell);
     }
+    if (cells.size() != 24) {
+        std::cerr << "FAIL: same-platform fixture must contain exactly 24 cells\n";
+        return 10;
+    }
     std::vector<SentienceCellInput> reversed_cells = cells;
     std::reverse(reversed_cells.begin(), reversed_cells.end());
     std::vector<uint8_t> state_a, state_b;
     if (!build_state(cells, state_a) || !build_state(reversed_cells, state_b) ||
         state_a != state_b) {
-        std::cerr << "FAIL: reversed observations changed canonical serialized bytes\n";
+        std::cerr << "FAIL: same-platform different-insertion-order changed canonical serialized bytes\n";
         return 5;
     }
 
