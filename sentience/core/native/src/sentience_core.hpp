@@ -403,6 +403,7 @@ public:
     void step_cached_fast(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd);
     void invalidate_prediction() noexcept { last_pred_.valid = false; }
     void get_stats(SentienceBrainStats& out_stats) const noexcept;
+    void get_belief_map_stats(SentienceBeliefMapStats& out_stats) const noexcept;
     void get_cache_miss_counters(SentienceCacheMissCounters& out) const noexcept;
     void reset_cache_miss_counters() noexcept;
     float get_source_trust(int32_t source_id) const noexcept;
