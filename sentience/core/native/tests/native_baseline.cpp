@@ -375,7 +375,6 @@ int main(int argc, char** argv) {
               << "\"ticks\":" << ticks << ","
               << "\"mode\":\"" << (cached_fast ? "cached" : "full") << "\","
               << "\"scenario_energy\":" << scenario_energy << ",
-              << "\"scenario_energy\":" << scenario_energy << ",
               << "\"scene_width\":" << kWorldSize << ","
               << "\"visible_radius\":" << kVisibleRadius << ","
               << "\"visible_cells_per_npc\":" << kCellsPerNpc << ","
