@@ -166,6 +166,9 @@ typedef struct SentienceCacheMissCounters {
     uint64_t miss_npc_not_on_path;
     uint64_t miss_cannot_advance;
     uint64_t replan_interval_due;
+    uint64_t try_cached_fast_calls_entry;
+    uint64_t try_cached_fast_calls_from_plan;
+    uint64_t try_cached_fast_calls_from_step_cached_fast;
 } SentienceCacheMissCounters;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
