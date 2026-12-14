@@ -9,8 +9,8 @@
 #ifndef SENTIENCE_DISABLE_FMA
 #define SENTIENCE_DISABLE_FMA 1
 #endif
-#ifndef SENTIENCE_DISABLE_TIEBREAK
-#define SENTIENCE_DISABLE_TIEBREAK 0
+#ifndef SENTIENCE_DISABLE_ORDERING_FIXES
+#define SENTIENCE_DISABLE_ORDERING_FIXES 0
 #endif
 
 namespace sentience {
@@ -33,7 +33,7 @@ inline bool prefer_cache_candidate(int32_t distance, uint64_t key,
                                    int32_t best_distance,
                                    uint64_t best_key) noexcept {
     if (distance != best_distance) return distance < best_distance;
-#if SENTIENCE_DISABLE_TIEBREAK
+#if SENTIENCE_DISABLE_ORDERING_FIXES
     (void)key;
     (void)best_key;
     return false;
@@ -369,7 +369,7 @@ private:
         // choose different nodes when f values compare equal.
         bool operator>(const HeapNode& o) const noexcept {
             if (f != o.f) return f > o.f;
-#if SENTIENCE_DISABLE_TIEBREAK
+#if SENTIENCE_DISABLE_ORDERING_FIXES
             return false;
 #else
             if (g != o.g) return g > o.g;
