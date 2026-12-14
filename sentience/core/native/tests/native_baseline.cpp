@@ -149,7 +149,7 @@ bool parse_float(const char* value, float& out) {
     if (!value || !*value) return false;
     char* end = nullptr;
     const float parsed = std::strtof(value, &end);
-    if (!end || *end != '\\0' || !std::isfinite(parsed) || parsed < 0.0f) return false;
+    if (!end || *end != '\0' || !std::isfinite(parsed) || parsed < 0.0f) return false;
     out = parsed;
     return true;
 }
