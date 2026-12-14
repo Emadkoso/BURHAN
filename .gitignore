@@ -6,3 +6,14 @@ dist/
 build/
 sentience/bridges/unity/portable_build_check/bin/
 sentience/bridges/unity/portable_build_check/obj/
+
+# Local secrets and credentials (never commit real values)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials/
