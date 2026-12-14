@@ -12,6 +12,7 @@ CACHE_TIEBREAK_TARGET := $(BUILD_DIR)/cache_tiebreak_stress
 NATIVE_PARITY_TARGET := $(BUILD_DIR)/native_parity_runner
 STATE_MIGRATION_TARGET := $(BUILD_DIR)/state_migration_cross_platform
 NATIVE_PERF_TARGET := $(BUILD_DIR)/native_perf_runner
+BATCH_SLICED_PERF_TARGET := $(BUILD_DIR)/batch_sliced_perf_runner
 BELIEF_BUDGET_TARGET := $(BUILD_DIR)/belief_update_budget
 
 all: $(TARGET)
@@ -68,7 +69,12 @@ $(BELIEF_BUDGET_TARGET): tests/belief_update_budget.cpp src/sentience_core.cpp s
 
 native-perf-runner: $(NATIVE_PERF_TARGET)
 
+$(BATCH_SLICED_PERF_TARGET): tests/batch_sliced_perf.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/batch_sliced_perf.cpp -o $@
+
+batch-sliced-perf-runner: $(BATCH_SLICED_PERF_TARGET)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan test-consolidate-stress test-cache-tiebreak state-migration-tool native-perf-runner
+.PHONY: all clean test test-asan test-consolidate-stress test-cache-tiebreak state-migration-tool native-perf-runner batch-sliced-perf-runner
