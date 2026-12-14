@@ -189,11 +189,17 @@ typedef struct SentienceCacheMissCounters {
     uint64_t try_cached_fast_plan_miss_short_path;
     uint64_t try_cached_fast_plan_miss_npc_not_on_path;
     uint64_t try_cached_fast_plan_miss_cannot_advance;
+    uint64_t try_cached_fast_plan_miss_path_exhausted;
+    uint64_t try_cached_fast_plan_miss_next_not_passable;
+    uint64_t try_cached_fast_plan_miss_next_blacklisted;
     uint64_t try_cached_fast_step_hit;
     uint64_t try_cached_fast_step_miss_boundary_changed;
     uint64_t try_cached_fast_step_miss_short_path;
     uint64_t try_cached_fast_step_miss_npc_not_on_path;
     uint64_t try_cached_fast_step_miss_cannot_advance;
+    uint64_t try_cached_fast_step_miss_path_exhausted;
+    uint64_t try_cached_fast_step_miss_next_not_passable;
+    uint64_t try_cached_fast_step_miss_next_blacklisted;
     uint64_t stress_op_add;
     uint64_t stress_op_sub;
     uint64_t stress_op_mul;
