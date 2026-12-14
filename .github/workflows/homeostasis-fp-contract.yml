@@ -50,6 +50,11 @@ jobs:
         run: |
           "$CXX" --version
           "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
+      - name: Run BeliefStore memory-pressure consolidation correctness test
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: make test-consolidate-stress
       - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
