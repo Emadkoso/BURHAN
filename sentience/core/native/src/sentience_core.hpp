@@ -314,7 +314,8 @@ public:
         int32_t step,
         bool has_key,
         const AntiStuckMonitor& anti_stuck,
-        int32_t& out_next_x, int32_t& out_next_y
+        int32_t& out_next_x, int32_t& out_next_y,
+        SentienceCacheMissCounters* diagnostics = nullptr
     ) noexcept;
 
     std::vector<Coord> cached_path;
@@ -325,6 +326,7 @@ public:
     int32_t last_plan_step = -999;
     int32_t replans_per_episode = 0;
     int32_t total_nodes_expanded = 0;
+    uint64_t replan_interval_due = 0;
 
 private:
     friend class BrainInstance;
@@ -372,6 +374,8 @@ public:
     void step_cached_fast(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd);
     void invalidate_prediction() noexcept { last_pred_.valid = false; }
     void get_stats(SentienceBrainStats& out_stats) const noexcept;
+    void get_cache_miss_counters(SentienceCacheMissCounters& out) const noexcept;
+    void reset_cache_miss_counters() noexcept;
     float get_source_trust(int32_t source_id) const noexcept;
 
 private:
@@ -388,6 +392,7 @@ private:
     int32_t false_trust_count_ = 0;
     float last_energy_ = 100.0f;
     int32_t last_contradictions_ = 0;
+    SentienceCacheMissCounters cache_miss_counters_{};
 
     float compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) const noexcept;
     void record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept;
