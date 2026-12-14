@@ -1,3 +1,7 @@
+## Unreleased — TII per-agent persistence regression
+- Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
+- Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
+
 ## Unreleased — Existing NPC NavMesh integration sample
 - Add a Package Manager-importable Unity sample implementing both observation-source and action-executor contracts for a grid-aligned existing NavMeshAgent NPC.
 - Demonstrate native observation mapping, destination validation, accepted/terminal feedback, cancellation, and failure/timeout handling while leaving navigation authority with the game.
