@@ -1,4 +1,8 @@
-"""Host-supplied semantic answerability policy for evidence-grounded memory recall."""
+"""Optional host-side semantic verifier for asynchronous memory diagnostics.
+
+Local AL-MIZAN governance remains the only retrieval acceptance authority.
+UniversalAgentBrain schedules this callback off the retrieval critical path.
+"""
 from __future__ import annotations
 
 import json
@@ -8,11 +12,12 @@ from typing import Any, Callable, Dict, List
 def build_semantic_answerability_policy(
     chat_model: Callable[[List[Dict[str, str]]], str],
 ) -> Callable[[str, List[Dict[str, Any]]], Any]:
-    """Create a fail-closed verifier backed by an OpenAI-compatible chat model.
+    """Create a bounded-output verifier backed by an OpenAI-compatible chat model.
 
     The model may select exactly one eligible candidate and quote its stored
-    content. The core retrieval layer independently validates candidate ID,
-    provenance, temporal status, and exact quote membership.
+    content. This result is diagnostic only when used by UniversalAgentBrain:
+    local AL-MIZAN validates and decides retrieval independently, without
+    waiting for or trusting this remote result.
     """
     if not callable(chat_model):
         raise TypeError("chat_model must be callable")
