@@ -1,3 +1,8 @@
+## Unreleased — Native Homeostasis floating-point parity
+- Disable floating-point contraction only within `HomeostasisController::update()` using compiler-scoped Clang and GCC pragmas, avoiding translation-unit-wide numerical changes.
+- Add a GCC/Clang compiler matrix for x86_64 and ARM64 Linux plus macOS Clang; verify the native core compiles and the Homeostasis update assembly contains no fused multiply-add on Linux.
+- This change is a portability candidate pending cross-architecture parity regression results; it does not claim the 16/16 parity gate has passed in this branch.
+
 ## Unreleased — TII per-agent persistence regression
 - Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
 - Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
