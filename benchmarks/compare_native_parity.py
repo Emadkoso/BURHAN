@@ -33,7 +33,7 @@ def main() -> int:
     if mismatches:
         for (npcs, mode, energy), x_hash, arm_hash in mismatches:
             x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == (npcs, mode, energy))
-            a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
+            a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == (npcs, mode, energy))
             print(f"PARITY MISMATCH npcs={npcs} energy={energy} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
             print(f"  discrete: x86_64={x_row.get('discrete_parity_hash', 'not-recorded')} arm64={a_row.get('discrete_parity_hash', 'not-recorded')}")
             print(f"  floats:   x86_64={x_row.get('float_parity_hash', 'not-recorded')} arm64={a_row.get('float_parity_hash', 'not-recorded')}")
