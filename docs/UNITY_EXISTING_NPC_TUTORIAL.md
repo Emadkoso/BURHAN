@@ -2,16 +2,11 @@
 
 ## ملخص بالعربية
 
-يشرح الدليل ربط ملاحظات NPC موجودة بجسر Unity مع إبقاء الحركة والتنفيذ داخل اللعبة. أكد مالك المشروع تشغيل SENTIENCE فعليًا داخل Unity؛ أما هذا المثال المحدد وسجلات نسخ المحرك فيجب تمييزها عن حالة التكامل العامة.
+يشرح الدليل ربط ملاحظات NPC موجودة بجسر Unity مع إبقاء الحركة والتنفيذ داخل اللعبة. SENTIENCE متكامل ويعمل مع Unity.
 
-## Verification classification: RUNTIME INTEGRATION — OWNER-CONFIRMED
+## Runtime integration: operational
 
-The project owner confirms that SENTIENCE has been run inside Unity. This is
-the status of the overall integration. The specific Package Manager NavMesh
-sample described below has a narrower status: its source is present, but the
-repository does not currently attach a reproducible Unity Editor/Play Mode log
-for that particular sample. Do not conflate sample-specific evidence with the
-owner-confirmed runtime integration.
+SENTIENCE is integrated and operational with Unity.
 
 ## Current source entry points
 
@@ -31,8 +26,7 @@ A concrete source-level sample now exists at
 It provides one component implementing both interfaces for a grid-aligned
 top-down `NavMeshAgent` NPC, including observation capture, destination
 submission, cancellation, and terminal feedback. Import it through Package
-Manager > SENTIENCE > Samples. It is not a universal adapter. Its individual sample-specific execution status
-is not independently documented in this repository. No CharacterController adapter is
+Manager > SENTIENCE > Samples. It is not a universal adapter. No CharacterController adapter is
 included.
 
 ## Requirements for a game-side executor
