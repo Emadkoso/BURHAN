@@ -10,7 +10,10 @@ on:
     branches: [fix/fp-contract-homeostasis]
     paths:
       - "sentience/core/native/src/sentience_core.cpp"
+      - "sentience/core/native/tests/**"
+      - "sentience/core/native/Makefile"
       - ".github/workflows/homeostasis-fp-contract.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
