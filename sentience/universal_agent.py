@@ -17,6 +17,7 @@ import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from threading import RLock
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
 from sentience.tii import TIIEngine
@@ -232,6 +233,13 @@ class UniversalAgentBrain:
         if answerability_fn is not None and not callable(answerability_fn):
             raise TypeError("answerability_fn must be callable")
         self.answerability_fn = answerability_fn
+        # Optional host LLM checks are diagnostic-only and never block local recall.
+        self._answerability_executor: Optional[ThreadPoolExecutor] = None
+        self._answerability_lock = RLock()
+        self._answerability_inflight: set = set()
+        self._answerability_cache: Dict[str, Dict[str, Any]] = {}
+        self._answerability_cache_limit = 128
+        self._answerability_max_inflight = 32
         if al_mizan_governance is not None and not isinstance(al_mizan_governance, AlMizanGovernance):
             raise TypeError("al_mizan_governance must be an AlMizanGovernance instance")
         self.al_mizan_governance = al_mizan_governance or AlMizanGovernance()
@@ -635,38 +643,20 @@ class UniversalAgentBrain:
                     "candidate": candidate[2],
                     "retrieval": diagnostic_by_id.get(candidate_id, {}),
                 })
+            # Local AL-MIZAN is the sole acceptance authority on the critical
+            # path. Optional host/LLM verification is scheduled asynchronously
+            # for diagnostics and can neither delay nor veto deterministic recall.
             try:
-                # AL-MIZAN is the mandatory deterministic gate. A custom host
-                # answerability callback may further restrict the result, but
-                # cannot override abstention, conflict, or select another item.
-                mizan_decision = self._assess_with_al_mizan(answerability_features)
-                # Run the host callback for diagnostics/policy inspection even
-                # when AL-MIZAN will abstain. Its result can never override that
-                # deterministic abstention or conflict.
-                host_decision = (
-                    self.answerability_fn(query, answerability_features)
-                    if self.answerability_fn is not None else None
-                )
-                if mizan_decision is None:
-                    decision = False
-                elif self.answerability_fn is None:
-                    decision = mizan_decision
-                elif host_decision is True:
-                    decision = mizan_decision
-                elif (
-                    isinstance(host_decision, dict)
-                    and str(host_decision.get("id")) == str(mizan_decision["id"])
-                ):
-                    decision = host_decision
-                else:
-                    decision = False
+                decision = self._assess_with_al_mizan(answerability_features)
             except Exception as exc:
-                decision = False
+                decision = None
                 safe_detail = _redact_model_error_detail(exc)
                 self._retrieval_warning = (
-                    "Answerability policy failed (%s: %s); abstaining from memory retrieval."
+                    "Local answerability policy failed (%s: %s); abstaining from memory retrieval."
                     % (type(exc).__name__, safe_detail)
                 )
+            if self.answerability_fn is not None:
+                self._schedule_answerability_check(query, answerability_features)
             if decision is True:
                 # Backward-compatible host policy: explicit True accepts the
                 # selected shortlist. Prefer the evidence-citing decision below.
@@ -723,6 +713,69 @@ class UniversalAgentBrain:
             for item in diagnostics:
                 item["answerability_accepted"] = None
         return [self._bounded_value(item[2]) for item in selected]
+
+    def _schedule_answerability_check(
+        self, query: str, features: List[Dict[str, Any]]
+    ) -> None:
+        """Run optional host verification off-path with bounded deduplication/cache.
+
+        The result is observational only: it never changes the local AL-MIZAN
+        decision returned by _recall. Failures are retained as diagnostics.
+        """
+        fingerprint = hashlib.sha256(json.dumps(
+            {"query": query, "features": features},
+            ensure_ascii=False, sort_keys=True, default=str,
+        ).encode("utf-8")).hexdigest()
+        now = time.monotonic()
+        with self._answerability_lock:
+            cached = self._answerability_cache.get(fingerprint)
+            if cached and now - cached.get("completed_at", now) < 300.0:
+                return
+            if fingerprint in self._answerability_inflight:
+                return
+            if len(self._answerability_inflight) >= self._answerability_max_inflight:
+                self._retrieval_warning = (
+                    "Optional answerability check deferred: asynchronous queue is full; "
+                    "local deterministic retrieval remains active."
+                )
+                return
+            if self._answerability_executor is None:
+                self._answerability_executor = ThreadPoolExecutor(
+                    max_workers=1, thread_name_prefix="sentience-answerability"
+                )
+            self._answerability_inflight.add(fingerprint)
+            future = self._answerability_executor.submit(
+                self.answerability_fn, query, features
+            )
+
+        def complete(done):
+            try:
+                result = done.result()
+                record = {"result": result, "error": None, "completed_at": time.monotonic()}
+            except Exception as exc:
+                record = {
+                    "result": None,
+                    "error": "%s: %s" % (
+                        type(exc).__name__, _redact_model_error_detail(exc)
+                    ),
+                    "completed_at": time.monotonic(),
+                }
+            with self._answerability_lock:
+                self._answerability_inflight.discard(fingerprint)
+                self._answerability_cache[fingerprint] = record
+                while len(self._answerability_cache) > self._answerability_cache_limit:
+                    oldest = min(
+                        self._answerability_cache,
+                        key=lambda key: self._answerability_cache[key]["completed_at"],
+                    )
+                    self._answerability_cache.pop(oldest, None)
+                if record["error"]:
+                    self._retrieval_warning = (
+                        "Optional asynchronous answerability check failed (%s); "
+                        "local deterministic retrieval was unaffected." % record["error"]
+                    )
+
+        future.add_done_callback(complete)
 
     def _assess_with_al_mizan(
         self, features: List[Dict[str, Any]]
