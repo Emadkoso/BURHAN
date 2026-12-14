@@ -214,6 +214,7 @@ public:
     void reset(float max_energy) noexcept;
     void reset_numeric_op_counters() noexcept;
     void get_numeric_op_counters(SentienceCacheMissCounters& out) const noexcept;
+    void record_uncertainty_division() noexcept;
     void update(float energy, uint8_t last_event, float last_damage,
                 float belief_ratio, float unknown_ratio, float goal_progress,
                 float prediction_error) noexcept;
@@ -417,7 +418,7 @@ private:
     SentienceCacheMissCounters cache_miss_counters_{};
 #endif
 
-    float compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) const noexcept;
+    float compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) noexcept;
     void record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept;
 };
 
