@@ -184,10 +184,10 @@ int main(int argc, char** argv) {
 
     for (int32_t i = 0; i < npc_count; ++i) {
         Agent& agent = agents[static_cast<size_t>(i)];
-        agent.x = 4 + (i * 17) % 56;
-        agent.y = 4 + (i * 29) % 56;
-        agent.goal_x = 4 + (i * 37 + 23) % 56;
-        agent.goal_y = 4 + (i * 43 + 31) % 56;
+        agent.x = 6 + (i * 17) % 52;
+        agent.y = 6 + (i * 29) % 52;
+        agent.goal_x = 6 + (i * 37 + 23) % 52;
+        agent.goal_y = 6 + (i * 43 + 31) % 52;
         if (agent.goal_x == agent.x && agent.goal_y == agent.y) agent.goal_x = 59;
 
         brains[static_cast<size_t>(i)] =
