@@ -224,7 +224,7 @@ int main() {
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
-                 "max_update_gap_at_60fps_ms,p99_frame_ms,max_frame_ms\n";
+                 "max_update_gap_at_60fps_ms,fairness_gate_full_5000us,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -241,7 +241,7 @@ int main() {
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
-                          << s.max_update_gap_at_60fps_ms << "," << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
+                          << s.max_update_gap_at_60fps_ms << "," << (s.fairness_pass ? "PASS" : "FAIL") << ","\n                          << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
     }
