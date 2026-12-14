@@ -62,7 +62,7 @@ namespace Sentience.CognitiveAI.Samples
 
             if (_agent == null || !_agent.isOnNavMesh || _agent.pathPending) return;
             if (_agent.pathStatus == NavMeshPathStatus.PathInvalid ||
-                _agent.pathStatus == NavMeshPathStatus.PathPartial)
+                _agent.pathStatus == NavMeshPathStatus.PathPartial || !_agent.hasPath)
             {
                 FinishPending(SentienceAdapterFeedbackStatus.Failed, SentienceEventType.Blocked);
                 return;
