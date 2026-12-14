@@ -20,8 +20,8 @@ jobs:
             runner: ubuntu-22.04
             expected_machine: x86_64
           - arch: arm64
-            runner: macos-14
-            expected_machine: arm64
+            runner: ubuntu-24.04-arm
+            expected_machine: aarch64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
