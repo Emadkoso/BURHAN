@@ -145,7 +145,7 @@ jobs:
             exit 1
           fi
           echo "No fused multiply-add instructions found in sentience_core.o"
-      - name: Measure candidate versus pre-cache baseline frame p99 on Apple Silicon
+      - name: Measure candidate versus untouched main frame p99 on Apple Silicon
         if: runner.os == 'macOS'
         working-directory: sentience/core/native
         env:
