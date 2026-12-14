@@ -7,6 +7,7 @@ on:
     paths:
       - "sentience/core/native/tests/batch_sliced_perf.cpp"
       - "sentience/core/native/tests/analyze_batch_sliced_ab.py"
+      - "sentience/core/native/tests/check_fail_gate.py"
       - "sentience/core/native/src/sentience_core.cpp"
       - "sentience/core/native/src/sentience_core.hpp"
       - "sentience/core/native/include/sentience_c_api.h"
