@@ -13,6 +13,7 @@ from sentience.navigator import Navigator, PlanResult
 from sentience.prediction import PredictionEngine
 from sentience.registry import ToolRegistry
 from sentience.universal_agent import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from sentience.semantic_embeddings import EnglishE5Small
 from sentience.self_model import SelfModel
 from sentience.types import (
     ActionType,
@@ -59,6 +60,7 @@ __all__ = [
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",
     "AgentTool",
+    "EnglishE5Small",
     "TII20",
     "UniversalCognitiveArchitecture",
     "MemoryEngine",
