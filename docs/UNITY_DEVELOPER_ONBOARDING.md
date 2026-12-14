@@ -16,36 +16,30 @@ The demo README describes the sample scene and its Edit Mode test entry. Run the
 
 ## 2. Attach the cognitive layer to an existing NPC
 
-Keep the game's current movement, animation, physics, navigation, and action-permission systems in place. SENTIENCE proposes decisions; it must not become the authority that directly moves or authorizes the NPC.
+Keep the game's current movement, animation, physics, navigation, and action-permission systems in place. SENTIENCE proposes decisions; the game-side executor validates and carries them out.
 
-On the existing NPC GameObject:
+### Import the concrete NavMesh sample
 
-1. Keep its existing controller and, if applicable, its `NavMeshAgent`.
-2. Add `SentienceExistingNpcObservationSource`.
-3. Add `SentienceExistingNpcNavMeshExecutor` only if the NPC uses a compatible `NavMeshAgent`.
-4. Add `SentienceExistingNpcBridge`.
-5. Assign the observation-source component and executor component to the matching fields on the bridge.
-6. Assign the same bridge instance to the executor's `bridge` field.
-7. Assign a `SentienceConfig` asset if the project uses one; otherwise the bridge uses its default native configuration.
-8. Configure the observation source and executor fields below, then verify the NPC still works with the cognitive bridge disabled.
+1. Install the SENTIENCE package in a Unity 2021.3 LTS project.
+2. Open **Window → Package Manager**, select SENTIENCE, expand **Samples**, and import **SENTIENCE — Existing NPC NavMesh Integration**.
+3. Bake a NavMesh and ensure the existing NPC has a `NavMeshAgent`.
+4. Add `SentienceExistingNpcBridge` and the sample's `ExistingNpcNavMeshAdapter` to the NPC GameObject.
+5. Assign the same `ExistingNpcNavMeshAdapter` component to both the bridge's **Observation Source Component** and **Action Executor Component** fields.
+6. Assign the bridge back to the adapter. Set the goal Transform, cell size, vision radius, obstacle layer, and hazard layer.
+7. Exclude the NPC's own collider and walkable floor from the obstacle/hazard masks. Align the sample's grid origin to world origin.
+8. Run with a compatible native SENTIENCE library available for the current Editor/player OS and architecture.
 
-### Observation source fields
+The sample component implements both `ISentienceObservationSource` and `ISentienceActionExecutor`. It is a concrete, source-level reference adapter; it has not yet been verified in Unity Editor or Play Mode.
 
-- `goalTransform`: optional world-space goal.
-- `maxEnergy` and `currentEnergy`: game-owned energy values.
-- `visionRadius`: radius of the sampled grid around the NPC.
-- `worldUnitsPerGridCell`: world distance represented by one grid cell; keep it positive and consistent with the executor.
-- `blockedLayers`: layers treated as blocked by the sample's `Physics.CheckSphere` query.
+### Sample boundaries
 
-The sample maps world X/Z to grid X/Y and samples a square neighborhood. It is a starter mapping, not a general perception system. Adapt it to the game's own world model, obstacles, goals, and energy rules before relying on it.
+- The sample maps world X/Z to grid X/Y and probes a square local neighborhood using 3D physics.
+- It supports cardinal movement, Wait, and Interact. Wait/Interact are currently no-op examples.
+- It represents one goal and basic blocked/hazard cells. It does not model keys, doors, combat, cover, animation, or arbitrary game-specific actions.
+- Physics probing and per-tick cell allocation prioritize clarity over crowd-scale performance.
+- Replace the sample observation mapping and executor policy with the target game's own world model and controller contract before commercial deployment.
 
-### NavMesh executor fields
-
-- `bridge`: the same `SentienceExistingNpcBridge` component.
-- `worldUnitsPerGridCell`: must match the observation source.
-- `completionDistance`: distance at which the sample reports a movement request completed.
-
-The supplied executor supports the four cardinal movement actions plus Wait and Interact. It does not implement arbitrary game actions, combat, animation, or a general action vocabulary. Replace or extend it through the `ISentienceActionExecutor` contract for a real game.
+For a non-NavMesh NPC, implement the same two interfaces around the existing controller. Do not add a second movement authority or bypass game-side validation.
 
 ## 3. Runtime contract
 
