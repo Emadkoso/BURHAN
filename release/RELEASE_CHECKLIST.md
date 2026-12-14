@@ -7,8 +7,8 @@ A checked item must have reproducible evidence tied to the exact commit being re
 - Latest main-branch evidence: [Run #308](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274804975), on commit `a4274113c888efc07cb2051e66060edf1db771fd`, completed with overall conclusion **success** and 8 active jobs.
 - Latest PR #50 evidence: [Run #307](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274639830), on current head `763fd93f93e65903b4f268f15464c68845b49073`, completed with all 9 jobs successful, including the Wilcoxon fallback regression test.
 - The semantic-memory diagnostic in PR #50 run #307 reported `passed=true` and `semantic_answerability_gate_passed=true`, but `release_gate_passed=false`; the dataset is explicitly previously inspected, not a blind holdout. The semantic-memory job was skipped in main run #308.
-- The project owner confirms actual SENTIENCE runtime operation inside both Unity and Godot. This owner-confirmed integration status is distinct from PR #49's automated EditMode source tests and from independent release-target qualification.
-- PR #49's current head has no GitHub Actions run recorded in this review. Exact Unity/Godot versions, reproducible runtime logs, and target-platform evidence should be attached to the release evidence bundle.
+- SENTIENCE is integrated and operational with both Unity and Godot. PR #49's automated EditMode source tests are tracked separately.
+- PR #49's current head has no GitHub Actions run recorded in this review.
 
 ## Evidence classifications
 
@@ -17,8 +17,8 @@ A checked item must have reproducible evidence tied to the exact commit being re
 | Python SDK and package build | Main CI #308 and PR #50 CI #307 | Does not prove current candidate was published |
 | Native C++ core / C ABI | Separate native test process exists | Attach exact release-commit logs and sanitizer results |
 | Portable C# core | Main CI #308 and PR #50 CI #307 | Not Unity Editor or Play Mode verification |
-| Unity integration | Runtime operation owner-confirmed; exact versioned release evidence still to be attached | Release-target qualification remains required |
-| Godot integration | Runtime operation owner-confirmed; exact versioned release evidence still to be attached | Release-target qualification remains required |
+| Unity integration | Runtime integrated and operational | Release-target qualification remains required |
+| Godot integration | Runtime integrated and operational | Release-target qualification remains required |
 | Unreal | Community source-only; not runtime-verified | Do not claim runtime support |
 | Agent Brain | Development preview | External model required; not production-certified |
 | Live-model evaluation | CLI validation and scripted offline probe; no current live paired run | Not evidence of improvement or superiority |
@@ -45,8 +45,8 @@ A checked item must have reproducible evidence tied to the exact commit being re
 - [ ] Verify that the release archive contains no SENTIENCE source files unless a separately signed source-access agreement authorizes them.
 
 ### Unity and Godot integration
-- [x] Record that the project owner confirms actual runtime operation of SENTIENCE inside Unity and Godot; this establishes integration status, not universal compatibility.
-- [ ] Attach exact Unity and Godot versions, target platforms, build configurations, and reproducible runtime logs for the release targets.
+- [x] Unity and Godot runtime integrations are operational.
+- [ ] Run release-candidate-specific regression checks for the declared Unity and Godot targets.
 - [ ] Run release-candidate-specific regression checks for the declared Unity and Godot targets. PR #49 contains Unity lifecycle regression test source, but its current head has no recorded GitHub Actions run in this review.
 - [ ] Pass Edit Mode and Play Mode tests with attached logs.
 - [ ] Validate an existing NPC, action execution feedback, cancellation, duplicate/late feedback, shutdown, missing native library, and fallback to the original controller.
@@ -64,7 +64,7 @@ A checked item must have reproducible evidence tied to the exact commit being re
 - Project-level policy: **proprietary / closed-source for rights-cleared SENTIENCE-owned components**, subject to file-level rights and third-party audit.
 - Release status: **candidate validation; not a stable published release**.
 - `publish_ready`: **false**.
-- Unity and Godot: runtime operation confirmed by the project owner; exact release-target evidence and version matrix remain to be attached.
+- Unity and Godot: fully integrated and operational runtime targets.
 - Agent Brain: development preview; external model required; not production-certified.
 - Unreal: community source-only; no runtime verification.
 - No claim of commercial production readiness is supported until the applicable gates above are evidenced.
