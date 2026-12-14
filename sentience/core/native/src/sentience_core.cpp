@@ -1073,15 +1073,18 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
                                        : 0.0f;
         if (obs.has_goal && energy_ratio < 0.7f) {
             int32_t nearest_distance = INT32_MAX;
-            beliefs_.cells.for_each([&](uint64_t, const BeliefCell& cell) {
+            uint64_t nearest_key = UINT64_MAX;
+            beliefs_.cells.for_each([&](uint64_t key, const BeliefCell& cell) {
                 if (cell.tile_type != SENTIENCE_TILE_CACHE ||
                     (cell.x == obs.pos_x && cell.y == obs.pos_y)) {
                     return;
                 }
                 const int32_t distance = std::abs(cell.x - obs.pos_x) +
                                          std::abs(cell.y - obs.pos_y);
-                if (distance < nearest_distance) {
+                if (prefer_cache_candidate(distance, key,
+                                           nearest_distance, nearest_key)) {
                     nearest_distance = distance;
+                    nearest_key = key;
                     target_x = cell.x;
                     target_y = cell.y;
                     targeting_cache = true;
@@ -1210,7 +1213,17 @@ bool BrainInstance::serialize_state(std::vector<uint8_t>& out) const {
 
     writer.u8(beliefs_.boundary_changed ? 1 : 0);
     writer.u64(static_cast<uint64_t>(beliefs_.cells.size()));
-    beliefs_.cells.for_each([&](uint64_t, const BeliefCell& cell) {
+    std::vector<std::pair<uint64_t, BeliefCell>> ordered_cells;
+    ordered_cells.reserve(beliefs_.cells.size());
+    beliefs_.cells.for_each([&](uint64_t key, const BeliefCell& cell) {
+        ordered_cells.emplace_back(key, cell);
+    });
+    std::sort(ordered_cells.begin(), ordered_cells.end(),
+              [](const auto& a, const auto& b) {
+                  return a.first < b.first;
+              });
+    for (const auto& entry : ordered_cells) {
+        const BeliefCell& cell = entry.second;
         writer.i32(cell.x);
         writer.i32(cell.y);
         writer.u8(cell.tile_type);
@@ -1223,7 +1236,7 @@ bool BrainInstance::serialize_state(std::vector<uint8_t>& out) const {
         writer.i32(cell.last_seen_step);
         writer.f32(cell.confidence);
         writer.f32(cell.observed_damage);
-    });
+    }
     writer.u32(static_cast<uint32_t>(beliefs_.sources_.size()));
     for (const SourceTrust& source : beliefs_.sources_) {
         writer.f32(source.trust_score);
