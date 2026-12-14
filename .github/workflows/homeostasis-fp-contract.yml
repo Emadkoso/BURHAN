@@ -310,9 +310,9 @@ jobs:
           merge-multiple: true
       - name: Require Apple Silicon retained-cell fingerprints to match Linux ARM64
         run: |
-          grep '^fingerprint=' consolidate-artifacts/consolidate-stress-macos-15-clang++.txt > "$RUNNER_TEMP/apple-fingerprints.txt"
-          grep '^fingerprint=' consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-g++.txt > "$RUNNER_TEMP/linux-arm-gcc-fingerprints.txt"
-          grep '^fingerprint=' consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-clang++.txt > "$RUNNER_TEMP/linux-arm-clang-fingerprints.txt"
+          grep -oE 'fingerprint=[[:xdigit:]]+' consolidate-artifacts/consolidate-stress-macos-15-clang++.txt > "$RUNNER_TEMP/apple-fingerprints.txt"
+          grep -oE 'fingerprint=[[:xdigit:]]+' consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-g++.txt > "$RUNNER_TEMP/linux-arm-gcc-fingerprints.txt"
+          grep -oE 'fingerprint=[[:xdigit:]]+' consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-clang++.txt > "$RUNNER_TEMP/linux-arm-clang-fingerprints.txt"
           diff -u "$RUNNER_TEMP/apple-fingerprints.txt" "$RUNNER_TEMP/linux-arm-gcc-fingerprints.txt"
           diff -u "$RUNNER_TEMP/apple-fingerprints.txt" "$RUNNER_TEMP/linux-arm-clang-fingerprints.txt"
 
