@@ -54,11 +54,13 @@ jobs:
         working-directory: sentience/core/native
         run: |
           "$CXX" -std=c++17 -O3 -fPIC -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-          objdump -d -C "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
-          # Scan every instruction in the translation unit object, not only
-          # HomeostasisController::update or its currently visible callers.
-          if grep -Eio '\b(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)\b' "$RUNNER_TEMP/sentience_core.asm" |
-             tee "$RUNNER_TEMP/fma-instructions.txt"; then
+          objdump -d "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
+          # Extract instruction mnemonics from the entire object, independent
+          # of architecture-specific operand and byte-column formatting.
+          awk -F '\\t' 'NF >= 3 { split($3, parts, /[[:space:]]+/); print parts[1] }' "$RUNNER_TEMP/sentience_core.asm" |
+            grep -Eio '^(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)$' |
+            tee "$RUNNER_TEMP/fma-instructions.txt" || true
+          if test -s "$RUNNER_TEMP/fma-instructions.txt"; then
             echo "Fused multiply-add instruction(s) found in sentience_core.o"
             exit 1
           fi
