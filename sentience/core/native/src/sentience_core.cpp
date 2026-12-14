@@ -979,7 +979,12 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
         step(obs, out_cmd);
         return;
     }
-    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny, &cache_miss_counters_)) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    SentienceCacheMissCounters* cache_diagnostics = &cache_miss_counters_;
+#else
+    SentienceCacheMissCounters* cache_diagnostics = nullptr;
+#endif
+    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny, cache_diagnostics)) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.hit_fast_path;
 #endif
