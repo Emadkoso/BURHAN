@@ -47,6 +47,50 @@ class MultilingualE5Small:
         return self.embed_passage(text)
 
 
+class EnglishE5Small:
+    """Lazy English E5 adapter for intfloat/e5-small-v2.
+
+    The optional sentence-transformers dependency is imported only when the
+    first embedding is requested. No model is downloaded during package import
+    or provider construction.
+    """
+
+    def __init__(self, model_name: str = "intfloat/e5-small-v2",
+                 device: Optional[str] = None) -> None:
+        self.model_name = model_name
+        self.device = device
+        self._model = None
+
+    def _load(self):
+        if self._model is None:
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Semantic retrieval requires the optional 'semantic' extra "
+                    "(sentence-transformers); lexical fallback remains available."
+                ) from exc
+            kwargs = {"device": self.device} if self.device else {}
+            self._model = SentenceTransformer(self.model_name, **kwargs)
+        return self._model
+
+    def _encode(self, text: str, prefix: str) -> List[float]:
+        vector = self._load().encode(
+            prefix + str(text), normalize_embeddings=True,
+            convert_to_numpy=True, show_progress_bar=False,
+        )
+        return [float(value) for value in vector.tolist()]
+
+    def embed_query(self, text: str) -> List[float]:
+        return self._encode(text, "query: ")
+
+    def embed_passage(self, text: str) -> List[float]:
+        return self._encode(text, "passage: ")
+
+    def __call__(self, text: str) -> List[float]:
+        return self.embed_passage(text)
+
+
 class MultilingualMMARCOCrossEncoder:
     """Optional multilingual pairwise relevance verifier for retrieval candidates.
 
