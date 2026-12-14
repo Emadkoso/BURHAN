@@ -24,4 +24,5 @@ target_compile_definitions(sentience_gdext PRIVATE SENTIENCE_EXPORTS=1)
 target_link_libraries(sentience_gdext PRIVATE godot-cpp)
 set_target_properties(sentience_gdext PROPERTIES
     OUTPUT_NAME "sentience_gdext.${GODOT_PLATFORM}.$<LOWER_CASE:$<CONFIG>>.${GODOT_ARCH}"
-    LIBRARY_OUTPUT_DIRECTORY "${EXTENSION_OUTPUT_DIR}")
+    LIBRARY_OUTPUT_DIRECTORY "${EXTENSION_OUTPUT_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY "${EXTENSION_OUTPUT_DIR}")
