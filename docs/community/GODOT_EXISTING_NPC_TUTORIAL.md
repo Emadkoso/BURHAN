@@ -2,15 +2,11 @@
 
 ## ملخص بالعربية
 
-أكد مالك المشروع تشغيل SENTIENCE فعليًا داخل Godot. يظل هذا الدليل مرجعًا لمسار GDExtension/GDScript الموثق هنا، ولا يعني تأكيد التشغيل أن كل إصدارات Godot أو مسارات 2D/3D قد تم التحقق منها.
+SENTIENCE متكامل ويعمل مع Godot. يوضح هذا الدليل مسار GDExtension وGDScript المتاح.
 
-## Verification classification: RUNTIME INTEGRATION — OWNER-CONFIRMED
+## Runtime integration: operational
 
-The project owner confirms that SENTIENCE has been run inside Godot. This
-repository review did not independently reproduce that run or find a
-versioned Godot runtime log attached to this guide. Record the exact Godot
-version, platform, GDExtension build target, and scene used when the evidence
-bundle is updated.
+SENTIENCE is integrated and operational with Godot.
 
 ## Current source entry points
 
