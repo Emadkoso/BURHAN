@@ -380,6 +380,7 @@ int main(int argc, char** argv) {
     std::vector<double> belief_map_allocated_bytes;
     std::vector<double> estimated_brain_memory_bytes;
     uint64_t belief_map_allocated_bytes_total = 0;
+    uint64_t belief_map_entry_size_bytes = 0;
     belief_cell_counts.reserve(static_cast<size_t>(npc_count));
     belief_map_capacity_slots.reserve(static_cast<size_t>(npc_count));
     belief_map_allocated_bytes.reserve(static_cast<size_t>(npc_count));
@@ -393,6 +394,7 @@ int main(int argc, char** argv) {
         belief_map_capacity_slots.push_back(static_cast<double>(map_stats.capacity_slots));
         belief_map_allocated_bytes.push_back(static_cast<double>(map_stats.allocated_bytes));
         belief_map_allocated_bytes_total += map_stats.allocated_bytes;
+        belief_map_entry_size_bytes = map_stats.entry_size_bytes;
         estimated_brain_memory_bytes.push_back(static_cast<double>(one_stats.estimated_memory_bytes));
         SentienceCacheMissCounters one{};
         sentience_brain_get_cache_miss_counters(brain, &one);
@@ -525,7 +527,8 @@ int main(int argc, char** argv) {
               << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_step_miss_path_exhausted << ","
               << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_step_miss_next_not_passable << ","
               << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_step_miss_next_blacklisted << "}},"
-              << "\"first_measured_update_float_bits\":{"
+              << "\"first_measured_observation_step\":" << kWarmupTicks << ","
+              << "\"first_measured_update_float_fingerprint_hashes\":{"
               << "\"unknown_ratio\":\"" << std::hex << cache_diag.first_update_unknown_ratio_bits << "\","
               << "\"uncertainty_raw\":\"" << cache_diag.first_update_uncertainty_raw_bits << "\","
               << "\"uncertainty_final\":\"" << cache_diag.first_update_uncertainty_final_bits << "\","
@@ -585,8 +588,9 @@ int main(int argc, char** argv) {
               << "\"p95\":" << percentile(belief_map_allocated_bytes, 95.0) << ","
               << "\"p99\":" << percentile(belief_map_allocated_bytes, 99.0) << ","
               << "\"max\":" << *std::max_element(belief_map_allocated_bytes.begin(), belief_map_allocated_bytes.end()) << "},"
+              << "\"belief_map_entry_size_bytes\":" << belief_map_entry_size_bytes << ","
               << "\"belief_map_allocated_bytes_total\":" << belief_map_allocated_bytes_total << ","
-              << "\"estimated_brain_memory_bytes_per_npc\":{"
+              << "\"reported_stats_estimated_memory_bytes_per_npc\":{"
               << "\"p50\":" << percentile(estimated_brain_memory_bytes, 50.0) << ","
               << "\"p95\":" << percentile(estimated_brain_memory_bytes, 95.0) << ","
               << "\"p99\":" << percentile(estimated_brain_memory_bytes, 99.0) << ","
