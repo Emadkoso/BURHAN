@@ -313,6 +313,9 @@ void BeliefStore::update_from_observation(
 }
 
 void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, float keep_ratio) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++consolidate_calls_entry;
+#endif
     if (cells.empty()) return;
     size_t target = std::max<size_t>(1, static_cast<size_t>(static_cast<float>(cells.size()) * keep_ratio));
     if (budget_.max_belief_size > 0) {
@@ -326,6 +329,9 @@ void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, flo
 #endif
     consolidate_scratch_.reserve(cells.size());
     cells.for_each([&](uint64_t key, const BeliefCell& c) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++consolidate_cells_processed;
+#endif
         float score = c.confidence * 10.0f + static_cast<float>(c.last_seen_step) * 0.01f;
         if (c.tile_type == SENTIENCE_TILE_GOAL || c.tile_type == SENTIENCE_TILE_KEY || c.tile_type == SENTIENCE_TILE_DOOR) {
             score += 100.0f;
@@ -662,9 +668,25 @@ float Navigator::cell_cost(
     int32_t x, int32_t y, const BeliefStore& beliefs,
     float hazard_multiplier, const AntiStuckMonitor& anti_stuck, int32_t step
 ) const noexcept {
-    if (anti_stuck.is_blacklisted(x, y, step)) return 100.0f;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++cell_cost_calls_entry;
+#endif
+    if (anti_stuck.is_blacklisted(x, y, step)) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++cell_cost_early_return;
+#endif
+        return 100.0f;
+    }
     const BeliefCell* c = beliefs.get(x, y);
-    if (!c) return 1.25f;
+    if (!c) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++cell_cost_early_return;
+#endif
+        return 1.25f;
+    }
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++cell_cost_full_compute;
+#endif
     float cost = 1.0f;
     if (c->tile_type == SENTIENCE_TILE_HAZARD || c->overlay == SENTIENCE_OVERLAY_FIRE) {
         float dmg = c->observed_damage > 0.0f ? c->observed_damage : 5.0f;
@@ -1766,6 +1788,11 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
     out.try_cached_fast_step_miss_path_exhausted = navigator_.try_cached_fast_step_miss_path_exhausted;
     out.try_cached_fast_step_miss_next_not_passable = navigator_.try_cached_fast_step_miss_next_not_passable;
     out.try_cached_fast_step_miss_next_blacklisted = navigator_.try_cached_fast_step_miss_next_blacklisted;
+    out.cell_cost_calls_entry = navigator_.cell_cost_calls_entry;
+    out.cell_cost_early_return = navigator_.cell_cost_early_return;
+    out.cell_cost_full_compute = navigator_.cell_cost_full_compute;
+    out.consolidate_calls_entry = beliefs_.consolidate_calls_entry;
+    out.consolidate_cells_processed = beliefs_.consolidate_cells_processed;
     homeostasis_.get_numeric_op_counters(out);
 #else
     out = SentienceCacheMissCounters{};
@@ -1796,6 +1823,11 @@ void BrainInstance::reset_cache_miss_counters() noexcept {
     navigator_.try_cached_fast_step_miss_path_exhausted = 0;
     navigator_.try_cached_fast_step_miss_next_not_passable = 0;
     navigator_.try_cached_fast_step_miss_next_blacklisted = 0;
+    navigator_.cell_cost_calls_entry = 0;
+    navigator_.cell_cost_early_return = 0;
+    navigator_.cell_cost_full_compute = 0;
+    beliefs_.consolidate_calls_entry = 0;
+    beliefs_.consolidate_cells_processed = 0;
 #endif
 }
 
