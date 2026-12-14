@@ -48,6 +48,13 @@ jobs:
           grep -m1 '^flags' /proc/cpuinfo || grep -m1 '^Features' /proc/cpuinfo || true
       - name: Build instrumented native benchmark
         run: make -C sentience/core/native baseline-runner CXX=c++
+      - name: Inspect generated Homeostasis FP instructions
+        run: |
+          c++ -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_fp_probe.o
+          echo "=== HomeostasisController::update generated instructions ==="
+          objdump -d -C /tmp/sentience_core_fp_probe.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -E 'fmadd|fmla|vfmadd|mulss|addss|mulsd|addsd' || true
+          echo "=== Translation-unit FMA instruction count ==="
+          objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '\\b(fmadd|fmla|vfmadd)' || true
       - name: Run 64x64 baseline matrix
         run: |
           python benchmarks/native_baseline.py \
