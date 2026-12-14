@@ -21,7 +21,7 @@ A checked item must have reproducible evidence tied to the exact commit being re
 | Unreal / Godot | Community source-only; not runtime-verified | Do not claim official support |
 | Agent Brain | Development preview | External model required; not production-certified |
 | Live-model evaluation | Small historical pilot only | Not broad evidence of improvement or superiority |
-| Commercial rights provenance | File-by-file audit pending | Blocking for a fully cleared commercial distribution |
+| Commercial rights provenance | File-by-file audit pending | Blocking for a fully cleared closed-source commercial distribution |
 
 ## Release-candidate gates
 
@@ -33,11 +33,13 @@ A checked item must have reproducible evidence tied to the exact commit being re
 - [ ] Publish the candidate to TestPyPI using the configured trusted workflow, then install it in a clean environment and run import/API smoke tests.
 - [ ] Create a tag and release only after all blocking gates pass.
 
-### Licensing and provenance
-- [ ] Complete file-by-file copyright and license-header review, including historical Apache-2.0 and legacy notices.
-- [ ] Review dependencies and third-party notices for the exact distribution archive.
-- [ ] Confirm commercial licensing rights for every included component before selling that distribution.
-- [ ] Obtain qualified legal review of commercial terms and customer-facing license workflow.
+### Proprietary licensing and provenance
+- [ ] Complete file-by-file copyright, contributor, and license-header review, including historical Apache-2.0, AGPL-3.0, and legacy notices.
+- [ ] Review every dependency and third-party notice in the exact distribution archive.
+- [ ] Confirm that every component in the closed-source build is owned by the Licensor or can lawfully be distributed in compiled form under its applicable license.
+- [ ] Exclude, replace, or separately comply with any component that cannot be included in the proprietary distribution.
+- [ ] Obtain qualified legal review of the proprietary customer agreement, privacy/security terms, and customer-facing license workflow.
+- [ ] Verify that the release archive contains no SENTIENCE source files unless a separately signed source-access agreement authorizes them.
 
 ### Unity integration
 - [ ] Run the project in the actual Unity Editor on the declared Unity version.
@@ -54,7 +56,7 @@ A checked item must have reproducible evidence tied to the exact commit being re
 ## Release truth
 
 - Candidate version: **1.5.1-rc.1**.
-- Project-level license: **AGPL-3.0-or-later OR SENTIENCE Commercial License**, subject to file-level rights and third-party audit.
+- Project-level policy: **proprietary / closed-source for rights-cleared SENTIENCE-owned components**, subject to file-level rights and third-party audit.
 - Release status: **candidate validation; not a stable published release**.
 - `publish_ready`: **false**.
 - Unity: official target; Editor/Play Mode verification pending.
