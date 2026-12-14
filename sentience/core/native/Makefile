@@ -9,6 +9,7 @@ ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
 BASELINE_RUNNER := $(BUILD_DIR)/native_baseline_runner
 NO_FP_CONTRACT_RUNNER := $(BUILD_DIR)/native_baseline_runner_no_fp_contract
+HOMEOSTASIS_NO_FP_CONTRACT_RUNNER := $(BUILD_DIR)/native_baseline_runner_homeostasis_no_fp_contract
 BASELINE_SOURCES := src/sentience_core.cpp tests/native_baseline.cpp tests/allocation_telemetry.cpp
 
 all: $(TARGET)
@@ -43,6 +44,11 @@ $(NO_FP_CONTRACT_RUNNER): $(BASELINE_SOURCES) src/sentience_core.hpp include/sen
 	$(CXX) $(CXXFLAGS) -ffp-contract=off -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread $(BASELINE_SOURCES) -o $@
 
 baseline-runner-no-fp-contract: $(NO_FP_CONTRACT_RUNNER)
+
+$(HOMEOSTASIS_NO_FP_CONTRACT_RUNNER): $(BASELINE_SOURCES) src/sentience_core.hpp include/sentience_c_api.h tests/allocation_telemetry.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -DSENTIENCE_DIAGNOSTIC_HOMEOSTASIS_NO_FP_CONTRACT=1 -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread $(BASELINE_SOURCES) -o $@
+
+baseline-runner-homeostasis-no-fp-contract: $(HOMEOSTASIS_NO_FP_CONTRACT_RUNNER)
 
 clean:
 	rm -rf $(BUILD_DIR)
