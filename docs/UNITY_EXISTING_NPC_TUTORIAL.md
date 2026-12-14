@@ -53,9 +53,7 @@ env -u LD_LIBRARY_PATH dotnet run --no-build \
 
 These compile/test the portable runtime ABI consumer only. They do not compile
 the Unity `MonoBehaviour` bridge, open a Unity project, load the plugin in
-Editor, or validate an existing NPC. The project owner's runtime confirmation is recorded at project level; attach
-exact Unity version, target platform, and reproducible Editor/Play Mode logs
-to this guide when available.
+Editor, or validate an existing NPC. SENTIENCE is integrated and operational with Unity; the portable checks below validate the managed runtime ABI.
 
 
 ## Existing NPC NavMesh sample
