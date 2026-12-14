@@ -56,16 +56,24 @@ int main() {
         return 1;
     }
 
-    // The caller can make progress only by explicitly resubmitting the unprocessed suffix.
-    beliefs.update_from_observation(3, cells.data() + 50, kVisibleCells - 50,
+    // Each call has its own 50-cell cap. The caller must retain and chunk the suffix.
+    beliefs.update_from_observation(3, cells.data() + 50, 50,
                                     &contradictions, &source_contradictions);
-    if (beliefs.cells.size() != static_cast<size_t>(kVisibleCells)) {
-        std::cerr << "FAIL: explicit 71-cell remainder should complete the set; got "
+    if (beliefs.cells.size() != 100) {
+        std::cerr << "FAIL: second explicit 50-cell chunk should bring the total to 100; got "
                   << beliefs.cells.size() << "\n";
         return 1;
     }
 
-    std::cout << "PASS: budget=50; tick1=50/121; tick2 repeated full input still=50; "
-                 "explicit remainder tick3=121/121\n";
+    beliefs.update_from_observation(4, cells.data() + 100, 21,
+                                    &contradictions, &source_contradictions);
+    if (beliefs.cells.size() != static_cast<size_t>(kVisibleCells)) {
+        std::cerr << "FAIL: final 21-cell chunk should complete the set; got "
+                  << beliefs.cells.size() << "\n";
+        return 1;
+    }
+
+    std::cout << "PASS: budget=50; repeated full input stays=50; "
+                 "explicit chunks 50+50+21 complete 121/121\n";
     return 0;
 }
