@@ -48,6 +48,9 @@ def main():
     for row in rows:
         key = (row["fma"], row["ordering_fixes"], row["mode"], row["budget_us"])
         groups.setdefault(key, []).append(row)
+    for key, group in groups.items():
+        if len(group) != 3:
+            raise SystemExit(f"FAIL: expected exactly 3 repetitions for {key}, found {len(group)}")
 
     summary = []
     for key, group in sorted(groups.items()):
