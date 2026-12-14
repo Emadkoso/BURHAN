@@ -343,11 +343,17 @@ public:
     uint64_t try_cached_fast_plan_miss_short_path = 0;
     uint64_t try_cached_fast_plan_miss_npc_not_on_path = 0;
     uint64_t try_cached_fast_plan_miss_cannot_advance = 0;
+    uint64_t try_cached_fast_plan_miss_path_exhausted = 0;
+    uint64_t try_cached_fast_plan_miss_next_not_passable = 0;
+    uint64_t try_cached_fast_plan_miss_next_blacklisted = 0;
     uint64_t try_cached_fast_step_hit = 0;
     uint64_t try_cached_fast_step_miss_boundary_changed = 0;
     uint64_t try_cached_fast_step_miss_short_path = 0;
     uint64_t try_cached_fast_step_miss_npc_not_on_path = 0;
     uint64_t try_cached_fast_step_miss_cannot_advance = 0;
+    uint64_t try_cached_fast_step_miss_path_exhausted = 0;
+    uint64_t try_cached_fast_step_miss_next_not_passable = 0;
+    uint64_t try_cached_fast_step_miss_next_blacklisted = 0;
 #endif
 
 private:
