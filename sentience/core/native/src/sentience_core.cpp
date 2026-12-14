@@ -576,8 +576,16 @@ bool Navigator::try_cached_fast(
     bool has_key,
     const AntiStuckMonitor& anti_stuck,
     int32_t& out_next_x, int32_t& out_next_y,
-    SentienceCacheMissCounters* diagnostics
+    SentienceCacheMissCounters* diagnostics,
+    bool called_from_plan
 ) noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++try_cached_fast_calls_entry;
+    if (called_from_plan) ++try_cached_fast_calls_from_plan;
+    else ++try_cached_fast_calls_from_step_cached_fast;
+#else
+    (void)called_from_plan;
+#endif
     if (beliefs.boundary_changed) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_boundary_changed;
@@ -662,7 +670,7 @@ Navigator::PlanOutput Navigator::plan(
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
         (step - last_plan_step) < budget_.re_plan_interval) {
         int32_t nx = 0, ny = 0;
-        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny, nullptr)) {
+        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny, nullptr, true)) {
             out.found = true;
             out.replanned = false;
             out.algorithm = SENTIENCE_ALGO_ASTAR;
@@ -1496,6 +1504,9 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     out = cache_miss_counters_;
     out.replan_interval_due = navigator_.replan_interval_due;
+    out.try_cached_fast_calls_entry = navigator_.try_cached_fast_calls_entry;
+    out.try_cached_fast_calls_from_plan = navigator_.try_cached_fast_calls_from_plan;
+    out.try_cached_fast_calls_from_step_cached_fast = navigator_.try_cached_fast_calls_from_step_cached_fast;
 #else
     out = SentienceCacheMissCounters{};
 #endif
@@ -1505,6 +1516,9 @@ void BrainInstance::reset_cache_miss_counters() noexcept {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     cache_miss_counters_ = SentienceCacheMissCounters{};
     navigator_.replan_interval_due = 0;
+    navigator_.try_cached_fast_calls_entry = 0;
+    navigator_.try_cached_fast_calls_from_plan = 0;
+    navigator_.try_cached_fast_calls_from_step_cached_fast = 0;
 #endif
 }
 
