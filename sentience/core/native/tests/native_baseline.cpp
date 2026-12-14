@@ -370,8 +370,8 @@ int main(int argc, char** argv) {
     SentienceCacheMissCounters cache_diag{};
     SentienceCacheMissCounters fma_path_coverage{};
     for (SentienceBrainHandle* brain : brains) {
-        SentienceCacheMissCounters one{};
-        sentience_brain_get_cache_miss_counters(brain, &one);
+        SentienceFmaPathCoverage one{};
+        sentience_brain_get_fma_path_coverage(brain, &one);
         fma_path_coverage.cell_cost_calls_entry += one.cell_cost_calls_entry;
         fma_path_coverage.cell_cost_early_return += one.cell_cost_early_return;
         fma_path_coverage.cell_cost_full_compute += one.cell_cost_full_compute;
