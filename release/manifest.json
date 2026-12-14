@@ -21,5 +21,7 @@
     ".pytest_cache/"
   ],
   "release_status": "release_candidate_validation",
-  "license": "AGPL-3.0-or-later OR SENTIENCE Commercial License"
+  "license": "Proprietary (rights-cleared SENTIENCE-owned components only; third-party and historical notices remain applicable)",
+  "source_distribution": "private_repository_only",
+  "commercial_distribution": "compiled_deliverables_only_after_rights_audit"
 }
