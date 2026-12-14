@@ -24,7 +24,11 @@ def main() -> int:
     mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
     if mismatches:
         for (npcs, mode), x_hash, arm_hash in mismatches:
+            x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
+            a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
             print(f"PARITY MISMATCH npcs={npcs} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
+            print(f"  discrete: x86_64={x_row.get('discrete_parity_hash', 'not-recorded')} arm64={a_row.get('discrete_parity_hash', 'not-recorded')}")
+            print(f"  floats:   x86_64={x_row.get('float_parity_hash', 'not-recorded')} arm64={a_row.get('float_parity_hash', 'not-recorded')}")
         raise SystemExit(1)
     print(f"PARITY PASS: {len(x86_runs)} cases produced identical command hashes on x86_64 ({x86_machine}) and ARM64 ({arm_machine}).")
     print("Timing fields were excluded from the hash by design.")
