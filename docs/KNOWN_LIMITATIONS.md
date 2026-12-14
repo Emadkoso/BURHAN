@@ -1,32 +1,25 @@
 # Known Limitations and Compatibility Matrix
 
-**Current evidence baseline:** [Project Status](PROJECT_STATUS.md), main commit `21535e6`, CI [run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601).
+**Current evidence baseline:** [Project Status](PROJECT_STATUS.md). Engine integration status includes owner-confirmed Unity and Godot runtime operation.
 
 ## ملخص بالعربية
 
-يوضح هذا المستند حدود التحقق والقيود المعروفة. النواة الأصلية واختبارات الواجهة المحمولة لا تثبت عمل محرك لعبة؛ Unity هو الدعم الرسمي الوحيد، وUnreal وGodot مجتمعيان ومصدريان فقط.
+يوضح هذا المستند حدود التحقق والقيود المعروفة. أكد مالك المشروع التشغيل الفعلي لـSENTIENCE داخل Unity وGodot؛ وتظل تفاصيل الإصدارات والمنصات وسجلات التشغيل بحاجة إلى إرفاقها للتدقيق المستقل. Unreal ما زال مصدريًا فقط.
 
 ## Classification
 
 | Integration | Source exists | Build evidence | Runtime evidence | Existing-NPC evidence | Classification |
 |---|---:|---:|---:|---:|---|
 | Native adapter | Yes | Native C++ shared library and C consumer checks | Native test process only | Not applicable | RUNTIME TESTED |
-| Unity portable C# core | Yes | Portable .NET core CI succeeded in run #239 | No Unity Editor / Play Mode evidence | No | PORTABLE BUILD/TEST ONLY |
-| Unity game integration | Yes | Unity bridge source exists | No current verified game-scene run | No | NOT RUNTIME-VERIFIED |
+| Unity integration | Yes | Portable C# CI plus owner-confirmed engine integration | Owner confirms actual Unity runtime operation | Owner confirms integration use; detailed scene/log evidence not attached here | RUNTIME INTEGRATION — OWNER-CONFIRMED |
+| Godot integration | Yes | Godot bridge source plus owner-confirmed engine integration | Owner confirms actual Godot runtime operation | Owner confirms integration use; exact Godot version/logs not attached here | RUNTIME INTEGRATION — OWNER-CONFIRMED |
 | Unreal Engine 5 | Yes | No Unreal build | No | No | SOURCE ONLY |
-| Godot 4 | Yes | No GDExtension build | No | No | SOURCE ONLY |
 
 ## Compatibility limitations
 
-- Unity bridge scripts have not been compiled by Unity Editor. The packaged
-  native library is Linux x86_64 only.
-- No concrete Unity observation source or action executor is supplied.
-- UnrealBuildTool/UHT have not validated the plugin. A concrete Unreal
-  executor and observation source are absent. The native path now checks both
-  the repository-relative layout and `Source/ThirdParty/sentience`, but this
-  fallback is not UBT-validated.
-- Godot GDExtension/GDScript are unbuilt. The current bridge is typed for
-  `Node2D`; a `Node3D` / `CharacterBody3D` integration path is absent.
+- The owner-confirmed Unity integration status is broader than the evidence for the specific Package Manager NavMesh sample; do not assume every sample, platform, or Unity version has been validated. The packaged native library is Linux x86_64 only.
+- The owner-confirmed Godot integration status does not establish every Godot version or 2D/3D node path. The documented bridge is typed for `Node2D`; a `Node3D` / `CharacterBody3D` integration path is not established by the current source guide.
+- UnrealBuildTool/UHT have not validated the plugin. A concrete Unreal executor and observation source are absent. The native path now checks both the repository-relative layout and `Source/ThirdParty/sentience`, but this fallback is not UBT-validated.
 - ABI v1 processes grid and scalar fields only; it is not universal perception
   for entities, dialogue, continuous geometry, or arbitrary action schemas.
 - Same-handle ABI calls must be serialized externally.
@@ -35,14 +28,14 @@
   cancellation, and unresolved actions remain a lifecycle risk.
 - No Phase 3 crowd, latency, memory, or managed-versus-native benchmarks have
   been collected.
-- CI run #239 succeeded for the Python matrix, distribution, archive-install, and portable C# core jobs. Its semantic-memory-holdout job was skipped; it is not a passing holdout result.
-- A successful CI run does not establish production readiness or Unity Editor / Play Mode validation.
+- Main CI and PR CI validate only their named automated jobs; the semantic-memory diagnostic is not a blind holdout.
+- The owner-confirmed Unity and Godot runtime status is recorded separately from CI results. Exact engine versions, target platforms, and reproducible run artifacts should be added to the evidence bundle.
+- A successful CI run does not, by itself, establish full commercial release readiness.
 
 Passing native or portable managed tests does not upgrade an engine's
 classification. See the [production guide](PRODUCTION_INTEGRATION.md) and
 [performance report](PERFORMANCE_SCALABILITY_REPORT.md).
-Unity is the only officially supported engine. Unreal and Godot source is
-community-maintained and has no runtime verification.
+Unity and Godot are recorded as owner-confirmed runtime integrations. Unreal remains community source-only and has no runtime verification.
 
 
 ## Additional runtime and persistence boundaries
