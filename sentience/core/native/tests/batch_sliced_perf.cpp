@@ -71,7 +71,7 @@ SentienceCellInput make_cell(int32_t x, int32_t y, const Agent& a) {
 }
 
 struct Summary {
-    double observe_us = 0, brain_us = 0, total_us = 0;
+    double observe_us = 0, brain_us = 0, total_us = 0;\n    double observe_us_per_npc = 0, brain_us_per_npc = 0, total_us_per_npc = 0;
     double p99_frame_us = 0, p99_overrun_us = 0, p99_overrun_pct = 0;
     double mean_npcs_per_frame = 0, p99_npcs_per_frame = 0;
     double frames_per_cycle = 0, update_hz = 0, max_update_gap_ms = 0;
@@ -180,7 +180,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     const double measured_cycles = static_cast<double>(kMeasuredCycles);
     s.observe_us = static_cast<double>(total_observe_ns) / 1000.0 / measured_cycles;
     s.brain_us = static_cast<double>(total_brain_ns) / 1000.0 / measured_cycles;
-    s.total_us = s.observe_us + s.brain_us;
+    s.total_us = s.observe_us + s.brain_us;\n    s.observe_us_per_npc = s.observe_us / static_cast<double>(kNpcCount);\n    s.brain_us_per_npc = s.brain_us / static_cast<double>(kNpcCount);\n    s.total_us_per_npc = s.total_us / static_cast<double>(kNpcCount);
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
     s.p99_overrun_us = percentile(overrun_us, 0.99);
     s.p99_overrun_pct = percentile(overrun_pct, 0.99);
