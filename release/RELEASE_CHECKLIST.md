@@ -4,22 +4,22 @@ A checked item must have reproducible evidence tied to the exact commit being re
 
 ## Current CI evidence baseline
 
-- Recorded CI evidence: [Run #304](https://github.com/Emadkoso/Npc-brain-/actions/runs/49272877374), on commit `2129787d251dd5e860163ebe6938a96dbe582aca`, completed with overall conclusion **success**.
-- Successful jobs: Python 3.9, 3.10, 3.11, and 3.12; Python distribution build; release archive install smoke; and portable .NET Standard 2.1 C# core checks.
-- The `semantic-memory-holdout` job was **skipped** in run #304. It is not a passing result. A separate diagnostic ran successfully on PR #49 (run #267), but its report is not blind and `release_gate_passed=false`.
-- Unity Editor/Play Mode remains unverified.
+- Latest main-branch evidence: [Run #308](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274804975), on commit `a4274113c888efc07cb2051e66060edf1db771fd`, completed with overall conclusion **success** and 8 active jobs.
+- Latest PR #50 evidence: [Run #307](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274639830), on current head `763fd93f93e65903b4f268f15464c68845b49073`, completed with all 9 jobs successful, including the Wilcoxon fallback regression test.
+- The semantic-memory diagnostic in PR #50 run #307 reported `passed=true` and `semantic_answerability_gate_passed=true`, but `release_gate_passed=false`; the dataset is explicitly previously inspected, not a blind holdout. The semantic-memory job was skipped in main run #308.
+- PR #49's current head has no GitHub Actions run recorded in this review. Unity Editor/Play Mode remains unverified.
 
 ## Evidence classifications
 
 | Area | Current classification | Release interpretation |
 |---|---|---|
-| Python SDK and package build | CI tested in run #239 | Does not prove current candidate was published |
+| Python SDK and package build | Main CI #308 and PR #50 CI #307 | Does not prove current candidate was published |
 | Native C++ core / C ABI | Separate native test process exists | Attach exact release-commit logs and sanitizer results |
-| Portable C# core | CI tested in run #239 | Not Unity Editor or Play Mode verification |
+| Portable C# core | Main CI #308 and PR #50 CI #307 | Not Unity Editor or Play Mode verification |
 | Unity Editor / Play Mode | Pending | Blocking for a production Unity integration claim |
 | Unreal / Godot | Community source-only; not runtime-verified | Do not claim official support |
 | Agent Brain | Development preview | External model required; not production-certified |
-| Live-model evaluation | Small historical pilot only | Not broad evidence of improvement or superiority |
+| Live-model evaluation | CLI validation and scripted offline probe; no current live paired run | Not evidence of improvement or superiority |
 | Commercial rights provenance | Unity package source metadata aligned after rights-holder confirmation; full repo/binary/dependency audit pending | Blocking for a fully cleared closed-source distribution |
 
 ## Release-candidate gates
@@ -43,13 +43,13 @@ A checked item must have reproducible evidence tied to the exact commit being re
 - [ ] Verify that the release archive contains no SENTIENCE source files unless a separately signed source-access agreement authorizes them.
 
 ### Unity integration
-- [ ] Run the project in the actual Unity Editor on the declared Unity version.
+- [ ] Run the project in the actual Unity Editor on the declared Unity version. PR #49 contains lifecycle regression test source, but its current head has no recorded GitHub Actions run in this review.
 - [ ] Pass Edit Mode and Play Mode tests with attached logs.
 - [ ] Validate an existing NPC, action execution feedback, cancellation, duplicate/late feedback, shutdown, missing native library, and fallback to the original controller.
-- [ ] Record reproducible latency, memory, and workload measurements.
+- [ ] Record reproducible latency, memory, and workload measurements in the real engine. The current synthetic 200-NPC smoke check reports about 23.25 group simulation ticks/second; it is not rendered Unity FPS.
 
 ### Agent Brain
-- [ ] Run a preregistered held-out paired evaluation against the same base model without middleware.
+- [ ] Run a preregistered held-out paired evaluation against the same base model without middleware. The current paired benchmark utility requires `OPENAI_API_KEY` and a configured model/provider endpoint; CI currently validates its CLI but does not run the live comparison.
 - [ ] Report task categories, sample size, repetitions, failure cases, latency, token/cost overhead, and uncertainty.
 - [ ] Validate tool allowlists, human approvals, persistence recovery, budgets, audit records, and provider failure handling.
 - [ ] Keep the component labeled development preview until the acceptance criteria are met.
