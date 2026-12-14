@@ -31,7 +31,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - os: ubuntu-24.04
+            compiler: g++
+          - os: ubuntu-24.04-arm
+            compiler: g++
     steps:
       - uses: actions/checkout@v4
       - name: Build legacy-v1 emitter from pre-v2 serializer (Linux GCC)
