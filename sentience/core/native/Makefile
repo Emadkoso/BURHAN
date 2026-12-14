@@ -10,6 +10,7 @@ ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
 CONSOLIDATE_STRESS_TARGET := $(BUILD_DIR)/consolidate_stress
 CACHE_TIEBREAK_TARGET := $(BUILD_DIR)/cache_tiebreak_stress
 NATIVE_PARITY_TARGET := $(BUILD_DIR)/native_parity_runner
+STATE_MIGRATION_TARGET := $(BUILD_DIR)/state_migration_cross_platform
 
 all: $(TARGET)
 
@@ -51,7 +52,12 @@ $(NATIVE_PARITY_TARGET): tests/native_parity.cpp src/sentience_core.cpp src/sent
 
 native-parity-runner: $(NATIVE_PARITY_TARGET)
 
+$(STATE_MIGRATION_TARGET): tests/state_migration_cross_platform.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/state_migration_cross_platform.cpp -o $@
+
+state-migration-tool: $(STATE_MIGRATION_TARGET)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan test-consolidate-stress test-cache-tiebreak
+.PHONY: all clean test test-asan test-consolidate-stress test-cache-tiebreak state-migration-tool
