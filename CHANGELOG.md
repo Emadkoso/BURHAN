@@ -1,6 +1,6 @@
 ## Unreleased — Native Homeostasis floating-point parity
-- Disable floating-point contraction only within `HomeostasisController::update()` using compiler-scoped Clang and GCC pragmas, avoiding translation-unit-wide numerical changes.
-- Add a GCC/Clang compiler matrix for x86_64 and ARM64 Linux plus macOS Clang; verify the native core compiles and the Homeostasis update assembly contains no fused multiply-add on Linux.
+- Disable floating-point contraction across `sentience_core.cpp` using compiler-scoped Clang and GCC controls. Full-object inspection found FMA in `Navigator::cell_cost()` and `BeliefStore::consolidate()` in addition to the Homeostasis path, so a function-only pragma was insufficient.
+- Add a GCC/Clang compiler matrix for x86_64 and ARM64 Linux plus Apple Clang macOS; verify the entire native object contains no fused multiply-add instructions.
 - This change is a portability candidate pending cross-architecture parity regression results; it does not claim the 16/16 parity gate has passed in this branch.
 
 ## Unreleased — TII per-agent persistence regression
