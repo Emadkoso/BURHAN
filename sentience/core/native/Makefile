@@ -1,11 +1,10 @@
 CXX := g++
 SENTIENCE_DISABLE_FMA ?= 1
-# OFF disables all deterministic tie ordering: A* heap, consolidate/nth_element,
-# cache selection, and canonical serialization order. The latter is part of this
-# combined factor, not an independently isolated fifth comparator.
+# This compile factor toggles all ordering fixes: A* heap, consolidate/nth_element,
+# cache selection, and canonical serialization. The batch-sliced tick benchmark
+# measures A* (Full) and A* + cache selection (Cached); consolidate is not forced
+# under pressure, and serialization is outside the per-tick timing path.
 SENTIENCE_DISABLE_ORDERING_FIXES ?= 0
-# OFF disables A* secondary ordering, consolidate/nth_element key order,
-# cache key tie ordering, and canonical serialization ordering.
 FP_CONTRACT := $(if $(filter 1,$(SENTIENCE_DISABLE_FMA)),off,fast)
 CXXFLAGS := -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -Iinclude \
 	-DSENTIENCE_DISABLE_FMA=$(SENTIENCE_DISABLE_FMA) \
@@ -37,9 +36,17 @@ $(TARGET): src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api
 $(TEST_TARGET): tests/adapter_consumer.c $(TARGET)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -Iinclude $< -L$(BUILD_DIR) -lsentience_core -o $@
 
-test: $(TEST_TARGET) $(BELIEF_BUDGET_TARGET)
+test: $(TEST_TARGET) $(BELIEF_BUDGET_TARGET) test-self-fail-gate
 	LD_LIBRARY_PATH=$(abspath $(BUILD_DIR)) $(TEST_TARGET)
 	$(BELIEF_BUDGET_TARGET)
+
+# CLI-only exit code 2 is deliberately distinct in meaning from SentienceStatus;
+# this target verifies both synthetic mapping and a real 200-cycle 1 us run.
+test-self-fail-gate: $(BATCH_SLICED_PERF_TARGET)
+	@set +e; ./$(BATCH_SLICED_PERF_TARGET) --self-test-fail-gate; status=$?; set -e; \\
+	if [ "$status" -ne 2 ]; then echo "FAIL: synthetic self-test returned $status, expected 2"; exit 1; fi
+	@set +e; ./$(BATCH_SLICED_PERF_TARGET) --self-test-real-fail-gate; status=$?; set -e; \\
+	if [ "$status" -ne 2 ]; then echo "FAIL: real 200-cycle self-test returned $status, expected 2"; exit 1; fi
 
 $(ASAN_TEST_OBJECT): tests/adapter_consumer.c | $(BUILD_DIR)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address -fno-omit-frame-pointer -Iinclude -c $< -o $@
@@ -88,4 +95,4 @@ batch-sliced-perf-runner: $(BATCH_SLICED_PERF_TARGET)
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan test-consolidate-stress test-cache-ordering_fixes state-migration-tool native-perf-runner batch-sliced-perf-runner
+.PHONY: all clean test test-self-fail-gate test-asan test-consolidate-stress test-cache-ordering_fixes state-migration-tool native-perf-runner batch-sliced-perf-runner
