@@ -670,22 +670,29 @@ float Navigator::cell_cost(
 ) const noexcept {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     ++cell_cost_calls_entry;
+    const auto record_outcome = [this](CellCostOutcome outcome) noexcept {
+        switch (outcome) {
+            case CellCostOutcome::CALLED_EARLY_RETURN: ++cell_cost_early_return; break;
+            case CellCostOutcome::CALLED_FULL_COMPUTE: ++cell_cost_full_compute; break;
+            case CellCostOutcome::NOT_CALLED: break;
+        }
+    };
 #endif
     if (anti_stuck.is_blacklisted(x, y, step)) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-        ++cell_cost_early_return;
+        record_outcome(CellCostOutcome::CALLED_EARLY_RETURN);
 #endif
         return 100.0f;
     }
     const BeliefCell* c = beliefs.get(x, y);
     if (!c) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-        ++cell_cost_early_return;
+        record_outcome(CellCostOutcome::CALLED_EARLY_RETURN);
 #endif
         return 1.25f;
     }
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-    ++cell_cost_full_compute;
+    record_outcome(CellCostOutcome::CALLED_FULL_COMPUTE);
 #endif
     float cost = 1.0f;
     if (c->tile_type == SENTIENCE_TILE_HAZARD || c->overlay == SENTIENCE_OVERLAY_FIRE) {
@@ -1799,6 +1806,18 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
 #endif
 }
 
+void BrainInstance::get_fma_path_coverage(SentienceFmaPathCoverage& out) const noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    out.cell_cost_calls_entry = navigator_.cell_cost_calls_entry;
+    out.cell_cost_early_return = navigator_.cell_cost_early_return;
+    out.cell_cost_full_compute = navigator_.cell_cost_full_compute;
+    out.consolidate_calls_entry = beliefs_.consolidate_calls_entry;
+    out.consolidate_cells_processed = beliefs_.consolidate_cells_processed;
+#else
+    out = SentienceFmaPathCoverage{};
+#endif
+}
+
 void BrainInstance::reset_cache_miss_counters() noexcept {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     cache_miss_counters_ = SentienceCacheMissCounters{};
@@ -2254,6 +2273,12 @@ SENTIENCE_API void sentience_brain_get_cache_miss_counters(
     const SentienceBrainHandle* brain, SentienceCacheMissCounters* out_counters
 ) {
     if (brain && out_counters) brain->impl.get_cache_miss_counters(*out_counters);
+}
+
+SENTIENCE_API void sentience_brain_get_fma_path_coverage(
+    const SentienceBrainHandle* brain, SentienceFmaPathCoverage* out_coverage
+) {
+    if (brain && out_coverage) brain->impl.get_fma_path_coverage(*out_coverage);
 }
 
 SENTIENCE_API void sentience_brain_reset_cache_miss_counters(SentienceBrainHandle* brain) {
