@@ -799,6 +799,43 @@ class UniversalAgentBrain:
 
         future.add_done_callback(complete)
 
+    def wait_for_answerability_checks(self, timeout_seconds: float = 0.0) -> bool:
+        """Wait outside the retrieval path for optional verifier tasks to finish."""
+        if (isinstance(timeout_seconds, bool)
+                or not isinstance(timeout_seconds, (int, float))
+                or not math.isfinite(float(timeout_seconds))
+                or float(timeout_seconds) < 0):
+            raise ValueError("timeout_seconds must be finite and non-negative")
+        deadline = time.monotonic() + float(timeout_seconds)
+        while True:
+            with self._answerability_lock:
+                pending = len(self._answerability_inflight)
+            if pending == 0:
+                return True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            time.sleep(min(0.05, remaining))
+
+    def answerability_diagnostics(self) -> Dict[str, Any]:
+        """Return bounded metadata about optional verifier tasks, never raw secrets."""
+        with self._answerability_lock:
+            records = list(self._answerability_cache.values())
+            return {
+                "completed": len(records),
+                "errors": sum(1 for item in records if item.get("error")),
+                "successful": sum(
+                    1 for item in records
+                    if not item.get("error") and item.get("result") is not None
+                ),
+                "abstained_or_empty": sum(
+                    1 for item in records
+                    if not item.get("error") and item.get("result") is None
+                ),
+                "inflight": len(self._answerability_inflight),
+                "cache_limit": self._answerability_cache_limit,
+            }
+
     def _assess_with_al_mizan(
         self, features: List[Dict[str, Any]]
     ) -> Optional[Dict[str, str]]:
