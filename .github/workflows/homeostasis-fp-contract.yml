@@ -248,8 +248,8 @@ jobs:
         working-directory: sentience/core/native
         run: |
           make state-migration-tool CXX=g++
-          ./build/state_migration_cross_platform --verify \\
-            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \\
+          ./build/state_migration_cross_platform --verify \
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \
             "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-aarch64.bin"
 
   verify-v1-cross-platform-migration:
