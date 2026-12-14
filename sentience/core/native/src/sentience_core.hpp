@@ -233,6 +233,7 @@ public:
     float goal_progress = 0.0f;
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     SentienceCacheMissCounters numeric_op_counters_{};
+    bool first_update_fingerprint_captured_ = false;
 #endif
 };
 
