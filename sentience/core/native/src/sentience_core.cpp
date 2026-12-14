@@ -1145,11 +1145,21 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_observation_changed;
         switch (observation_change_reason) {
-            case 1: ++cache_miss_counters_.miss_observation_goal_or_event; break;
-            case 2: ++cache_miss_counters_.miss_observation_energy_threshold; break;
-            case 3: ++cache_miss_counters_.miss_observation_new_relevant_cell; break;
-            case 4: ++cache_miss_counters_.miss_observation_known_cell_changed; break;
-            default: ++cache_miss_counters_.miss_observation_other; break;
+            case 1:
+                ++cache_miss_counters_.miss_observation_goal_or_event;
+                ++cache_miss_counters_.miss_observation_goal_or_event_from_step_cached_fast; break;
+            case 2:
+                ++cache_miss_counters_.miss_observation_energy_threshold;
+                ++cache_miss_counters_.miss_observation_energy_threshold_from_step_cached_fast; break;
+            case 3:
+                ++cache_miss_counters_.miss_observation_new_relevant_cell;
+                ++cache_miss_counters_.miss_observation_new_relevant_cell_from_step_cached_fast; break;
+            case 4:
+                ++cache_miss_counters_.miss_observation_known_cell_changed;
+                ++cache_miss_counters_.miss_observation_known_cell_changed_from_step_cached_fast; break;
+            default:
+                ++cache_miss_counters_.miss_observation_other;
+                ++cache_miss_counters_.miss_observation_other_from_step_cached_fast; break;
         }
 #endif
         step(obs, out_cmd);
@@ -1675,6 +1685,16 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
     out.try_cached_fast_calls_entry = navigator_.try_cached_fast_calls_entry;
     out.try_cached_fast_calls_from_plan = navigator_.try_cached_fast_calls_from_plan;
     out.try_cached_fast_calls_from_step_cached_fast = navigator_.try_cached_fast_calls_from_step_cached_fast;
+    out.try_cached_fast_plan_hit = navigator_.try_cached_fast_plan_hit;
+    out.try_cached_fast_plan_miss_boundary_changed = navigator_.try_cached_fast_plan_miss_boundary_changed;
+    out.try_cached_fast_plan_miss_short_path = navigator_.try_cached_fast_plan_miss_short_path;
+    out.try_cached_fast_plan_miss_npc_not_on_path = navigator_.try_cached_fast_plan_miss_npc_not_on_path;
+    out.try_cached_fast_plan_miss_cannot_advance = navigator_.try_cached_fast_plan_miss_cannot_advance;
+    out.try_cached_fast_step_hit = navigator_.try_cached_fast_step_hit;
+    out.try_cached_fast_step_miss_boundary_changed = navigator_.try_cached_fast_step_miss_boundary_changed;
+    out.try_cached_fast_step_miss_short_path = navigator_.try_cached_fast_step_miss_short_path;
+    out.try_cached_fast_step_miss_npc_not_on_path = navigator_.try_cached_fast_step_miss_npc_not_on_path;
+    out.try_cached_fast_step_miss_cannot_advance = navigator_.try_cached_fast_step_miss_cannot_advance;
     homeostasis_.get_numeric_op_counters(out);
 #else
     out = SentienceCacheMissCounters{};
@@ -1689,6 +1709,16 @@ void BrainInstance::reset_cache_miss_counters() noexcept {
     navigator_.try_cached_fast_calls_entry = 0;
     navigator_.try_cached_fast_calls_from_plan = 0;
     navigator_.try_cached_fast_calls_from_step_cached_fast = 0;
+    navigator_.try_cached_fast_plan_hit = 0;
+    navigator_.try_cached_fast_plan_miss_boundary_changed = 0;
+    navigator_.try_cached_fast_plan_miss_short_path = 0;
+    navigator_.try_cached_fast_plan_miss_npc_not_on_path = 0;
+    navigator_.try_cached_fast_plan_miss_cannot_advance = 0;
+    navigator_.try_cached_fast_step_hit = 0;
+    navigator_.try_cached_fast_step_miss_boundary_changed = 0;
+    navigator_.try_cached_fast_step_miss_short_path = 0;
+    navigator_.try_cached_fast_step_miss_npc_not_on_path = 0;
+    navigator_.try_cached_fast_step_miss_cannot_advance = 0;
 #endif
 }
 
