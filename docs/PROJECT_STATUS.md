@@ -1,8 +1,8 @@
 # SENTIENCE Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-14  
-**CI-tested commit:** 21535e6d0642ba944047662a4d4955c1d5b88a80  
-**CI baseline:** [Run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601), completed successfully.
+**CI-tested commit:** 2129787d251dd5e860163ebe6938a96dbe582aca  
+**CI baseline:** [Run #304](https://github.com/Emadkoso/Npc-brain-/actions/runs/49272877374), completed successfully.
 
 ## ملخص بالعربية
 
@@ -21,10 +21,10 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 
 | Area | Current evidence | Classification |
 |---|---|---|
-| Python SDK | CI #239: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
-| Python distribution | Package build and release-archive install smoke jobs succeeded in CI #239 | CI tested |
+| Python SDK | CI #304: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
+| Python distribution | Package build and release-archive install smoke jobs succeeded in CI #304 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
-| Unity portable C# core | Portable C# core job succeeded in CI #239 | Portable build/test only |
+| Unity portable C# core | Portable C# core job succeeded in CI #304 | Portable build/test only |
 | Unity existing-NPC sample | Package Manager sample now contains a concrete grid/XZ NavMesh observation + executor adapter; source-reviewed only | Source only; not runtime-verified |
 | Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
 | Unreal / Godot | Community source materials; no engine runtime validation | Source only |
@@ -33,11 +33,11 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | NPC C# semantic memory | Bounded in-process structured facts; no persistence contract in this store | Runtime state only |
 | Python NPC save/load | Python NPCBrain to_dict()/from_dict() API is documented | Implementation-specific persistence |
 
-### CI #239 details
+### CI #304 details
 
-The run completed with overall conclusion **success**. The following jobs succeeded: portable-unity-core; Python SDK jobs for 3.9, 3.10, 3.11 and 3.12; Python distribution build; release archive install smoke; and previous TestPyPI release install verification.
+The run completed with overall conclusion **success** on the current main commit. The following jobs succeeded: portable-unity-core; Python SDK jobs for 3.9, 3.10, 3.11 and 3.12; Python distribution build; release archive install smoke; and previous TestPyPI release install verification.
 
-The semantic-memory-holdout job was **skipped** in this run. Do not count it as passed or cite CI #239 as a fresh holdout result. The separate Vercel deployment check is not part of this CI conclusion.
+The semantic-memory-holdout job was **skipped** in this run. Do not count it as passed or cite CI #304 as a fresh holdout result. A separate 100-question semantic-memory diagnostic completed successfully on the PR #49 branch (run #267), but its report explicitly says the dataset was previously inspected and `release_gate_passed=false`; it is not a blind release holdout. The separate Vercel deployment check is not part of this CI conclusion.
 
 ## Proprietary licensing and rights audit
 
