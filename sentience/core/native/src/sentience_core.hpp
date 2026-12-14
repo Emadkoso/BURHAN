@@ -341,7 +341,13 @@ private:
         float f;
         float g;
         uint64_t key;
-        bool operator>(const HeapNode& o) const noexcept { return f > o.f; }
+        // Total ordering is required: standard-library heap implementations may
+        // choose different nodes when f values compare equal.
+        bool operator>(const HeapNode& o) const noexcept {
+            if (f != o.f) return f > o.f;
+            if (g != o.g) return g > o.g;
+            return key > o.key;
+        }
     };
 
     SentienceBudgetConfig budget_;
