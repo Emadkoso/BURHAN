@@ -64,6 +64,8 @@ bool same_cell(const sentience::BeliefCell& a,
 
 } // namespace
 
+// Score ordering is intentionally unique (one final goal and monotonic steps),
+// allowing exact retained-set verification across standard-library implementations.
 int main() {
     constexpr int32_t kInputCellsPerRound = 4096;
     constexpr int32_t kMemoryLimit = 128;
