@@ -367,6 +367,9 @@ int main(int argc, char** argv) {
         cache_diag.miss_npc_not_on_path += one.miss_npc_not_on_path;
         cache_diag.miss_cannot_advance += one.miss_cannot_advance;
         cache_diag.replan_interval_due += one.replan_interval_due;
+        cache_diag.try_cached_fast_calls_entry += one.try_cached_fast_calls_entry;
+        cache_diag.try_cached_fast_calls_from_plan += one.try_cached_fast_calls_from_plan;
+        cache_diag.try_cached_fast_calls_from_step_cached_fast += one.try_cached_fast_calls_from_step_cached_fast;
     }
 
     std::cout << std::fixed << std::setprecision(6)
@@ -402,7 +405,10 @@ int main(int argc, char** argv) {
               << "\"miss_short_path\":" << cache_diag.miss_short_path << ","
               << "\"miss_npc_not_on_path\":" << cache_diag.miss_npc_not_on_path << ","
               << "\"miss_cannot_advance\":" << cache_diag.miss_cannot_advance << ","
-              << "\"replan_interval_due\":" << cache_diag.replan_interval_due << "},"
+              << "\"replan_interval_due\":" << cache_diag.replan_interval_due << ","
+              << "\"try_cached_fast_calls_entry\":" << cache_diag.try_cached_fast_calls_entry << ","
+              << "\"try_cached_fast_calls_from_plan\":" << cache_diag.try_cached_fast_calls_from_plan << ","
+              << "\"try_cached_fast_calls_from_step_cached_fast\":" << cache_diag.try_cached_fast_calls_from_step_cached_fast << "},"
               << "\"allocation_telemetry\":{"
               << "\"operator_new_calls\":" << allocations_total << ","
               << "\"npc_steps_with_allocations\":" << allocating_tick_calls << ","
