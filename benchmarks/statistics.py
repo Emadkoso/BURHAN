@@ -1,4 +1,4 @@
-"""Statistical analysis: Paired Bootstrap (10,000 iters), 95% CI, Wilcoxon, Cohen's d, Holm-Bonferroni, Brier & ECE."""
+"Statistical analysis: Paired Bootstrap (10,000 iters), 95% CI, Wilcoxon, Cohen's d, Holm-Bonferroni, Brier & ECE."
 
 from __future__ import annotations
 
@@ -6,7 +6,11 @@ import math
 from typing import Dict, List, Sequence, Tuple
 
 import numpy as np
-from scipy import stats
+
+try:
+    from scipy import stats as _scipy_stats
+except ImportError:  # SciPy is optional; keep core benchmarks usable on constrained platforms.
+    _scipy_stats = None
 
 
 def bootstrap_ci_95(values: Sequence[float], n_boot: int = 10000, seed: int = 42) -> Tuple[float, float, float]:
@@ -44,15 +48,57 @@ def paired_bootstrap_p(a: Sequence[float], b: Sequence[float], n_boot: int = 100
     return max(p, 1.0 / float(n_boot))
 
 
+def _wilcoxon_normal_approx(diff: np.ndarray) -> float:
+    """Two-sided Wilcoxon signed-rank normal approximation with tie correction."""
+    nonzero = diff[diff != 0]
+    n = int(len(nonzero))
+    if n == 0:
+        return 1.0
+
+    abs_diff = np.abs(nonzero)
+    order = np.argsort(abs_diff, kind="mergesort")
+    sorted_abs = abs_diff[order]
+    ranks = np.empty(n, dtype=float)
+    tie_term = 0.0
+    start = 0
+    while start < n:
+        end = start + 1
+        while end < n and sorted_abs[end] == sorted_abs[start]:
+            end += 1
+        average_rank = (start + 1 + end) / 2.0
+        ranks[order[start:end]] = average_rank
+        tie_size = end - start
+        if tie_size > 1:
+            tie_term += tie_size ** 3 - tie_size
+        start = end
+
+    positive_rank_sum = float(np.sum(ranks[nonzero > 0]))
+    mean = n * (n + 1) / 4.0
+    variance = (n * (n + 1) * (2 * n + 1) - tie_term / 2.0) / 24.0
+    if variance <= 0:
+        return 1.0
+    # Continuity correction for the discrete signed-rank statistic.
+    delta = max(0.0, abs(positive_rank_sum - mean) - 0.5)
+    z = delta / math.sqrt(variance)
+    return min(1.0, max(0.0, math.erfc(z / math.sqrt(2.0))))
+
+
 def wilcoxon_test(a: Sequence[float], b: Sequence[float]) -> float:
-    diff = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
-    if len(diff) == 0 or np.all(diff == 0):
+    """Two-sided paired Wilcoxon test; uses SciPy when present, otherwise a tie-corrected normal approximation."""
+    xa = np.asarray(a, dtype=float)
+    xb = np.asarray(b, dtype=float)
+    if len(xa) == 0 or len(xa) != len(xb):
         return 1.0
-    try:
-        _, p = stats.wilcoxon(a, b, zero_method="zsplit", alternative="two-sided")
-        return float(p) if not math.isnan(p) else 1.0
-    except Exception:
+    diff = xa - xb
+    if np.all(diff == 0):
         return 1.0
+    if _scipy_stats is not None:
+        try:
+            _, p = _scipy_stats.wilcoxon(xa, xb, zero_method="zsplit", alternative="two-sided")
+            return float(p) if not math.isnan(p) else 1.0
+        except Exception:
+            pass
+    return _wilcoxon_normal_approx(diff)
 
 
 def cohens_d(a: Sequence[float], b: Sequence[float]) -> float:
