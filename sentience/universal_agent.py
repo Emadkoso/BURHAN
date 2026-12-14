@@ -262,6 +262,8 @@ class UniversalAgentBrain:
         self._answerability_cache: Dict[str, Dict[str, Any]] = {}
         self._answerability_cache_limit = 128
         self._answerability_max_inflight = 32
+        self._answerability_scheduled = 0
+        self._answerability_deferred = 0
         if al_mizan_governance is not None and not isinstance(al_mizan_governance, AlMizanGovernance):
             raise TypeError("al_mizan_governance must be an AlMizanGovernance instance")
         self.al_mizan_governance = al_mizan_governance or AlMizanGovernance()
@@ -756,6 +758,7 @@ class UniversalAgentBrain:
             if fingerprint in self._answerability_inflight:
                 return
             if len(self._answerability_inflight) >= self._answerability_max_inflight:
+                self._answerability_deferred += 1
                 self._retrieval_warning = (
                     "Optional answerability check deferred: asynchronous queue is full; "
                     "local deterministic retrieval remains active."
@@ -766,6 +769,7 @@ class UniversalAgentBrain:
                     max_workers=1, thread_name_prefix="sentience-answerability"
                 )
             self._answerability_inflight.add(fingerprint)
+            self._answerability_scheduled += 1
             future = self._answerability_executor.submit(
                 self.answerability_fn, query, features
             )
@@ -833,6 +837,8 @@ class UniversalAgentBrain:
                     if not item.get("error") and item.get("result") is None
                 ),
                 "inflight": len(self._answerability_inflight),
+                "scheduled": self._answerability_scheduled,
+                "deferred_due_to_queue_limit": self._answerability_deferred,
                 "cache_limit": self._answerability_cache_limit,
             }
 
