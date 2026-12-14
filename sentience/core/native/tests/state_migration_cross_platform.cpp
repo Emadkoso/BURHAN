@@ -16,7 +16,7 @@ constexpr int32_t kDecisionCases = 16;
 SentienceBudgetConfig budget() {
     SentienceBudgetConfig cfg{};
     cfg.max_nodes_expanded_per_tick = 200;
-    cfg.max_belief_updates_per_tick = 64;
+    cfg.max_belief_updates_per_tick = 128;
     cfg.max_belief_size = 256;
     cfg.re_plan_interval = 5;
     cfg.local_uncertainty_radius = 5;
