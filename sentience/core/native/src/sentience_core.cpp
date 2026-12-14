@@ -134,7 +134,7 @@ static constexpr int32_t DIRS[4][2] = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
  * ============================================================================ */
 
 BeliefStore::BeliefStore(const SentienceBudgetConfig& budget)
-    : cells(256), budget_(budget) {
+    : cells(SENTIENCE_BELIEF_MAP_INITIAL_SLOTS), budget_(budget) {
     sources_.reserve(32);
 }
 
