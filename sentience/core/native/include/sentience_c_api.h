@@ -169,6 +169,11 @@ typedef struct SentienceCacheMissCounters {
     uint64_t try_cached_fast_calls_entry;
     uint64_t try_cached_fast_calls_from_plan;
     uint64_t try_cached_fast_calls_from_step_cached_fast;
+    uint64_t miss_observation_goal_or_event;
+    uint64_t miss_observation_energy_threshold;
+    uint64_t miss_observation_new_relevant_cell;
+    uint64_t miss_observation_known_cell_changed;
+    uint64_t miss_observation_other;
 } SentienceCacheMissCounters;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
