@@ -1,20 +1,45 @@
-"""Regression tests for durable, per-agent TII memory isolation.
-
-These tests use separate on-disk snapshots to model independent NPC/agent
-processes. They verify that repeated restarts do not lose or cross-contaminate
-identity-scoped knowledge.
-"""
+"""Regression tests for per-agent TII snapshot persistence and isolation."""
 
 from sentience import TIIEngine
 
 
+def _assert_agent_snapshot(engine, agent_id, restart_count):
+    expected_nodes = {"private_identity"} | {
+        f"restart-{index}" for index in range(1, restart_count + 1)
+    }
+    assert set(engine.knowledge_nodes) == expected_nodes
+    assert set(engine.semantic_memory) == expected_nodes
+    assert engine.persistence_path is not None
+    assert engine.working_memory == {
+        "agent_id": agent_id,
+        "restart_count": restart_count,
+    }
+
+    identity = engine.knowledge_nodes["private_identity"].properties
+    assert identity == {
+        "agent_id": agent_id,
+        "private_marker": f"marker-{agent_id:03d}",
+    }
+
+    for index in range(1, restart_count + 1):
+        node = engine.knowledge_nodes[f"restart-{index}"]
+        assert node.properties == {"agent_id": agent_id, "restart": index}
+
+    # Every persisted node must belong to this agent; foreign records fail closed.
+    for node in engine.knowledge_nodes.values():
+        assert node.properties["agent_id"] == agent_id
+
+
 def test_many_agents_keep_memory_isolated_across_restarts(tmp_path):
     agent_count = 32
-    snapshots = {}
+    paths = {
+        agent_id: tmp_path / f"agent-{agent_id:03d}.json"
+        for agent_id in range(agent_count)
+    }
+    assert len({path.resolve() for path in paths.values()}) == agent_count
 
-    # First process lifetime: each agent writes a uniquely identifiable fact.
-    for agent_id in range(agent_count):
-        path = tmp_path / f"agent-{agent_id:03d}.json"
+    # First lifetime: each agent writes to its own durable snapshot.
+    for agent_id, path in paths.items():
         engine = TIIEngine(seed=agent_id, persistence_path=str(path))
         engine.observe(
             "private_identity",
@@ -26,20 +51,27 @@ def test_many_agents_keep_memory_isolated_across_restarts(tmp_path):
             evidence_level="verified_fact",
             confidence=1.0,
         )
-        engine.working_memory["restart_count"] = 0
+        engine.working_memory.update(
+            {"agent_id": agent_id, "restart_count": 0}
+        )
         engine.save()
-        snapshots[agent_id] = path
 
-    # Simulate three independent process restarts and writes.
+    # Keep all restored engines alive together. This catches accidental
+    # process-global/shared mutable state leaking between independent agents.
     for restart in range(1, 4):
-        for agent_id, path in snapshots.items():
-            restored = TIIEngine.load(str(path))
-            identity = restored.knowledge_nodes["private_identity"].properties
+        restored_agents = {
+            agent_id: TIIEngine.load(str(path))
+            for agent_id, path in paths.items()
+        }
 
-            assert identity["agent_id"] == agent_id
-            assert identity["private_marker"] == f"marker-{agent_id:03d}"
-            assert restored.working_memory["restart_count"] == restart - 1
+        assert len(restored_agents) == agent_count
+        for agent_id, restored in restored_agents.items():
+            _assert_agent_snapshot(restored, agent_id, restart - 1)
+            assert restored.persistence_path == paths[agent_id]
 
+        # Mutate and persist each live engine only after all snapshots have
+        # been loaded and checked for cross-agent contamination.
+        for agent_id, restored in restored_agents.items():
             restored.working_memory["restart_count"] = restart
             restored.observe(
                 f"restart-{restart}",
@@ -50,15 +82,10 @@ def test_many_agents_keep_memory_isolated_across_restarts(tmp_path):
             )
             restored.save()
 
-    # Final verification: every snapshot contains only its owner's markers.
-    for agent_id, path in snapshots.items():
-        restored = TIIEngine.load(str(path))
-        identity = restored.knowledge_nodes["private_identity"].properties
-
-        assert identity["agent_id"] == agent_id
-        assert identity["private_marker"] == f"marker-{agent_id:03d}"
-        assert restored.working_memory["restart_count"] == 3
-
-        for restart in range(1, 4):
-            node = restored.knowledge_nodes[f"restart-{restart}"]
-            assert node.properties == {"agent_id": agent_id, "restart": restart}
+    # A final fresh load verifies the durable state, not just live objects.
+    final_agents = {
+        agent_id: TIIEngine.load(str(path))
+        for agent_id, path in paths.items()
+    }
+    for agent_id, restored in final_agents.items():
+        _assert_agent_snapshot(restored, agent_id, 3)
