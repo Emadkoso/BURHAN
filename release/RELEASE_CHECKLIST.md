@@ -4,9 +4,9 @@ A checked item must have reproducible evidence tied to the exact commit being re
 
 ## Current CI evidence baseline
 
-- Recorded CI evidence: [Run #239](https://github.com/Emadkoso/Npc-brain-/actions/runs/49159843601), on commit `21535e6d0642ba944047662a4d4955c1d5b88a80`, completed with overall conclusion **success**.
+- Recorded CI evidence: [Run #304](https://github.com/Emadkoso/Npc-brain-/actions/runs/49272877374), on commit `2129787d251dd5e860163ebe6938a96dbe582aca`, completed with overall conclusion **success**.
 - Successful jobs: Python 3.9, 3.10, 3.11, and 3.12; Python distribution build; release archive install smoke; and portable .NET Standard 2.1 C# core checks.
-- The `semantic-memory-holdout` job was **skipped**. It is not a passing result.
+- The `semantic-memory-holdout` job was **skipped** in run #304. It is not a passing result. A separate diagnostic ran successfully on PR #49 (run #267), but its report is not blind and `release_gate_passed=false`.
 - Unity Editor/Play Mode remains unverified.
 
 ## Evidence classifications
