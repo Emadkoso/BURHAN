@@ -1,4 +1,4 @@
-# Community integrations
+# Additional Engine Integration Guides
 
 Unity and Godot are recorded as runtime integrations based on the project
 owner's confirmation that SENTIENCE has been run inside both engines. Exact
