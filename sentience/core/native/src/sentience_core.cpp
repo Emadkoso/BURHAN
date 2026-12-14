@@ -362,6 +362,7 @@ HomeostasisController::HomeostasisController(float max_e) noexcept {
 void HomeostasisController::reset_numeric_op_counters() noexcept {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     numeric_op_counters_ = SentienceCacheMissCounters{};
+    first_update_fingerprint_captured_ = false;
 #endif
 }
 void HomeostasisController::get_numeric_op_counters(SentienceCacheMissCounters& out) const noexcept {
@@ -376,6 +377,13 @@ void HomeostasisController::get_numeric_op_counters(SentienceCacheMissCounters& 
     out.uncertainty_op_mul=numeric_op_counters_.uncertainty_op_mul;
     out.uncertainty_op_div=numeric_op_counters_.uncertainty_op_div;
     out.uncertainty_op_clamp=numeric_op_counters_.uncertainty_op_clamp;
+    out.first_update_unknown_ratio_bits=numeric_op_counters_.first_update_unknown_ratio_bits;
+    out.first_update_uncertainty_raw_bits=numeric_op_counters_.first_update_uncertainty_raw_bits;
+    out.first_update_uncertainty_final_bits=numeric_op_counters_.first_update_uncertainty_final_bits;
+    out.first_update_energy_ratio_bits=numeric_op_counters_.first_update_energy_ratio_bits;
+    out.first_update_damage_ratio_bits=numeric_op_counters_.first_update_damage_ratio_bits;
+    out.first_update_stress_delta_bits=numeric_op_counters_.first_update_stress_delta_bits;
+    out.first_update_stress_final_bits=numeric_op_counters_.first_update_stress_final_bits;
 #else
     (void)out;
 #endif
@@ -461,6 +469,26 @@ void HomeostasisController::update(
         conf_delta = 0.12f;
     }
     confidence = clampf(confidence + conf_delta, 0.05f, 0.98f);
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    if (!first_update_fingerprint_captured_) {
+        auto float_bits = [](float value) noexcept -> uint64_t {
+            uint32_t bits = 0;
+            std::memcpy(&bits, &value, sizeof(bits));
+            return static_cast<uint64_t>(bits);
+        };
+        const float uncertainty_raw_diag = 0.85f * unknown_ratio + 0.3f * prediction_error;
+        const float damage_ratio_diag = last_damage > 0.0f
+            ? last_damage / std::max(1.0f, max_energy) : 0.0f;
+        numeric_op_counters_.first_update_unknown_ratio_bits = float_bits(unknown_ratio);
+        numeric_op_counters_.first_update_uncertainty_raw_bits = float_bits(uncertainty_raw_diag);
+        numeric_op_counters_.first_update_uncertainty_final_bits = float_bits(uncertainty);
+        numeric_op_counters_.first_update_energy_ratio_bits = float_bits(er);
+        numeric_op_counters_.first_update_damage_ratio_bits = float_bits(damage_ratio_diag);
+        numeric_op_counters_.first_update_stress_delta_bits = float_bits(stress_delta);
+        numeric_op_counters_.first_update_stress_final_bits = float_bits(stress);
+        first_update_fingerprint_captured_ = true;
+    }
+#endif
 }
 
 float HomeostasisController::hazard_multiplier(float documented_hazard_damage) const noexcept {
