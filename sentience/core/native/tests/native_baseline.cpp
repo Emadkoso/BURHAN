@@ -375,6 +375,36 @@ int main(int argc, char** argv) {
         cache_diag.miss_observation_new_relevant_cell += one.miss_observation_new_relevant_cell;
         cache_diag.miss_observation_known_cell_changed += one.miss_observation_known_cell_changed;
         cache_diag.miss_observation_other += one.miss_observation_other;
+        cache_diag.miss_observation_goal_or_event_from_plan += one.miss_observation_goal_or_event_from_plan;
+        cache_diag.miss_observation_energy_threshold_from_plan += one.miss_observation_energy_threshold_from_plan;
+        cache_diag.miss_observation_new_relevant_cell_from_plan += one.miss_observation_new_relevant_cell_from_plan;
+        cache_diag.miss_observation_known_cell_changed_from_plan += one.miss_observation_known_cell_changed_from_plan;
+        cache_diag.miss_observation_other_from_plan += one.miss_observation_other_from_plan;
+        cache_diag.miss_observation_goal_or_event_from_step_cached_fast += one.miss_observation_goal_or_event_from_step_cached_fast;
+        cache_diag.miss_observation_energy_threshold_from_step_cached_fast += one.miss_observation_energy_threshold_from_step_cached_fast;
+        cache_diag.miss_observation_new_relevant_cell_from_step_cached_fast += one.miss_observation_new_relevant_cell_from_step_cached_fast;
+        cache_diag.miss_observation_known_cell_changed_from_step_cached_fast += one.miss_observation_known_cell_changed_from_step_cached_fast;
+        cache_diag.miss_observation_other_from_step_cached_fast += one.miss_observation_other_from_step_cached_fast;
+        cache_diag.try_cached_fast_plan_hit += one.try_cached_fast_plan_hit;
+        cache_diag.try_cached_fast_plan_miss_boundary_changed += one.try_cached_fast_plan_miss_boundary_changed;
+        cache_diag.try_cached_fast_plan_miss_short_path += one.try_cached_fast_plan_miss_short_path;
+        cache_diag.try_cached_fast_plan_miss_npc_not_on_path += one.try_cached_fast_plan_miss_npc_not_on_path;
+        cache_diag.try_cached_fast_plan_miss_cannot_advance += one.try_cached_fast_plan_miss_cannot_advance;
+        cache_diag.try_cached_fast_step_hit += one.try_cached_fast_step_hit;
+        cache_diag.try_cached_fast_step_miss_boundary_changed += one.try_cached_fast_step_miss_boundary_changed;
+        cache_diag.try_cached_fast_step_miss_short_path += one.try_cached_fast_step_miss_short_path;
+        cache_diag.try_cached_fast_step_miss_npc_not_on_path += one.try_cached_fast_step_miss_npc_not_on_path;
+        cache_diag.try_cached_fast_step_miss_cannot_advance += one.try_cached_fast_step_miss_cannot_advance;
+        cache_diag.stress_op_add += one.stress_op_add;
+        cache_diag.stress_op_sub += one.stress_op_sub;
+        cache_diag.stress_op_mul += one.stress_op_mul;
+        cache_diag.stress_op_div += one.stress_op_div;
+        cache_diag.stress_op_minmax += one.stress_op_minmax;
+        cache_diag.stress_op_clamp += one.stress_op_clamp;
+        cache_diag.uncertainty_op_add += one.uncertainty_op_add;
+        cache_diag.uncertainty_op_mul += one.uncertainty_op_mul;
+        cache_diag.uncertainty_op_div += one.uncertainty_op_div;
+        cache_diag.uncertainty_op_clamp += one.uncertainty_op_clamp;
     }
 
     std::cout << std::fixed << std::setprecision(6)
@@ -411,6 +441,45 @@ int main(int argc, char** argv) {
               << "\"miss_observation_new_relevant_cell\":" << cache_diag.miss_observation_new_relevant_cell << ","
               << "\"miss_observation_known_cell_changed\":" << cache_diag.miss_observation_known_cell_changed << ","
               << "\"miss_observation_other\":" << cache_diag.miss_observation_other << ","
+              << "\"observation_reason_by_entry_point\":{"
+              << "\"plan\":{"
+              << "\"goal_or_event\":" << cache_diag.miss_observation_goal_or_event_from_plan << ","
+              << "\"energy_threshold\":" << cache_diag.miss_observation_energy_threshold_from_plan << ","
+              << "\"new_relevant_cell\":" << cache_diag.miss_observation_new_relevant_cell_from_plan << ","
+              << "\"known_cell_changed\":" << cache_diag.miss_observation_known_cell_changed_from_plan << ","
+              << "\"other\":" << cache_diag.miss_observation_other_from_plan << "},"
+              << "\"step_cached_fast\":{"
+              << "\"goal_or_event\":" << cache_diag.miss_observation_goal_or_event_from_step_cached_fast << ","
+              << "\"energy_threshold\":" << cache_diag.miss_observation_energy_threshold_from_step_cached_fast << ","
+              << "\"new_relevant_cell\":" << cache_diag.miss_observation_new_relevant_cell_from_step_cached_fast << ","
+              << "\"known_cell_changed\":" << cache_diag.miss_observation_known_cell_changed_from_step_cached_fast << ","
+              << "\"other\":" << cache_diag.miss_observation_other_from_step_cached_fast << "}},"
+              << "\"try_cached_fast_outcomes_by_entry_point\":{"
+              << "\"plan\":{"
+              << "\"hit\":" << cache_diag.try_cached_fast_plan_hit << ","
+              << "\"miss_boundary_changed\":" << cache_diag.try_cached_fast_plan_miss_boundary_changed << ","
+              << "\"miss_short_path\":" << cache_diag.try_cached_fast_plan_miss_short_path << ","
+              << "\"miss_npc_not_on_path\":" << cache_diag.try_cached_fast_plan_miss_npc_not_on_path << ","
+              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_plan_miss_cannot_advance << "},"
+              << "\"step_cached_fast\":{"
+              << "\"hit\":" << cache_diag.try_cached_fast_step_hit << ","
+              << "\"miss_boundary_changed\":" << cache_diag.try_cached_fast_step_miss_boundary_changed << ","
+              << "\"miss_short_path\":" << cache_diag.try_cached_fast_step_miss_short_path << ","
+              << "\"miss_npc_not_on_path\":" << cache_diag.try_cached_fast_step_miss_npc_not_on_path << ","
+              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_step_miss_cannot_advance << "}},"
+              << "\"numeric_op_diagnostics\":{"
+              << "\"stress\":{"
+              << "\"add\":" << cache_diag.stress_op_add << ","
+              << "\"sub\":" << cache_diag.stress_op_sub << ","
+              << "\"mul\":" << cache_diag.stress_op_mul << ","
+              << "\"div\":" << cache_diag.stress_op_div << ","
+              << "\"minmax\":" << cache_diag.stress_op_minmax << ","
+              << "\"clamp\":" << cache_diag.stress_op_clamp << "},"
+              << "\"uncertainty\":{"
+              << "\"add\":" << cache_diag.uncertainty_op_add << ","
+              << "\"mul\":" << cache_diag.uncertainty_op_mul << ","
+              << "\"div\":" << cache_diag.uncertainty_op_div << ","
+              << "\"clamp\":" << cache_diag.uncertainty_op_clamp << "}},"
               << "\"miss_boundary_changed\":" << cache_diag.miss_boundary_changed << ","
               << "\"miss_short_path\":" << cache_diag.miss_short_path << ","
               << "\"miss_npc_not_on_path\":" << cache_diag.miss_npc_not_on_path << ","
