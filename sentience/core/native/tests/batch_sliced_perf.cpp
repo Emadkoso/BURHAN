@@ -77,6 +77,7 @@ struct Summary {
     double mean_npcs_per_frame = 0, p99_npcs_per_frame = 0;
     double frames_per_cycle = 0, update_hz = 0, max_update_gap_ms = 0;
     double max_update_gap_at_60fps_ms = 0;
+    bool fairness_pass = true;
     double p99_frame_ms = 0, max_frame_ms = 0;
 };
 
@@ -205,6 +206,9 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.update_hz = kFrameRateHz / s.frames_per_cycle;
     s.max_update_gap_ms = max_gap_ns / 1.0e6;
     s.max_update_gap_at_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
+    // Predeclared acceptance gate: Full mode at 5000 us must stay <= 200 ms.
+    s.fairness_pass = cached || budget_us != 5000.0 ||
+                      s.max_update_gap_at_60fps_ms <= 200.0;
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
     s.max_frame_ms = *std::max_element(frame_ns.begin(), frame_ns.end()) / 1.0e6;
 
@@ -217,7 +221,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
 int main() {
     std::cout << "npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
-                 "brain_step_us_per_npc,total_us_per_npc,p99_frame_us,"
+                 "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,p99_frame_ms,max_frame_ms\n";
