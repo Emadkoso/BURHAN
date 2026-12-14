@@ -25,6 +25,45 @@ permissions:
   contents: read
 
 jobs:
+  generate-v1-fixtures:
+    name: Generate historical v1 fixture on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build legacy-v1 emitter from pre-v2 serializer (Linux GCC)
+        if: runner.os == 'Linux' && matrix.compiler == 'g++'
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          git fetch --no-tags origin a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
+          git worktree add "$RUNNER_TEMP/pre-v2-source" a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
+          "$CXX" -O3 -std=c++17 -fPIC -Wall -Wextra \
+            -I"$RUNNER_TEMP/pre-v2-source/sentience/core/native/src" \
+            -I"$RUNNER_TEMP/pre-v2-source/sentience/core/native/include" \
+            "$RUNNER_TEMP/pre-v2-source/sentience/core/native/src/sentience_core.cpp" \
+            "$GITHUB_WORKSPACE/sentience/core/native/tests/state_migration_cross_platform.cpp" \
+            -pthread -o "$RUNNER_TEMP/legacy-v1-emitter"
+          if [ "$(uname -m)" = "aarch64" ]; then
+            order=reverse
+            fixture="$RUNNER_TEMP/legacy-v1-aarch64.bin"
+          else
+            order=forward
+            fixture="$RUNNER_TEMP/legacy-v1-x86_64.bin"
+          fi
+          "$RUNNER_TEMP/legacy-v1-emitter" --emit "$fixture" "$order"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && matrix.compiler == 'g++'
+        with:
+          name: legacy-v1-${{ matrix.os }}
+          path: ${{ runner.temp }}/legacy-v1-*.bin
+          if-no-files-found: error
+          retention-days: 30
+
   compiler-matrix:
     name: ${{ matrix.os }} / ${{ matrix.compiler }}
     runs-on: ${{ matrix.os }}
@@ -56,35 +95,6 @@ jobs:
         run: |
           "$CXX" --version
           "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-      - name: Build legacy-v1 emitter from pre-v2 serializer (Linux GCC)
-        if: runner.os == 'Linux' && matrix.compiler == 'g++'
-        working-directory: sentience/core/native
-        env:
-          CXX: ${{ matrix.compiler }}
-        run: |
-          git fetch --no-tags origin a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
-          git worktree add "$RUNNER_TEMP/pre-v2-source" a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
-          "$CXX" -O3 -std=c++17 -fPIC -Wall -Wextra \
-            -I"$RUNNER_TEMP/pre-v2-source/sentience/core/native/src" \
-            -I"$RUNNER_TEMP/pre-v2-source/sentience/core/native/include" \
-            "$RUNNER_TEMP/pre-v2-source/sentience/core/native/src/sentience_core.cpp" \
-            "$GITHUB_WORKSPACE/sentience/core/native/tests/state_migration_cross_platform.cpp" \
-            -pthread -o "$RUNNER_TEMP/legacy-v1-emitter"
-          if [ "$(uname -m)" = "aarch64" ]; then
-            order=reverse
-            fixture="$RUNNER_TEMP/legacy-v1-aarch64.bin"
-          else
-            order=forward
-            fixture="$RUNNER_TEMP/legacy-v1-x86_64.bin"
-          fi
-          "$RUNNER_TEMP/legacy-v1-emitter" --emit "$fixture" "$order"
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux' && matrix.compiler == 'g++'
-        with:
-          name: legacy-v1-${{ matrix.os }}
-          path: ${{ runner.temp }}/legacy-v1-*.bin
-          if-no-files-found: error
-          retention-days: 30
       - name: Run BeliefStore consolidation reference-selection and fingerprint test
         working-directory: sentience/core/native
         env:
@@ -219,9 +229,28 @@ jobs:
           echo "No fused multiply-add instructions found in Apple native object"
 
 
+  verify-v1-local-migration:
+    name: Load both legacy-v1 fixtures locally on x86
+    needs: generate-v1-fixtures
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: legacy-v1-*
+          path: legacy-v1-fixtures
+          merge-multiple: true
+      - name: Build v2 loader and verify both historical saves on x86
+        working-directory: sentience/core/native
+        run: |
+          make state-migration-tool CXX=g++
+          ./build/state_migration_cross_platform --verify \\
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \\
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-aarch64.bin"
+
   verify-v1-cross-platform-migration:
     name: Load x86 and ARM legacy-v1 states on ${{ matrix.os }}
-    needs: compiler-matrix
+    needs: [compiler-matrix, generate-v1-fixtures]
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
