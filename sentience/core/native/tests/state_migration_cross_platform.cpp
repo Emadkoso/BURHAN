@@ -1,4 +1,4 @@
-#include "../src/sentience_core.hpp"
+#include "sentience_core.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -11,9 +11,6 @@
 #include <vector>
 
 namespace {
-constexpr size_t kCellCountOffset = 92;
-constexpr size_t kCellRecordsOffset = 100;
-constexpr size_t kCellRecordSize = 33;
 constexpr int32_t kDecisionCases = 16;
 
 SentienceBudgetConfig budget() {
@@ -42,22 +39,25 @@ void write_u32_le(std::vector<uint8_t>& bytes, size_t offset, uint32_t value) {
 
 std::vector<SentienceCellInput> fixture_cells(bool reverse_input) {
     std::vector<SentienceCellInput> cells;
-    for (int32_t i = 0; i < 24; ++i) {
-        SentienceCellInput cell{};
-        cell.x = (i * 7) % 19 - 9;
-        cell.y = (i * 11) % 23 - 11;
-        cell.tile_type = (i % 3 == 0) ? SENTIENCE_TILE_CACHE : SENTIENCE_TILE_EMPTY;
-        cell.overlay = SENTIENCE_OVERLAY_NONE;
-        cell.sign_source_id = -1;
-        cell.gate_open = 1;
-        cells.push_back(cell);
+    for (int32_t x = -5; x <= 5; ++x) {
+        for (int32_t y = -5; y <= 5; ++y) {
+            SentienceCellInput cell{};
+            cell.x = x;
+            cell.y = y;
+            cell.tile_type = ((x * 7 + y * 11) % 5 == 0)
+                ? SENTIENCE_TILE_CACHE : SENTIENCE_TILE_EMPTY;
+            cell.overlay = SENTIENCE_OVERLAY_NONE;
+            cell.sign_source_id = -1;
+            cell.gate_open = 1;
+            cells.push_back(cell);
+        }
     }
     if (reverse_input) std::reverse(cells.begin(), cells.end());
     return cells;
 }
 
-bool emit_legacy_v1(const std::string& path, bool reverse_records) {
-    const auto cells = fixture_cells(false);
+bool emit_legacy_v1(const std::string& path, bool reverse_input) {
+    const auto cells = fixture_cells(reverse_input);
     SentienceObservationInput obs{};
     obs.step = 1;
     obs.pos_x = 0;
@@ -73,24 +73,14 @@ bool emit_legacy_v1(const std::string& path, bool reverse_records) {
     sentience::BrainInstance brain(1234, 100.0f, budget());
     brain.observe(obs);
     std::vector<uint8_t> bytes;
-    if (!brain.serialize_state(bytes) || bytes.size() < kCellRecordsOffset) return false;
-
-    const uint64_t cell_count = read_u64_le(bytes, kCellCountOffset);
-    const size_t record_bytes = static_cast<size_t>(cell_count) * kCellRecordSize;
-    if (kCellRecordsOffset + record_bytes > bytes.size()) return false;
-
-    // Reproduce two valid legacy-v1 files whose cell records were emitted in
-    // different FlatCoordMap traversal orders. The payload schema is unchanged.
-    if (reverse_records) {
-        for (uint64_t i = 0; i < cell_count / 2; ++i) {
-            const size_t left = kCellRecordsOffset + static_cast<size_t>(i) * kCellRecordSize;
-            const size_t right = kCellRecordsOffset +
-                static_cast<size_t>(cell_count - 1 - i) * kCellRecordSize;
-            for (size_t b = 0; b < kCellRecordSize; ++b)
-                std::swap(bytes[left + b], bytes[right + b]);
-        }
+    if (!brain.serialize_state(bytes) || bytes.size() < 4 ||
+        read_u64_le(std::vector<uint8_t>(bytes.begin() + 4, bytes.begin() + 12), 0) == 0) {
+        return false;
     }
-    write_u32_le(bytes, 0, 1u);
+    // The emitter is compiled against the pre-v2 source. Reject accidental
+    // execution against the current serializer so fixtures are genuine v1 saves.
+    if (bytes[0] != 1 || bytes[1] != 0 || bytes[2] != 0 || bytes[3] != 0)
+        return false;
 
     std::ofstream out(path, std::ios::binary);
     if (!out) return false;
@@ -112,20 +102,6 @@ uint64_t hash_value(uint64_t hash, uint64_t value) {
         hash *= 1099511628211ULL;
     }
     return hash;
-}
-
-bool same_command(const SentienceCommandOutput& a, const SentienceCommandOutput& b) {
-    return a.action == b.action &&
-        a.algorithm_used == b.algorithm_used &&
-        a.is_escaping_stuck == b.is_escaping_stuck &&
-        a.info_loss == b.info_loss &&
-        a.target_x == b.target_x && a.target_y == b.target_y &&
-        a.has_target == b.has_target &&
-        a.cached_fast_hit == b.cached_fast_hit &&
-        a.confidence == b.confidence &&
-        a.stress == b.stress &&
-        a.uncertainty == b.uncertainty &&
-        a.nodes_expanded == b.nodes_expanded;
 }
 
 bool decision_fingerprint(const std::vector<uint8_t>& bytes, uint64_t& fingerprint) {
@@ -171,7 +147,8 @@ bool verify(const std::string& first_path, const std::string& second_path) {
         std::cerr << "FAIL: could not read both v1 fixtures\n";
         return false;
     }
-    if (first == second) {
+    if (first == second || first.size() < 4 || second.size() < 4 ||
+        first[0] != 1 || second[0] != 1) {
         std::cerr << "FAIL: legacy fixture byte streams are not distinct\n";
         return false;
     }
