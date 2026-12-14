@@ -88,9 +88,12 @@ uint64_t hash_value(uint64_t hash, uint64_t value) {
     return hash;
 }
 
-bool decision_fingerprint(const std::vector<uint8_t>& bytes, uint64_t& fingerprint) {
+bool decision_fingerprint(const std::vector<uint8_t>& bytes, uint64_t& fingerprint,
+                          std::vector<uint8_t>& canonical_v2) {
     sentience::BrainInstance brain(1234, 100.0f, budget());
-    if (!brain.deserialize_state(bytes.data(), bytes.size())) return false;
+    if (!brain.deserialize_state(bytes.data(), bytes.size()) ||
+        !brain.serialize_state(canonical_v2) || canonical_v2.size() < 4 ||
+        canonical_v2[0] != 2) return false;
 
     fingerprint = 1469598103934665603ULL;
     for (int32_t i = 0; i < kDecisionCases; ++i) {
@@ -138,8 +141,9 @@ bool verify(const std::string& first_path, const std::string& second_path) {
     }
 
     uint64_t first_fp = 0, second_fp = 0;
-    if (!decision_fingerprint(first, first_fp) ||
-        !decision_fingerprint(second, second_fp)) {
+    std::vector<uint8_t> first_v2, second_v2;
+    if (!decision_fingerprint(first, first_fp, first_v2) ||
+        !decision_fingerprint(second, second_fp, second_v2)) {
         std::cerr << "FAIL: v2 loader rejected a legacy v1 fixture\n";
         return false;
     }
