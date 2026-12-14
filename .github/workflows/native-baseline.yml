@@ -3,6 +3,14 @@ name: Native Baseline and Cross-Architecture Parity
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: [feat/bench-baseline]
+    paths:
+      - ".github/workflows/native-baseline.yml"
+      - "sentience/core/native/**"
+      - "benchmarks/native_baseline.py"
+      - "benchmarks/compare_native_parity.py"
+  workflow_dispatch:
 
 concurrency:
   group: native-baseline-${{ github.event.pull_request.number || github.ref }}
@@ -24,6 +32,9 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
             expected_machine: aarch64
+          - arch: apple_silicon
+            runner: macos-15
+            expected_machine: arm64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -53,18 +64,21 @@ jobs:
       - name: Build Homeostasis-only no-FP-contraction diagnostic benchmark
         run: make -C sentience/core/native baseline-runner-homeostasis-no-fp-contract CXX=c++
       - name: Verify Homeostasis-only no-FP-contraction instructions
+        if: runner.os == 'Linux'
         run: |
           c++ -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_DIAGNOSTIC_HOMEOSTASIS_NO_FP_CONTRACT=1 -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_homeostasis_no_fp_contract.o
           FMA_COUNT="$(objdump -d -C /tmp/sentience_core_homeostasis_no_fp_contract.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -Eic '(fmadd|fmla|vfmadd)' || true)"
           echo "Homeostasis-only FMA instruction count: ${FMA_COUNT:-0}"
           test "${FMA_COUNT:-0}" -eq 0
       - name: Verify no-FP-contraction Homeostasis instructions
+        if: runner.os == 'Linux'
         run: |
           c++ -O3 -ffp-contract=off -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_no_fp_contract.o
           FMA_COUNT="$(objdump -d -C /tmp/sentience_core_no_fp_contract.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -Eic '(fmadd|fmla|vfmadd)' || true)"
           echo "HomeostasisController::update FMA instruction count with -ffp-contract=off: ${FMA_COUNT:-0}"
           test "${FMA_COUNT:-0}" -eq 0
       - name: Inspect generated Homeostasis FP instructions
+        if: runner.os == 'Linux'
         run: |
           c++ -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_fp_probe.o
           echo "=== HomeostasisController::update generated instructions ==="
@@ -73,7 +87,7 @@ jobs:
           objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '(fmadd|fmla|vfmadd)' || true
       - name: Run three repeated 64x64 benchmark matrices
         run: |
-          for repetition in 1 2 3; do
+          for repetition in 1 2 3 4 5; do
             if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
             python benchmarks/native_baseline.py \
               --runner sentience/core/native/build/native_baseline_runner \
@@ -118,11 +132,14 @@ jobs:
           pattern: native-baseline-*
           path: artifacts
           merge-multiple: true
-      - name: Require matching command hashes
+      - name: Require matching command hashes for all five repetitions
         run: |
-          python benchmarks/compare_native_parity.py \
-            artifacts/native-baseline-x86_64.json \
-            artifacts/native-baseline-arm64.json
+          for repetition in 1 2 3 4 5; do
+            if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
+            python benchmarks/compare_native_parity.py \
+              "artifacts/native-baseline-x86_64${suffix}.json" \
+              "artifacts/native-baseline-arm64${suffix}.json"
+          done
 
   compare-no-fp-contract-parity:
     name: Compare x86_64 and ARM64 parity with FP contraction off
@@ -137,9 +154,12 @@ jobs:
           merge-multiple: true
       - name: Require matching no-FP-contraction hashes
         run: |
-          python benchmarks/compare_native_parity.py \
-            artifacts-no-fp-contract/native-no-fp-contract-x86_64.json \
-            artifacts-no-fp-contract/native-no-fp-contract-arm64.json
+          for repetition in 1 2 3 4 5; do
+            if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
+            python benchmarks/compare_native_parity.py \
+              "artifacts-no-fp-contract/native-no-fp-contract-x86_64${suffix}.json" \
+              "artifacts-no-fp-contract/native-no-fp-contract-arm64${suffix}.json"
+          done
 
   compare-homeostasis-no-fp-contract-parity:
     name: Compare x86_64 and ARM64 parity with Homeostasis-only FP contraction off
@@ -154,6 +174,29 @@ jobs:
           merge-multiple: true
       - name: Require matching Homeostasis-only no-FP-contraction hashes
         run: |
-          python benchmarks/compare_native_parity.py \
-            artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-x86_64.json \
-            artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-arm64.json
+          for repetition in 1 2 3 4 5; do
+            if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
+            python benchmarks/compare_native_parity.py \
+              "artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-x86_64${suffix}.json" \
+              "artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-arm64${suffix}.json"
+          done
+
+  compare-apple-no-fp-contract-parity:
+    name: Compare Apple Silicon and Linux ARM64 no-FP-contraction parity
+    needs: native-baseline
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-no-fp-contract-*
+          path: artifacts-apple-parity
+          merge-multiple: true
+      - name: Require Apple Silicon and Linux ARM64 hashes to match for all five repetitions
+        run: |
+          for repetition in 1 2 3 4 5; do
+            if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
+            python benchmarks/compare_native_parity.py \
+              "artifacts-apple-parity/native-no-fp-contract-apple_silicon${suffix}.json" \
+              "artifacts-apple-parity/native-no-fp-contract-arm64${suffix}.json"
+          done
