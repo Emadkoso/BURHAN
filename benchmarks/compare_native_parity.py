@@ -17,24 +17,24 @@ def main() -> int:
     if arm_machine not in {"arm64", "aarch64"}:
         raise SystemExit(f"Expected ARM64 artifact, got machine={arm_machine!r}")
     def index(report: dict) -> dict:
-        return {(row["npcs"], row["mode"]): row["parity_hash"] for row in report.get("runs", [])}
+        return {(row["npcs"], row["mode"], row.get("scenario_energy", 60.0)): row["parity_hash"] for row in report.get("runs", [])}
     x86_runs, arm_runs = index(x86), index(arm)
     if not x86_runs or x86_runs.keys() != arm_runs.keys():
         raise SystemExit("Architecture artifacts have different or empty benchmark case sets.")
     for key in sorted(x86_runs):
-        x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"]) == key)
+        x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == key)
         a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == key)
         if x_row.get("compiler") != a_row.get("compiler"):
             raise SystemExit(
-                f"Toolchain mismatch for npcs={key[0]} mode={key[1]}: "
+                f"Toolchain mismatch for npcs={key[0]} mode={key[1]} energy={key[2]}: "
                 f"x86_64={x_row.get('compiler')} arm64={a_row.get('compiler')}"
             )
     mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
     if mismatches:
-        for (npcs, mode), x_hash, arm_hash in mismatches:
+        for (npcs, mode, energy), x_hash, arm_hash in mismatches:
             x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
             a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
-            print(f"PARITY MISMATCH npcs={npcs} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
+            print(f"PARITY MISMATCH npcs={npcs} energy={energy} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
             print(f"  discrete: x86_64={x_row.get('discrete_parity_hash', 'not-recorded')} arm64={a_row.get('discrete_parity_hash', 'not-recorded')}")
             print(f"  floats:   x86_64={x_row.get('float_parity_hash', 'not-recorded')} arm64={a_row.get('float_parity_hash', 'not-recorded')}")
             for field in ("confidence_parity_hash", "stress_parity_hash", "uncertainty_parity_hash"):
