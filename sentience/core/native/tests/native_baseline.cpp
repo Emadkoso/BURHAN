@@ -263,6 +263,8 @@ int main(int argc, char** argv) {
         }
     };
 
+    uint64_t allocation_site_totals[SENTIENCE_ALLOC_SITE_COUNT]{};
+
     auto execute_tick = [&](int32_t step, bool measure_allocations,
                             uint64_t* allocation_sum, uint64_t* allocation_max,
                             uint64_t* allocation_tick_calls, uint64_t* cached_fast_hits,
@@ -326,7 +328,6 @@ int main(int argc, char** argv) {
     uint64_t allocations_total = 0;
     uint64_t allocations_max = 0;
     uint64_t allocating_tick_calls = 0;
-    uint64_t allocation_site_totals[SENTIENCE_ALLOC_SITE_COUNT]{};
     const char* allocation_site_names[SENTIENCE_ALLOC_SITE_COUNT]={"unknown","belief_map","source_trust","consolidate_scratch","search_slots","open_heap","bfs_queue","cached_path"};
     uint64_t cached_fast_hits = 0;
     uint64_t parity_hash = 1469598103934665603ULL;
