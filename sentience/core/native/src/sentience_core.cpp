@@ -335,7 +335,10 @@ void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, flo
         consolidate_scratch_.begin(),
         consolidate_scratch_.begin() + target,
         consolidate_scratch_.end(),
-        [](const ConsolidateItem& a, const ConsolidateItem& b) { return a.score > b.score; }
+        [](const ConsolidateItem& a, const ConsolidateItem& b) {
+            if (a.score != b.score) return a.score > b.score;
+            return a.key < b.key;
+        }
     );
 
     cells.clear();
