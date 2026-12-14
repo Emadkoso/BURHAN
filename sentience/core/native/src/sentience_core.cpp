@@ -11,6 +11,17 @@
 #include <utility>
 #include <vector>
 
+// Deterministic native arithmetic: disable FP contraction throughout this
+// translation unit. Full-object inspection found FMA in Navigator::cell_cost
+// and BeliefStore::consolidate as well as the Homeostasis path; limiting the
+// pragma to update() therefore did not satisfy the cross-architecture gate.
+// Keep this policy translation-unit scoped. Do not re-enable "fast" below.
+#if defined(__clang__)
+#pragma clang fp contract(off)
+#elif defined(__GNUC__)
+#pragma GCC optimize ("fp-contract=off")
+#endif
+
 namespace {
 
 class StateWriter {
@@ -352,18 +363,6 @@ void HomeostasisController::reset(float max_e) noexcept {
     goal_progress = 0.0f;
 }
 
-// Deterministic homeostasis arithmetic: prohibit FP contraction in update().
-// NOTE: contract(fast) below is an EXPLICIT assignment, not a restore of the
-// prior compiler state. This translation unit expects fast contraction in
-// other functions under the normal build flags. Do not globally pass
-// -ffp-contract=off without revisiting this boundary and its portability tests.
-#if defined(__clang__)
-#pragma clang fp contract(off)
-#elif defined(__GNUC__)
-#pragma GCC push_options
-#pragma GCC optimize ("fp-contract=off")
-#endif
-
 void HomeostasisController::update(
     float e, uint8_t last_event, float last_damage,
     float belief_ratio, float unknown_ratio, float g_prog,
@@ -397,11 +396,6 @@ void HomeostasisController::update(
     confidence = clampf(confidence + conf_delta, 0.05f, 0.98f);
 }
 
-#if defined(__clang__)
-#pragma clang fp contract(fast)
-#elif defined(__GNUC__)
-#pragma GCC pop_options
-#endif
 
 float HomeostasisController::hazard_multiplier(float documented_hazard_damage) const noexcept {
     if (documented_hazard_damage >= energy && documented_hazard_damage > 0.0f) {
