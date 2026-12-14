@@ -12,6 +12,7 @@ CACHE_TIEBREAK_TARGET := $(BUILD_DIR)/cache_tiebreak_stress
 NATIVE_PARITY_TARGET := $(BUILD_DIR)/native_parity_runner
 STATE_MIGRATION_TARGET := $(BUILD_DIR)/state_migration_cross_platform
 NATIVE_PERF_TARGET := $(BUILD_DIR)/native_perf_runner
+BELIEF_BUDGET_TARGET := $(BUILD_DIR)/belief_update_budget
 
 all: $(TARGET)
 
@@ -24,8 +25,9 @@ $(TARGET): src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api
 $(TEST_TARGET): tests/adapter_consumer.c $(TARGET)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -Iinclude $< -L$(BUILD_DIR) -lsentience_core -o $@
 
-test: $(TEST_TARGET)
+test: $(TEST_TARGET) $(BELIEF_BUDGET_TARGET)
 	LD_LIBRARY_PATH=$(abspath $(BUILD_DIR)) $(TEST_TARGET)
+	$(BELIEF_BUDGET_TARGET)
 
 $(ASAN_TEST_OBJECT): tests/adapter_consumer.c | $(BUILD_DIR)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address -fno-omit-frame-pointer -Iinclude -c $< -o $@
@@ -60,6 +62,9 @@ state-migration-tool: $(STATE_MIGRATION_TARGET)
 
 $(NATIVE_PERF_TARGET): tests/native_perf.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/native_perf.cpp -o $@
+
+$(BELIEF_BUDGET_TARGET): tests/belief_update_budget.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -Isrc -pthread src/sentience_core.cpp tests/belief_update_budget.cpp -o $@
 
 native-perf-runner: $(NATIVE_PERF_TARGET)
 
