@@ -240,7 +240,7 @@ class UniversalAgentBrain:
             raise ValueError("reranker_threshold must be finite")
         self._retrieval_warning = (
             None if embedding_fn else
-            "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+            "English semantic embeddings are not configured; using thresholded lexical retrieval only."
         )
         self._embedding_cache: Dict[str, List[float]] = {}
         self.max_requests_per_minute = (
@@ -341,27 +341,24 @@ class UniversalAgentBrain:
 
     @staticmethod
     def _normalize_retrieval_text(text: str) -> str:
-        """Normalize Arabic orthography and Unicode without language-specific synonyms."""
+        """Normalize Unicode and case for English-only retrieval."""
         import unicodedata
-        value = unicodedata.normalize("NFKC", str(text)).lower()
-        chars = []
-        for char in value:
-            category = unicodedata.category(char)
-            if category == "Mn" or char in "\u0640":
-                continue
-            chars.append(char)
-        value = "".join(chars)
-        value = re.sub(r"[إأآٱ]", "ا", value)
-        value = value.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
-        return value
+        return unicodedata.normalize("NFKC", str(text)).casefold().replace("_", " ")
 
     @classmethod
     def _tokens(cls, text: str) -> set:
+        """Return English alphanumeric terms, splitting identifiers and punctuation."""
         normalized = cls._normalize_retrieval_text(text)
-        tokens = set(re.findall(r"[\w-]{2,}", normalized, flags=re.UNICODE))
-        # Normalize the Arabic definite article as a morphological prefix.
-        return {token[2:] if token.startswith("ال") and len(token) > 4 else token
-                for token in tokens}
+        tokens = set(re.findall(r"[a-z0-9]{2,}", normalized))
+        stopwords = {
+            "a", "an", "and", "are", "as", "at", "be", "by", "can",
+            "did", "do", "does", "for", "from", "how", "i", "in",
+            "is", "it", "me", "my", "of", "on", "or", "our", "please",
+            "the", "their", "them", "there", "these", "this", "to",
+            "was", "we", "were", "what", "when", "where", "which",
+            "who", "why", "with", "you", "your",
+        }
+        return tokens - stopwords
 
     def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
