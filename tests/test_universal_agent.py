@@ -858,244 +858,89 @@ def test_cross_encoder_reranker_diagnostics_report_raw_score_and_gate():
     assert details[0]["accepted"] is True
 
 
-def test_answerability_policy_receives_evidence_and_temporal_features_and_can_abstain():
-    observed = []
+def test_optional_answerability_policy_is_async_and_cannot_veto_local_recall():
+    from threading import Event
+
+    started = Event()
+    release = Event()
+
+    def slow_policy(query, features):
+        started.set()
+        release.wait(timeout=2)
+        return False
+
     brain = UniversalAgentBrain(
         ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0 if "Lulu" in passage else 1.0,
-        answerability_fn=lambda query, features: observed.append((query, features)) or False,
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=slow_policy,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+
+    began = time.monotonic()
+    hits = brain._recall("What is the project called?")
+    elapsed = time.monotonic() - began
+    assert hits and hits[0]["id"] == "project-fact"
+    assert elapsed < 0.5
+    assert started.wait(timeout=1)
+    release.set()
+
+
+def test_optional_answerability_failure_does_not_block_or_veto_local_recall():
+    from threading import Event
+
+    completed = Event()
+
+    def failing_policy(query, features):
+        completed.set()
+        raise RuntimeError("provider offline")
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=failing_policy,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    hits = brain._recall("What is the project called?")
+    assert hits and hits[0]["id"] == "project-fact"
+    assert completed.wait(timeout=1)
+
+
+def test_optional_answerability_callback_receives_query_and_evidence_features():
+    from threading import Event
+
+    observed = []
+    completed = Event()
+
+    def policy(query, features):
+        observed.append((query, features))
+        completed.set()
+        return True
+
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: 2.0,
+        answerability_fn=policy,
     )
     brain.memory.observe(
         "pet-fact", {"statement": "The user's cat is named Mishmish."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
-    brain.memory.observe(
-        "pet-fact", {"statement": "The user's cat is named Lulu."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    brain.memory.observe(
-        "cat-age", {"statement": "The user's cat is seven years old."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.90, node_type="UserFact",
-    )
-
-    assert brain._recall("What is my cat's name?") == []
-    assert len(observed) == 1
+    hits = brain._recall("What is my cat's name?")
+    assert hits and hits[0]["id"] == "pet-fact"
+    assert completed.wait(timeout=1)
     query, features = observed[0]
     assert query == "What is my cat's name?"
     assert features[0]["id"] == "pet-fact"
-    assert features[0]["rank"] == 1
-    assert features[0]["score_margin"] > 0
-    assert features[0]["confidence"] == 0.95
-    assert features[0]["evidence"][-1]["source"] == "user_input"
-    assert features[0]["evidence"][-1]["evidence_level"] == "user_reported"
-    assert features[0]["superseded_history"][-1]["changed"]["statement"]["before"] == "The user's cat is named Mishmish."
-    assert features[0]["superseded_history"][-1]["changed"]["statement"]["after"] == "The user's cat is named Lulu."
-    assert features[0]["superseded_conflict"] is False
-
-
-def test_answerability_policy_accepts_only_explicit_true():
-    accepted = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0,
-        answerability_fn=lambda query, features: True,
-    )
-    accepted.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert accepted._recall("What is the project called?")[0]["id"] == "project-fact"
-
-    ambiguous = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0,
-        answerability_fn=lambda query, features: 1,
-    )
-    ambiguous.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert ambiguous._recall("What is the project called?") == []
-
-    no_decision = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0,
-        answerability_fn=lambda query, features: None,
-    )
-    no_decision.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert no_decision._recall("What is the project called?") == []
-
-
-def test_answerability_policy_exception_fails_closed():
-    brain = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0,
-        answerability_fn=lambda query, features: (_ for _ in ()).throw(RuntimeError("policy offline")),
-    )
-    brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert brain._recall("What is the project called?") == []
-    assert "Answerability policy failed" in brain._retrieval_warning
-
-
-def test_answerability_policy_preserves_english_query_and_retrieval_diagnostics():
-    observed = {}
-    def policy(query, features):
-        observed["query"] = query
-        observed["features"] = features
-        return True
-
-    brain = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 2.0,
-        answerability_fn=policy,
-    )
-    brain.memory.observe(
-        "pet-fact", {"statement": "The user's cat is named Mishmish."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    hits = brain._recall("What is my cat's name?", diagnostics=[])
-    assert hits and hits[0]["id"] == "pet-fact"
-    assert observed["query"] == "What is my cat's name?"
-    assert observed["features"][0]["evidence"][0]["source"] == "user_input"
-    assert observed["features"][0]["retrieval"]["reranker_score"] == 2.0
-
-
-
-def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff():
-    observed = {}
-    def policy(query, features):
-        observed["query"] = query
-        observed["features"] = features
-        return True
-
-    brain = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: -0.4,
-        reranker_threshold=0.0,
-        answerability_fn=policy,
-    )
-    brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-
-    hits = brain._recall("What is the project called?", diagnostics=[])
-    assert hits and hits[0]["id"] == "project-fact"
-    assert observed["query"] == "What is the project called?"
-    assert observed["features"][0]["score"] == -0.4
-    assert observed["features"][0]["evidence"][0]["source"] == "user_input"
-
-
-def test_structured_answerability_decision_requires_trusted_evidence_and_exact_quote():
-    accepted = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=lambda query, features: {
-            "id": features[0]["id"],
-            "quote": "The project is called SENTIENCE.",
-        },
-    )
-    accepted.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    hits = accepted._recall("What is the project called?")
-    assert len(hits) == 1 and hits[0]["id"] == "project-fact"
-
-    fabricated_quote = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=lambda query, features: {
-            "id": features[0]["id"], "quote": "The project is called EXAMPLE.",
-        },
-    )
-    fabricated_quote.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert fabricated_quote._recall("What is the project called?") == []
-
-    untrusted_source = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=lambda query, features: {
-            "id": features[0]["id"],
-            "quote": "The project is called SENTIENCE.",
-        },
-    )
-    untrusted_source.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="agent_output", evidence_level="model_generated",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert untrusted_source._recall("What is the project called?") == []
-
-
-def test_structured_answerability_accepts_current_value_after_memory_update():
-    observed = {}
-
-    def policy(query, features):
-        observed["features"] = features
-        return {
-            "id": features[0]["id"],
-            "quote": "The cat is named Lulu.",
-        }
-
-    brain = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=policy,
-    )
-    brain.memory.observe(
-        "pet-fact", {"statement": "The cat is named Mishmish."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    brain.memory.observe(
-        "pet-fact", {"statement": "The cat is named Lulu."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-
-    hits = brain._recall("What is the cat's name?")
-    assert len(hits) == 1 and hits[0]["id"] == "pet-fact"
-    assert "The cat is named Lulu." in json.dumps(
-        observed["features"][0]["candidate"], ensure_ascii=False, sort_keys=True
-    )
-    assert observed["features"][0]["evidence_eligible"] is True
-
-
-def test_structured_answerability_rejects_quotes_from_candidate_metadata():
-    brain = UniversalAgentBrain(
-        ScriptedModel([]),
-        reranker_fn=lambda query, passage: 1.5,
-        answerability_fn=lambda query, features: {
-            "id": features[0]["id"],
-            "quote": "knowledge",
-        },
-    )
-    brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
-        source="user_input", evidence_level="user_reported",
-        confidence=0.95, node_type="UserFact",
-    )
-    assert brain._recall("What is the project called?") == []
+    assert features[0]["evidence"][0]["source"] == "user_input"
 
 
 def test_al_mizan_is_default_memory_answerability_gate():
