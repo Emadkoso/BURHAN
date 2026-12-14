@@ -97,6 +97,9 @@ struct Summary {
     double mean_npcs_per_frame = 0, p99_npcs_per_frame = 0;
     double frames_per_cycle = 0, update_hz = 0, max_update_gap_ms = 0;
     double max_update_gap_at_60fps_ms = 0;
+    double p99_brain_path_us_per_npc = 0;
+    double failure_rate_pct = 0;
+    uint32_t failure_npc_count = 0;
     bool fairness_full_pass = true;
     bool fairness_cached_pass = true;
     double p99_frame_ms = 0, max_frame_ms = 0;
@@ -111,6 +114,8 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     std::vector<SentienceCellInput> cells(static_cast<size_t>(kNpcCount) * kCellsPerNpc);
     std::vector<double> last_update_ns(kNpcCount, -1.0);
     std::vector<int64_t> last_update_frame(kNpcCount, -1);
+    std::vector<double> max_gap_frames_per_npc(kNpcCount, 0.0);
+    std::vector<double> slice_brain_us_per_npc;
     double max_gap_ns = 0.0;
     double max_gap_frames = 0.0;
     int64_t measured_frame_sequence = 0;
@@ -182,6 +187,8 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
                 total_brain_ns += static_cast<uint64_t>(elapsed_ns);
                 frame_ns.push_back(elapsed_ns);
                 npc_counts.push_back(static_cast<double>(executed));
+                // Per-slice normalized cost: p99 across slices, not isolated per-NPC instrumentation.
+                slice_brain_us_per_npc.push_back(elapsed_us / static_cast<double>(executed));
                 const double over = std::max(0.0, elapsed_us - budget_us);
                 overrun_us.push_back(over);
                 overrun_pct.push_back(over * 100.0 / budget_us);
@@ -199,9 +206,13 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
                         max_gap_ns = std::max(max_gap_ns, update_time_ns - previous);
                     previous = update_time_ns;
                     int64_t& previous_frame = last_update_frame[static_cast<size_t>(idx)];
-                    if (previous_frame >= 0)
-                        max_gap_frames = std::max(max_gap_frames,
-                            static_cast<double>(measured_frame_sequence - previous_frame));
+                    if (previous_frame >= 0) {
+                        const double gap_frames =
+                            static_cast<double>(measured_frame_sequence - previous_frame);
+                        max_gap_frames = std::max(max_gap_frames, gap_frames);
+                        max_gap_frames_per_npc[static_cast<size_t>(idx)] = std::max(
+                            max_gap_frames_per_npc[static_cast<size_t>(idx)], gap_frames);
+                    }
                     previous_frame = measured_frame_sequence;
                 }
             }
@@ -218,6 +229,12 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.brain_us_per_npc = s.brain_us / static_cast<double>(kNpcCount);
     s.total_us_per_npc = s.total_us / static_cast<double>(kNpcCount);
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
+    s.p99_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.99);
+    s.failure_npc_count = static_cast<uint32_t>(std::count_if(
+        max_gap_frames_per_npc.begin(), max_gap_frames_per_npc.end(),
+        [](double gap_frames) { return gap_frames > static_cast<double>(kFairnessGapFrames); }));
+    s.failure_rate_pct = 100.0 * static_cast<double>(s.failure_npc_count) /
+                         static_cast<double>(kNpcCount);
     s.p99_overrun_us = percentile(overrun_us, 0.99);
     s.p99_overrun_pct = percentile(overrun_pct, 0.99);
     s.mean_npcs_per_frame = static_cast<double>(total_updates) /
@@ -242,20 +259,37 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--self-test-fail-gate") {
+        // Synthetic unit test: verifies the CLI failure mapping, not benchmark execution.
         const bool deliberately_failing_case = fairness_gate_pass(kFairnessThresholdMs + 0.001);
         if (deliberately_failing_case) return 1;
-        std::cerr << "FAIL: 200 ms fairness gate exceeded in self-test\n";
-        return 2;
+        std::cerr << "PASS: synthetic fairness gate failure maps to CLI exit code 2\n";
+        return 2; // CLI-only benchmark failure code; unrelated to SentienceStatus enum values.
+    }
+    if (argc == 2 && std::string(argv[1]) == "--self-test-real-fail-gate") {
+        Summary real_case;
+        if (!run_case(1.0, false, 0, real_case)) {
+            std::cerr << "FAIL: real low-budget benchmark could not complete\n";
+            return 1;
+        }
+        std::cout << "real_self_test_budget_us=1.000,max_update_gap_at_60fps_ms="
+                  << real_case.max_update_gap_at_60fps_ms << ",failure_rate_pct="
+                  << real_case.failure_rate_pct << "\n";
+        if (fairness_gate_pass(real_case.max_update_gap_at_60fps_ms)) {
+            std::cerr << "FAIL: real 1 us / 200-cycle run unexpectedly passed 200 ms fairness gate\n";
+            return 1;
+        }
+        std::cerr << "PASS: real 1 us / 200-cycle run exceeded 200 ms and returned CLI exit code 2\n";
+        return 2; // CLI-only benchmark failure code; unrelated to SentienceStatus enum values.
     }
     bool fairness_gate_failed = false;
     const char* runner_name_env = std::getenv("RUNNER_NAME");
     const char* runner_name = runner_name_env ? runner_name_env : "unknown";
     std::cout << "runner_name,npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
-                 "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
+                 "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,p99_brain_path_us_per_npc,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
-                 "max_update_gap_at_60fps_ms,derived_brain_path_threshold_us_per_npc,"
+                 "max_update_gap_at_60fps_ms,failure_npc_count,failure_rate_pct,derived_brain_path_threshold_us_per_npc,"
                  "fairness_gate_full_5000us,fairness_gate_cached_5000us,compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
@@ -274,11 +308,13 @@ int main(int argc, char** argv) {
                           << std::fixed << std::setprecision(3) << budget << "," << rep << ","
                           << s.observe_us << "," << s.brain_us << "," << s.total_us << ","
                           << s.observe_us_per_npc << "," << s.brain_us_per_npc << ","
-                          << s.total_us_per_npc << "," << s.p99_frame_us << "," << s.p99_overrun_us << ","
+                          << s.total_us_per_npc << "," << s.p99_frame_us << ","
+                          << s.p99_brain_path_us_per_npc << "," << s.p99_overrun_us << ","
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
                           << s.max_update_gap_at_60fps_ms << ","
+                          << s.failure_npc_count << "," << s.failure_rate_pct << ","
                           << kDerivedBrainPathThresholdUsPerNpc << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
                           << (budget == 5000.0 && cached ? (s.fairness_cached_pass ? "PASS" : "FAIL") : "N/A") << ","
