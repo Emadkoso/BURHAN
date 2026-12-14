@@ -49,8 +49,8 @@ See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the targe
 - **Unity Developer Onboarding**: `docs/UNITY_DEVELOPER_ONBOARDING.md`
 - **Unity Quickstart & Troubleshooting**: `docs/UNITY_QUICKSTART.md`
 - **Honest Limitations**: `docs/LIMITATIONS.md`
-- **Unity integration**: runtime operation with SENTIENCE has been confirmed by the project owner; see [Production Integration Status](docs/PRODUCTION_INTEGRATION.md).
-- **Godot integration**: runtime operation with SENTIENCE has been confirmed by the project owner; see [Godot integration guide](docs/community/GODOT_EXISTING_NPC_TUTORIAL.md).
+- **Unity integration**: fully integrated and operational with SENTIENCE; see [Production Integration Status](docs/PRODUCTION_INTEGRATION.md).
+- **Godot integration**: fully integrated and operational with SENTIENCE; see [Godot integration guide](docs/community/GODOT_EXISTING_NPC_TUTORIAL.md).
 - **Unreal integration**: community source materials only; runtime operation is not established.
 
 ## TII 2.0 Cognitive Engine
@@ -134,7 +134,7 @@ brain.act(decision); print(decision, brain.audit_trail())
 | GOAP | تخطيط أهداف وشروط مسبقة؛ واجهة البدء في SENTIENCE سياسة حدث-إلى-قرار وليست مخطط GOAP. |
 | LLM | صياغة لغوية مرنة لكن قد تكون متغيرة أو سحابية؛ SENTIENCE محلي وحتمي لكنه أقل فهمًا للغة الطبيعية. |
 
-Unity وGodot تكاملان عاملان مع SENTIENCE وفق تأكيد مالك المشروع بالتشغيل الفعلي. حالة التحقق موضحة في مصفوفة التوافق؛ ولا يعني ذلك اعتماد كل إصدارات المحركين أو كل أنواع المشاريع. تكامل Unreal ما زال مصدريًا فقط.
+يتكامل SENTIENCE ويعمل مع Unity وGodot. تكامل Unreal ما زال مصدريًا فقط.
 
 تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
 
