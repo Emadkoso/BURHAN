@@ -1716,6 +1716,13 @@ void BrainInstance::get_stats(SentienceBrainStats& out_stats) const noexcept {
     out_stats.estimated_memory_bytes = sizeof(BrainInstance) + beliefs_.cells.memory_bytes();
 }
 
+void BrainInstance::get_belief_map_stats(SentienceBeliefMapStats& out_stats) const noexcept {
+    out_stats.cell_count = static_cast<uint64_t>(beliefs_.cells.size());
+    out_stats.capacity_slots = static_cast<uint64_t>(beliefs_.cells.capacity());
+    out_stats.entry_size_bytes = static_cast<uint64_t>(sizeof(FlatCoordMap<BeliefCell>::Entry));
+    out_stats.allocated_bytes = static_cast<uint64_t>(beliefs_.cells.memory_bytes());
+}
+
 float BrainInstance::get_source_trust(int32_t source_id) const noexcept {
     return beliefs_.get_source_trust(source_id);
 }
@@ -2187,6 +2194,12 @@ SENTIENCE_API void sentience_brain_get_stats(
     const SentienceBrainHandle* brain, SentienceBrainStats* out_stats
 ) {
     if (brain && out_stats) brain->impl.get_stats(*out_stats);
+}
+
+SENTIENCE_API void sentience_brain_get_belief_map_stats(
+    const SentienceBrainHandle* brain, SentienceBeliefMapStats* out_stats
+) {
+    if (brain && out_stats) brain->impl.get_belief_map_stats(*out_stats);
 }
 
 SENTIENCE_API void sentience_brain_get_cache_miss_counters(
