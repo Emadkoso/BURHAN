@@ -74,8 +74,8 @@ jobs:
           sh -n run_full_benchmark.sh
 
   semantic-memory-holdout:
-    # Serialize this job across all PR updates because the provider trial key
-    # is shared. Queued runs wait rather than cancelling or overlapping.
+    # Serialize live verifier requests to avoid unnecessary provider rate limits.
+    # Queued runs wait rather than cancelling or overlapping.
     concurrency:
       group: ${{ github.repository }}-semantic-memory-live-verifier
       cancel-in-progress: false
@@ -83,9 +83,9 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
-      SENTIENCE_ANSWERABILITY_BASE_URL: https://api.cohere.ai/compatibility/v1
-      SENTIENCE_ANSWERABILITY_MODEL: command-a-plus-05-2026
-      SENTIENCE_ANSWERABILITY_API_KEY: ${{ secrets.SENTIENCE_ANSWERABILITY_API_KEY }}
+      SENTIENCE_ANSWERABILITY_BASE_URL: https://openrouter.ai/api/v1
+      SENTIENCE_ANSWERABILITY_MODEL: ${{ vars.SENTIENCE_ANSWERABILITY_MODEL || 'meta-llama/llama-3.3-70b-instruct:free' }}
+      SENTIENCE_ANSWERABILITY_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
