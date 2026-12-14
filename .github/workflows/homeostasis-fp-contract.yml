@@ -46,7 +46,7 @@ jobs:
           CXX: ${{ matrix.compiler }}
         run: |
           "$CXX" --version
-          "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
+          "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
       - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
@@ -74,6 +74,10 @@ jobs:
         run: |
           uname -m
           xcrun --find llvm-objdump
+          xcrun --find llvm-nm
+          xcrun llvm-nm --defined-only -C "$RUNNER_TEMP/sentience_core.o" | tee "$RUNNER_TEMP/sentience_core.symbols"
+          grep -q 'Navigator::cell_cost' "$RUNNER_TEMP/sentience_core.symbols"
+          grep -q 'BeliefStore::consolidate' "$RUNNER_TEMP/sentience_core.symbols"
           xcrun llvm-objdump --disassemble --no-show-raw-insn "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
           awk '
             /^[[:xdigit:]]+ <.*>:/ { symbol=$0 }
