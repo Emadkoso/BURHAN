@@ -6,6 +6,18 @@
 #include <cstdint>
 #include <vector>
 
+#ifndef SENTIENCE_BELIEF_MAP_INITIAL_SLOTS
+#define SENTIENCE_BELIEF_MAP_INITIAL_SLOTS 256
+#endif
+
+#ifndef SENTIENCE_BELIEF_MAP_LOAD_PERCENT
+#define SENTIENCE_BELIEF_MAP_LOAD_PERCENT 70
+#endif
+
+#if SENTIENCE_BELIEF_MAP_LOAD_PERCENT < 50 || SENTIENCE_BELIEF_MAP_LOAD_PERCENT > 90
+#error "SENTIENCE_BELIEF_MAP_LOAD_PERCENT must be between 50 and 90"
+#endif
+
 namespace sentience {
 
 inline uint64_t pack_coord(int32_t x, int32_t y) noexcept {
@@ -53,7 +65,7 @@ public:
         V value{};
     };
 
-    explicit FlatCoordMap(size_t initial_cap = 256) {
+    explicit FlatCoordMap(size_t initial_cap = SENTIENCE_BELIEF_MAP_INITIAL_SLOTS) {
         rehash(initial_cap);
     }
 
@@ -91,7 +103,7 @@ public:
     }
 
     V& upsert(uint64_t key, bool* out_inserted = nullptr) {
-        if ((size_ + 1) * 10 >= table_.size() * 7) {
+        if ((size_ + 1) * 100 >= table_.size() * SENTIENCE_BELIEF_MAP_LOAD_PERCENT) {
             rehash(table_.size() * 2);
         }
         size_t mask = table_.size() - 1;
