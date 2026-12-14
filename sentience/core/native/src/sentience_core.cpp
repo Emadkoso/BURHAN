@@ -588,6 +588,8 @@ bool Navigator::try_cached_fast(
 #endif
     if (beliefs.boundary_changed) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        if (called_from_plan) ++try_cached_fast_plan_miss_boundary_changed;
+        else ++try_cached_fast_step_miss_boundary_changed;
         if (diagnostics) ++diagnostics->miss_boundary_changed;
 #else
         (void)diagnostics;
@@ -596,6 +598,8 @@ bool Navigator::try_cached_fast(
     }
     if (cached_path.size() < 2) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        if (called_from_plan) ++try_cached_fast_plan_miss_short_path;
+        else ++try_cached_fast_step_miss_short_path;
         if (diagnostics) ++diagnostics->miss_short_path;
 #endif
         return false;
@@ -623,12 +627,16 @@ bool Navigator::try_cached_fast(
     }
     if (!located) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        if (called_from_plan) ++try_cached_fast_plan_miss_npc_not_on_path;
+        else ++try_cached_fast_step_miss_npc_not_on_path;
         if (diagnostics) ++diagnostics->miss_npc_not_on_path;
 #endif
         return false;
     }
     if (cached_path_index + 1 >= cached_path.size()) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        if (called_from_plan) ++try_cached_fast_plan_miss_cannot_advance;
+        else ++try_cached_fast_step_miss_cannot_advance;
         if (diagnostics) ++diagnostics->miss_cannot_advance;
 #endif
         return false;
@@ -638,10 +646,16 @@ bool Navigator::try_cached_fast(
     int32_t ny = cached_path[cached_path_index + 1].y;
     if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        if (called_from_plan) ++try_cached_fast_plan_miss_cannot_advance;
+        else ++try_cached_fast_step_miss_cannot_advance;
         if (diagnostics) ++diagnostics->miss_cannot_advance;
 #endif
         return false;
     }
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    if (called_from_plan) ++try_cached_fast_plan_hit;
+    else ++try_cached_fast_step_hit;
+#endif
     out_next_x = nx;
     out_next_y = ny;
     return true;
