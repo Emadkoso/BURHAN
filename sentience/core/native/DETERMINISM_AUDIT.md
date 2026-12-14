@@ -38,3 +38,11 @@ This is a compatible format evolution, not a breaking change to the field layout
 ## Scope limitations
 
 This audit does not claim that a repository-wide recursive grep has completed. The method declaration in the header and the incomplete GitHub code-search result are recorded explicitly. Do not close the `for_each_mut` gate until a complete source checkout/search has been run and its output reviewed.
+
+## Cross-platform v1 migration test
+
+The native `FlatCoordMap` is a custom open-addressing table with an explicit integer hash (`hash_u64`), linear probing, and direct table traversal. It does not use `std::unordered_map`; therefore a blanket claim that libstdc++ versus libc++ necessarily changes its traversal order is not established.
+
+The new `state_migration_cross_platform.cpp` creates two valid v1-format fixtures with distinct cell-record orders (forward and reverse), verifies their bytes differ, and loads both using the v2 loader on both x86_64 and ARM64 Linux runners. Each loaded state runs 16 deterministic decisions; fingerprints must match within each architecture and across architectures. This deliberately tests the legacy format's order sensitivity without falsely claiming that the two files were emitted by historical production binaries on those machines.
+
+The fixtures retain the v1 field layout; only the version marker and cell-record ordering differ. This is a migration compatibility stress test, not a byte-for-byte archive of historical platform-generated saves.
