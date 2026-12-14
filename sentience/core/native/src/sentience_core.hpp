@@ -6,6 +6,13 @@
 #include <cstdint>
 #include <vector>
 
+#ifndef SENTIENCE_DISABLE_FMA
+#define SENTIENCE_DISABLE_FMA 1
+#endif
+#ifndef SENTIENCE_DISABLE_TIEBREAK
+#define SENTIENCE_DISABLE_TIEBREAK 0
+#endif
+
 namespace sentience {
 
 // Version 2 canonicalizes serialized belief-cell ordering. Version 1 remains loadable.
@@ -25,8 +32,14 @@ inline void unpack_coord(uint64_t k, int32_t& x, int32_t& y) noexcept {
 inline bool prefer_cache_candidate(int32_t distance, uint64_t key,
                                    int32_t best_distance,
                                    uint64_t best_key) noexcept {
-    return distance < best_distance ||
-           (distance == best_distance && key < best_key);
+    if (distance != best_distance) return distance < best_distance;
+#if SENTIENCE_DISABLE_TIEBREAK
+    (void)key;
+    (void)best_key;
+    return false;
+#else
+    return key < best_key;
+#endif
 }
 
 inline uint64_t hash_u64(uint64_t x) noexcept {
@@ -356,8 +369,12 @@ private:
         // choose different nodes when f values compare equal.
         bool operator>(const HeapNode& o) const noexcept {
             if (f != o.f) return f > o.f;
+#if SENTIENCE_DISABLE_TIEBREAK
+            return false;
+#else
             if (g != o.g) return g > o.g;
             return key > o.key;
+#endif
         }
     };
 
