@@ -55,12 +55,36 @@ jobs:
         run: |
           "$CXX" -std=c++17 -O3 -fPIC -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
           objdump -d --no-show-raw-insn "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
-          # Scan instruction mnemonics across the complete object file.
-          awk '{ print $2 }' "$RUNNER_TEMP/sentience_core.asm" |
-            grep -Eio '^(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)$' |
-            tee "$RUNNER_TEMP/fma-instructions.txt" || true
+          # Print each matching instruction together with its containing symbol.
+          awk '
+            /^[[:xdigit:]]+ <.*>:/ { symbol=$0 }
+            $2 ~ /^(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)$/ {
+              print symbol
+              print $0
+            }
+          ' "$RUNNER_TEMP/sentience_core.asm" | tee "$RUNNER_TEMP/fma-instructions.txt"
           if test -s "$RUNNER_TEMP/fma-instructions.txt"; then
             echo "Fused multiply-add instruction(s) found in sentience_core.o"
             exit 1
           fi
           echo "No fused multiply-add instructions found in sentience_core.o"
+      - name: Verify entire Apple object contains no fused multiply-add
+        if: runner.os == 'macOS'
+        working-directory: sentience/core/native
+        run: |
+          uname -m
+          xcrun --find llvm-objdump
+          xcrun llvm-objdump --disassemble --no-show-raw-insn "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
+          awk '
+            /^[[:xdigit:]]+ <.*>:/ { symbol=$0 }
+            $2 ~ /^(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)$/ {
+              print symbol
+              print $0
+            }
+          ' "$RUNNER_TEMP/sentience_core.asm" | tee "$RUNNER_TEMP/fma-instructions.txt"
+          if test -s "$RUNNER_TEMP/fma-instructions.txt"; then
+            echo "Fused multiply-add instruction(s) found in Apple native object"
+            exit 1
+          fi
+          echo "No fused multiply-add instructions found in Apple native object"
+
