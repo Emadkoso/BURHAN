@@ -3,7 +3,7 @@
 **Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
 
 ## Product and commercial adoption
-- [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — target customers, packaging, rights gates, pilot sequence, and product metrics.
+- [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — closed-source product strategy, target customers, rights gates, pilot sequence, and product metrics.
 
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
@@ -30,12 +30,15 @@
 - [Community integrations](community/README.md) — Unreal and Godot source-only examples; not official engine support and not runtime-verified.
 
 ## Documentation conventions
-- The root README is the public overview and entry point.
+- The root README is the public overview and entry point for authorized repository users.
 - This index routes readers to detailed references; it does not redefine their technical contracts.
 - Project Status is the canonical source for current validation claims.
 - The root CHANGELOG is the canonical history; docs/CHANGELOG.md is historical material.
 - Performance figures must retain their benchmark context and must not be presented as hardware-independent guarantees.
 - CI, portable builds, engine runtime tests, and production certification are distinct evidence levels.
 
+## Licensing
+The target distribution model is proprietary and closed-source. Customer deliveries are intended to contain compiled deliverables only under a signed commercial agreement. Historical file-level and third-party license notices remain applicable; see the root LICENSE and NOTICE.
+
 ## العربية
-ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.
