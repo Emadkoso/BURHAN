@@ -1,0 +1,318 @@
+#include "../include/sentience_c_api.h"
+#include "allocation_telemetry.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdlib>
+#include <ctime>
+#include <iomanip>
+#include <iostream>
+#include <limits>
+#include <string>
+#include <vector>
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <sys/resource.h>
+#endif
+
+namespace {
+
+constexpr int32_t kWorldSize = 64;
+constexpr int32_t kVisibleRadius = 5;
+constexpr int32_t kVisibleWidth = kVisibleRadius * 2 + 1;
+constexpr int32_t kCellsPerNpc = kVisibleWidth * kVisibleWidth;
+constexpr int32_t kWarmupTicks = 5;
+
+struct Agent {
+    int32_t x = 0;
+    int32_t y = 0;
+    int32_t goal_x = 0;
+    int32_t goal_y = 0;
+    uint8_t last_event = SENTIENCE_EVENT_NONE;
+};
+
+uint32_t mix32(uint32_t x) noexcept {
+    x ^= x >> 16;
+    x *= 0x7feb352du;
+    x ^= x >> 15;
+    x *= 0x846ca68bu;
+    x ^= x >> 16;
+    return x;
+}
+
+SentienceCellInput world_cell(int32_t x, int32_t y, int32_t px, int32_t py,
+                              int32_t gx, int32_t gy) noexcept {
+    SentienceCellInput cell{};
+    cell.x = x;
+    cell.y = y;
+    cell.tile_type = SENTIENCE_TILE_EMPTY;
+    cell.overlay = SENTIENCE_OVERLAY_NONE;
+    cell.sign_source_id = -1;
+    cell.gate_open = 1;
+
+    const uint32_t key = mix32(static_cast<uint32_t>(x) * 0x9e3779b9u ^
+                               static_cast<uint32_t>(y) * 0x85ebca6bu);
+    if (x == 0 || y == 0 || x == kWorldSize - 1 || y == kWorldSize - 1) {
+        cell.tile_type = SENTIENCE_TILE_WALL;
+    } else if (key % 97u == 0u) {
+        cell.tile_type = SENTIENCE_TILE_HAZARD;
+        cell.hazard_damage = 5.0f;
+    } else if (key % 61u == 0u) {
+        cell.tile_type = SENTIENCE_TILE_CACHE;
+    } else if (key % 13u == 0u) {
+        cell.tile_type = SENTIENCE_TILE_WALL;
+    }
+
+    if ((x == px && y == py) || (x == gx && y == gy)) {
+        cell.tile_type = (x == gx && y == gy) ? SENTIENCE_TILE_GOAL : SENTIENCE_TILE_EMPTY;
+        cell.hazard_damage = 0.0f;
+    }
+    return cell;
+}
+
+double percentile(std::vector<double> values, double p) {
+    if (values.empty()) return 0.0;
+    std::sort(values.begin(), values.end());
+    const double rank = (p / 100.0) * static_cast<double>(values.size() - 1);
+    const size_t lo = static_cast<size_t>(std::floor(rank));
+    const size_t hi = static_cast<size_t>(std::ceil(rank));
+    const double fraction = rank - static_cast<double>(lo);
+    return values[lo] + (values[hi] - values[lo]) * fraction;
+}
+
+double max_rss_bytes() noexcept {
+#if defined(__unix__) || defined(__APPLE__)
+    rusage usage{};
+    if (getrusage(RUSAGE_SELF, &usage) != 0) return -1.0;
+#if defined(__APPLE__)
+    return static_cast<double>(usage.ru_maxrss);
+#else
+    return static_cast<double>(usage.ru_maxrss) * 1024.0;
+#endif
+#else
+    return -1.0;
+#endif
+}
+
+void hash_bytes(uint64_t& hash, const void* data, size_t size) noexcept {
+    const auto* bytes = static_cast<const uint8_t*>(data);
+    for (size_t i = 0; i < size; ++i) {
+        hash ^= bytes[i];
+        hash *= 1099511628211ULL;
+    }
+}
+
+template <typename T>
+void hash_value(uint64_t& hash, const T& value) noexcept {
+    hash_bytes(hash, &value, sizeof(value));
+}
+
+void hash_command(uint64_t& hash, const SentienceCommandOutput& out) noexcept {
+    hash_value(hash, out.action);
+    hash_value(hash, out.algorithm_used);
+    hash_value(hash, out.is_escaping_stuck);
+    hash_value(hash, out.info_loss);
+    hash_value(hash, out.target_x);
+    hash_value(hash, out.target_y);
+    hash_value(hash, out.has_target);
+    hash_value(hash, out.cached_fast_hit);
+    hash_value(hash, out.confidence);
+    hash_value(hash, out.stress);
+    hash_value(hash, out.uncertainty);
+    hash_value(hash, out.nodes_expanded);
+    /* tick_time_ms is intentionally excluded: wall-clock timing is not deterministic. */
+}
+
+bool parse_int(const char* value, int32_t& out) {
+    if (!value || !*value) return false;
+    char* end = nullptr;
+    const long parsed = std::strtol(value, &end, 10);
+    if (!end || *end != '\0' || parsed <= 0 ||
+        parsed > static_cast<long>(std::numeric_limits<int32_t>::max())) return false;
+    out = static_cast<int32_t>(parsed);
+    return true;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    int32_t npc_count = 3;
+    int32_t ticks = 100;
+    bool cached_fast = false;
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg(argv[i]);
+        if (arg == "--npcs" && i + 1 < argc) {
+            if (!parse_int(argv[++i], npc_count)) return 2;
+        } else if (arg == "--ticks" && i + 1 < argc) {
+            if (!parse_int(argv[++i], ticks)) return 2;
+        } else if (arg == "--mode" && i + 1 < argc) {
+            const std::string mode(argv[++i]);
+            if (mode == "cached") cached_fast = true;
+            else if (mode == "full") cached_fast = false;
+            else return 2;
+        } else {
+            std::cerr << "Usage: native_baseline_runner --npcs N --ticks N --mode full|cached\n";
+            return 2;
+        }
+    }
+
+    const SentienceBudgetConfig config = sentience_default_config();
+    std::vector<SentienceBrainHandle*> brains(static_cast<size_t>(npc_count), nullptr);
+    std::vector<SentienceObservationInput> observations(static_cast<size_t>(npc_count));
+    std::vector<SentienceCommandOutput> commands(static_cast<size_t>(npc_count));
+    std::vector<Agent> agents(static_cast<size_t>(npc_count));
+    std::vector<SentienceCellInput> cells(static_cast<size_t>(npc_count) * kCellsPerNpc);
+
+    for (int32_t i = 0; i < npc_count; ++i) {
+        Agent& agent = agents[static_cast<size_t>(i)];
+        agent.x = 4 + (i * 17) % 56;
+        agent.y = 4 + (i * 29) % 56;
+        agent.goal_x = 4 + (i * 37 + 23) % 56;
+        agent.goal_y = 4 + (i * 43 + 31) % 56;
+        if (agent.goal_x == agent.x && agent.goal_y == agent.y) agent.goal_x = 59;
+
+        brains[static_cast<size_t>(i)] =
+            sentience_brain_create(static_cast<uint64_t>(1000 + i), 100.0f, &config);
+        if (!brains[static_cast<size_t>(i)]) {
+            for (SentienceBrainHandle* handle : brains) sentience_brain_destroy(handle);
+            std::cerr << "Failed to create NPC brain at index " << i << "\n";
+            return 3;
+        }
+
+        SentienceObservationInput& obs = observations[static_cast<size_t>(i)];
+        obs.visible_cell_count = kCellsPerNpc;
+        obs.visible_cells = cells.data() + static_cast<size_t>(i) * kCellsPerNpc;
+        obs.max_energy = 100.0f;
+        obs.energy = 60.0f; /* Exercises the existing cache-target selection path. */
+        obs.has_goal = 1;
+        obs.goal_x = agent.goal_x;
+        obs.goal_y = agent.goal_y;
+    }
+
+    auto prepare_observations = [&](int32_t step) {
+        for (int32_t i = 0; i < npc_count; ++i) {
+            Agent& agent = agents[static_cast<size_t>(i)];
+            SentienceObservationInput& obs = observations[static_cast<size_t>(i)];
+            obs.step = step;
+            obs.pos_x = agent.x;
+            obs.pos_y = agent.y;
+            obs.last_action_event = agent.last_event;
+            obs.last_damage = 0.0f;
+            obs.goal_x = agent.goal_x;
+            obs.goal_y = agent.goal_y;
+            SentienceCellInput* visible = cells.data() + static_cast<size_t>(i) * kCellsPerNpc;
+            int32_t index = 0;
+            for (int32_t dx = -kVisibleRadius; dx <= kVisibleRadius; ++dx) {
+                for (int32_t dy = -kVisibleRadius; dy <= kVisibleRadius; ++dy) {
+                    visible[index++] = world_cell(agent.x + dx, agent.y + dy,
+                                                   agent.x, agent.y,
+                                                   agent.goal_x, agent.goal_y);
+                }
+            }
+        }
+    };
+
+    auto execute_tick = [&](int32_t step, bool measure_allocations,
+                            uint64_t* allocation_sum, uint64_t* allocation_max,
+                            uint64_t* allocation_tick_calls, uint64_t* hash) {
+        prepare_observations(step);
+        for (int32_t i = 0; i < npc_count; ++i) {
+            SentienceBrainHandle* brain = brains[static_cast<size_t>(i)];
+            SentienceObservationInput& obs = observations[static_cast<size_t>(i)];
+            SentienceCommandOutput& out = commands[static_cast<size_t>(i)];
+
+            if (measure_allocations) sentience_alloc_tracking_begin();
+            if (cached_fast) sentience_brain_step_cached_fast(brain, &obs, &out);
+            else sentience_brain_step(brain, &obs, &out);
+            const uint64_t allocations =
+                measure_allocations ? sentience_alloc_tracking_end() : 0;
+
+            if (measure_allocations) {
+                *allocation_sum += allocations;
+                *allocation_max = std::max(*allocation_max, allocations);
+                if (allocations > 0) ++(*allocation_tick_calls);
+            }
+            if (hash) hash_command(*hash, out);
+
+            Agent& agent = agents[static_cast<size_t>(i)];
+            if (out.has_target &&
+                std::abs(out.target_x - agent.x) + std::abs(out.target_y - agent.y) == 1) {
+                agent.x = out.target_x;
+                agent.y = out.target_y;
+                agent.last_event = SENTIENCE_EVENT_MOVED;
+            } else {
+                agent.last_event = SENTIENCE_EVENT_NONE;
+            }
+        }
+    };
+
+    for (int32_t t = 0; t < kWarmupTicks; ++t) {
+        execute_tick(t, false, nullptr, nullptr, nullptr, nullptr);
+    }
+
+    const double rss_before = max_rss_bytes();
+    std::vector<double> decision_latencies;
+    std::vector<double> frame_latencies;
+    decision_latencies.reserve(static_cast<size_t>(npc_count) * ticks);
+    frame_latencies.reserve(static_cast<size_t>(ticks));
+
+    uint64_t allocations_total = 0;
+    uint64_t allocations_max = 0;
+    uint64_t allocating_tick_calls = 0;
+    uint64_t parity_hash = 1469598103934665603ULL;
+
+    const std::clock_t cpu_start = std::clock();
+    for (int32_t t = 0; t < ticks; ++t) {
+        const auto frame_start = std::chrono::steady_clock::now();
+        execute_tick(kWarmupTicks + t, true, &allocations_total,
+                     &allocations_max, &allocating_tick_calls, &parity_hash);
+        const auto frame_end = std::chrono::steady_clock::now();
+        frame_latencies.push_back(std::chrono::duration<double, std::milli>(
+            frame_end - frame_start).count());
+        for (const SentienceCommandOutput& command : commands) {
+            decision_latencies.push_back(command.tick_time_ms);
+        }
+    }
+    const std::clock_t cpu_end = std::clock();
+    const double cpu_seconds = static_cast<double>(cpu_end - cpu_start) /
+                               static_cast<double>(CLOCKS_PER_SEC);
+    const double rss_after = max_rss_bytes();
+
+    SentienceBrainStats final_stats{};
+    sentience_brain_get_stats(brains.front(), &final_stats);
+
+    std::cout << std::fixed << std::setprecision(6)
+              << "{"
+              << "\"npcs\":" << npc_count << ","
+              << "\"ticks\":" << ticks << ","
+              << "\"mode\":\"" << (cached_fast ? "cached" : "full") << "\","
+              << "\"scene_width\":" << kWorldSize << ","
+              << "\"visible_radius\":" << kVisibleRadius << ","
+              << "\"visible_cells_per_npc\":" << kCellsPerNpc << ","
+              << "\"decision_latency_ms\":{"
+              << "\"p50\":" << percentile(decision_latencies, 50.0) << ","
+              << "\"p95\":" << percentile(decision_latencies, 95.0) << ","
+              << "\"p99\":" << percentile(decision_latencies, 99.0) << "},"
+              << "\"frame_latency_ms\":{"
+              << "\"p50\":" << percentile(frame_latencies, 50.0) << ","
+              << "\"p95\":" << percentile(frame_latencies, 95.0) << ","
+              << "\"p99\":" << percentile(frame_latencies, 99.0) << "},"
+              << "\"cpu_seconds\":" << cpu_seconds << ","
+              << "\"rss_before_high_water_bytes\":" << rss_before << ","
+              << "\"rss_after_high_water_bytes\":" << rss_after << ","
+              << "\"rss_high_water_delta_bytes\":" << (rss_after >= 0.0 && rss_before >= 0.0 ? rss_after - rss_before : -1.0) << ","
+              << "\"allocation_telemetry\":{"
+              << "\"operator_new_calls\":" << allocations_total << ","
+              << "\"tick_calls_with_allocations\":" << allocating_tick_calls << ","
+              << "\"max_operator_new_calls_per_tick\":" << allocations_max << ","
+              << "\"scope\":\"current-thread scalar/array operator new; direct malloc is not intercepted\"},"
+              << "\"parity_hash\":\"" << std::hex << parity_hash << std::dec << "\","
+              << "\"compiler\":\"" << __VERSION__ << "\","
+              << "\"final_belief_cell_count\":" << final_stats.belief_cell_count
+              << "}\n";
+
+    for (SentienceBrainHandle* handle : brains) sentience_brain_destroy(handle);
+    return 0;
+}
