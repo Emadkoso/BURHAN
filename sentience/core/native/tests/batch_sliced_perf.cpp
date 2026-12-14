@@ -86,7 +86,10 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     std::vector<Agent> agents(kNpcCount);
     std::vector<SentienceCellInput> cells(static_cast<size_t>(kNpcCount) * kCellsPerNpc);
     std::vector<double> last_update_ns(kNpcCount, -1.0);
+    std::vector<int64_t> last_update_frame(kNpcCount, -1);
     double max_gap_ns = 0.0;
+    double max_gap_frames = 0.0;
+    int64_t measured_frame_sequence = 0;
     uint64_t total_updates = 0;
     std::vector<double> frame_ns, overrun_us, overrun_pct, npc_counts;
     uint64_t total_observe_ns = 0, total_brain_ns = 0;
@@ -151,6 +154,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
             }
 
             if (cycle >= kWarmupCycles) {
+                ++measured_frame_sequence;
                 total_brain_ns += static_cast<uint64_t>(elapsed_ns);
                 frame_ns.push_back(elapsed_ns);
                 npc_counts.push_back(static_cast<double>(executed));
@@ -170,6 +174,11 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
                     if (previous >= 0.0)
                         max_gap_ns = std::max(max_gap_ns, update_time_ns - previous);
                     previous = update_time_ns;
+                    int64_t& previous_frame = last_update_frame[static_cast<size_t>(idx)];
+                    if (previous_frame >= 0)
+                        max_gap_frames = std::max(max_gap_frames,
+                            static_cast<double>(measured_frame_sequence - previous_frame));
+                    previous_frame = measured_frame_sequence;
                 }
             }
         }
@@ -190,6 +199,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.frames_per_cycle /= measured_cycles;
     s.update_hz = kFrameRateHz / s.frames_per_cycle;
     s.max_update_gap_ms = max_gap_ns / 1.0e6;
+    const double max_update_gap_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
     s.max_frame_ms = *std::max_element(frame_ns.begin(), frame_ns.end()) / 1.0e6;
 
@@ -203,8 +213,8 @@ int main() {
     std::cout << "npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,p99_frame_us,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
-                 "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_ms,"
-                 "p99_frame_ms,max_frame_ms\n";
+                 "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
+                 "max_update_gap_at_60fps_ms,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -220,7 +230,7 @@ int main() {
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
-                          << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
+                          << max_update_gap_60fps_ms << "," << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
     }
