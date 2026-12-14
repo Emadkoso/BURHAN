@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fma: [on, off]
-        tiebreak: [on, off]
+        fma: ['on', 'off']
+        tiebreak: ['on', 'off']
     env:
       SENTIENCE_DISABLE_FMA: ${{ matrix.fma == 'off' && '1' || '0' }}
       SENTIENCE_DISABLE_TIEBREAK: ${{ matrix.tiebreak == 'off' && '1' || '0' }}
