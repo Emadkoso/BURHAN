@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
 
+permissions:
+  contents: read
+
 jobs:
   python-sdk-and-benchmarks:
     runs-on: ubuntu-22.04
@@ -79,7 +82,7 @@ jobs:
     concurrency:
       group: ${{ github.repository }}-semantic-memory-live-verifier
       cancel-in-progress: false
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
