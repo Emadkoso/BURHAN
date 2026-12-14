@@ -18,6 +18,14 @@ inline void unpack_coord(uint64_t k, int32_t& x, int32_t& y) noexcept {
     y = static_cast<int32_t>(static_cast<uint32_t>(k & 0xFFFFFFFFULL));
 }
 
+// Select cache targets by a total order independent of hash-table traversal.
+inline bool prefer_cache_candidate(int32_t distance, uint64_t key,
+                                   int32_t best_distance,
+                                   uint64_t best_key) noexcept {
+    return distance < best_distance ||
+           (distance == best_distance && key < best_key);
+}
+
 inline uint64_t hash_u64(uint64_t x) noexcept {
     x ^= x >> 33;
     x *= 0xff51afd7ed558ccdULL;
