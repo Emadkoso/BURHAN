@@ -47,6 +47,10 @@ double ns_between(Clock::time_point a, Clock::time_point b) {
         std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
 }
 
+bool fairness_gate_pass(double gap_ms) noexcept {
+    return gap_ms <= kFairnessThresholdMs;
+}
+
 double percentile(std::vector<double> values, double p) {
     if (values.empty()) return 0.0;
     std::sort(values.begin(), values.end());
@@ -224,7 +228,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.max_update_gap_ms = max_gap_ns / 1.0e6;
     s.max_update_gap_at_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     // Predeclared acceptance gates: both production-relevant modes must stay <= 200 ms at 5000 us.
-    const bool fairness_pass = s.max_update_gap_at_60fps_ms <= kFairnessThresholdMs;
+    const bool fairness_pass = fairness_gate_pass(s.max_update_gap_at_60fps_ms);
     s.fairness_full_pass = cached || budget_us != 5000.0 || fairness_pass;
     s.fairness_cached_pass = !cached || budget_us != 5000.0 || fairness_pass;
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
@@ -238,7 +242,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--self-test-fail-gate") {
-        const bool deliberately_failing_case = (kFairnessThresholdMs + 0.001) <= kFairnessThresholdMs;
+        const bool deliberately_failing_case = fairness_gate_pass(kFairnessThresholdMs + 0.001);
         if (deliberately_failing_case) return 1;
         std::cerr << "FAIL: 200 ms fairness gate exceeded in self-test\n";
         return 2;
