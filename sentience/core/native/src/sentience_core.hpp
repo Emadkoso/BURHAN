@@ -212,6 +212,8 @@ class HomeostasisController {
 public:
     explicit HomeostasisController(float max_energy = 100.0f) noexcept;
     void reset(float max_energy) noexcept;
+    void reset_numeric_op_counters() noexcept;
+    void get_numeric_op_counters(SentienceCacheMissCounters& out) const noexcept;
     void update(float energy, uint8_t last_event, float last_damage,
                 float belief_ratio, float unknown_ratio, float goal_progress,
                 float prediction_error) noexcept;
@@ -228,6 +230,9 @@ public:
     float uncertainty = 0.5f;
     float memory_pressure = 0.0f;
     float goal_progress = 0.0f;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    SentienceCacheMissCounters numeric_op_counters_{};
+#endif
 };
 
 class AntiStuckMonitor {
@@ -332,6 +337,16 @@ public:
     uint64_t try_cached_fast_calls_entry = 0;
     uint64_t try_cached_fast_calls_from_plan = 0;
     uint64_t try_cached_fast_calls_from_step_cached_fast = 0;
+    uint64_t try_cached_fast_plan_hit = 0;
+    uint64_t try_cached_fast_plan_miss_boundary_changed = 0;
+    uint64_t try_cached_fast_plan_miss_short_path = 0;
+    uint64_t try_cached_fast_plan_miss_npc_not_on_path = 0;
+    uint64_t try_cached_fast_plan_miss_cannot_advance = 0;
+    uint64_t try_cached_fast_step_hit = 0;
+    uint64_t try_cached_fast_step_miss_boundary_changed = 0;
+    uint64_t try_cached_fast_step_miss_short_path = 0;
+    uint64_t try_cached_fast_step_miss_npc_not_on_path = 0;
+    uint64_t try_cached_fast_step_miss_cannot_advance = 0;
 #endif
 
 private:
