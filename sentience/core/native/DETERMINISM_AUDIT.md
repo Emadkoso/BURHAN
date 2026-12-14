@@ -1,29 +1,40 @@
-# Native determinism audit: FlatCoordMap::for_each
+# Native determinism audit: FlatCoordMap iteration
 
-Audit scope: all `for_each` / `for_each_mut` calls in
-`sentience/core/native/src/sentience_core.cpp` on
-`fix/cache-tiebreak-for-each-audit`.
+Branch: `fix/cache-tiebreak-for-each-audit`.
 
-| Source line (at audit time) | Use | Order sensitivity | Action |
+## Repository-wide `for_each_mut` search status
+
+The exact GitHub code-search query for `for_each_mut` returned zero indexed matches, but GitHub marked the result set incomplete. Therefore this is **not** treated as proof that the repository contains no calls. The native header declares the method; no call is visible in the reviewed native implementation. A complete checked-out recursive grep is still required before closing this audit item.
+
+## Native `FlatCoordMap::for_each` call-site audit
+
+Scope: the five call sites in `sentience/core/native/src/sentience_core.cpp`.
+
+| Approx. source line | Use | Order sensitivity | Action |
 |---|---|---|---|
-| 322 | Gather belief cells for consolidation ranking | Callback order only populates a vector; `nth_element` uses score descending then packed key ascending | Deterministic total order |
+| 322 | Gather belief cells for consolidation ranking | Callback order only fills a vector; `nth_element` uses score descending, then packed key ascending | Deterministic total order |
 | 861 | Count known cells in a local radius | Integer count; commutative | No ordering dependency |
 | 898 | Detect whether any known cache exists | Boolean OR; commutative | No ordering dependency |
 | 1076 | Select nearest cache target | Equal-distance winner previously depended on map traversal | Fixed: distance ascending, then packed coordinate key ascending |
-| 1213 | Serialize belief cells | Serialized byte order previously depended on map layout | Fixed: collect and sort by packed coordinate key before writing |
+| 1213 | Serialize belief cells | Serialized byte order previously depended on map layout | Fixed: sort by packed coordinate key |
 
-## Cache tie-break
+## Cache selection regression coverage
 
-The selector is now explicit:
-1. Shorter Manhattan distance wins.
-2. For equal distances, smaller packed coordinate key wins.
+The test covers:
+- Three equal-distance caches across all six insertion permutations.
+- A mixed set with two tied nearest caches and one farther cache.
+- Seven candidates (more than four), including multiple nearest ties, in forward and reverse order.
 
-The test feeds the same tied candidates in forward and reverse order and requires identical selected coordinates.
+## Serialization version and compatibility
 
-## Serialization order
+- `SENTIENCE_STATE_VERSION` is now `2`; new saves write canonical packed-key order.
+- The deserializer continues to accept version `1` because the record layout and field payloads are unchanged.
+- Loading a v1 save reconstructs the map; the next save writes v2 in canonical order.
+- The regression test emulates a v1 header, loads it, and verifies the migrated v2 bytes equal the canonical current save.
+- Adapter envelope versioning remains separate; the nested brain state carries its own version.
 
-The state format and cell payload are unchanged. Only the order of cell records is canonicalized by packed coordinate key. A regression test creates equivalent belief states from opposite observation orders and compares serialized bytes.
+This is a compatible format evolution, not a breaking change to the field layout. Cross-platform replay equivalence still requires the pending Apple job and parity gate.
 
-## Scope and limitations
+## Scope limitations
 
-This audit covers the five current call sites in `sentience_core.cpp`; it is not a proof about unrelated translation units or future call sites. Any new `FlatCoordMap::for_each` use that affects a choice, ranking, serialized representation, or externally visible output must define its ordering semantics explicitly.
+This audit does not claim that a repository-wide recursive grep has completed. The method declaration in the header and the incomplete GitHub code-search result are recorded explicitly. Do not close the `for_each_mut` gate until a complete source checkout/search has been run and its output reviewed.
