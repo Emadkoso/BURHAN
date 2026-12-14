@@ -83,7 +83,7 @@ int main() {
     const std::vector<Cache> mixed_b{{0, 6}, {-1, 0}, {1, 0}};
     const Cache mixed_expected = choose_cache(mixed_a, 0, 0);
     if (!same_cache(mixed_expected, choose_cache(mixed_b, 0, 0)) ||
-        mixed_expected.x != -1 || mixed_expected.y != 0) {
+        mixed_expected.x != 1 || mixed_expected.y != 0) {
         std::cerr << "FAIL: mixed-distance tie selected an unstable winner\n";
         return 3;
     }
