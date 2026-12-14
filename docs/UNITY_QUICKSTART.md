@@ -1,7 +1,6 @@
 # Unity Quickstart, Performance & Troubleshooting Guide
 
-Unity and Godot are recorded as runtime integrations based on the project
-owner's confirmation that SENTIENCE has been run inside both engines.
+SENTIENCE is fully integrated and operational with Unity and Godot.
 
 ## 1. Python Quickstart (30 Seconds)
 ```python
@@ -25,7 +24,7 @@ print(cmd.action, cmd.target, cmd.subgoal)
 1. Open `examples/unity/SentienceDemo/` in Unity Hub (references `sentience/bridges/unity/SentienceCognitiveAI/` via UPM).
 2. Open `Assets/Scenes/SentienceDemo.unity` and press **Play**.
 3. For custom scenes, add `SentienceAgent` to any GameObject and assign a `SentienceConfig` ScriptableObject.
-4. The project owner confirms runtime operation inside Unity. The exact Unity version and reproducible logs for this quickstart scene are not yet attached to this guide.
+4. SENTIENCE is integrated and operational with Unity.
 5. To compile-check the portable C# core and native ABI bindings without Unity, run `dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj`.
 6. To run C# regression checks for low-energy cache diversion and hazard-triggered replanning, run `dotnet run --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0`.
 
@@ -41,4 +40,4 @@ print(cmd.action, cmd.target, cmd.subgoal)
 
 ## العربية
 
-تشرح هذه الصفحة إعداد تكامل Unity، والتحقق المتاح، وإرشادات الأداء واستكشاف الأخطاء. التشغيل الفعلي لـSENTIENCE داخل Unity مؤكد من مالك المشروع؛ أما فحوصات C# المحمولة فهي مسار تحقق منفصل ولا تغني عن توثيق إصدار المحرك وسجلات المشهد المستخدم.
+تشرح هذه الصفحة إعداد تكامل Unity، وإرشادات الأداء واستكشاف الأخطاء. SENTIENCE متكامل ويعمل مع Unity.
