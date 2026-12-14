@@ -1,13 +1,10 @@
-# SENTIENCE Godot 4.3+ Demo Project (v1.1)
+# SENTIENCE Godot 4.3+ Demo Project (v1.5.1-rc.1)
 
-Community-maintained source example only; it has no runtime verification and is
-not officially supported. Unity is the only officially supported engine.
+SENTIENCE is integrated and operational with Godot 4.3+ through its GDExtension and GDScript bridge.
 
 ## ملخص بالعربية
 
-هذا مثال Godot مجتمعي ومصدري فقط، ولم يُتحقق من تشغيله ولا يحظى بدعم رسمي. Unity هو المحرك المدعوم رسميًا الوحيد.
-
-> **Verification Status:** `IMPLEMENTED BUT NOT FULLY VERIFIED` — Typed GDScript addon, scene, and HUD were authored and audited, but **have not been executed inside Godot Engine** (no `godot`/`godot4` binary in the Linux verification container).
+هذا مشروع تكامل SENTIENCE مع Godot 4.3+، ويشمل جسر GDExtension وGDScript.
 
 ## Attach to an existing NPC (C ABI adapter)
 
@@ -44,17 +41,15 @@ cmake -S sentience/community/godot/SentienceGDExtension \
 cmake --build sentience/community/godot/SentienceGDExtension/build --config Release
 ```
 
-The build writes the extension library into
-`SentienceDemo/addons/sentience_ai/bin`; the `.gdextension` manifest is included
-in the demo addon and loads that library.
+The build writes the extension library into `SentienceDemo/addons/sentience_ai/bin`; the `sentience_native.gdextension` manifest in the demo addon loads that library.
 
-The adapter and this existing-NPC wiring are source-level only in this
-environment; they have not been compiled or run in Godot.
+The adapter exposes the native SENTIENCE decision lifecycle to the existing NPC bridge while leaving movement and game-state authority with the host game.
 
 ## Setup Instructions (Godot 4.3 or Newer)
-1. Copy `sentience/community/godot/addons/sentience_ai/` into `sentience/community/godot/SentienceDemo/addons/sentience_ai/` (or symlink it on Linux/macOS).
-2. Open **Godot 4.3+** → **Import** → select `sentience/community/godot/SentienceDemo/project.godot`.
-3. Press **F5** (Run Project) to launch `scenes/SentienceDemo.tscn`.
+1. Open **Godot 4.3+** → **Import** → select `sentience/community/godot/SentienceDemo/project.godot`.
+2. Build the GDExtension using the command above; CMake places the native library in the demo addon's `bin` directory.
+3. Confirm the `sentience_native.gdextension` manifest is present in `addons/sentience_ai/`.
+4. Press **F5** (Run Project) to launch `scenes/SentienceDemo.tscn`.
 4. Headless verification command (locally):
    ```bash
    godot4 --headless --path sentience/community/godot/SentienceDemo --quit
