@@ -159,6 +159,22 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (npc_count > 2000 || ticks > 10000) {
+        std::cerr << "This baseline runner is bounded to 2,000 NPCs and 10,000 ticks.\\n";
+        return 2;
+    }
+
+    /* Prove the test-binary counter observes a known C++ allocation. */
+    sentience_alloc_tracking_begin();
+    void* telemetry_probe = ::operator new(8);
+    const uint64_t telemetry_probe_count = sentience_alloc_tracking_end();
+    ::operator delete(telemetry_probe);
+    if (telemetry_probe_count != 1) {
+        std::cerr << "Allocation telemetry self-check failed: expected 1, got "
+                  << telemetry_probe_count << "\\n";
+        return 4;
+    }
+
     const SentienceBudgetConfig config = sentience_default_config();
     std::vector<SentienceBrainHandle*> brains(static_cast<size_t>(npc_count), nullptr);
     std::vector<SentienceObservationInput> observations(static_cast<size_t>(npc_count));
