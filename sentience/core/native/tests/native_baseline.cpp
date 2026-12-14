@@ -396,11 +396,17 @@ int main(int argc, char** argv) {
         cache_diag.try_cached_fast_plan_miss_short_path += one.try_cached_fast_plan_miss_short_path;
         cache_diag.try_cached_fast_plan_miss_npc_not_on_path += one.try_cached_fast_plan_miss_npc_not_on_path;
         cache_diag.try_cached_fast_plan_miss_cannot_advance += one.try_cached_fast_plan_miss_cannot_advance;
+        cache_diag.try_cached_fast_plan_miss_path_exhausted += one.try_cached_fast_plan_miss_path_exhausted;
+        cache_diag.try_cached_fast_plan_miss_next_not_passable += one.try_cached_fast_plan_miss_next_not_passable;
+        cache_diag.try_cached_fast_plan_miss_next_blacklisted += one.try_cached_fast_plan_miss_next_blacklisted;
         cache_diag.try_cached_fast_step_hit += one.try_cached_fast_step_hit;
         cache_diag.try_cached_fast_step_miss_boundary_changed += one.try_cached_fast_step_miss_boundary_changed;
         cache_diag.try_cached_fast_step_miss_short_path += one.try_cached_fast_step_miss_short_path;
         cache_diag.try_cached_fast_step_miss_npc_not_on_path += one.try_cached_fast_step_miss_npc_not_on_path;
         cache_diag.try_cached_fast_step_miss_cannot_advance += one.try_cached_fast_step_miss_cannot_advance;
+        cache_diag.try_cached_fast_step_miss_path_exhausted += one.try_cached_fast_step_miss_path_exhausted;
+        cache_diag.try_cached_fast_step_miss_next_not_passable += one.try_cached_fast_step_miss_next_not_passable;
+        cache_diag.try_cached_fast_step_miss_next_blacklisted += one.try_cached_fast_step_miss_next_blacklisted;
         cache_diag.stress_op_add += one.stress_op_add;
         cache_diag.stress_op_sub += one.stress_op_sub;
         cache_diag.stress_op_mul += one.stress_op_mul;
@@ -466,13 +472,19 @@ int main(int argc, char** argv) {
               << "\"miss_boundary_changed\":" << cache_diag.try_cached_fast_plan_miss_boundary_changed << ","
               << "\"miss_short_path\":" << cache_diag.try_cached_fast_plan_miss_short_path << ","
               << "\"miss_npc_not_on_path\":" << cache_diag.try_cached_fast_plan_miss_npc_not_on_path << ","
-              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_plan_miss_cannot_advance << "},"
+              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_plan_miss_cannot_advance << ","
+              << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_plan_miss_path_exhausted << ","
+              << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_plan_miss_next_not_passable << ","
+              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_plan_miss_next_blacklisted << "},
               << "\"step_cached_fast\":{"
               << "\"hit\":" << cache_diag.try_cached_fast_step_hit << ","
               << "\"miss_boundary_changed\":" << cache_diag.try_cached_fast_step_miss_boundary_changed << ","
               << "\"miss_short_path\":" << cache_diag.try_cached_fast_step_miss_short_path << ","
               << "\"miss_npc_not_on_path\":" << cache_diag.try_cached_fast_step_miss_npc_not_on_path << ","
-              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_step_miss_cannot_advance << "}},"
+              << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_step_miss_cannot_advance << ","
+              << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_step_miss_path_exhausted << ","
+              << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_step_miss_next_not_passable << ","
+              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_step_miss_next_blacklisted << "}},"
               << "\"numeric_op_diagnostics\":{"
               << "\"stress\":{"
               << "\"add\":" << cache_diag.stress_op_add << ","
