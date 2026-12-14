@@ -7,6 +7,7 @@ TARGET := $(BUILD_DIR)/libsentience_core.so
 TEST_TARGET := $(BUILD_DIR)/adapter_consumer
 ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
+CONSOLIDATE_STRESS_TARGET := $(BUILD_DIR)/consolidate_stress
 
 all: $(TARGET)
 
@@ -31,7 +32,13 @@ $(ASAN_TEST_TARGET): src/sentience_core.cpp src/sentience_core.hpp include/senti
 test-asan: $(ASAN_TEST_TARGET)
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 $(ASAN_TEST_TARGET)
 
+$(CONSOLIDATE_STRESS_TARGET): tests/consolidate_stress.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/consolidate_stress.cpp -o $@
+
+test-consolidate-stress: $(CONSOLIDATE_STRESS_TARGET)
+	$(CONSOLIDATE_STRESS_TARGET)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan
+.PHONY: all clean test test-asan test-consolidate-stress
