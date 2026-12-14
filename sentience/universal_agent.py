@@ -428,6 +428,11 @@ class UniversalAgentBrain:
                 })
             if relevance < threshold:
                 return 0.0
+            # A configured cross-encoder is the final relevance authority. Keep
+            # zero-overlap lexical candidates in its broad shortlist so it can
+            # recover paraphrases (for example, "pet's name" vs "cat is named").
+            if self.reranker_fn is not None and relevance <= 0.0:
+                relevance = 1e-9
             age_days = max(0.0, now - float(updated_at or now)) / 86400.0
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
