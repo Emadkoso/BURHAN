@@ -497,7 +497,7 @@ int main(int argc, char** argv) {
               << "\"operator_new_calls\":" << allocations_total << ","
               << "\"npc_steps_with_allocations\":" << allocating_tick_calls << ","
               << "\"max_operator_new_calls_per_npc_step\":" << allocations_max << ","
-              << "\"scope\":\"current-thread scalar/array operator new; direct malloc is not intercepted\"},"
+              << "\"scope\":\"current-thread scalar/array operator new; direct malloc is not intercepted\"},";
     std::cout << "\"allocation_site_counts\":{";
     for(uint32_t site=0;site<SENTIENCE_ALLOC_SITE_COUNT;++site){if(site)std::cout<<",";std::cout<<"\""<<allocation_site_names[site]<<"\":"<<allocation_site_totals[site];}
     std::cout << "},"
