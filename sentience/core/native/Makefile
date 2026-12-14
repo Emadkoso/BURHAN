@@ -3,11 +3,13 @@ SENTIENCE_DISABLE_FMA ?= 1
 # OFF disables all deterministic tie ordering: A* heap, consolidate/nth_element,
 # cache selection, and canonical serialization order. The latter is part of this
 # combined factor, not an independently isolated fifth comparator.
-SENTIENCE_DISABLE_TIEBREAK ?= 0
+SENTIENCE_DISABLE_ORDERING_FIXES ?= 0
+# OFF disables A* secondary ordering, consolidate/nth_element key order,
+# cache key tie ordering, and canonical serialization ordering.
 FP_CONTRACT := $(if $(filter 1,$(SENTIENCE_DISABLE_FMA)),off,fast)
 CXXFLAGS := -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -Iinclude \
 	-DSENTIENCE_DISABLE_FMA=$(SENTIENCE_DISABLE_FMA) \
-	-DSENTIENCE_DISABLE_TIEBREAK=$(SENTIENCE_DISABLE_TIEBREAK) \
+	-DSENTIENCE_DISABLE_ORDERING_FIXES=$(SENTIENCE_DISABLE_ORDERING_FIXES) \
 	-ffp-contract=$(FP_CONTRACT)
 LDFLAGS := -shared
 
@@ -17,7 +19,7 @@ TEST_TARGET := $(BUILD_DIR)/adapter_consumer
 ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
 CONSOLIDATE_STRESS_TARGET := $(BUILD_DIR)/consolidate_stress
-CACHE_TIEBREAK_TARGET := $(BUILD_DIR)/cache_tiebreak_stress
+CACHE_TIEBREAK_TARGET := $(BUILD_DIR)/cache_ordering_fixes_stress
 NATIVE_PARITY_TARGET := $(BUILD_DIR)/native_parity_runner
 STATE_MIGRATION_TARGET := $(BUILD_DIR)/state_migration_cross_platform
 NATIVE_PERF_TARGET := $(BUILD_DIR)/native_perf_runner
@@ -54,10 +56,10 @@ $(CONSOLIDATE_STRESS_TARGET): tests/consolidate_stress.cpp src/sentience_core.cp
 test-consolidate-stress: $(CONSOLIDATE_STRESS_TARGET)
 	$(CONSOLIDATE_STRESS_TARGET)
 
-$(CACHE_TIEBREAK_TARGET): tests/cache_tiebreak_stress.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/cache_tiebreak_stress.cpp -o $@
+$(CACHE_TIEBREAK_TARGET): tests/cache_ordering_fixes_stress.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/cache_ordering_fixes_stress.cpp -o $@
 
-test-cache-tiebreak: $(CACHE_TIEBREAK_TARGET)
+test-cache-ordering_fixes: $(CACHE_TIEBREAK_TARGET)
 	$(CACHE_TIEBREAK_TARGET)
 
 $(NATIVE_PARITY_TARGET): tests/native_parity.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
@@ -86,4 +88,4 @@ batch-sliced-perf-runner: $(BATCH_SLICED_PERF_TARGET)
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan test-consolidate-stress test-cache-tiebreak state-migration-tool native-perf-runner batch-sliced-perf-runner
+.PHONY: all clean test test-asan test-consolidate-stress test-cache-ordering_fixes state-migration-tool native-perf-runner batch-sliced-perf-runner
