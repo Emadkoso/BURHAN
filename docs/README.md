@@ -4,6 +4,7 @@
 
 ## Product and commercial adoption
 - [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — closed-source product strategy, target customers, rights gates, pilot sequence, and product metrics.
+- [Rights Audit](RIGHTS_AUDIT.md) — preliminary file-level license findings and mandatory proprietary-release gates.
 
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
