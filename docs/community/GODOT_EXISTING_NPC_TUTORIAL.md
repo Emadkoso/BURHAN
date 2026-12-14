@@ -41,6 +41,4 @@ godot4 --headless --path sentience/community/godot/SentienceDemo --quit
 ```
 
 These commands document one reproducible build path; they are not a claim
-that every Godot target or both 2D and 3D node paths have been tested. The
-owner-confirmed runtime status applies to the integration that was run; do
-not extend it to unverified 3D paths or other platforms without evidence.
+that every Godot target or both 2D and 3D node paths have been tested. The documented GDScript bridge currently targets the `Node2D` / `CharacterBody2D` path; a separate `Node3D` / `CharacterBody3D` adapter is not included.
