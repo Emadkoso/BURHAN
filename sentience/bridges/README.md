@@ -1,9 +1,7 @@
 # Bridges / الجسور
 
-Unity is the only official engine bridge. Its Unity Package Manager package and
-portable build checks are in `sentience/bridges/unity/`.
+SENTIENCE provides runtime integration bridges for Unity and Godot. The Unity Package Manager package and portable build checks are in `sentience/bridges/unity/`; the Godot GDExtension and GDScript bridge are in `sentience/community/godot/`.
 
 ## العربية
 
-جسر Unity هو جسر المحرك الرسمي الوحيد. توجد حزمة Unity Package Manager وفحوصات
-البناء المحمولة في `sentience/bridges/unity/`.
+يوفر SENTIENCE جسور تكامل وقت التشغيل لكل من Unity وGodot. توجد حزمة Unity Package Manager في `sentience/bridges/unity/` وجسر Godot في `sentience/community/godot/`.
