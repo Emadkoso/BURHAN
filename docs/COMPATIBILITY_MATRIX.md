@@ -8,10 +8,10 @@
 
 | Component / target | Intended target | Current evidence | Classification |
 |---|---|---|---|
-| Python SDK | Python 3.9+ | CI matrix jobs for 3.9, 3.10, 3.11 and 3.12 succeeded in run #239 | CI tested |
+| Python SDK | Python 3.9+ | CI matrix jobs for 3.9, 3.10, 3.11 and 3.12 succeeded in run #342 | CI tested |
 | Python package | Current package metadata / wheel and source archive | Build and release-archive install smoke checks succeeded in run #239 | CI tested |
 | Native C++ core / C ABI | C++17 / C99 ABI | Native consumer and lifecycle test suite; see native test instructions | Native runtime tested |
-| Portable Unity C# core | .NET Standard 2.1 | Portable core CI job succeeded in run #239 | Portable build/test only |
+| Portable Unity C# core | .NET Standard 2.1 | Portable core CI job succeeded in run #342 | Portable build/test only |
 | Unity integration | Unity project and runtime bridge | Integrated and operational with SENTIENCE | Runtime integration |
 | Unity native binary | Linux x86_64 artifact | Native library provenance and target-platform loading must be qualified per release target | Runtime integration does not waive binary provenance gate |
 | Unreal Engine 5 | Community plugin source | No current UnrealBuildTool/UHT or PIE evidence | Community source only |
