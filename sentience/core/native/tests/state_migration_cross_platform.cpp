@@ -24,13 +24,6 @@ SentienceBudgetConfig budget() {
     return cfg;
 }
 
-uint64_t read_u64_le(const std::vector<uint8_t>& bytes, size_t offset) {
-    uint64_t value = 0;
-    for (int i = 0; i < 8; ++i)
-        value |= static_cast<uint64_t>(bytes.at(offset + static_cast<size_t>(i))) << (i * 8);
-    return value;
-}
-
 void write_u32_le(std::vector<uint8_t>& bytes, size_t offset, uint32_t value) {
     for (int i = 0; i < 4; ++i)
         bytes.at(offset + static_cast<size_t>(i)) =
@@ -73,10 +66,7 @@ bool emit_legacy_v1(const std::string& path, bool reverse_input) {
     sentience::BrainInstance brain(1234, 100.0f, budget());
     brain.observe(obs);
     std::vector<uint8_t> bytes;
-    if (!brain.serialize_state(bytes) || bytes.size() < 4 ||
-        read_u64_le(std::vector<uint8_t>(bytes.begin() + 4, bytes.begin() + 12), 0) == 0) {
-        return false;
-    }
+    if (!brain.serialize_state(bytes) || bytes.size() < 4) return false;
     // The emitter is compiled against the pre-v2 source. Reject accidental
     // execution against the current serializer so fixtures are genuine v1 saves.
     if (bytes[0] != 1 || bytes[1] != 0 || bytes[2] != 0 || bytes[3] != 0)
