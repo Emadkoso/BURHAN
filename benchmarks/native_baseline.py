@@ -33,12 +33,12 @@ def main() -> int:
                 except json.JSONDecodeError as exc:
                     raise SystemExit(f"Invalid JSON from native runner for NPCs={count}, mode={mode}: {exc}") from exc
                 runs.append(result)
-            latency, frame, alloc = result["decision_latency_ms"], result["frame_latency_ms"], result["allocation_telemetry"]
-            print(f"NPCs={count:4d} energy={energy:4.0f} mode={mode:6s} decision p50/p95/p99={latency['p50']:.4f}/{latency['p95']:.4f}/{latency['p99']:.4f} ms "
-                  f"frame p50/p95/p99={frame['p50']:.4f}/{frame['p95']:.4f}/{frame['p99']:.4f} ms "
-                  f"operator-new={alloc['operator_new_calls']} "
-                  f"cached-hits={result.get('cached_fast_hits', 0)} "
-                  f"hash={result['parity_hash']}")
+                latency, frame, alloc = result["decision_latency_ms"], result["frame_latency_ms"], result["allocation_telemetry"]
+                print(f"NPCs={count:4d} energy={energy:4.0f} mode={mode:6s} decision p50/p95/p99={latency['p50']:.4f}/{latency['p95']:.4f}/{latency['p99']:.4f} ms "
+                      f"frame p50/p95/p99={frame['p50']:.4f}/{frame['p95']:.4f}/{frame['p99']:.4f} ms "
+                      f"operator-new={alloc['operator_new_calls']} "
+                      f"cached-hits={result.get('cached_fast_hits', 0)} "
+                      f"hash={result['parity_hash']}")
     report = {
         "schema_version": 1,
         "scope": "Native C++ core only; 64x64 deterministic synthetic world; 11x11 local observation window; sequential single-thread execution.",
