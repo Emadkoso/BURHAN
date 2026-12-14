@@ -310,6 +310,10 @@ int main(int argc, char** argv) {
                      nullptr, nullptr, nullptr, nullptr, nullptr);
     }
 
+    for (SentienceBrainHandle* brain : brains) {
+        sentience_brain_reset_cache_miss_counters(brain);
+    }
+
     const double rss_before = max_rss_bytes();
     std::vector<double> decision_latencies;
     std::vector<double> frame_latencies;
@@ -349,6 +353,21 @@ int main(int argc, char** argv) {
 
     SentienceBrainStats final_stats{};
     sentience_brain_get_stats(brains.front(), &final_stats);
+    SentienceCacheMissCounters cache_diag{};
+    for (SentienceBrainHandle* brain : brains) {
+        SentienceCacheMissCounters one{};
+        sentience_brain_get_cache_miss_counters(brain, &one);
+        cache_diag.total_calls += one.total_calls;
+        cache_diag.hit_fast_path += one.hit_fast_path;
+        cache_diag.miss_no_cache += one.miss_no_cache;
+        cache_diag.miss_energy_low_with_cache += one.miss_energy_low_with_cache;
+        cache_diag.miss_observation_changed += one.miss_observation_changed;
+        cache_diag.miss_boundary_changed += one.miss_boundary_changed;
+        cache_diag.miss_short_path += one.miss_short_path;
+        cache_diag.miss_npc_not_on_path += one.miss_npc_not_on_path;
+        cache_diag.miss_cannot_advance += one.miss_cannot_advance;
+        cache_diag.replan_interval_due += one.replan_interval_due;
+    }
 
     std::cout << std::fixed << std::setprecision(6)
               << "{"
@@ -374,6 +393,17 @@ int main(int argc, char** argv) {
               << "\"rss_high_water_delta_bytes\":" << (rss_after >= 0.0 && rss_before >= 0.0 ? rss_after - rss_before : -1.0) << ","
               << "\"cached_fast_hits\":" << cached_fast_hits << ","
               << "\"cached_fast_hit_rate\":" << (static_cast<double>(cached_fast_hits) / static_cast<double>(npc_count * ticks)) << ","
+              << "\"cache_miss_diagnostics\":{"
+              << "\"total_calls\":" << cache_diag.total_calls << ","
+              << "\"hit_fast_path\":" << cache_diag.hit_fast_path << ","
+              << "\"miss_no_cache\":" << cache_diag.miss_no_cache << ","
+              << "\"miss_energy_low_with_cache\":" << cache_diag.miss_energy_low_with_cache << ","
+              << "\"miss_observation_changed\":" << cache_diag.miss_observation_changed << ","
+              << "\"miss_boundary_changed\":" << cache_diag.miss_boundary_changed << ","
+              << "\"miss_short_path\":" << cache_diag.miss_short_path << ","
+              << "\"miss_npc_not_on_path\":" << cache_diag.miss_npc_not_on_path << ","
+              << "\"miss_cannot_advance\":" << cache_diag.miss_cannot_advance << ","
+              << "\"replan_interval_due\":" << cache_diag.replan_interval_due << "},"
               << "\"allocation_telemetry\":{"
               << "\"operator_new_calls\":" << allocations_total << ","
               << "\"npc_steps_with_allocations\":" << allocating_tick_calls << ","
