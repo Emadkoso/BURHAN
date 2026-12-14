@@ -987,3 +987,39 @@ def test_al_mizan_default_gate_reports_ambiguous_candidate_conflict():
         confidence=0.92, node_type="UserFact",
     )
     assert brain._recall("What is the project codename?") == []
+
+
+
+def test_zero_false_accept_calibration_selects_highest_safe_recall():
+    from sentience.answerability_calibration import calibrate_zero_false_accept_threshold
+
+    result = calibrate_zero_false_accept_threshold(
+        [0.95, 0.90, 0.85, 0.80, 0.75, 0.20],
+        [True, True, True, False, False, False],
+        minimum_recall=0.85,
+    )
+    assert result["false_accept_rate"] == 0.0
+    assert result["false_positives"] == 0
+    assert result["recall"] == 1.0
+    assert result["passed"] is True
+    assert result["threshold"] == 0.85
+
+
+def test_zero_false_accept_calibration_fails_when_recall_target_is_unreachable():
+    from sentience.answerability_calibration import calibrate_zero_false_accept_threshold
+
+    result = calibrate_zero_false_accept_threshold(
+        [0.95, 0.90, 0.85, 0.80, 0.75, 0.70],
+        [True, True, False, False, True, False],
+        minimum_recall=0.85,
+    )
+    assert result["false_accept_rate"] == 0.0
+    assert result["recall"] < 0.85
+    assert result["passed"] is False
+
+
+def test_zero_false_accept_calibration_requires_both_classes():
+    from sentience.answerability_calibration import calibrate_zero_false_accept_threshold
+
+    with pytest.raises(ValueError, match="both positive and negative"):
+        calibrate_zero_false_accept_threshold([0.9, 0.8], [True, True])
