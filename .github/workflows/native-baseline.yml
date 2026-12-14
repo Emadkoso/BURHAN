@@ -54,7 +54,7 @@ jobs:
           echo "=== HomeostasisController::update generated instructions ==="
           objdump -d -C /tmp/sentience_core_fp_probe.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -E 'fmadd|fmla|vfmadd|mulss|addss|mulsd|addsd' || true
           echo "=== Translation-unit FMA instruction count ==="
-          objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '\\b(fmadd|fmla|vfmadd)' || true
+          objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '(fmadd|fmla|vfmadd)' || true
       - name: Run 64x64 baseline matrix
         run: |
           python benchmarks/native_baseline.py \
