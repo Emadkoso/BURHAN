@@ -1,3 +1,8 @@
+## Unreleased — English Agent Brain semantic retrieval
+- Add an optional lazy-loaded `intfloat/e5-small-v2` embedding provider with distinct query and passage prefixes; the default installation remains free of eager model downloads.
+- Normalize English retrieval tokens and split underscore-delimited identifiers while retaining lexical fallback when semantic dependencies are unavailable.
+- Add regression coverage for English retrieval behavior and lazy provider initialization.
+
 ## Unreleased — TII per-agent persistence regression
 - Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
 - Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
