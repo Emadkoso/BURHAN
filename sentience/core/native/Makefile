@@ -8,6 +8,7 @@ TEST_TARGET := $(BUILD_DIR)/adapter_consumer
 ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
 CONSOLIDATE_STRESS_TARGET := $(BUILD_DIR)/consolidate_stress
+NATIVE_PARITY_TARGET := $(BUILD_DIR)/native_parity_runner
 
 all: $(TARGET)
 
@@ -37,6 +38,11 @@ $(CONSOLIDATE_STRESS_TARGET): tests/consolidate_stress.cpp src/sentience_core.cp
 
 test-consolidate-stress: $(CONSOLIDATE_STRESS_TARGET)
 	$(CONSOLIDATE_STRESS_TARGET)
+
+$(NATIVE_PARITY_TARGET): tests/native_parity.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/native_parity.cpp -o $@
+
+native-parity-runner: $(NATIVE_PARITY_TARGET)
 
 clean:
 	rm -rf $(BUILD_DIR)
