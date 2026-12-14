@@ -370,7 +370,7 @@ def main():
     # deterministic validation partition. This known diagnostic corpus is not
     # blind and cannot certify release readiness.
     validation_fact_ids = {FACTS[index][0] for index in (0, 4, 8, 12, 16)}
-    validation_negative_queries = set(NEGATIVE_QUERIES[:5])
+    validation_negative_queries = set(NEGATIVE_QUERIES[:10])
     validation_queries = [
         (query, expected_id) for query, expected_id in queries
         if expected_id in validation_fact_ids
