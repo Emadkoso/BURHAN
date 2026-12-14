@@ -326,7 +326,9 @@ public:
     int32_t last_plan_step = -999;
     int32_t replans_per_episode = 0;
     int32_t total_nodes_expanded = 0;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     uint64_t replan_interval_due = 0;
+#endif
 
 private:
     friend class BrainInstance;
@@ -392,7 +394,9 @@ private:
     int32_t false_trust_count_ = 0;
     float last_energy_ = 100.0f;
     int32_t last_contradictions_ = 0;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     SentienceCacheMissCounters cache_miss_counters_{};
+#endif
 
     float compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) const noexcept;
     void record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept;
