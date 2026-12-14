@@ -243,3 +243,10 @@
 - Print each failed live-provider trial's exception type and sanitized message to the Actions log.
 - Include structured benchmark errors in the JSON report and summary output.
 - Redact the configured API key from diagnostic text before writing logs or artifacts; failed trials continue to return a non-zero exit code.
+
+## Unreleased — Unity runtime interaction handler lifecycle
+
+- Make runtime interaction-handler registration idempotent and add explicit safe unregistration.
+- Remove runtime listeners when the NavMesh executor is destroyed, without altering Inspector-persistent listeners.
+- Add EditMode regression tests for duplicate registration, null handlers, repeated cleanup, and destruction cleanup.
+- Document registration lifecycle and callback feedback semantics; Unity Editor/PlayMode validation remains separate from portable CI.
