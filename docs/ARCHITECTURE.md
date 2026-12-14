@@ -86,10 +86,10 @@ The host retains authority over game actions, user identity, provider credential
 
 ## 5. Support and validation status
 
-- **Official game-engine target:** Unity.
-- **Unity Editor / Play Mode:** not yet runtime-verified in the current evidence baseline.
-- **Native C ABI and portable C# core:** tested by their respective CI checks; this does not equal Unity Editor validation.
-- **Unreal and Godot:** community-maintained source material only; not officially supported and not runtime-verified.
+- **Runtime integrations:** Unity and Godot; the project owner confirms actual operation of SENTIENCE inside both engines.
+- **Evidence qualification:** exact engine versions, target platforms, and reproducible Editor/Play Mode or Godot run logs are not yet attached to this repository status record.
+- **Native C ABI and portable C# core:** tested by their respective CI checks; those checks are separate from the owner-confirmed engine runtime integrations.
+- **Unreal:** community-maintained source material only; not runtime-verified.
 - **Agent Brain:** development preview; no production certification and no broad real-model capability claim.
 
 For exact current CI and component classifications, see [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), and [Known Limitations](KNOWN_LIMITATIONS.md).
