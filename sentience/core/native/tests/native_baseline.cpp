@@ -505,7 +505,7 @@ int main(int argc, char** argv) {
               << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_plan_miss_cannot_advance << ","
               << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_plan_miss_path_exhausted << ","
               << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_plan_miss_next_not_passable << ","
-              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_plan_miss_next_blacklisted << "},
+              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_plan_miss_next_blacklisted << "},"
               << "\"step_cached_fast\":{"
               << "\"hit\":" << cache_diag.try_cached_fast_step_hit << ","
               << "\"miss_boundary_changed\":" << cache_diag.try_cached_fast_step_miss_boundary_changed << ","
@@ -514,7 +514,7 @@ int main(int argc, char** argv) {
               << "\"miss_cannot_advance\":" << cache_diag.try_cached_fast_step_miss_cannot_advance << ","
               << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_step_miss_path_exhausted << ","
               << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_step_miss_next_not_passable << ","
-              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_step_miss_next_blacklisted << "}},"
+              << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_step_miss_next_blacklisted << "}},""
               << "\"first_measured_update_float_bits\":{"
               << "\"unknown_ratio\":\"" << std::hex << cache_diag.first_update_unknown_ratio_bits << "\","
               << "\"uncertainty_raw\":\"" << cache_diag.first_update_uncertainty_raw_bits << "\","
