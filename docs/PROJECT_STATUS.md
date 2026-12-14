@@ -42,7 +42,7 @@ The semantic-memory-holdout job was **skipped** in this run. Do not count it as 
 
 The repository visibility is **private**. The target model for new releases is fully proprietary and closed-source: compiled customer deliverables only, under a signed commercial agreement. The root LICENSE states this policy for SENTIENCE-owned material for which the Licensor holds the necessary rights.
 
-This does not erase historical Apache-2.0 or AGPL-3.0 grants, third-party licenses, or file-level notices. A file-by-file copyright, contributor, dependency, and provenance audit remains mandatory before a distribution can be represented as exclusively proprietary. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
+This does not erase historical Apache-2.0 or AGPL-3.0 grants, third-party licenses, or file-level notices. A confirmed example is the Unity package at `sentience/bridges/unity/SentienceCognitiveAI/`: its nested LICENSE, NOTICE, package.json, and NPCBrain.cs header identify Apache-2.0 and ENTITY 8 / SENTIENCE Research. That package is not currently cleared as proprietary and must not be included in a fully proprietary distribution until the rights holder authorizes relicensing or the package is replaced/excluded. See [Rights Audit](RIGHTS_AUDIT.md). A file-by-file copyright, contributor, dependency, and provenance audit remains mandatory before a distribution can be represented as exclusively proprietary. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
 
 ## Claims that are not established
 
