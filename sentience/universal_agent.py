@@ -261,7 +261,7 @@ class UniversalAgentBrain:
         self._answerability_inflight: set = set()
         self._answerability_cache: Dict[str, Dict[str, Any]] = {}
         self._answerability_cache_limit = 128
-        self._answerability_max_inflight = 32
+        self._answerability_max_inflight = 64
         self._answerability_scheduled = 0
         self._answerability_deferred = 0
         if al_mizan_governance is not None and not isinstance(al_mizan_governance, AlMizanGovernance):
