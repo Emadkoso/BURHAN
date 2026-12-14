@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sentience.CognitiveAI;
 using Sentience.CognitiveAI.Integration;
 using Sentience.CognitiveAI.Native;
@@ -18,7 +19,8 @@ namespace Sentience.Demo
         [SerializeField] private float completionDistance = 0.35f;
         [SerializeField] private UnityEvent onInteract;
 
-        private bool _hasRuntimeInteractHandler;
+        private readonly HashSet<UnityAction> _runtimeInteractHandlers =
+            new HashSet<UnityAction>();
 
         private NavMeshAgent _agent;
         private SentienceDecisionId _pendingId;
@@ -57,7 +59,7 @@ namespace Sentience.Demo
                 case SentienceActionType.Interact:
                     if (onInteract == null ||
                         (onInteract.GetPersistentEventCount() == 0 &&
-                         !_hasRuntimeInteractHandler))
+                         _runtimeInteractHandlers.Count == 0))
                         return SentienceAdapterFeedbackStatus.Rejected;
 
                     try
@@ -95,8 +97,28 @@ namespace Sentience.Demo
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
             if (onInteract == null) onInteract = new UnityEvent();
-            onInteract.AddListener(handler);
-            _hasRuntimeInteractHandler = true;
+            if (_runtimeInteractHandlers.Add(handler))
+                onInteract.AddListener(handler);
+        }
+
+        /// <summary>
+        /// Unregisters a runtime interaction handler. Returns false when the
+        /// handler was not registered, making repeated cleanup safe.
+        /// </summary>
+        public bool UnregisterInteractHandler(UnityAction handler)
+        {
+            if (handler == null) return false;
+            if (!_runtimeInteractHandlers.Remove(handler)) return false;
+            if (onInteract != null) onInteract.RemoveListener(handler);
+            return true;
+        }
+
+        private void OnDestroy()
+        {
+            if (onInteract == null) return;
+            foreach (UnityAction handler in _runtimeInteractHandlers)
+                onInteract.RemoveListener(handler);
+            _runtimeInteractHandlers.Clear();
         }
 
         public bool TryCancel(SentienceDecisionId decisionId)
