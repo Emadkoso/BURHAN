@@ -109,7 +109,8 @@ void hash_value(uint64_t& hash, const T& value) noexcept {
     hash_bytes(hash, &value, sizeof(value));
 }
 
-void hash_command(uint64_t& hash, const SentienceCommandOutput& out) noexcept {
+void hash_command(uint64_t& hash, uint64_t& discrete_hash,
+                  uint64_t& float_hash, const SentienceCommandOutput& out) noexcept {
     hash_value(hash, out.action);
     hash_value(hash, out.algorithm_used);
     hash_value(hash, out.is_escaping_stuck);
@@ -122,6 +123,20 @@ void hash_command(uint64_t& hash, const SentienceCommandOutput& out) noexcept {
     hash_value(hash, out.stress);
     hash_value(hash, out.uncertainty);
     hash_value(hash, out.nodes_expanded);
+
+    hash_value(discrete_hash, out.action);
+    hash_value(discrete_hash, out.algorithm_used);
+    hash_value(discrete_hash, out.is_escaping_stuck);
+    hash_value(discrete_hash, out.info_loss);
+    hash_value(discrete_hash, out.target_x);
+    hash_value(discrete_hash, out.target_y);
+    hash_value(discrete_hash, out.has_target);
+    hash_value(discrete_hash, out.cached_fast_hit);
+    hash_value(discrete_hash, out.nodes_expanded);
+
+    hash_value(float_hash, out.confidence);
+    hash_value(float_hash, out.stress);
+    hash_value(float_hash, out.uncertainty);
     /* tick_time_ms is intentionally excluded: wall-clock timing is not deterministic. */
 }
 
@@ -233,7 +248,8 @@ int main(int argc, char** argv) {
 
     auto execute_tick = [&](int32_t step, bool measure_allocations,
                             uint64_t* allocation_sum, uint64_t* allocation_max,
-                            uint64_t* allocation_tick_calls, uint64_t* hash) {
+                            uint64_t* allocation_tick_calls, uint64_t* hash,
+                            uint64_t* discrete_hash, uint64_t* float_hash) {
         prepare_observations(step);
         for (int32_t i = 0; i < npc_count; ++i) {
             SentienceBrainHandle* brain = brains[static_cast<size_t>(i)];
@@ -251,7 +267,9 @@ int main(int argc, char** argv) {
                 *allocation_max = std::max(*allocation_max, allocations);
                 if (allocations > 0) ++(*allocation_tick_calls);
             }
-            if (hash) hash_command(*hash, out);
+            if (hash && discrete_hash && float_hash) {
+                hash_command(*hash, *discrete_hash, *float_hash, out);
+            }
 
             Agent& agent = agents[static_cast<size_t>(i)];
             if (out.has_target &&
@@ -266,7 +284,7 @@ int main(int argc, char** argv) {
     };
 
     for (int32_t t = 0; t < kWarmupTicks; ++t) {
-        execute_tick(t, false, nullptr, nullptr, nullptr, nullptr);
+        execute_tick(t, false, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     }
 
     const double rss_before = max_rss_bytes();
@@ -279,12 +297,15 @@ int main(int argc, char** argv) {
     uint64_t allocations_max = 0;
     uint64_t allocating_tick_calls = 0;
     uint64_t parity_hash = 1469598103934665603ULL;
+    uint64_t discrete_parity_hash = 1469598103934665603ULL;
+    uint64_t float_parity_hash = 1469598103934665603ULL;
 
     const std::clock_t cpu_start = std::clock();
     for (int32_t t = 0; t < ticks; ++t) {
         const auto frame_start = std::chrono::steady_clock::now();
         execute_tick(kWarmupTicks + t, true, &allocations_total,
-                     &allocations_max, &allocating_tick_calls, &parity_hash);
+                     &allocations_max, &allocating_tick_calls, &parity_hash,
+                     &discrete_parity_hash, &float_parity_hash);
         const auto frame_end = std::chrono::steady_clock::now();
         frame_latencies.push_back(std::chrono::duration<double, std::milli>(
             frame_end - frame_start).count());
@@ -325,7 +346,9 @@ int main(int argc, char** argv) {
               << "\"tick_calls_with_allocations\":" << allocating_tick_calls << ","
               << "\"max_operator_new_calls_per_tick\":" << allocations_max << ","
               << "\"scope\":\"current-thread scalar/array operator new; direct malloc is not intercepted\"},"
-              << "\"parity_hash\":\"" << std::hex << parity_hash << std::dec << "\","
+              << "\"parity_hash\":\"" << std::hex << parity_hash << "\","
+              << "\"discrete_parity_hash\":\"" << discrete_parity_hash << "\","
+              << "\"float_parity_hash\":\"" << float_parity_hash << std::dec << "\","
               << "\"compiler\":\"" << __VERSION__ << "\","
               << "\"final_belief_cell_count\":" << final_stats.belief_cell_count
               << "}\n";
