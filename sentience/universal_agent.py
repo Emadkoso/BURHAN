@@ -565,10 +565,10 @@ class UniversalAgentBrain:
                             1.0 + math.exp(-max(-60.0, min(60.0, self.reranker_threshold)))
                         )
                         diagnostic["accepted"] = raw_score >= self.reranker_threshold
-                    # With a host answerability policy, retain the ranked shortlist
-                    # for that policy to inspect. The raw-logit cutoff is only the
-                    # fallback decision when no independent policy is configured.
-                    if raw_score >= self.reranker_threshold or self.answerability_fn is not None:
+                    # The calibrated local threshold is mandatory even when an
+                    # optional asynchronous host verifier is configured. Remote
+                    # diagnostics never widen or bypass the local acceptance set.
+                    if raw_score >= self.reranker_threshold:
                         verified.append((raw_score, candidate[1], candidate[2]))
                 candidates = verified
             except Exception as exc:
