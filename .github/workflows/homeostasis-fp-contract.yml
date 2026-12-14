@@ -54,7 +54,7 @@ jobs:
         working-directory: sentience/core/native
         env:
           CXX: ${{ matrix.compiler }}
-        run: make test-consolidate-stress
+        run: make test-consolidate-stress CXX="$CXX"
       - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
