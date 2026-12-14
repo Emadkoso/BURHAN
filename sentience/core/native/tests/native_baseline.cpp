@@ -145,6 +145,15 @@ void hash_command(uint64_t& hash, uint64_t& discrete_hash,
     /* tick_time_ms is intentionally excluded: wall-clock timing is not deterministic. */
 }
 
+bool parse_float(const char* value, float& out) {
+    if (!value || !*value) return false;
+    char* end = nullptr;
+    const float parsed = std::strtof(value, &end);
+    if (!end || *end != '\\0' || !std::isfinite(parsed) || parsed < 0.0f) return false;
+    out = parsed;
+    return true;
+}
+
 bool parse_int(const char* value, int32_t& out) {
     if (!value || !*value) return false;
     char* end = nullptr;
@@ -160,6 +169,7 @@ bool parse_int(const char* value, int32_t& out) {
 int main(int argc, char** argv) {
     int32_t npc_count = 3;
     int32_t ticks = 100;
+    float scenario_energy = 60.0f;
     bool cached_fast = false;
 
     for (int i = 1; i < argc; ++i) {
@@ -168,13 +178,15 @@ int main(int argc, char** argv) {
             if (!parse_int(argv[++i], npc_count)) return 2;
         } else if (arg == "--ticks" && i + 1 < argc) {
             if (!parse_int(argv[++i], ticks)) return 2;
+        } else if (arg == "--energy" && i + 1 < argc) {
+            if (!parse_float(argv[++i], scenario_energy)) return 2;
         } else if (arg == "--mode" && i + 1 < argc) {
             const std::string mode(argv[++i]);
             if (mode == "cached") cached_fast = true;
             else if (mode == "full") cached_fast = false;
             else return 2;
         } else {
-            std::cerr << "Usage: native_baseline_runner --npcs N --ticks N --mode full|cached\n";
+            std::cerr << "Usage: native_baseline_runner --npcs N --ticks N --mode full|cached --energy 60|85\n";
             return 2;
         }
     }
@@ -222,7 +234,7 @@ int main(int argc, char** argv) {
         obs.visible_cell_count = kCellsPerNpc;
         obs.visible_cells = cells.data() + static_cast<size_t>(i) * kCellsPerNpc;
         obs.max_energy = 100.0f;
-        obs.energy = 60.0f; /* Exercises the existing cache-target selection path. */
+        obs.energy = scenario_energy; /* Scenario A=60 (cache-target gate); Scenario B=85 (fast-path eligible). */
         obs.has_goal = 1;
         obs.goal_x = agent.goal_x;
         obs.goal_y = agent.goal_y;
@@ -343,6 +355,7 @@ int main(int argc, char** argv) {
               << "\"npcs\":" << npc_count << ","
               << "\"ticks\":" << ticks << ","
               << "\"mode\":\"" << (cached_fast ? "cached" : "full") << "\","
+              << "\"scenario_energy\":" << scenario_energy << ",
               << "\"scene_width\":" << kWorldSize << ","
               << "\"visible_radius\":" << kVisibleRadius << ","
               << "\"visible_cells_per_npc\":" << kCellsPerNpc << ","
