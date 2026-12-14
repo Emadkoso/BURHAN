@@ -56,6 +56,28 @@ jobs:
         run: |
           "$CXX" --version
           "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
+      - name: Build legacy-v1 migration fixture generator (Linux GCC)
+        if: runner.os == 'Linux' && matrix.compiler == 'g++'
+        working-directory: sentience/core/native
+        env:
+          CXX: ${{ matrix.compiler }}
+        run: |
+          make state-migration-tool CXX="$CXX"
+          if [ "$(uname -m)" = "aarch64" ]; then
+            order=reverse
+            fixture="$RUNNER_TEMP/legacy-v1-aarch64.bin"
+          else
+            order=forward
+            fixture="$RUNNER_TEMP/legacy-v1-x86_64.bin"
+          fi
+          ./build/state_migration_cross_platform --emit "$fixture" "$order"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux' && matrix.compiler == 'g++'
+        with:
+          name: legacy-v1-${{ matrix.os }}
+          path: ${{ runner.temp }}/legacy-v1-*.bin
+          if-no-files-found: error
+          retention-days: 30
       - name: Run BeliefStore consolidation reference-selection and fingerprint test
         working-directory: sentience/core/native
         env:
@@ -140,6 +162,52 @@ jobs:
           fi
           echo "No fused multiply-add instructions found in Apple native object"
 
+
+  verify-v1-cross-platform-migration:
+    name: Load x86 and ARM legacy-v1 states on ${{ matrix.os }}
+    needs: compiler-matrix
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: legacy-v1-*
+          path: legacy-v1-fixtures
+          merge-multiple: true
+      - name: Build and verify both legacy fixtures with v2 loader
+        working-directory: sentience/core/native
+        run: |
+          make state-migration-tool CXX=g++
+          ./build/state_migration_cross_platform --verify \\
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \\
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-aarch64.bin" \\
+            | tee "$RUNNER_TEMP/v1-migration-$(uname -m).txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v1-migration-result-${{ matrix.os }}
+          path: ${{ runner.temp }}/v1-migration-*.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  compare-v1-cross-platform-migration:
+    name: Compare x86 and ARM v1 migration fingerprints
+    needs: verify-v1-cross-platform-migration
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v1-migration-result-*
+          path: v1-migration-results
+          merge-multiple: true
+      - name: Require identical migration fingerprints on x86 and ARM
+        run: |
+          diff -u \\
+            v1-migration-results/v1-migration-x86_64.txt \\
+            v1-migration-results/v1-migration-aarch64.txt
 
   compare-consolidation-fingerprints:
     name: Compare Apple Silicon and Linux ARM64 consolidation fingerprints
