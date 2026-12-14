@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "sentience/core/native/src/sentience_core.cpp"
+      - "sentience/core/native/tests/**"
+      - "sentience/core/native/Makefile"
       - ".github/workflows/homeostasis-fp-contract.yml"
   push:
     branches: [fix/fp-contract-homeostasis]
@@ -50,11 +52,19 @@ jobs:
         run: |
           "$CXX" --version
           "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-      - name: Run BeliefStore memory-pressure consolidation correctness test
+      - name: Run BeliefStore consolidation reference-selection and fingerprint test
         working-directory: sentience/core/native
         env:
           CXX: ${{ matrix.compiler }}
-        run: make test-consolidate-stress CXX="$CXX"
+        run: |
+          set -o pipefail
+          make test-consolidate-stress CXX="$CXX" | tee "$RUNNER_TEMP/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}
+          path: "$RUNNER_TEMP/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt"
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
@@ -100,3 +110,22 @@ jobs:
           fi
           echo "No fused multiply-add instructions found in Apple native object"
 
+
+  compare-consolidation-fingerprints:
+    name: Compare Apple Silicon and Linux ARM64 consolidation fingerprints
+    needs: compiler-matrix
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: consolidate-stress-*
+          path: consolidate-artifacts
+          merge-multiple: true
+      - name: Require Apple Silicon retained-cell fingerprints to match Linux ARM64
+        run: |
+          diff -u \
+            consolidate-artifacts/consolidate-stress-macos-15-clang++.txt \
+            consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-g++.txt
+          diff -u \
+            consolidate-artifacts/consolidate-stress-macos-15-clang++.txt \
+            consolidate-artifacts/consolidate-stress-ubuntu-24.04-arm-clang++.txt
