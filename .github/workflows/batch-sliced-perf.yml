@@ -6,6 +6,7 @@ on:
       - bench/batch-sliced-observe-fairness
     paths:
       - "sentience/core/native/tests/batch_sliced_perf.cpp"
+      - "sentience/core/native/tests/analyze_batch_sliced_ab.py"
       - "sentience/core/native/src/sentience_core.cpp"
       - "sentience/core/native/src/sentience_core.hpp"
       - "sentience/core/native/include/sentience_c_api.h"
@@ -18,30 +19,68 @@ permissions:
 
 jobs:
   sliced-benchmark:
-    name: Apple Silicon / Clang / 2000 NPC / FMA ${{ matrix.fma }} / tie-break ${{ matrix.tiebreak }}
+    name: Apple Silicon / Clang / sequential 2x2 A-B / 2000 NPC
     runs-on: macos-15
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        fma: ['on', 'off']
-        tiebreak: ['on', 'off']
+    timeout-minutes: 180
     env:
-      SENTIENCE_DISABLE_FMA: ${{ matrix.fma == 'off' && '1' || '0' }}
-      SENTIENCE_DISABLE_TIEBREAK: ${{ matrix.tiebreak == 'off' && '1' || '0' }}
+      RUNNER_NAME: ${{ runner.name }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build sliced benchmark
+
+      - name: Verify fairness gate fails closed
         working-directory: sentience/core/native
-        run: make batch-sliced-perf-runner CXX=clang++ SENTIENCE_DISABLE_FMA=$SENTIENCE_DISABLE_FMA SENTIENCE_DISABLE_TIEBREAK=$SENTIENCE_DISABLE_TIEBREAK
-      - name: Measure observe setup, sliced brain cost, overruns, throughput, and fairness
-        working-directory: sentience/core/native
+        shell: bash
         run: |
-          set -o pipefail
-          ./build/batch_sliced_perf_runner | tee "$RUNNER_TEMP/batch-sliced-perf.csv"
+          set -euo pipefail
+          make clean
+          make batch-sliced-perf-runner CXX=clang++ SENTIENCE_DISABLE_FMA=1 SENTIENCE_DISABLE_ORDERING_FIXES=0
+          set +e
+          ./build/batch_sliced_perf_runner --self-test-fail-gate
+          status=$?
+          set -e
+          if [[ "$status" -ne 2 ]]; then
+            echo "FAIL: deliberate fairness failure returned $status; expected 2"
+            exit 1
+          fi
+          echo "PASS: deliberate fairness failure returned nonzero status 2"
+
+      - name: Build and measure all four variants sequentially on this runner
+        working-directory: sentience/core/native
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/batch-sliced-ab"
+          for fma in on off; do
+            for ordering in on off; do
+              if [[ "$fma" == "off" ]]; then disable_fma=1; else disable_fma=0; fi
+              if [[ "$ordering" == "off" ]]; then disable_ordering=1; else disable_ordering=0; fi
+              echo "=== runner=$RUNNER_NAME fma=$fma ordering_fixes=$ordering ==="
+              make clean
+              make batch-sliced-perf-runner CXX=clang++ \
+                SENTIENCE_DISABLE_FMA="$disable_fma" \
+                SENTIENCE_DISABLE_ORDERING_FIXES="$disable_ordering"
+              output="$RUNNER_TEMP/batch-sliced-ab/fma-$fma-ordering-$ordering.csv"
+              ./build/batch_sliced_perf_runner > "$output"
+              test -s "$output"
+          done
+          done
+
+      - name: Enforce same-runner A/B acceptance criteria
+        working-directory: sentience/core/native
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/analyze_batch_sliced_ab.py \
+            "$RUNNER_TEMP/batch-sliced-ab/fma-on-ordering-on.csv" \
+            "$RUNNER_TEMP/batch-sliced-ab/fma-on-ordering-off.csv" \
+            "$RUNNER_TEMP/batch-sliced-ab/fma-off-ordering-on.csv" \
+            "$RUNNER_TEMP/batch-sliced-ab/fma-off-ordering-off.csv"
+
       - uses: actions/upload-artifact@v4
         with:
-          name: batch-sliced-perf-apple-2000-fma-${{ matrix.fma }}-tiebreak-${{ matrix.tiebreak }}
-          path: ${{ runner.temp }}/batch-sliced-perf.csv
+          name: batch-sliced-ab-sequential-same-runner
+          path: |
+            ${{ runner.temp }}/batch-sliced-ab/*.csv
+            sentience/core/native/batch-sliced-ab-summary.csv
           if-no-files-found: error
           retention-days: 30
