@@ -1,3 +1,8 @@
+## Unreleased — Existing NPC NavMesh integration sample
+- Add a Package Manager-importable Unity sample implementing both observation-source and action-executor contracts for a grid-aligned existing NavMeshAgent NPC.
+- Demonstrate native observation mapping, destination validation, accepted/terminal feedback, cancellation, and failure/timeout handling while leaving navigation authority with the game.
+- Document sample setup, layer-mask/grid assumptions, limitations, and Unity Editor/Play Mode acceptance checks; source presence is not runtime verification.
+
 ## Unreleased — Quality and documentation unification
 - Replace the obsolete architecture overview with the current separation between deterministic NPC Brain and model-wrapping Universal Agent Brain.
 - Add a canonical project-status page pinned to the current main commit and CI evidence, including an explicit record that the semantic-memory-holdout job was skipped in the baseline run.
