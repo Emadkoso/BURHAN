@@ -9,7 +9,7 @@ SENTIENCE is a developer SDK with two distinct components:
 - **NPC Brain:** a local, deterministic NPC decision runtime. Its core decision path does not require a hosted language model. The game remains responsible for validating and executing actions.
 - **Universal Agent Brain:** a model-agnostic middleware preview that wraps a model supplied by the host application and adds memory, retrieval, bounded tool orchestration, approvals, persistence, and audit records. It is not a language model and is not production-certified.
 
-The target commercial model is **fully proprietary and closed-source**. Customers receive compiled deliverables only under a signed commercial agreement; source access is not included by default. NPC Brain is the first commercial product focus. Agent Brain remains a separately labeled development preview until live-model evaluations and operational controls meet release gates.
+The target commercial model is **fully proprietary and closed-source**. Customers receive compiled deliverables only under a signed commercial agreement; source access is not included by default. NPC Brain is the first commercial product focus. The first offer is a tightly scoped Unity design-partner pilot, not a general-purpose production SDK. Its product and acceptance boundaries are defined in [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md). Agent Brain remains a separately labeled development preview until live-model evaluations and operational controls meet release gates.
 
 ## 2. Initial customer profile
 
@@ -91,4 +91,4 @@ Track activation, time-to-value, integration success, reliability, p50/p95 laten
 
 The repository is private and the intended licensing model is proprietary and closed-source. The repository contains substantial implementation and documentation, and CI run #239 passed its recorded jobs. That run does not establish Unity Editor/Play Mode support; the semantic-memory holdout job was skipped; Agent Brain does not have broad live-model validation; and the project is not production-certified.
 
-The correct status is **commercialization in preparation**, not a generally available, production-certified commercial product. The next milestone is a reproducible Unity developer experience plus completed rights and distribution audits.
+The correct status is **commercialization in preparation**, not a generally available, production-certified commercial product. The next milestone is a reproducible Unity Editor/Play Mode sample, a release-qualified compiled package, completed rights and distribution audits, and one or two qualified design-partner pilots. The offer definition is documented in [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md).
