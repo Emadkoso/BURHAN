@@ -21,6 +21,14 @@ def main() -> int:
     x86_runs, arm_runs = index(x86), index(arm)
     if not x86_runs or x86_runs.keys() != arm_runs.keys():
         raise SystemExit("Architecture artifacts have different or empty benchmark case sets.")
+    for key in sorted(x86_runs):
+        x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"]) == key)
+        a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == key)
+        if x_row.get("compiler") != a_row.get("compiler"):
+            raise SystemExit(
+                f"Toolchain mismatch for npcs={key[0]} mode={key[1]}: "
+                f"x86_64={x_row.get('compiler')} arm64={a_row.get('compiler')}"
+            )
     mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
     if mismatches:
         for (npcs, mode), x_hash, arm_hash in mismatches:
