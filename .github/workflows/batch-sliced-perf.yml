@@ -1,0 +1,39 @@
+name: Batch-sliced NPC performance and fairness
+
+on:
+  push:
+    branches:
+      - bench/batch-sliced-observe-fairness
+    paths:
+      - "sentience/core/native/tests/batch_sliced_perf.cpp"
+      - "sentience/core/native/src/sentience_core.cpp"
+      - "sentience/core/native/src/sentience_core.hpp"
+      - "sentience/core/native/include/sentience_c_api.h"
+      - "sentience/core/native/Makefile"
+      - ".github/workflows/batch-sliced-perf.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sliced-benchmark:
+    name: Apple Silicon / Clang / 2000 NPC
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build sliced benchmark
+        working-directory: sentience/core/native
+        run: make batch-sliced-perf-runner CXX=clang++
+      - name: Measure observe setup, sliced brain cost, overruns, throughput, and fairness
+        working-directory: sentience/core/native
+        run: |
+          set -o pipefail
+          ./build/batch_sliced_perf_runner | tee "$RUNNER_TEMP/batch-sliced-perf.csv"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: batch-sliced-perf-apple-2000
+          path: ${{ runner.temp }}/batch-sliced-perf.csv
+          if-no-files-found: error
+          retention-days: 30
