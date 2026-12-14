@@ -54,10 +54,9 @@ jobs:
         working-directory: sentience/core/native
         run: |
           "$CXX" -std=c++17 -O3 -fPIC -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-          objdump -d "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
-          # Extract instruction mnemonics from the entire object, independent
-          # of architecture-specific operand and byte-column formatting.
-          awk -F '\\t' 'NF >= 3 { split($3, parts, /[[:space:]]+/); print parts[1] }' "$RUNNER_TEMP/sentience_core.asm" |
+          objdump -d --no-show-raw-insn "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
+          # Scan instruction mnemonics across the complete object file.
+          awk '{ print $2 }' "$RUNNER_TEMP/sentience_core.asm" |
             grep -Eio '^(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)$' |
             tee "$RUNNER_TEMP/fma-instructions.txt" || true
           if test -s "$RUNNER_TEMP/fma-instructions.txt"; then
