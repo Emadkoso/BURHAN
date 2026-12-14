@@ -29,22 +29,14 @@ jobs:
         shell: bash
         run: echo "RUNNER_NAME=${{ runner.name }}" >> "$GITHUB_ENV"
 
-      - name: Verify fairness gate fails closed
+      - name: Verify synthetic and real fairness fail-gates
         working-directory: sentience/core/native
         shell: bash
         run: |
           set -euo pipefail
           make clean
-          make batch-sliced-perf-runner CXX=clang++ SENTIENCE_DISABLE_FMA=1 SENTIENCE_DISABLE_ORDERING_FIXES=0
-          set +e
-          ./build/batch_sliced_perf_runner --self-test-fail-gate
-          status=$?
-          set -e
-          if [[ "$status" -ne 2 ]]; then
-            echo "FAIL: deliberate fairness failure returned $status; expected 2"
-            exit 1
-          fi
-          echo "PASS: deliberate fairness failure returned nonzero status 2"
+          make test-self-fail-gate CXX=clang++ SENTIENCE_DISABLE_FMA=1 SENTIENCE_DISABLE_ORDERING_FIXES=0
+          echo "PASS: synthetic mapping and real 200-cycle 1 us fail-gate verified"
 
       - name: Build and measure all four variants sequentially on this runner
         working-directory: sentience/core/native
