@@ -398,6 +398,42 @@ def test_separate_brain_instances_share_file_without_lost_updates(tmp_path):
     assert len(records) == 4
 
 
+def test_english_e5_provider_is_lazy_and_uses_query_passage_prefixes(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+    from sentience import EnglishE5Small
+
+    calls = []
+    created = {}
+
+    class FakeVector(list):
+        def tolist(self):
+            return list(self)
+
+    class FakeModel:
+        def encode(self, text, **kwargs):
+            calls.append((text, kwargs))
+            return FakeVector([1.0, 0.0])
+
+    def factory(model_name, **kwargs):
+        created["model_name"] = model_name
+        created["kwargs"] = kwargs
+        return FakeModel()
+
+    monkeypatch.setitem(
+        sys.modules, "sentence_transformers",
+        SimpleNamespace(SentenceTransformer=factory),
+    )
+    provider = EnglishE5Small()
+    assert provider._model is None
+    assert provider.embed_query("cat") == [1.0, 0.0]
+    assert provider.embed_passage("my cat") == [1.0, 0.0]
+    assert created["model_name"] == "intfloat/e5-small-v2"
+    assert calls[0][0] == "query: cat"
+    assert calls[1][0] == "passage: my cat"
+    assert all(call[1]["normalize_embeddings"] is True for call in calls)
+
+
 def test_semantic_retrieval_uses_optional_embedding_callback():
     brain = UniversalAgentBrain(
         ScriptedModel([]),
@@ -712,25 +748,26 @@ def test_feedback_recording_obeys_host_authorization():
     )["status"] == "recorded"
 
 
-def test_arabic_retrieval_normalization_handles_diacritics_hamza_and_article():
-    normalize = UniversalAgentBrain._normalize_retrieval_text
+def test_english_retrieval_splits_identifiers_and_filters_question_words():
     tokens = UniversalAgentBrain._tokens
-    assert normalize("إِسْمُ القِطَّة") == normalize("اسم القطة")
-    assert "قطة" in tokens("القطة")
-    assert "قطة" in tokens("قطة")
+    query_terms = tokens("What private fact did you learn previously?")
+    identifier_terms = tokens("PRIVATE_FACT_002")
+    assert {"private", "fact", "learn", "previously"} == query_terms
+    assert {"private", "fact", "002"} <= identifier_terms
+    assert tokens("اسم القطة") == set()
 
 
 def test_recall_does_not_return_same_observation_as_node_and_episode():
     brain = UniversalAgentBrain(ScriptedModel([]))
     brain.memory.observe(
-        "user-fact:cat-name", {"text": "اسم قطتي مشمش"},
+        "user-fact:cat-name", {"text": "My cat is named Mishmish"},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
-    recalled = brain._recall("اسم قطتي")
+    recalled = brain._recall("What is my cat name?")
     matching = [
         item for item in recalled
-        if "مشمش" in json.dumps(item, ensure_ascii=False)
+        if "Mishmish" in json.dumps(item, ensure_ascii=False)
     ]
     assert len(matching) == 1
     assert matching[0]["kind"] == "knowledge"
@@ -912,7 +949,7 @@ def test_answerability_policy_exception_fails_closed():
     assert "Answerability policy failed" in brain._retrieval_warning
 
 
-def test_answerability_policy_preserves_arabic_query_and_retrieval_diagnostics():
+def test_answerability_policy_preserves_english_query_and_retrieval_diagnostics():
     observed = {}
     def policy(query, features):
         observed["query"] = query
@@ -925,13 +962,13 @@ def test_answerability_policy_preserves_arabic_query_and_retrieval_diagnostics()
         answerability_fn=policy,
     )
     brain.memory.observe(
-        "pet-fact", {"statement": "اسم قطة المستخدم مشمش."},
+        "pet-fact", {"statement": "The user's cat is named Mishmish."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
-    hits = brain._recall("ما اسم قطتي؟", diagnostics=[])
+    hits = brain._recall("What is my cat's name?", diagnostics=[])
     assert hits and hits[0]["id"] == "pet-fact"
-    assert observed["query"] == "ما اسم قطتي؟"
+    assert observed["query"] == "What is my cat's name?"
     assert observed["features"][0]["evidence"][0]["source"] == "user_input"
     assert observed["features"][0]["retrieval"]["reranker_score"] == 2.0
 
