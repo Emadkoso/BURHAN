@@ -352,6 +352,11 @@ void HomeostasisController::reset(float max_e) noexcept {
     goal_progress = 0.0f;
 }
 
+// Deterministic homeostasis arithmetic: prohibit FP contraction in update().
+// NOTE: contract(fast) below is an EXPLICIT assignment, not a restore of the
+// prior compiler state. This translation unit expects fast contraction in
+// other functions under the normal build flags. Do not globally pass
+// -ffp-contract=off without revisiting this boundary and its portability tests.
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #elif defined(__GNUC__)
