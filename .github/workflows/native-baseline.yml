@@ -50,6 +50,14 @@ jobs:
         run: make -C sentience/core/native baseline-runner CXX=c++
       - name: Build no-FP-contraction diagnostic benchmark
         run: make -C sentience/core/native baseline-runner-no-fp-contract CXX=c++
+      - name: Build Homeostasis-only no-FP-contraction diagnostic benchmark
+        run: make -C sentience/core/native baseline-runner-homeostasis-no-fp-contract CXX=c++
+      - name: Verify Homeostasis-only no-FP-contraction instructions
+        run: |
+          c++ -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_DIAGNOSTIC_HOMEOSTASIS_NO_FP_CONTRACT=1 -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_homeostasis_no_fp_contract.o
+          FMA_COUNT="$(objdump -d -C /tmp/sentience_core_homeostasis_no_fp_contract.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -Eic '(fmadd|fmla|vfmadd)' || true)"
+          echo "Homeostasis-only FMA instruction count: ${FMA_COUNT:-0}"
+          test "${FMA_COUNT:-0}" -eq 0
       - name: Verify no-FP-contraction Homeostasis instructions
         run: |
           c++ -O3 -ffp-contract=off -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -I sentience/core/native/include -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread -c sentience/core/native/src/sentience_core.cpp -o /tmp/sentience_core_no_fp_contract.o
@@ -75,6 +83,12 @@ jobs:
             --runner sentience/core/native/build/native_baseline_runner_no_fp_contract \
             --ticks 100 \
             --output native-no-fp-contract-${{ matrix.arch }}.json
+      - name: Run Homeostasis-only no-FP-contraction diagnostic matrix
+        run: |
+          python benchmarks/native_baseline.py \
+            --runner sentience/core/native/build/native_baseline_runner_homeostasis_no_fp_contract \
+            --ticks 100 \
+            --output native-homeostasis-no-fp-contract-${{ matrix.arch }}.json
       - uses: actions/upload-artifact@v4
         with:
           name: native-baseline-${{ matrix.arch }}
@@ -85,6 +99,12 @@ jobs:
         with:
           name: native-no-fp-contract-${{ matrix.arch }}
           path: native-no-fp-contract-${{ matrix.arch }}.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-homeostasis-no-fp-contract-${{ matrix.arch }}
+          path: native-homeostasis-no-fp-contract-${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 30
 
@@ -121,3 +141,20 @@ jobs:
           python benchmarks/compare_native_parity.py \
             artifacts-no-fp-contract/native-no-fp-contract-x86_64.json \
             artifacts-no-fp-contract/native-no-fp-contract-arm64.json
+
+  compare-homeostasis-no-fp-contract-parity:
+    name: Compare x86_64 and ARM64 parity with Homeostasis-only FP contraction off
+    needs: native-baseline
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-homeostasis-no-fp-contract-*
+          path: artifacts-homeostasis-no-fp-contract
+          merge-multiple: true
+      - name: Require matching Homeostasis-only no-FP-contraction hashes
+        run: |
+          python benchmarks/compare_native_parity.py \
+            artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-x86_64.json \
+            artifacts-homeostasis-no-fp-contract/native-homeostasis-no-fp-contract-arm64.json
