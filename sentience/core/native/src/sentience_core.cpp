@@ -486,6 +486,10 @@ void HomeostasisController::update(
         numeric_op_counters_.first_update_damage_ratio_bits = float_bits(damage_ratio_diag);
         numeric_op_counters_.first_update_stress_delta_bits = float_bits(stress_delta);
         numeric_op_counters_.first_update_stress_final_bits = float_bits(stress);
+        numeric_op_counters_.first_update_prediction_error_bits = float_bits(prediction_error);
+        numeric_op_counters_.first_update_last_damage_bits = float_bits(last_damage);
+        numeric_op_counters_.first_update_stress_before_bits = float_bits(stress - stress_delta);
+        numeric_op_counters_.first_update_last_event = static_cast<uint64_t>(last_event);
         first_update_fingerprint_captured_ = true;
     }
 #endif
