@@ -120,6 +120,7 @@ void hash_value(uint64_t& hash, const T& value) noexcept {
 void hash_command(uint64_t& hash, uint64_t& discrete_hash,
                   uint64_t& float_hash, uint64_t& confidence_hash,
                   uint64_t& stress_hash, uint64_t& uncertainty_hash,
+                  uint64_t& behavior_hash, uint64_t& work_hash,
                   const SentienceCommandOutput& out) noexcept {
     hash_value(hash, out.action);
     hash_value(hash, out.algorithm_used);
@@ -143,6 +144,16 @@ void hash_command(uint64_t& hash, uint64_t& discrete_hash,
     hash_value(discrete_hash, out.has_target);
     hash_value(discrete_hash, out.cached_fast_hit);
     hash_value(discrete_hash, out.nodes_expanded);
+
+    hash_value(behavior_hash, out.action);
+    hash_value(behavior_hash, out.algorithm_used);
+    hash_value(behavior_hash, out.is_escaping_stuck);
+    hash_value(behavior_hash, out.info_loss);
+    hash_value(behavior_hash, out.target_x);
+    hash_value(behavior_hash, out.target_y);
+    hash_value(behavior_hash, out.has_target);
+    hash_value(work_hash, out.cached_fast_hit);
+    hash_value(work_hash, out.nodes_expanded);
 
     hash_value(float_hash, out.confidence);
     hash_value(float_hash, out.stress);
@@ -278,7 +289,8 @@ int main(int argc, char** argv) {
                             uint64_t* allocation_tick_calls, uint64_t* cached_fast_hits,
                             uint64_t* hash, uint64_t* discrete_hash, uint64_t* float_hash,
                             uint64_t* confidence_hash, uint64_t* stress_hash,
-                            uint64_t* uncertainty_hash) {
+                            uint64_t* uncertainty_hash, uint64_t* behavior_hash,
+                            uint64_t* work_hash) {
         prepare_observations(step);
         for (int32_t i = 0; i < npc_count; ++i) {
             SentienceBrainHandle* brain = brains[static_cast<size_t>(i)];
@@ -301,9 +313,10 @@ int main(int argc, char** argv) {
             }
             if (cached_fast_hits && out.cached_fast_hit) ++(*cached_fast_hits);
             if (hash && discrete_hash && float_hash && confidence_hash &&
-                stress_hash && uncertainty_hash) {
+                stress_hash && uncertainty_hash && behavior_hash && work_hash) {
                 hash_command(*hash, *discrete_hash, *float_hash,
-                             *confidence_hash, *stress_hash, *uncertainty_hash, out);
+                             *confidence_hash, *stress_hash, *uncertainty_hash,
+                             *behavior_hash, *work_hash, out);
             }
 
             Agent& agent = agents[static_cast<size_t>(i)];
@@ -320,7 +333,7 @@ int main(int argc, char** argv) {
 
     for (int32_t t = 0; t < kWarmupTicks; ++t) {
         execute_tick(t, false, nullptr, nullptr, nullptr, nullptr, nullptr,
-                     nullptr, nullptr, nullptr, nullptr, nullptr);
+                     nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     }
 
     for (SentienceBrainHandle* brain : brains) {
@@ -344,6 +357,8 @@ int main(int argc, char** argv) {
     uint64_t confidence_parity_hash = 1469598103934665603ULL;
     uint64_t stress_parity_hash = 1469598103934665603ULL;
     uint64_t uncertainty_parity_hash = 1469598103934665603ULL;
+    uint64_t behavior_parity_hash = 1469598103934665603ULL;
+    uint64_t work_parity_hash = 1469598103934665603ULL;
 
     const std::clock_t cpu_start = std::clock();
     for (int32_t t = 0; t < ticks; ++t) {
@@ -352,7 +367,8 @@ int main(int argc, char** argv) {
                      &allocations_max, &allocating_tick_calls, &cached_fast_hits,
                      &parity_hash, &discrete_parity_hash, &float_parity_hash,
                      &confidence_parity_hash, &stress_parity_hash,
-                     &uncertainty_parity_hash);
+                     &uncertainty_parity_hash, &behavior_parity_hash,
+                     &work_parity_hash);
         const auto frame_end = std::chrono::steady_clock::now();
         frame_latencies.push_back(std::chrono::duration<double, std::milli>(
             frame_end - frame_start).count());
