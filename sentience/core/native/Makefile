@@ -54,7 +54,7 @@ $(NATIVE_PARITY_TARGET): tests/native_parity.cpp src/sentience_core.cpp src/sent
 native-parity-runner: $(NATIVE_PARITY_TARGET)
 
 $(STATE_MIGRATION_TARGET): tests/state_migration_cross_platform.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/state_migration_cross_platform.cpp -o $@
+	$(CXX) $(CXXFLAGS) -Isrc -pthread src/sentience_core.cpp tests/state_migration_cross_platform.cpp -o $@
 
 state-migration-tool: $(STATE_MIGRATION_TARGET)
 
