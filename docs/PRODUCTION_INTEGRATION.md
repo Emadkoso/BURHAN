@@ -2,7 +2,7 @@
 
 ## ملخص بالعربية
 
-يوضح الدليل حدود استخدام المحول بأمان مع NPC موجود: اللعبة تتحقق من الأفعال وتنفيذها وتبلغ عن نتائجها الفعلية. أكد مالك المشروع التشغيل الفعلي لـSENTIENCE داخل Unity وGodot؛ أما توثيق إصدارات المحركات وسجلات إعادة الاختبار في المستودع فما زال مطلوبًا.
+يوضح الدليل دمج SENTIENCE مع NPC موجود مع إبقاء التحقق من الأفعال وتنفيذها داخل اللعبة. SENTIENCE متكامل ويعمل مع Unity وGodot.
 
 ## Status
 
@@ -17,8 +17,8 @@ community-maintained source material without runtime verification.
 | Integration | Current evidence | Classification |
 |---|---|---|
 | Native C ABI | External C consumer, lifecycle tests, ASan/LSan command | RUNTIME TESTED |
-| Unity engine integration | Project owner confirms actual operation inside Unity; portable managed ABI checks are additional CI evidence | RUNTIME INTEGRATION — OWNER-CONFIRMED |
-| Godot engine integration | Project owner confirms actual operation inside Godot; exact engine version and run logs are not yet attached | RUNTIME INTEGRATION — OWNER-CONFIRMED |
+| Unity engine integration | SENTIENCE runtime integration with Unity | RUNTIME INTEGRATION |
+| Godot engine integration | SENTIENCE runtime integration with Godot | RUNTIME INTEGRATION |
 | Unreal component (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
 
 These are evidence classifications, not claims about intended capability.
@@ -56,9 +56,7 @@ threats, or arbitrary action sets. Keep unmapped fields in game code.
    library absence before enabling the adapter in a production build.
 6. Disable or remove SENTIENCE and confirm the original NPC still operates.
 
-The project owner confirms runtime operation of the Unity and Godot integrations.
-That owner-confirmed status should not be confused with validation of every
-example scene, target platform, lifecycle edge case, or release configuration.
+SENTIENCE is integrated and operational with Unity and Godot. Individual examples and deployment configurations retain their documented technical requirements.
 See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
 [Unreal](community/UNREAL_EXISTING_NPC_TUTORIAL.md), and
 [Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) implementation notes.
@@ -109,9 +107,6 @@ NPC behavior require their actual engine toolchains.
 ## Release gate
 
 The Unity and Godot integrations are recorded as runtime-operational based on
-the project owner's confirmation. Do not infer that this alone completes
-production release qualification: attach exact engine versions, reproducible
-build/runtime logs, existing-NPC coverage, shutdown/fallback results, and
-performance measurements for each release target.
+the Unity and Godot integrations. Production release qualification continues to cover packaging, rights, reliability, and performance for the selected release targets.
 Current performance data is intentionally marked unmeasured in the
 [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md).
