@@ -408,6 +408,10 @@ void HomeostasisController::reset(float max_e) noexcept {
     goal_progress = 0.0f;
 }
 
+#if defined(SENTIENCE_DIAGNOSTIC_HOMEOSTASIS_NO_FP_CONTRACT) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize ("fp-contract=off")
+#endif
 void HomeostasisController::update(
     float e, uint8_t last_event, float last_damage,
     float belief_ratio, float unknown_ratio, float g_prog,
@@ -499,6 +503,9 @@ void HomeostasisController::update(
     }
 #endif
 }
+#if defined(SENTIENCE_DIAGNOSTIC_HOMEOSTASIS_NO_FP_CONTRACT) && defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
 
 float HomeostasisController::hazard_multiplier(float documented_hazard_damage) const noexcept {
     if (documented_hazard_damage >= energy && documented_hazard_damage > 0.0f) {
