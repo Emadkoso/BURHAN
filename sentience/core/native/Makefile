@@ -1,5 +1,8 @@
 CXX := g++
 SENTIENCE_DISABLE_FMA ?= 1
+# OFF disables all deterministic tie ordering: A* heap, consolidate/nth_element,
+# cache selection, and canonical serialization order. The latter is part of this
+# combined factor, not an independently isolated fifth comparator.
 SENTIENCE_DISABLE_TIEBREAK ?= 0
 FP_CONTRACT := $(if $(filter 1,$(SENTIENCE_DISABLE_FMA)),off,fast)
 CXXFLAGS := -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -Iinclude \
