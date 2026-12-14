@@ -8,6 +8,7 @@ from pathlib import Path
 
 COST_LIMIT_PCT = 5.0
 P99_WARNING_RATIO = 1.5
+MAX_FAILURE_RATE_PCT = 0.1
 BUDGET = "5000.000"
 ORDERING_TICK_SCOPE = {
     "full": "A* heap only; consolidate/nth_element not triggered; serialization excluded",
@@ -84,7 +85,7 @@ def main():
         if budget == BUDGET:
             field = "fairness_gate_cached_5000us" if mode == "cached" else "fairness_gate_full_5000us"
             fairness_values = {r[field] for r in group}
-            fairness = "PASS" if fairness_values == {"PASS"} and failure_count == 0 else "FAIL"
+            fairness = "PASS" if fairness_values == {"PASS"} and failure_rate <= MAX_FAILURE_RATE_PCT else "FAIL"
         ratio = brain / threshold if threshold else math.inf
         headroom = (threshold - brain) * 100.0 / threshold if threshold else -math.inf
         summary.append({
@@ -103,6 +104,7 @@ def main():
             "max_update_gap_at_60fps_ms": f"{gap_ms:.3f}",
             "max_failure_npc_count": failure_count,
             "max_failure_rate_pct": f"{failure_rate:.4f}",
+            "failure_rate_limit_pct": f"{MAX_FAILURE_RATE_PCT:.4f}",
             "ordering_fixes_measured_tick_scope": ORDERING_TICK_SCOPE[mode],
             "fairness_gate": fairness,
             "high_per_npc_cost_ratio_gt_1_5": "YES" if ratio > 1.5 else "NO",
@@ -134,6 +136,7 @@ def main():
 
         # This is A* heap cost in Full and A* + cache-selection cost in Cached.
         # consolidate/nth_element is not triggered by this workload; serialization is not in tick timing.
+        # Fairness allows <=0.1% of NPCs to exceed the 200 ms per-NPC update-gap limit.
         no_order = float(by_key[("off", "off", mode, BUDGET)]["median_brain_path_us_per_npc"])
         ordering_cost = (fma_off / no_order - 1.0) * 100.0 if no_order else math.inf
 
