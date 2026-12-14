@@ -28,7 +28,7 @@ def precision_recall_curve(scores: Iterable[float], labels: Iterable[bool]) -> L
     if positives == 0 or negatives == 0:
         raise ValueError("calibration requires both positive and negative examples")
 
-    thresholds = sorted(set(normalized_scores), reverse=True)
+    thresholds = sorted(set(normalized_scores) | {math.nextafter(max(normalized_scores), math.inf)}, reverse=True)
     curve = []
     for threshold in thresholds:
         tp = sum(1 for score, label in zip(normalized_scores, normalized_labels)
