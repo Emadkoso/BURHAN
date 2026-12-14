@@ -1,4 +1,4 @@
-"""Optional multilingual semantic embeddings; core SENTIENCE remains dependency-free."""
+"""Optional semantic embedding providers; core SENTIENCE remains dependency-free."""
 from __future__ import annotations
 
 from typing import List, Optional
