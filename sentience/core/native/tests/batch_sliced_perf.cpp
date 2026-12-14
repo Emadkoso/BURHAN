@@ -235,6 +235,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
 } // namespace
 
 int main() {
+    bool fairness_gate_failed = false;
     std::cout << "npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
@@ -249,6 +250,11 @@ int main() {
                 if (!run_case(budget, cached, rep, s)) {
                     std::cerr << "FAIL: could not complete sliced benchmark\n";
                     return 1;
+                }
+                if (budget == 5000.0 &&
+                    ((cached && !s.fairness_cached_pass) ||
+                     (!cached && !s.fairness_full_pass))) {
+                    fairness_gate_failed = true;
                 }
                 std::cout << kNpcCount << "," << (cached ? "cached" : "full") << ","
                           << std::fixed << std::setprecision(3) << budget << "," << rep << ","
@@ -266,6 +272,10 @@ int main() {
                           << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
+    }
+    if (fairness_gate_failed) {
+        std::cerr << "FAIL: 200 ms fairness gate exceeded in Full or Cached at 5000 us\n";
+        return 2;
     }
     return 0;
 }
