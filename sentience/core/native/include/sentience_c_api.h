@@ -210,6 +210,13 @@ typedef struct SentienceCacheMissCounters {
     uint64_t uncertainty_op_mul;
     uint64_t uncertainty_op_div;
     uint64_t uncertainty_op_clamp;
+    uint64_t first_update_unknown_ratio_bits;
+    uint64_t first_update_uncertainty_raw_bits;
+    uint64_t first_update_uncertainty_final_bits;
+    uint64_t first_update_energy_ratio_bits;
+    uint64_t first_update_damage_ratio_bits;
+    uint64_t first_update_stress_delta_bits;
+    uint64_t first_update_stress_final_bits;
 } SentienceCacheMissCounters;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
