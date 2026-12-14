@@ -10,9 +10,14 @@
 #include <random>
 #include <utility>
 #include <vector>
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+#include "../tests/allocation_telemetry.h"
+#endif
 
 namespace {
-
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+class AllocSiteScope { public: explicit AllocSiteScope(uint32_t site) noexcept {sentience_alloc_site_enter(site);} ~AllocSiteScope(){sentience_alloc_site_leave();} AllocSiteScope(const AllocSiteScope&)=delete; AllocSiteScope& operator=(const AllocSiteScope&)=delete; };
+#endif
 class StateWriter {
 public:
     void u8(uint8_t value) { data_.push_back(value); }
@@ -146,6 +151,9 @@ SourceTrust& BeliefStore::ensure_source(int32_t source_id) {
     if (static_cast<size_t>(source_id) >= sources_.size()) {
         size_t new_sz = static_cast<size_t>(source_id) + 1;
         if (new_sz > 4096) new_sz = 4096; /* hard cap */
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        AllocSiteScope scope(SENTIENCE_ALLOC_SOURCE_TRUST);
+#endif
         sources_.resize(new_sz);
     }
     return sources_[static_cast<size_t>(source_id) % sources_.size()];
@@ -216,6 +224,9 @@ void BeliefStore::update_from_observation(
         const SentienceCellInput& cp = visible_cells[i];
         uint64_t key = pack_coord(cp.x, cp.y);
         bool inserted = false;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        AllocSiteScope scope(SENTIENCE_ALLOC_BELIEF_MAP);
+#endif
         BeliefCell& cell = cells.upsert(key, &inserted);
 
         if (inserted) {
@@ -275,6 +286,9 @@ void BeliefStore::update_from_observation(
                 BeliefCell* existing = cells.find(skey);
                 if (!existing || existing->source_type == 1) {
                     bool sinserted = false;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+                    AllocSiteScope scope(SENTIENCE_ALLOC_BELIEF_MAP);
+#endif
                     BeliefCell& sc = cells.upsert(skey, &sinserted);
                     sc.x = cp.sign_x;
                     sc.y = cp.sign_y;
@@ -307,6 +321,9 @@ void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, flo
     if (cells.size() <= target) return;
 
     consolidate_scratch_.clear();
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    AllocSiteScope scope(SENTIENCE_ALLOC_CONSOLIDATE_SCRATCH);
+#endif
     consolidate_scratch_.reserve(cells.size());
     cells.for_each([&](uint64_t key, const BeliefCell& c) {
         float score = c.confidence * 10.0f + static_cast<float>(c.last_seen_step) * 0.01f;
@@ -576,6 +593,9 @@ Navigator::SearchSlot& Navigator::get_slot(uint64_t key) {
         idx = (idx + 1) & mask;
         if (++probes >= slots_.size() / 2) {
             /* Rare fallback: resize slots_ and restart current search slot table */
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+            AllocSiteScope scope(SENTIENCE_ALLOC_SEARCH_SLOTS);
+#endif
             slots_.resize(slots_.size() * 2);
             next_search_gen();
             return get_slot(key);
@@ -621,6 +641,9 @@ void Navigator::reconstruct_path(uint64_t start_key, uint64_t end_key) {
     while (guard++ < 4096) {
         int32_t x, y;
         unpack_coord(curr, x, y);
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        AllocSiteScope scope(SENTIENCE_ALLOC_CACHED_PATH);
+#endif
         cached_path.push_back({x, y});
         if (curr == start_key) break;
         const SearchSlot* s = peek_slot(curr);
@@ -772,6 +795,9 @@ Navigator::PlanOutput Navigator::plan(
 
     SearchSlot& s_start = get_slot(start_key);
     s_start.g = 0.0f;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    AllocSiteScope scope(SENTIENCE_ALLOC_OPEN_HEAP);
+#endif
     open_heap_.push_back({start_h, 0.0f, start_key});
 
     uint64_t best_partial = start_key;
@@ -831,6 +857,9 @@ Navigator::PlanOutput Navigator::plan(
                 nslot.parent = top.key;
                 nslot.has_parent = 1;
                 float nh = static_cast<float>(std::abs(nx - goal_x) + std::abs(ny - goal_y));
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+                AllocSiteScope scope(SENTIENCE_ALLOC_OPEN_HEAP);
+#endif
                 open_heap_.push_back({ng + nh, ng, nkey});
                 std::push_heap(open_heap_.begin(), open_heap_.end(), std::greater<HeapNode>{});
             }
@@ -872,6 +901,9 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     uint64_t start_key = pack_coord(start_x, start_y);
     SearchSlot& s_start = get_slot(start_key);
     s_start.closed = 1;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    AllocSiteScope scope(SENTIENCE_ALLOC_BFS_QUEUE);
+#endif
     bfs_queue_.push_back(start_key);
 
     size_t q_head = 0;
@@ -913,6 +945,9 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             nslot.closed = 1;
             nslot.parent = curr;
             nslot.has_parent = 1;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+            AllocSiteScope scope(SENTIENCE_ALLOC_BFS_QUEUE);
+#endif
             bfs_queue_.push_back(nkey);
         }
     }
