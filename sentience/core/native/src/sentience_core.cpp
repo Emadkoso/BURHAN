@@ -1795,11 +1795,6 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
     out.try_cached_fast_step_miss_path_exhausted = navigator_.try_cached_fast_step_miss_path_exhausted;
     out.try_cached_fast_step_miss_next_not_passable = navigator_.try_cached_fast_step_miss_next_not_passable;
     out.try_cached_fast_step_miss_next_blacklisted = navigator_.try_cached_fast_step_miss_next_blacklisted;
-    out.cell_cost_calls_entry = navigator_.cell_cost_calls_entry;
-    out.cell_cost_early_return = navigator_.cell_cost_early_return;
-    out.cell_cost_full_compute = navigator_.cell_cost_full_compute;
-    out.consolidate_calls_entry = beliefs_.consolidate_calls_entry;
-    out.consolidate_cells_processed = beliefs_.consolidate_cells_processed;
     homeostasis_.get_numeric_op_counters(out);
 #else
     out = SentienceCacheMissCounters{};
