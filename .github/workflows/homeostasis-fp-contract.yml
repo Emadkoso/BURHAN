@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "sentience/core/native/src/sentience_core.cpp"
+      - "sentience/core/native/src/sentience_core.hpp"
       - "sentience/core/native/tests/**"
       - "sentience/core/native/Makefile"
       - ".github/workflows/homeostasis-fp-contract.yml"
