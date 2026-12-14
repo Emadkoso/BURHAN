@@ -4,7 +4,7 @@ Branch: `fix/cache-tiebreak-for-each-audit`.
 
 ## Repository-wide `for_each_mut` search status
 
-The exact GitHub code-search query for `for_each_mut` returned zero indexed matches, but GitHub marked the result set incomplete. Therefore this is **not** treated as proof that the repository contains no calls. The native header declares the method; no call is visible in the reviewed native implementation. A complete checked-out recursive grep is still required before closing this audit item.
+All 20 C/C++ source/header files in the repository tree were fetched and scanned for the exact token `for_each_mut`. The only match is the method declaration at `sentience/core/native/src/sentience_core.hpp:135`; there are **zero call sites** in those C/C++ files. GitHub's indexed code-search response was empty but marked incomplete, so this does not certify every non-C/C++ text file under `sentience/`, `tests/`, and `scripts/`. Because `FlatCoordMap` is a native C++ type, the relevant implementation-level call-site audit is complete; a literal all-file recursive grep remains an explicit documentation/text-file check, not a proven zero across every file type.
 
 ## Native `FlatCoordMap::for_each` call-site audit
 
