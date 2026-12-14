@@ -271,9 +271,9 @@ jobs:
         working-directory: sentience/core/native
         run: |
           make state-migration-tool CXX=g++
-          ./build/state_migration_cross_platform --verify \\
-            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \\
-            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-aarch64.bin" \\
+          ./build/state_migration_cross_platform --verify \
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-x86_64.bin" \
+            "$GITHUB_WORKSPACE/legacy-v1-fixtures/legacy-v1-aarch64.bin" \
             | tee "$RUNNER_TEMP/v1-migration-$(uname -m).txt"
       - uses: actions/upload-artifact@v4
         with:
@@ -294,8 +294,8 @@ jobs:
           merge-multiple: true
       - name: Require identical migration fingerprints on x86 and ARM
         run: |
-          diff -u \\
-            v1-migration-results/v1-migration-x86_64.txt \\
+          diff -u \
+            v1-migration-results/v1-migration-x86_64.txt \
             v1-migration-results/v1-migration-aarch64.txt
 
   compare-consolidation-fingerprints:
