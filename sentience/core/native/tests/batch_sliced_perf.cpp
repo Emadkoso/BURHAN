@@ -76,6 +76,7 @@ struct Summary {
     double p99_frame_us = 0, p99_overrun_us = 0, p99_overrun_pct = 0;
     double mean_npcs_per_frame = 0, p99_npcs_per_frame = 0;
     double frames_per_cycle = 0, update_hz = 0, max_update_gap_ms = 0;
+    double max_update_gap_at_60fps_ms = 0;
     double p99_frame_ms = 0, max_frame_ms = 0;
 };
 
@@ -203,7 +204,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.frames_per_cycle /= measured_cycles;
     s.update_hz = kFrameRateHz / s.frames_per_cycle;
     s.max_update_gap_ms = max_gap_ns / 1.0e6;
-    const double max_update_gap_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
+    s.max_update_gap_at_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
     s.max_frame_ms = *std::max_element(frame_ns.begin(), frame_ns.end()) / 1.0e6;
 
@@ -236,7 +237,7 @@ int main() {
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
-                          << max_update_gap_60fps_ms << "," << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
+                          << s.max_update_gap_at_60fps_ms << "," << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
     }
