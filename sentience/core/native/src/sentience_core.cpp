@@ -796,9 +796,12 @@ Navigator::PlanOutput Navigator::plan(
     SearchSlot& s_start = get_slot(start_key);
     s_start.g = 0.0f;
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-    AllocSiteScope scope(SENTIENCE_ALLOC_OPEN_HEAP);
+    { AllocSiteScope scope(SENTIENCE_ALLOC_OPEN_HEAP);
 #endif
     open_heap_.push_back({start_h, 0.0f, start_key});
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    }
+#endif
 
     uint64_t best_partial = start_key;
     float best_h = start_h;
@@ -902,9 +905,12 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     SearchSlot& s_start = get_slot(start_key);
     s_start.closed = 1;
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-    AllocSiteScope scope(SENTIENCE_ALLOC_BFS_QUEUE);
+    { AllocSiteScope scope(SENTIENCE_ALLOC_BFS_QUEUE);
 #endif
     bfs_queue_.push_back(start_key);
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    }
+#endif
 
     size_t q_head = 0;
     int32_t nodes = 0;
