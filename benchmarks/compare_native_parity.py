@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Compare deterministic command hashes from x86_64 and ARM64 baseline artifacts."""
+from __future__ import annotations
+import json, sys
+from pathlib import Path
+
+def load(path: str) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        raise SystemExit("Usage: compare_native_parity.py native-baseline-x86_64.json native-baseline-arm64.json")
+    x86, arm = load(sys.argv[1]), load(sys.argv[2])
+    x86_machine, arm_machine = x86.get("host", {}).get("machine"), arm.get("host", {}).get("machine")
+    if x86_machine not in {"x86_64", "AMD64"}:
+        raise SystemExit(f"Expected x86_64 artifact, got machine={x86_machine!r}")
+    if arm_machine not in {"arm64", "aarch64"}:
+        raise SystemExit(f"Expected ARM64 artifact, got machine={arm_machine!r}")
+    def index(report: dict) -> dict:
+        return {(row["npcs"], row["mode"]): row["parity_hash"] for row in report.get("runs", [])}
+    x86_runs, arm_runs = index(x86), index(arm)
+    if not x86_runs or x86_runs.keys() != arm_runs.keys():
+        raise SystemExit("Architecture artifacts have different or empty benchmark case sets.")
+    mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
+    if mismatches:
+        for (npcs, mode), x_hash, arm_hash in mismatches:
+            print(f"PARITY MISMATCH npcs={npcs} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
+        raise SystemExit(1)
+    print(f"PARITY PASS: {len(x86_runs)} cases produced identical command hashes on x86_64 ({x86_machine}) and ARM64 ({arm_machine}).")
+    print("Timing fields were excluded from the hash by design.")
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
