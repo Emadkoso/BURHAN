@@ -71,40 +71,39 @@ jobs:
           objdump -d -C /tmp/sentience_core_fp_probe.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -E 'fmadd|fmla|vfmadd|mulss|addss|mulsd|addsd' || true
           echo "=== Translation-unit FMA instruction count ==="
           objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '(fmadd|fmla|vfmadd)' || true
-      - name: Run 64x64 baseline matrix
+      - name: Run three repeated 64x64 benchmark matrices
         run: |
-          python benchmarks/native_baseline.py \
-            --runner sentience/core/native/build/native_baseline_runner \
-            --ticks 100 \
-            --output native-baseline-${{ matrix.arch }}.json
-      - name: Run no-FP-contraction diagnostic matrix
-        run: |
-          python benchmarks/native_baseline.py \
-            --runner sentience/core/native/build/native_baseline_runner_no_fp_contract \
-            --ticks 100 \
-            --output native-no-fp-contract-${{ matrix.arch }}.json
-      - name: Run Homeostasis-only no-FP-contraction diagnostic matrix
-        run: |
-          python benchmarks/native_baseline.py \
-            --runner sentience/core/native/build/native_baseline_runner_homeostasis_no_fp_contract \
-            --ticks 100 \
-            --output native-homeostasis-no-fp-contract-${{ matrix.arch }}.json
+          for repetition in 1 2 3; do
+            if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
+            python benchmarks/native_baseline.py \
+              --runner sentience/core/native/build/native_baseline_runner \
+              --ticks 100 \
+              --output "native-baseline-${{ matrix.arch }}${suffix}.json"
+            python benchmarks/native_baseline.py \
+              --runner sentience/core/native/build/native_baseline_runner_no_fp_contract \
+              --ticks 100 \
+              --output "native-no-fp-contract-${{ matrix.arch }}${suffix}.json"
+            python benchmarks/native_baseline.py \
+              --runner sentience/core/native/build/native_baseline_runner_homeostasis_no_fp_contract \
+              --ticks 100 \
+              --output "native-homeostasis-no-fp-contract-${{ matrix.arch }}${suffix}.json"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: native-baseline-${{ matrix.arch }}
-          path: native-baseline-${{ matrix.arch }}.json
+          path: native-baseline-${{ matrix.arch }}*.json
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: native-no-fp-contract-${{ matrix.arch }}
-          path: native-no-fp-contract-${{ matrix.arch }}.json
+          path: native-no-fp-contract-${{ matrix.arch }}*.json
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: native-homeostasis-no-fp-contract-${{ matrix.arch }}
-          path: native-homeostasis-no-fp-contract-${{ matrix.arch }}.json
+          path: native-homeostasis-no-fp-contract-${{ matrix.arch }}*.json
           if-no-files-found: error
           retention-days: 30
 
