@@ -20,6 +20,10 @@ constexpr int32_t kCellsPerNpc = kWidth * kWidth;
 constexpr int32_t kWarmupCycles = 10;
 constexpr int32_t kMeasuredCycles = 200;
 constexpr double kFrameRateHz = 60.0;
+constexpr double kFairnessThresholdMs = 200.0;
+constexpr int32_t kFairnessGapFrames = 12;
+constexpr int32_t kMinNpcsPerFrame = (kNpcCount + kFairnessGapFrames - 1) / kFairnessGapFrames;
+constexpr double kDerivedBrainPathThresholdUsPerNpc = 5000.0 / static_cast<double>(kMinNpcsPerFrame);
 constexpr double kBudgetsUs[] = {3000.0, 5000.0, 8000.0};
 
 struct Agent {
@@ -77,7 +81,8 @@ struct Summary {
     double mean_npcs_per_frame = 0, p99_npcs_per_frame = 0;
     double frames_per_cycle = 0, update_hz = 0, max_update_gap_ms = 0;
     double max_update_gap_at_60fps_ms = 0;
-    bool fairness_pass = true;
+    bool fairness_full_pass = true;
+    bool fairness_cached_pass = true;
     double p99_frame_ms = 0, max_frame_ms = 0;
 };
 
@@ -206,9 +211,10 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.update_hz = kFrameRateHz / s.frames_per_cycle;
     s.max_update_gap_ms = max_gap_ns / 1.0e6;
     s.max_update_gap_at_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
-    // Predeclared acceptance gate: Full mode at 5000 us must stay <= 200 ms.
-    s.fairness_pass = cached || budget_us != 5000.0 ||
-                      s.max_update_gap_at_60fps_ms <= 200.0;
+    // Predeclared acceptance gates: both production-relevant modes must stay <= 200 ms at 5000 us.
+    const bool fairness_pass = s.max_update_gap_at_60fps_ms <= kFairnessThresholdMs;
+    s.fairness_full_pass = cached || budget_us != 5000.0 || fairness_pass;
+    s.fairness_cached_pass = !cached || budget_us != 5000.0 || fairness_pass;
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
     s.max_frame_ms = *std::max_element(frame_ns.begin(), frame_ns.end()) / 1.0e6;
 
@@ -224,7 +230,8 @@ int main() {
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
-                 "max_update_gap_at_60fps_ms,fairness_gate_full_5000us,p99_frame_ms,max_frame_ms\n";
+                 "max_update_gap_at_60fps_ms,derived_brain_path_threshold_us_per_npc,"
+                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -241,7 +248,11 @@ int main() {
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
-                          << s.max_update_gap_at_60fps_ms << "," << (s.fairness_pass ? "PASS" : "FAIL") << ","\n                          << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
+                          << s.max_update_gap_at_60fps_ms << ","
+                          << kDerivedBrainPathThresholdUsPerNpc << ","
+                          << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
+                          << (budget == 5000.0 && cached ? (s.fairness_cached_pass ? "PASS" : "FAIL") : "N/A") << ","
+                          << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
     }
