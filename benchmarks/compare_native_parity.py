@@ -23,7 +23,7 @@ def main() -> int:
         raise SystemExit("Architecture artifacts have different or empty benchmark case sets.")
     for key in sorted(x86_runs):
         x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == key)
-        a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == key)
+        a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == key)
         if x_row.get("compiler") != a_row.get("compiler"):
             raise SystemExit(
                 f"Toolchain mismatch for npcs={key[0]} mode={key[1]} energy={key[2]}: "
@@ -32,7 +32,7 @@ def main() -> int:
     mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
     if mismatches:
         for (npcs, mode, energy), x_hash, arm_hash in mismatches:
-            x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
+            x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == (npcs, mode, energy))
             a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"]) == (npcs, mode))
             print(f"PARITY MISMATCH npcs={npcs} energy={energy} mode={mode}: x86_64={x_hash} arm64={arm_hash}")
             print(f"  discrete: x86_64={x_row.get('discrete_parity_hash', 'not-recorded')} arm64={a_row.get('discrete_parity_hash', 'not-recorded')}")
