@@ -21,10 +21,8 @@ from sentience.semantic_embeddings import (
     MultilingualE5Small, MultilingualMMARCOCrossEncoder,
 )
 from sentience.universal_agent import OpenAICompatibleChatAdapter, UniversalAgentBrain
-from sentience.answerability import (
-    build_semantic_answerability_policy,
-    is_semantic_answerability_gate_passed,
-)
+from sentience.answerability import build_semantic_answerability_policy
+from sentience.answerability_calibration import calibrate_zero_false_accept_threshold
 
 
 FACTS = [
@@ -362,6 +360,51 @@ def main():
         diagnostics=candidate_score_diagnostics,
     )
 
+    # Calibrate the raw cross-encoder acceptance threshold on a separate,
+    # deterministic validation partition. This known diagnostic corpus is not
+    # blind and cannot certify release readiness.
+    validation_fact_ids = {FACTS[index][0] for index in (0, 4, 8, 12, 16)}
+    validation_negative_queries = set(NEGATIVE_QUERIES[:5])
+    validation_queries = [
+        (query, expected_id) for query, expected_id in queries
+        if expected_id in validation_fact_ids
+        or (expected_id is None and query in validation_negative_queries)
+    ]
+    validation_query_names = {query for query, _ in validation_queries}
+    diagnostic_by_query = {
+        item.get("query"): item for item in candidate_score_diagnostics
+    }
+    calibration_scores = []
+    calibration_labels = []
+    for query, expected_id in validation_queries:
+        scored = [
+            item for item in diagnostic_by_query.get(query, {}).get("candidate_scores", [])
+            if item.get("reranker_score") is not None
+        ]
+        scored.sort(key=lambda item: float(item["reranker_score"]), reverse=True)
+        if scored:
+            calibration_scores.append(float(scored[0]["reranker_score"]))
+            calibration_labels.append(
+                expected_id is not None and str(scored[0].get("id")) == str(expected_id)
+            )
+        else:
+            calibration_scores.append(-1.0e9)
+            calibration_labels.append(False)
+    calibration = calibrate_zero_false_accept_threshold(
+        calibration_scores, calibration_labels, minimum_recall=0.85
+    )
+    brain.reranker_threshold = calibration["threshold"]
+    calibrated_queries = [
+        (query, expected_id) for query, expected_id in queries
+        if query not in validation_query_names
+    ]
+    calibrated_evaluation_diagnostics = []
+    calibrated_evaluation = evaluate(
+        brain, calibrated_queries,
+        lambda agent, q, details: agent._recall(q, diagnostics=details),
+        diagnostics=calibrated_evaluation_diagnostics,
+    )
+
     answerability_verifier = None
     answerability_semantic = None
     answerability_score_diagnostics = []
@@ -376,6 +419,7 @@ def main():
             # a bounded but realistic response window.
             timeout=120.0,
             min_request_interval_seconds=4.5,
+            retry_budget_seconds=150.0,
         )
         answerability_verifier = build_semantic_answerability_policy(chat_adapter)
         answerability_queries = select_answerability_diagnostic_queries(queries)
@@ -386,15 +430,13 @@ def main():
             diagnostics=answerability_score_diagnostics,
         )
     final_rss = rss_mb()
-    semantic_gate_passed = is_semantic_answerability_gate_passed(
-        {
-            "accepted_answer_recall_at_5": answerability_semantic["recall_at_5"],
-            "false_positive_rate_on_unanswerable": (
-                answerability_semantic["false_positive_rate_on_unanswerable"]
-            ),
-        } if answerability_semantic is not None else None,
-        verifier_configured=answerability_verifier is not None,
+    semantic_gate_passed = bool(
+        answerability_semantic is not None
+        and answerability_semantic["recall_at_5"] >= 0.85
+        and answerability_semantic["false_positive_rate_on_unanswerable"] == 0.0
     )
+    verifier_wait_completed = brain.wait_for_answerability_checks(timeout_seconds=240.0)
+    verifier_async_diagnostics = brain.answerability_diagnostics()
 
     # Measure ranking independently from the current answerability/acceptance gate.
     # Cross-encoder outputs are raw ranking scores, not calibrated probabilities.
@@ -434,11 +476,23 @@ def main():
         "baseline_pre_change_lexical": baseline,
         "candidate_hybrid_semantic": semantic,
         "candidate_ranking_metrics": ranking_metrics,
-        "retrieval_acceptance_metrics": {
+        "retrieval_acceptance_metrics_before_calibration": {
             "threshold_filtered_recall_at_5": semantic["recall_at_5"],
             "raw_threshold_false_positive_rate_on_unanswerable": semantic["false_positive_rate_on_unanswerable"],
         },
-        "semantic_answerability_metrics": (
+        "answerability_threshold_calibration": {
+            **calibration,
+            "validation_query_count": len(validation_queries),
+            "validation_fact_ids": sorted(validation_fact_ids),
+            "validation_negative_query_count": len(validation_negative_queries),
+            "dataset_is_blind": False,
+        },
+        "calibrated_evaluation": {
+            **calibrated_evaluation,
+            "query_count": len(calibrated_queries),
+            "partition_is_blind": False,
+        },
+        "local_deterministic_answerability_metrics": (
             {
                 "accepted_answer_recall_at_5": answerability_semantic["recall_at_5"],
                 "false_positive_rate_on_unanswerable": (
@@ -483,11 +537,12 @@ def main():
         "retrieval_warning": brain._retrieval_warning,
         "answerability_policy_configured": brain.answerability_fn is not None,
         "answerability_verifier_model": args.answerability_model,
-        "decision_layer_measured": (
-            "host_llm_semantic_verifier_with_evidence_quote"
-            if brain.answerability_fn is not None
-            else "cross_encoder_raw_logit_threshold_only"
-        ),
+        "optional_host_verifier_async": {
+            **verifier_async_diagnostics,
+            "wait_completed_within_budget": verifier_wait_completed,
+            "is_on_retrieval_critical_path": False,
+        },
+        "decision_layer_measured": "local_al_mizan_with_optional_async_host_verifier",
         "answerability_calibration_claim": False,
         "candidate_score_diagnostics": candidate_score_diagnostics,
         "answerability_score_diagnostics": answerability_score_diagnostics,
@@ -526,23 +581,25 @@ def main():
         "semantic_answerability_gate_passed": semantic_gate_passed,
         "release_gate_requirements": {
             "blind_holdout_verified": False,
-            "validation_threshold_calibrated": False,
+            "validation_threshold_calibrated": calibration["passed"],
             "false_accept_rate_is_zero": (
-                semantic["false_positive_rate_on_unanswerable"] == 0.0
+                calibrated_evaluation["false_positive_rate_on_unanswerable"] == 0.0
             ),
             "acceptance_recall_at_least_85_percent": (
-                semantic["recall_at_5"] >= 0.85
+                calibrated_evaluation["recall_at_5"] >= 0.85
             ),
             "local_deterministic_acceptance": True,
             "llm_not_on_retrieval_critical_path": True,
+            "optional_verifier_completed_within_budget": verifier_wait_completed,
         },
         "release_gate_passed": all([
-            False,  # No sequestered blind holdout has been run.
-            False,  # No separate validation-set PR calibration is recorded yet.
-            semantic["false_positive_rate_on_unanswerable"] == 0.0,
-            semantic["recall_at_5"] >= 0.85,
+            False,  # The previously inspected diagnostic set is not a blind holdout.
+            calibration["passed"],
+            calibrated_evaluation["false_positive_rate_on_unanswerable"] == 0.0,
+            calibrated_evaluation["recall_at_5"] >= 0.85,
             True,
             True,
+            verifier_wait_completed,
         ]),
         "query_manifest": [
             {"query": query, "expected_id": expected}
