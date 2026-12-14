@@ -229,6 +229,12 @@ typedef struct SentienceCacheMissCounters {
     uint64_t first_update_last_damage_bits;
     uint64_t first_update_stress_before_bits;
     uint64_t first_update_last_event;
+    /* FMA-path coverage counters; populated only in diagnostic builds. */
+    uint64_t cell_cost_calls_entry;
+    uint64_t cell_cost_early_return;
+    uint64_t cell_cost_full_compute;
+    uint64_t consolidate_calls_entry;
+    uint64_t consolidate_cells_processed;
 } SentienceCacheMissCounters;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
