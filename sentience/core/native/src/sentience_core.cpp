@@ -342,6 +342,33 @@ HomeostasisController::HomeostasisController(float max_e) noexcept {
     reset(max_e);
 }
 
+void HomeostasisController::reset_numeric_op_counters() noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    numeric_op_counters_ = SentienceCacheMissCounters{};
+#endif
+}
+void HomeostasisController::get_numeric_op_counters(SentienceCacheMissCounters& out) const noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    out.stress_op_add=numeric_op_counters_.stress_op_add;
+    out.stress_op_sub=numeric_op_counters_.stress_op_sub;
+    out.stress_op_mul=numeric_op_counters_.stress_op_mul;
+    out.stress_op_div=numeric_op_counters_.stress_op_div;
+    out.stress_op_minmax=numeric_op_counters_.stress_op_minmax;
+    out.stress_op_clamp=numeric_op_counters_.stress_op_clamp;
+    out.uncertainty_op_add=numeric_op_counters_.uncertainty_op_add;
+    out.uncertainty_op_mul=numeric_op_counters_.uncertainty_op_mul;
+    out.uncertainty_op_div=numeric_op_counters_.uncertainty_op_div;
+    out.uncertainty_op_clamp=numeric_op_counters_.uncertainty_op_clamp;
+#else
+    (void)out;
+#endif
+}
+void HomeostasisController::record_uncertainty_division() noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++numeric_op_counters_.uncertainty_op_div;
+#endif
+}
+
 void HomeostasisController::reset(float max_e) noexcept {
     max_energy = max_e > 0.0f ? max_e : 100.0f;
     energy = max_energy;
@@ -357,19 +384,53 @@ void HomeostasisController::update(
     float belief_ratio, float unknown_ratio, float g_prog,
     float prediction_error
 ) noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++numeric_op_counters_.stress_op_minmax;
+    numeric_op_counters_.uncertainty_op_mul += 2;
+    ++numeric_op_counters_.uncertainty_op_add;
+    ++numeric_op_counters_.uncertainty_op_clamp;
+#endif
     energy = std::max(0.0f, e);
     memory_pressure = clampf(belief_ratio, 0.0f, 1.0f);
     uncertainty = clampf(0.85f * unknown_ratio + 0.3f * prediction_error, 0.0f, 1.0f);
     goal_progress = clampf(g_prog, 0.0f, 1.0f);
-
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    if (max_energy > 0.0f) ++numeric_op_counters_.stress_op_div;
+    ++numeric_op_counters_.stress_op_clamp;
+#endif
     float er = max_energy > 0.0f ? clampf(energy / max_energy, 0.0f, 1.0f) : 0.0f;
     float stress_delta = -0.06f;
     if (last_damage > 0.0f) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        numeric_op_counters_.stress_op_minmax += 2;
+        ++numeric_op_counters_.stress_op_div;
+        ++numeric_op_counters_.stress_op_add;
+#endif
         stress_delta += std::min(0.35f, 0.12f + last_damage / std::max(1.0f, max_energy));
     }
-    if (last_event == SENTIENCE_EVENT_BLOCKED) stress_delta += 0.15f;
-    if (er < 0.3f) stress_delta += 0.12f;
-    if (prediction_error > 0.3f) stress_delta += 0.10f * prediction_error;
+    if (last_event == SENTIENCE_EVENT_BLOCKED) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++numeric_op_counters_.stress_op_add;
+#endif
+        stress_delta += 0.15f;
+    }
+    if (er < 0.3f) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++numeric_op_counters_.stress_op_add;
+#endif
+        stress_delta += 0.12f;
+    }
+    if (prediction_error > 0.3f) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+        ++numeric_op_counters_.stress_op_mul;
+        ++numeric_op_counters_.stress_op_add;
+#endif
+        stress_delta += 0.10f * prediction_error;
+    }
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    ++numeric_op_counters_.stress_op_add;
+    ++numeric_op_counters_.stress_op_clamp;
+#endif
     stress = clampf(stress + stress_delta, 0.0f, 1.0f);
 
     float conf_delta = 0.03f;
@@ -885,7 +946,7 @@ void BrainInstance::reset_episode(float max_energy, uint8_t preserve_sources) {
     last_contradictions_ = 0;
 }
 
-float BrainInstance::compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) const noexcept {
+float BrainInstance::compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) noexcept {
     int32_t r = std::max(1, config_.local_uncertainty_radius);
     int32_t local_total = (2 * r + 1) * (2 * r + 1);
     if (beliefs_.cells.empty()) return 1.0f;
@@ -908,6 +969,7 @@ float BrainInstance::compute_local_unknown_ratio(int32_t px, int32_t py, int32_t
     }
 
     if (vis_count == 0 && local_known == 0) return 1.0f;
+    homeostasis_.record_uncertainty_division();
     return clampf(1.0f - (static_cast<float>(local_known) / static_cast<float>(local_total)), 0.0f, 1.0f);
 }
 
@@ -1572,6 +1634,7 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
     out.try_cached_fast_calls_entry = navigator_.try_cached_fast_calls_entry;
     out.try_cached_fast_calls_from_plan = navigator_.try_cached_fast_calls_from_plan;
     out.try_cached_fast_calls_from_step_cached_fast = navigator_.try_cached_fast_calls_from_step_cached_fast;
+    homeostasis_.get_numeric_op_counters(out);
 #else
     out = SentienceCacheMissCounters{};
 #endif
@@ -1580,6 +1643,7 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
 void BrainInstance::reset_cache_miss_counters() noexcept {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     cache_miss_counters_ = SentienceCacheMissCounters{};
+    homeostasis_.reset_numeric_op_counters();
     navigator_.replan_interval_due = 0;
     navigator_.try_cached_fast_calls_entry = 0;
     navigator_.try_cached_fast_calls_from_plan = 0;
