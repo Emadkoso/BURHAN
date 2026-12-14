@@ -82,6 +82,14 @@ double percentile(std::vector<double> values, double p) {
     return values[lo] + (values[hi] - values[lo]) * fraction;
 }
 
+uint64_t append_u64_hash(uint64_t hash, uint64_t value) noexcept {
+    for (int i = 0; i < 8; ++i) {
+        hash ^= static_cast<uint8_t>((value >> (i * 8)) & 0xFFu);
+        hash *= 1099511628211ULL;
+    }
+    return hash;
+}
+
 double max_rss_bytes() noexcept {
 #if defined(__unix__) || defined(__APPLE__)
     rusage usage{};
@@ -360,7 +368,22 @@ int main(int argc, char** argv) {
     SentienceBrainStats final_stats{};
     sentience_brain_get_stats(brains.front(), &final_stats);
     SentienceCacheMissCounters cache_diag{};
+    cache_diag.first_update_unknown_ratio_bits = 1469598103934665603ULL;
+    cache_diag.first_update_uncertainty_raw_bits = 1469598103934665603ULL;
+    cache_diag.first_update_uncertainty_final_bits = 1469598103934665603ULL;
+    cache_diag.first_update_energy_ratio_bits = 1469598103934665603ULL;
+    cache_diag.first_update_damage_ratio_bits = 1469598103934665603ULL;
+    cache_diag.first_update_stress_delta_bits = 1469598103934665603ULL;
+    cache_diag.first_update_stress_final_bits = 1469598103934665603ULL;
+    std::vector<double> belief_cell_counts;
+    std::vector<double> estimated_brain_memory_bytes;
+    belief_cell_counts.reserve(static_cast<size_t>(npc_count));
+    estimated_brain_memory_bytes.reserve(static_cast<size_t>(npc_count));
     for (SentienceBrainHandle* brain : brains) {
+        SentienceBrainStats one_stats{};
+        sentience_brain_get_stats(brain, &one_stats);
+        belief_cell_counts.push_back(static_cast<double>(one_stats.belief_cell_count));
+        estimated_brain_memory_bytes.push_back(static_cast<double>(one_stats.estimated_memory_bytes));
         SentienceCacheMissCounters one{};
         sentience_brain_get_cache_miss_counters(brain, &one);
         cache_diag.total_calls += one.total_calls;
@@ -417,6 +440,13 @@ int main(int argc, char** argv) {
         cache_diag.uncertainty_op_mul += one.uncertainty_op_mul;
         cache_diag.uncertainty_op_div += one.uncertainty_op_div;
         cache_diag.uncertainty_op_clamp += one.uncertainty_op_clamp;
+        cache_diag.first_update_unknown_ratio_bits = append_u64_hash(cache_diag.first_update_unknown_ratio_bits, one.first_update_unknown_ratio_bits);
+        cache_diag.first_update_uncertainty_raw_bits = append_u64_hash(cache_diag.first_update_uncertainty_raw_bits, one.first_update_uncertainty_raw_bits);
+        cache_diag.first_update_uncertainty_final_bits = append_u64_hash(cache_diag.first_update_uncertainty_final_bits, one.first_update_uncertainty_final_bits);
+        cache_diag.first_update_energy_ratio_bits = append_u64_hash(cache_diag.first_update_energy_ratio_bits, one.first_update_energy_ratio_bits);
+        cache_diag.first_update_damage_ratio_bits = append_u64_hash(cache_diag.first_update_damage_ratio_bits, one.first_update_damage_ratio_bits);
+        cache_diag.first_update_stress_delta_bits = append_u64_hash(cache_diag.first_update_stress_delta_bits, one.first_update_stress_delta_bits);
+        cache_diag.first_update_stress_final_bits = append_u64_hash(cache_diag.first_update_stress_final_bits, one.first_update_stress_final_bits);
     }
 
     std::cout << std::fixed << std::setprecision(6)
@@ -485,6 +515,14 @@ int main(int argc, char** argv) {
               << "\"miss_path_exhausted\":" << cache_diag.try_cached_fast_step_miss_path_exhausted << ","
               << "\"miss_next_not_passable\":" << cache_diag.try_cached_fast_step_miss_next_not_passable << ","
               << "\"miss_next_blacklisted\":" << cache_diag.try_cached_fast_step_miss_next_blacklisted << "}},"
+              << "\"first_measured_update_float_bits\":{"
+              << "\"unknown_ratio\":\"" << std::hex << cache_diag.first_update_unknown_ratio_bits << "\","
+              << "\"uncertainty_raw\":\"" << cache_diag.first_update_uncertainty_raw_bits << "\","
+              << "\"uncertainty_final\":\"" << cache_diag.first_update_uncertainty_final_bits << "\","
+              << "\"energy_ratio\":\"" << cache_diag.first_update_energy_ratio_bits << "\","
+              << "\"damage_ratio\":\"" << cache_diag.first_update_damage_ratio_bits << "\","
+              << "\"stress_delta\":\"" << cache_diag.first_update_stress_delta_bits << "\","
+              << "\"stress_final\":\"" << cache_diag.first_update_stress_final_bits << std::dec << "\"},"
               << "\"numeric_op_diagnostics\":{"
               << "\"stress\":{"
               << "\"add\":" << cache_diag.stress_op_add << ","
@@ -521,7 +559,17 @@ int main(int argc, char** argv) {
               << "\"stress_parity_hash\":\"" << stress_parity_hash << "\","
               << "\"uncertainty_parity_hash\":\"" << uncertainty_parity_hash << std::dec << "\","
               << "\"compiler\":\"" << __VERSION__ << "\","
-              << "\"final_belief_cell_count\":" << final_stats.belief_cell_count
+              << "\"final_belief_cell_count\":" << final_stats.belief_cell_count << ","
+              << "\"belief_cells_per_npc\":{"
+              << "\"p50\":" << percentile(belief_cell_counts, 50.0) << ","
+              << "\"p95\":" << percentile(belief_cell_counts, 95.0) << ","
+              << "\"p99\":" << percentile(belief_cell_counts, 99.0) << ","
+              << "\"max\":" << *std::max_element(belief_cell_counts.begin(), belief_cell_counts.end()) << "},"
+              << "\"estimated_brain_memory_bytes_per_npc\":{"
+              << "\"p50\":" << percentile(estimated_brain_memory_bytes, 50.0) << ","
+              << "\"p95\":" << percentile(estimated_brain_memory_bytes, 95.0) << ","
+              << "\"p99\":" << percentile(estimated_brain_memory_bytes, 99.0) << ","
+              << "\"max\":" << *std::max_element(estimated_brain_memory_bytes.begin(), estimated_brain_memory_bytes.end()) << "}"
               << "}\n";
 
     for (SentienceBrainHandle* handle : brains) sentience_brain_destroy(handle);
