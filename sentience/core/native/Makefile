@@ -7,6 +7,8 @@ TARGET := $(BUILD_DIR)/libsentience_core.so
 TEST_TARGET := $(BUILD_DIR)/adapter_consumer
 ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
+BASELINE_RUNNER := $(BUILD_DIR)/native_baseline_runner
+BASELINE_SOURCES := src/sentience_core.cpp tests/native_baseline.cpp tests/allocation_telemetry.cpp
 
 all: $(TARGET)
 
@@ -31,7 +33,12 @@ $(ASAN_TEST_TARGET): src/sentience_core.cpp src/sentience_core.hpp include/senti
 test-asan: $(ASAN_TEST_TARGET)
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 $(ASAN_TEST_TARGET)
 
+$(BASELINE_RUNNER): $(BASELINE_SOURCES) src/sentience_core.hpp include/sentience_c_api.h tests/allocation_telemetry.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread $(BASELINE_SOURCES) -o $@
+
+baseline-runner: $(BASELINE_RUNNER)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan
+.PHONY: all clean test test-asan baseline-runner
