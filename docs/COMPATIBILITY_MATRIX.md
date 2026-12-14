@@ -16,7 +16,7 @@
 | Unity native binary | Linux x86_64 artifact | Native library provenance and target-platform loading must be qualified per release target | Runtime integration does not waive binary provenance gate |
 | Unreal Engine 5 | Community plugin source | No current UnrealBuildTool/UHT or PIE evidence | Community source only |
 | Godot integration | Godot GDExtension / GDScript bridge | Integrated and operational with SENTIENCE | Runtime integration |
-| Godot 3D | Node2D / CharacterBody2D documented bridge path | Owner-confirmed Godot runtime does not establish Node3D / CharacterBody3D support | Not established for 3D path |
+| Godot 3D | Node2D / CharacterBody2D documented bridge path | The documented Godot bridge currently targets Node2D / CharacterBody2D; Node3D / CharacterBody3D is not included in this integration path. | Not established for 3D path |
 
 ## Interpretation rules
 
