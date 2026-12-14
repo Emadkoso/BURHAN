@@ -11,6 +11,16 @@
 #include <vector>
 
 namespace {
+#if SENTIENCE_DISABLE_FMA
+constexpr const char* kFmaMode = "off";
+#else
+constexpr const char* kFmaMode = "on";
+#endif
+#if SENTIENCE_DISABLE_TIEBREAK
+constexpr const char* kTieBreakMode = "off";
+#else
+constexpr const char* kTieBreakMode = "on";
+#endif
 using Clock = std::chrono::steady_clock;
 constexpr int32_t kNpcCount = 2000;
 constexpr int32_t kWorldSize = 64;
@@ -231,7 +241,7 @@ int main() {
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,derived_brain_path_threshold_us_per_npc,"
-                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,p99_frame_ms,max_frame_ms\n";
+                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,compile_fma,compile_tiebreak,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -252,6 +262,7 @@ int main() {
                           << kDerivedBrainPathThresholdUsPerNpc << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
                           << (budget == 5000.0 && cached ? (s.fairness_cached_pass ? "PASS" : "FAIL") : "N/A") << ","
+                          << kFmaMode << "," << kTieBreakMode << ","
                           << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
