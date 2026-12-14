@@ -1,4 +1,5 @@
 import math
+import benchmarks.statistics as statistics
 from benchmarks.statistics import (
     brier_score,
     cohens_d,
@@ -37,3 +38,14 @@ def test_holm_bonferroni_monotonic():
     adj = holm_bonferroni({"a": 0.001, "b": 0.04})
     assert adj["a"] == 0.002
     assert adj["b"] == 0.04
+
+
+def test_wilcoxon_fallback_matches_zsplit_zero_handling(monkeypatch):
+    monkeypatch.setattr(statistics, "_scipy_stats", None)
+    p = statistics.wilcoxon_test(
+        [0.0, 0.0, 1.0, 2.0, 3.0, -1.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+    )
+    # Reference: SciPy Wilcoxon, zero_method="zsplit", method="approx",
+    # correction=True. This specifically guards mixed zero/nonzero inputs.
+    assert abs(p - 0.29184054514378854) < 1e-12
