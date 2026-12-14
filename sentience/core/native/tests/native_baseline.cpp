@@ -368,6 +368,16 @@ int main(int argc, char** argv) {
     SentienceBrainStats final_stats{};
     sentience_brain_get_stats(brains.front(), &final_stats);
     SentienceCacheMissCounters cache_diag{};
+    SentienceCacheMissCounters fma_path_coverage{};
+    for (SentienceBrainHandle* brain : brains) {
+        SentienceCacheMissCounters one{};
+        sentience_brain_get_cache_miss_counters(brain, &one);
+        fma_path_coverage.cell_cost_calls_entry += one.cell_cost_calls_entry;
+        fma_path_coverage.cell_cost_early_return += one.cell_cost_early_return;
+        fma_path_coverage.cell_cost_full_compute += one.cell_cost_full_compute;
+        fma_path_coverage.consolidate_calls_entry += one.consolidate_calls_entry;
+        fma_path_coverage.consolidate_cells_processed += one.consolidate_cells_processed;
+    }
     cache_diag.first_update_unknown_ratio_bits = 1469598103934665603ULL;
     cache_diag.first_update_uncertainty_raw_bits = 1469598103934665603ULL;
     cache_diag.first_update_uncertainty_final_bits = 1469598103934665603ULL;
@@ -569,6 +579,12 @@ int main(int argc, char** argv) {
               << "\"try_cached_fast_calls_entry\":" << cache_diag.try_cached_fast_calls_entry << ","
               << "\"try_cached_fast_calls_from_plan\":" << cache_diag.try_cached_fast_calls_from_plan << ","
               << "\"try_cached_fast_calls_from_step_cached_fast\":" << cache_diag.try_cached_fast_calls_from_step_cached_fast << "},"
+              << "\"fma_path_coverage\":{"
+              << "\"cell_cost_calls_entry\":" << fma_path_coverage.cell_cost_calls_entry << ","
+              << "\"cell_cost_early_return\":" << fma_path_coverage.cell_cost_early_return << ","
+              << "\"cell_cost_full_compute\":" << fma_path_coverage.cell_cost_full_compute << ","
+              << "\"consolidate_calls_entry\":" << fma_path_coverage.consolidate_calls_entry << ","
+              << "\"consolidate_cells_processed\":" << fma_path_coverage.consolidate_cells_processed << "},"
               << "\"allocation_telemetry\":{"
               << "\"operator_new_calls\":" << allocations_total << ","
               << "\"npc_steps_with_allocations\":" << allocating_tick_calls << ","
