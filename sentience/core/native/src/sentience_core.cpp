@@ -339,7 +339,7 @@ void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, flo
         consolidate_scratch_.end(),
         [](const ConsolidateItem& a, const ConsolidateItem& b) {
             if (a.score != b.score) return a.score > b.score;
-#if SENTIENCE_DISABLE_TIEBREAK
+#if SENTIENCE_DISABLE_ORDERING_FIXES
             return false;
 #else
             return a.key < b.key;
@@ -1224,7 +1224,7 @@ bool BrainInstance::serialize_state(std::vector<uint8_t>& out) const {
     beliefs_.cells.for_each([&](uint64_t key, const BeliefCell& cell) {
         ordered_cells.emplace_back(key, cell);
     });
-#if !SENTIENCE_DISABLE_TIEBREAK
+#if !SENTIENCE_DISABLE_ORDERING_FIXES
     std::sort(ordered_cells.begin(), ordered_cells.end(),
               [](const auto& a, const auto& b) {
                   return a.first < b.first;
