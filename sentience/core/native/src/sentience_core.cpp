@@ -579,11 +579,17 @@ bool Navigator::try_cached_fast(
     SentienceCacheMissCounters* diagnostics
 ) noexcept {
     if (beliefs.boundary_changed) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_boundary_changed;
+#else
+        (void)diagnostics;
+#endif
         return false;
     }
     if (cached_path.size() < 2) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_short_path;
+#endif
         return false;
     }
     bool located = cached_path_index < cached_path.size() &&
@@ -608,18 +614,24 @@ bool Navigator::try_cached_fast(
         }
     }
     if (!located) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_npc_not_on_path;
+#endif
         return false;
     }
     if (cached_path_index + 1 >= cached_path.size()) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_cannot_advance;
+#endif
         return false;
     }
 
     int32_t nx = cached_path[cached_path_index + 1].x;
     int32_t ny = cached_path[cached_path_index + 1].y;
     if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         if (diagnostics) ++diagnostics->miss_cannot_advance;
+#endif
         return false;
     }
     out_next_x = nx;
@@ -638,11 +650,13 @@ Navigator::PlanOutput Navigator::plan(
     bool force_replan
 ) {
     PlanOutput out;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     if (!force_replan && !beliefs.boundary_changed && has_cached_goal &&
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
         (step - last_plan_step) >= budget_.re_plan_interval) {
         ++replan_interval_due;
     }
+#endif
     if (!force_replan && !beliefs.boundary_changed && has_cached_goal &&
 
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
@@ -894,7 +908,9 @@ void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, 
 
 void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd) {
     auto t0 = std::chrono::steady_clock::now();
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     ++cache_miss_counters_.total_calls;
+#endif
     int32_t nx = 0, ny = 0;
     const float energy = std::isfinite(obs.energy) ? std::max(0.0f, obs.energy) : 0.0f;
     const float energy_ratio = homeostasis_.max_energy > 0.0f
@@ -943,22 +959,30 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
         }
     }
     if (has_known_cache) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_energy_low_with_cache;
+#endif
         step(obs, out_cmd);
         return;
     }
     if (!navigator_.has_cached_goal || navigator_.cached_path.empty()) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_no_cache;
+#endif
         step(obs, out_cmd);
         return;
     }
     if (observation_changed) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.miss_observation_changed;
+#endif
         step(obs, out_cmd);
         return;
     }
     if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny, &cache_miss_counters_)) {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
         ++cache_miss_counters_.hit_fast_path;
+#endif
         ++total_ticks_;
         auto t1 = std::chrono::steady_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -1464,13 +1488,19 @@ float BrainInstance::get_source_trust(int32_t source_id) const noexcept {
 }
 
 void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) const noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     out = cache_miss_counters_;
     out.replan_interval_due = navigator_.replan_interval_due;
+#else
+    out = SentienceCacheMissCounters{};
+#endif
 }
 
 void BrainInstance::reset_cache_miss_counters() noexcept {
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     cache_miss_counters_ = SentienceCacheMissCounters{};
     navigator_.replan_interval_due = 0;
+#endif
 }
 
 } // namespace sentience
