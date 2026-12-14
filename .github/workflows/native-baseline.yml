@@ -35,6 +35,17 @@ jobs:
           echo "Expected: $EXPECTED_MACHINE"
           echo "Actual:   $ACTUAL_MACHINE"
           test "$ACTUAL_MACHINE" = "$EXPECTED_MACHINE"
+      - name: Report compiler floating-point and vectorization settings
+        run: |
+          echo "=== Compiler ==="
+          c++ --version | head -n 1
+          echo "Target triple: $(c++ -dumpmachine)"
+          echo "=== Effective GCC optimizer settings at -O3 ==="
+          c++ -Q -O3 --help=optimizers 2>&1 | grep -E 'fp-contract|tree-vectorize' || true
+          echo "=== Target / FMA predefined macros ==="
+          echo | c++ -O3 -dM -E -x c++ - | grep -E '__FP_FAST_FMA|__AVX|__ARM_FEATURE_FMA|__OPTIMIZE__|__FAST_MATH__|__FLT_EVAL_METHOD__' || true
+          echo "=== CPU flags ==="
+          grep -m1 '^flags' /proc/cpuinfo || grep -m1 '^Features' /proc/cpuinfo || true
       - name: Build instrumented native benchmark
         run: make -C sentience/core/native baseline-runner CXX=c++
       - name: Run 64x64 baseline matrix
