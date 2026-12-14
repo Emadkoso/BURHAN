@@ -315,7 +315,8 @@ public:
         bool has_key,
         const AntiStuckMonitor& anti_stuck,
         int32_t& out_next_x, int32_t& out_next_y,
-        SentienceCacheMissCounters* diagnostics = nullptr
+        SentienceCacheMissCounters* diagnostics = nullptr,
+        bool called_from_plan = false
     ) noexcept;
 
     std::vector<Coord> cached_path;
@@ -328,6 +329,9 @@ public:
     int32_t total_nodes_expanded = 0;
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
     uint64_t replan_interval_due = 0;
+    uint64_t try_cached_fast_calls_entry = 0;
+    uint64_t try_cached_fast_calls_from_plan = 0;
+    uint64_t try_cached_fast_calls_from_step_cached_fast = 0;
 #endif
 
 private:
