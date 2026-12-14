@@ -43,6 +43,10 @@ namespace Sentience.CognitiveAI.Samples
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            maxEnergy = Mathf.Max(0.1f, maxEnergy);
+            energy = Mathf.Clamp(energy, 0f, maxEnergy);
+            visionRadius = Mathf.Max(1, visionRadius);
+            cellSize = Mathf.Max(0.1f, cellSize);
             if (bridge == null)
                 Debug.LogError("Assign the SentienceExistingNpcBridge on this NPC.", this);
         }
