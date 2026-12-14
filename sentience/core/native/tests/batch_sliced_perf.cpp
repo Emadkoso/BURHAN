@@ -191,7 +191,9 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.observe_us = static_cast<double>(total_observe_ns) / 1000.0 / measured_cycles;
     s.brain_us = static_cast<double>(total_brain_ns) / 1000.0 / measured_cycles;
     s.total_us = s.observe_us + s.brain_us;
-    s.observe_us_per_npc = s.observe_us / static_cast<double>(kNpcCount);\n    s.brain_us_per_npc = s.brain_us / static_cast<double>(kNpcCount);\n    s.total_us_per_npc = s.total_us / static_cast<double>(kNpcCount);
+    s.observe_us_per_npc = s.observe_us / static_cast<double>(kNpcCount);
+    s.brain_us_per_npc = s.brain_us / static_cast<double>(kNpcCount);
+    s.total_us_per_npc = s.total_us / static_cast<double>(kNpcCount);
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
     s.p99_overrun_us = percentile(overrun_us, 0.99);
     s.p99_overrun_pct = percentile(overrun_pct, 0.99);
