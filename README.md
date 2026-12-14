@@ -24,7 +24,7 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 [![15-second preview](docs/media/quickstart.gif)](docs/media/quickstart.mp4)
 
-[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)](docs/PERFORMANCE_SCALABILITY_REPORT.md) [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-blue)](LICENSE)
+[![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)](docs/PERFORMANCE_SCALABILITY_REPORT.md) [![License](https://img.shields.io/badge/license-Proprietary-blue)](LICENSE)
 
 SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
