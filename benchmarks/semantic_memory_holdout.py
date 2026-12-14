@@ -296,6 +296,12 @@ def main():
     parser.add_argument("--output", default="semantic-memory-holdout.json")
     parser.add_argument("--model", default="intfloat/multilingual-e5-small")
     parser.add_argument(
+        "--reranker-model",
+        default=os.environ.get(
+            "SENTIENCE_RERANKER_MODEL", "BAAI/bge-reranker-v2-m3"
+        ),
+    )
+    parser.add_argument(
         "--answerability-base-url",
         default=os.environ.get("SENTIENCE_ANSWERABILITY_BASE_URL"),
     )
@@ -339,7 +345,7 @@ def main():
     model_loaded_rss = rss_mb()
 
     reranker_load_start = time.perf_counter()
-    reranker = MultilingualMMARCOCrossEncoder()
+    reranker = MultilingualMMARCOCrossEncoder(model_name=args.reranker_model)
     # Warm the verifier before measuring per-query retrieval latency.
     reranker("What is the project name?", "The project is named SENTIENCE.")
     reranker_load_seconds = time.perf_counter() - reranker_load_start
