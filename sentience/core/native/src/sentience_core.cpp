@@ -1184,7 +1184,7 @@ bool BrainInstance::serialize_state(std::vector<uint8_t>& out) const {
         return false;
     }
     StateWriter writer;
-    writer.u32(1);
+    writer.u32(SENTIENCE_STATE_VERSION);
     writer.u64(rng_.state);
     writer.i32(total_ticks_);
     writer.i32(false_trust_count_);
@@ -1281,7 +1281,8 @@ bool BrainInstance::deserialize_state(const uint8_t* data, size_t size) {
     float last_energy = 0.0f, max_hazard_damage = 0.0f;
     PredictionState prediction{};
     uint8_t flag = 0;
-    if (!reader.u32(version) || version != 1 ||
+    if (!reader.u32(version) ||
+        (version != 1 && version != SENTIENCE_STATE_VERSION) ||
         !reader.u64(rng_state) ||
         !reader.i32(total_ticks) || !reader.i32(false_trust_count) ||
         !reader.f32(last_energy) || !reader.f32(max_hazard_damage) ||
