@@ -1,6 +1,7 @@
 ## Unreleased — deterministic retrieval and optional asynchronous verification
 
 - Make local AL-MIZAN evidence governance the only memory-acceptance decision on the retrieval critical path; host LLM answerability checks run asynchronously and cannot block or veto local retrieval.
+- Keep the calibrated local reranker threshold mandatory when an optional host verifier is configured; asynchronous diagnostics cannot widen the accepted candidate set.
 - Bound optional verifier work with duplicate suppression, a short-lived result cache, a bounded in-flight queue, explicit deferred-work diagnostics, and an out-of-path wait/diagnostics API.
 - Add bounded provider retry budgets, exponential backoff for transient transport/server failures, and quota-aware 429 handling.
 - Add precision-recall threshold calibration that selects the highest-recall operating point with exactly zero false accepts, with an explicit 85% recall target.
