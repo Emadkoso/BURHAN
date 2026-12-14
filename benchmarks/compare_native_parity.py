@@ -8,9 +8,12 @@ def load(path: str) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        raise SystemExit("Usage: compare_native_parity.py native-baseline-x86_64.json native-baseline-arm64.json")
-    x86, arm = load(sys.argv[1]), load(sys.argv[2])
+    args = sys.argv[1:]
+    allow_toolchain_mismatch = "--allow-toolchain-mismatch" in args
+    args = [arg for arg in args if arg != "--allow-toolchain-mismatch"]
+    if len(args) != 2:
+        raise SystemExit("Usage: compare_native_parity.py [--allow-toolchain-mismatch] first.json second.json")
+    x86, arm = load(args[0]), load(args[1])
     x86_machine, arm_machine = x86.get("host", {}).get("machine"), arm.get("host", {}).get("machine")
     if x86_machine not in {"x86_64", "AMD64"}:
         raise SystemExit(f"Expected x86_64 artifact, got machine={x86_machine!r}")
@@ -24,11 +27,13 @@ def main() -> int:
     for key in sorted(x86_runs):
         x_row = next(row for row in x86["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == key)
         a_row = next(row for row in arm["runs"] if (row["npcs"], row["mode"], row.get("scenario_energy", 60.0)) == key)
-        if x_row.get("compiler") != a_row.get("compiler"):
+        if x_row.get("compiler") != a_row.get("compiler") and not allow_toolchain_mismatch:
             raise SystemExit(
                 f"Toolchain mismatch for npcs={key[0]} mode={key[1]} energy={key[2]}: "
-                f"x86_64={x_row.get('compiler')} arm64={a_row.get('compiler')}"
+                f"first={x_row.get('compiler')} second={a_row.get('compiler')}"
             )
+    if allow_toolchain_mismatch:
+        print("NOTE: toolchain mismatch explicitly allowed for cross-vendor architecture comparison.")
     mismatches = [(key, x86_runs[key], arm_runs[key]) for key in sorted(x86_runs) if x86_runs[key] != arm_runs[key]]
     if mismatches:
         for (npcs, mode, energy), x_hash, arm_hash in mismatches:
