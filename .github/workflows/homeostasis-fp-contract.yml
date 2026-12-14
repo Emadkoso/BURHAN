@@ -138,6 +138,55 @@ jobs:
             exit 1
           fi
           echo "No fused multiply-add instructions found in sentience_core.o"
+      - name: Measure candidate versus pre-cache baseline frame p99 on Apple Silicon
+        if: runner.os == 'macOS'
+        working-directory: sentience/core/native
+        env:
+          CXX: clang++
+        run: |
+          git fetch --no-tags origin a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
+          git worktree add "$RUNNER_TEMP/pre-cache-baseline" a0c50fb08ba67bd0783b0947e3c2fb8dbb1f770b
+          clang++ -O3 -std=c++17 -fPIC -Wall -Wextra \
+            -I"$RUNNER_TEMP/pre-cache-baseline/sentience/core/native/include" \
+            "$RUNNER_TEMP/pre-cache-baseline/sentience/core/native/src/sentience_core.cpp" \
+            "$GITHUB_WORKSPACE/sentience/core/native/tests/native_perf.cpp" \
+            -pthread -o "$RUNNER_TEMP/native_perf_baseline"
+          make native-perf-runner CXX="$CXX"
+          "$RUNNER_TEMP/native_perf_baseline" > "$RUNNER_TEMP/native-perf-baseline.csv"
+          ./build/native_perf_runner > "$RUNNER_TEMP/native-perf-candidate.csv"
+          python3 - "$RUNNER_TEMP/native-perf-baseline.csv" "$RUNNER_TEMP/native-perf-candidate.csv" <<'PY'
+          import csv, statistics, sys
+          def load(path):
+              grouped = {}
+              with open(path, newline="") as stream:
+                  for row in csv.DictReader(stream):
+                      key = (int(row["npc_count"]), row["mode"], int(row["energy"]))
+                      grouped.setdefault(key, []).append(float(row["p99_frame_ms"]))
+              return {key: statistics.median(values) for key, values in grouped.items()}
+          baseline, candidate = load(sys.argv[1]), load(sys.argv[2])
+          if baseline.keys() != candidate.keys() or len(candidate) != 16:
+              raise SystemExit("benchmark case sets differ or are incomplete")
+          ratios = []
+          print("npc_count,mode,energy,baseline_p99_ms,candidate_p99_ms,delta_pct")
+          for key in sorted(baseline):
+              old, new = baseline[key], candidate[key]
+              delta = (new / old - 1.0) * 100.0 if old else 0.0
+              ratios.append(delta)
+              print(f"{key[0]},{key[1]},{key[2]},{old:.6f},{new:.6f},{delta:.2f}")
+          print(f"median_case_delta_pct={statistics.median(ratios):.2f}")
+          print(f"worst_case_delta_pct={max(ratios):.2f}")
+          PY
+          cp "$RUNNER_TEMP/native-perf-baseline.csv" "$RUNNER_TEMP/native-perf-baseline-upload.csv"
+          cp "$RUNNER_TEMP/native-perf-candidate.csv" "$RUNNER_TEMP/native-perf-candidate-upload.csv"
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'macOS'
+        with:
+          name: native-perf-apple-candidate-vs-a0c50fb
+          path: |
+            ${{ runner.temp }}/native-perf-baseline-upload.csv
+            ${{ runner.temp }}/native-perf-candidate-upload.csv
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify entire Apple object contains no fused multiply-add
         if: runner.os == 'macOS'
         working-directory: sentience/core/native
