@@ -40,13 +40,10 @@ test: $(TEST_TARGET) $(BELIEF_BUDGET_TARGET) test-self-fail-gate
 	LD_LIBRARY_PATH=$(abspath $(BUILD_DIR)) $(TEST_TARGET)
 	$(BELIEF_BUDGET_TARGET)
 
-# CLI-only exit code 2 is deliberately distinct in meaning from SentienceStatus;
-# this target verifies both synthetic mapping and a real 200-cycle 1 us run.
+# CLI-only exit code 2 is deliberately distinct in meaning from SentienceStatus.
+# The helper verifies synthetic mapping and a real 200-cycle 1 us run.
 test-self-fail-gate: $(BATCH_SLICED_PERF_TARGET)
-	@set +e; ./$(BATCH_SLICED_PERF_TARGET) --self-test-fail-gate; status=$?; set -e; \\
-	if [ "$status" -ne 2 ]; then echo "FAIL: synthetic self-test returned $status, expected 2"; exit 1; fi
-	@set +e; ./$(BATCH_SLICED_PERF_TARGET) --self-test-real-fail-gate; status=$?; set -e; \\
-	if [ "$status" -ne 2 ]; then echo "FAIL: real 200-cycle self-test returned $status, expected 2"; exit 1; fi
+	python3 tests/check_fail_gate.py ./$(BATCH_SLICED_PERF_TARGET) --self-test-fail-gate --self-test-real-fail-gate
 
 $(ASAN_TEST_OBJECT): tests/adapter_consumer.c | $(BUILD_DIR)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address -fno-omit-frame-pointer -Iinclude -c $< -o $@
