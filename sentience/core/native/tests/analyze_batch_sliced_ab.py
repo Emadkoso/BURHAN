@@ -96,6 +96,7 @@ def main():
             "repetitions": len(group),
             "median_brain_path_us_per_npc": f"{brain:.6f}",
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
+            "fma_off_p99_ratio_vs_on_order_on": "N/A",
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
             "median_actual_to_threshold_ratio": f"{ratio:.6f}",
             "headroom_pct": f"{headroom:.3f}",
@@ -113,6 +114,19 @@ def main():
     }
     failures = []
     for mode in ("full", "cached"):
+        baseline_p99_for_csv = float(
+            by_key[("on", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
+        )
+        fma_off_p99_for_csv = float(
+            by_key[("off", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
+        )
+        p99_ratio_for_csv = (
+            fma_off_p99_for_csv / baseline_p99_for_csv
+            if baseline_p99_for_csv else math.inf
+        )
+        by_key[("off", "on", mode, BUDGET)][
+            "fma_off_p99_ratio_vs_on_order_on"
+        ] = f"{p99_ratio_for_csv:.6f}"
         # TU-level FMA-off cost: compare medians with ordering fixes enabled.
         baseline = float(by_key[("on", "on", mode, BUDGET)]["median_brain_path_us_per_npc"])
         fma_off = float(by_key[("off", "on", mode, BUDGET)]["median_brain_path_us_per_npc"])
