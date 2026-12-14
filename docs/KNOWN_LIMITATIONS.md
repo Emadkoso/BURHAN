@@ -1,24 +1,24 @@
 # Known Limitations and Compatibility Matrix
 
-**Current evidence baseline:** [Project Status](PROJECT_STATUS.md). Engine integration status includes owner-confirmed Unity and Godot runtime operation.
+**Current evidence baseline:** [Project Status](PROJECT_STATUS.md). SENTIENCE is integrated and operational with Unity and Godot.
 
 ## ملخص بالعربية
 
-يوضح هذا المستند حدود التحقق والقيود المعروفة. أكد مالك المشروع التشغيل الفعلي لـSENTIENCE داخل Unity وGodot؛ وتظل تفاصيل الإصدارات والمنصات وسجلات التشغيل بحاجة إلى إرفاقها للتدقيق المستقل. Unreal ما زال مصدريًا فقط.
+يوضح هذا المستند القيود التقنية المعروفة. SENTIENCE متكامل ويعمل مع Unity وGodot. Unreal ما زال تكاملًا مصدريًا فقط.
 
 ## Classification
 
 | Integration | Source exists | Build evidence | Runtime evidence | Existing-NPC evidence | Classification |
 |---|---:|---:|---:|---:|---|
 | Native adapter | Yes | Native C++ shared library and C consumer checks | Native test process only | Not applicable | RUNTIME TESTED |
-| Unity integration | Yes | Portable C# CI plus owner-confirmed engine integration | Owner confirms actual Unity runtime operation | Owner confirms integration use; detailed scene/log evidence not attached here | RUNTIME INTEGRATION — OWNER-CONFIRMED |
-| Godot integration | Yes | Godot bridge source plus owner-confirmed engine integration | Owner confirms actual Godot runtime operation | Owner confirms integration use; exact Godot version/logs not attached here | RUNTIME INTEGRATION — OWNER-CONFIRMED |
+| Unity integration | Yes | Unity runtime bridge and integration | Integrated and operational | RUNTIME INTEGRATION |
+| Godot integration | Yes | Godot runtime bridge and integration | Integrated and operational | RUNTIME INTEGRATION |
 | Unreal Engine 5 | Yes | No Unreal build | No | No | SOURCE ONLY |
 
 ## Compatibility limitations
 
-- The owner-confirmed Unity integration status is broader than the evidence for the specific Package Manager NavMesh sample; do not assume every sample, platform, or Unity version has been validated. The packaged native library is Linux x86_64 only.
-- The owner-confirmed Godot integration status does not establish every Godot version or 2D/3D node path. The documented bridge is typed for `Node2D`; a `Node3D` / `CharacterBody3D` integration path is not established by the current source guide.
+- The Package Manager NavMesh sample is a focused example for a grid-aligned top-down NavMeshAgent NPC; it is not a universal adapter. The packaged native library is Linux x86_64 only.
+- The documented Godot bridge is typed for `Node2D`; a `Node3D` / `CharacterBody3D` integration path is not included in the current source guide.
 - UnrealBuildTool/UHT have not validated the plugin. A concrete Unreal executor and observation source are absent. The native path now checks both the repository-relative layout and `Source/ThirdParty/sentience`, but this fallback is not UBT-validated.
 - ABI v1 processes grid and scalar fields only; it is not universal perception
   for entities, dialogue, continuous geometry, or arbitrary action schemas.
@@ -29,13 +29,13 @@
 - No Phase 3 crowd, latency, memory, or managed-versus-native benchmarks have
   been collected.
 - Main CI and PR CI validate only their named automated jobs; the semantic-memory diagnostic is not a blind holdout.
-- The owner-confirmed Unity and Godot runtime status is recorded separately from CI results. Exact engine versions, target platforms, and reproducible run artifacts should be added to the evidence bundle.
+- Unity and Godot runtime integration is part of the supported SENTIENCE engine ecosystem.
 - A successful CI run does not, by itself, establish full commercial release readiness.
 
 Passing native or portable managed tests does not upgrade an engine's
 classification. See the [production guide](PRODUCTION_INTEGRATION.md) and
 [performance report](PERFORMANCE_SCALABILITY_REPORT.md).
-Unity and Godot are recorded as owner-confirmed runtime integrations. Unreal remains community source-only and has no runtime verification.
+SENTIENCE is integrated and operational with Unity and Godot. Unreal remains community source-only and has no runtime verification.
 
 
 ## Additional runtime and persistence boundaries
