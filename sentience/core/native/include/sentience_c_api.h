@@ -155,6 +155,14 @@ typedef struct SentienceBrainStats {
 } SentienceBrainStats;
 
 /* Additive diagnostic counters for cached-fast-path attribution. */
+typedef struct SentienceBeliefMapStats {
+    uint64_t cell_count;
+    uint64_t capacity_slots;
+    uint64_t entry_size_bytes;
+    uint64_t allocated_bytes;
+} SentienceBeliefMapStats;
+
+/* Additive diagnostic counters for cached-fast-path attribution. */
 typedef struct SentienceCacheMissCounters {
     uint64_t total_calls;
     uint64_t hit_fast_path;
@@ -341,6 +349,7 @@ SENTIENCE_API int32_t sentience_brain_step_batch_sliced(
 
 /* Debug inspection */
 SENTIENCE_API void sentience_brain_get_stats(const SentienceBrainHandle* brain, SentienceBrainStats* out_stats);
+SENTIENCE_API void sentience_brain_get_belief_map_stats(const SentienceBrainHandle* brain, SentienceBeliefMapStats* out_stats);
 SENTIENCE_API void sentience_brain_get_cache_miss_counters(const SentienceBrainHandle* brain, SentienceCacheMissCounters* out_counters);
 SENTIENCE_API void sentience_brain_reset_cache_miss_counters(SentienceBrainHandle* brain);
 SENTIENCE_API float sentience_brain_get_source_trust(const SentienceBrainHandle* brain, int32_t source_id);
