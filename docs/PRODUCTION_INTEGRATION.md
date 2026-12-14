@@ -2,22 +2,24 @@
 
 ## ملخص بالعربية
 
-يوضح الدليل حدود استخدام المحول بأمان مع NPC موجود: اللعبة تتحقق من الأفعال وتنفيذها وتبلغ عن نتائجها الفعلية. لم يُتحقق من تشغيل تكامل Unity داخل المحرر، وUnreal وGodot غير مدعومين رسميًا.
+يوضح الدليل حدود استخدام المحول بأمان مع NPC موجود: اللعبة تتحقق من الأفعال وتنفيذها وتبلغ عن نتائجها الفعلية. أكد مالك المشروع التشغيل الفعلي لـSENTIENCE داخل Unity وGodot؛ أما توثيق إصدارات المحركات وسجلات إعادة الاختبار في المستودع فما زال مطلوبًا.
 
 ## Status
 
-This repository does not yet qualify as a production-ready Unity NPC
-integration. Unity is the only officially supported engine, but no Unity
-toolchain was available to build or run its project. Unreal and Godot artifacts
-are community-maintained, source-level only, and have no runtime verification.
-No existing game NPC has been runtime-validated with the adapter.
+The project owner confirms that SENTIENCE has been run inside both Unity and
+Godot. The repository therefore records both as **runtime integrations
+(owner-confirmed)**, not as source-only or demo-only artifacts. The exact engine
+versions, target platforms, and reproducible run logs are not yet attached to
+this evidence record, so the status is not an independent certification of
+every supported version or project configuration. Unreal remains
+community-maintained source material without runtime verification.
 
 | Integration | Current evidence | Classification |
 |---|---|---|
 | Native C ABI | External C consumer, lifecycle tests, ASan/LSan command | RUNTIME TESTED |
-| Unity managed ABI wrapper | .NET portable build and managed ABI consumer; not Unity Editor | SOURCE ONLY |
+| Unity engine integration | Project owner confirms actual operation inside Unity; portable managed ABI checks are additional CI evidence | RUNTIME INTEGRATION — OWNER-CONFIRMED |
+| Godot engine integration | Project owner confirms actual operation inside Godot; exact engine version and run logs are not yet attached | RUNTIME INTEGRATION — OWNER-CONFIRMED |
 | Unreal component (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
-| Godot GDExtension and GDScript bridge (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
 
 These are evidence classifications, not claims about intended capability.
 Do not treat passing native or .NET tests as engine validation.
@@ -54,10 +56,12 @@ threats, or arbitrary action sets. Keep unmapped fields in game code.
    library absence before enabling the adapter in a production build.
 6. Disable or remove SENTIENCE and confirm the original NPC still operates.
 
-The current engine bridges do not provide concrete, runtime-validated game
-executors or prove steps 1 and 6. See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
+The project owner confirms runtime operation of the Unity and Godot integrations.
+That owner-confirmed status should not be confused with validation of every
+example scene, target platform, lifecycle edge case, or release configuration.
+See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
 [Unreal](community/UNREAL_EXISTING_NPC_TUTORIAL.md), and
-[Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) source status notes.
+[Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) implementation notes.
 
 ## Resource and threading rules
 
@@ -104,8 +108,10 @@ NPC behavior require their actual engine toolchains.
 
 ## Release gate
 
-Do not describe this integration as production-ready until each supported
-engine has a successful engine build, a runtime test, an existing-NPC test,
-verified shutdown/fallback behavior, and reproducible performance results.
+The Unity and Godot integrations are recorded as runtime-operational based on
+the project owner's confirmation. Do not infer that this alone completes
+production release qualification: attach exact engine versions, reproducible
+build/runtime logs, existing-NPC coverage, shutdown/fallback results, and
+performance measurements for each release target.
 Current performance data is intentionally marked unmeasured in the
 [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md).
