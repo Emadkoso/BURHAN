@@ -205,6 +205,10 @@ private:
         BeliefCell cell;
     };
     std::vector<ConsolidateItem> consolidate_scratch_;
+#if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
+    uint64_t consolidate_calls_entry = 0;
+    uint64_t consolidate_cells_processed = 0;
+#endif
     SourceTrust& ensure_source(int32_t source_id);
 };
 
@@ -355,6 +359,9 @@ public:
     uint64_t try_cached_fast_step_miss_path_exhausted = 0;
     uint64_t try_cached_fast_step_miss_next_not_passable = 0;
     uint64_t try_cached_fast_step_miss_next_blacklisted = 0;
+    uint64_t cell_cost_calls_entry = 0;
+    uint64_t cell_cost_early_return = 0;
+    uint64_t cell_cost_full_compute = 0;
 #endif
 
 private:
