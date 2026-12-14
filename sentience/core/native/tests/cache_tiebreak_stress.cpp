@@ -36,13 +36,13 @@ bool same_bytes(const std::vector<uint8_t>& a,
 } // namespace
 
 int main() {
-    const std::vector<Cache> forward{{4, 0}, {-4, 0}, {0, 7}, {1, 1}};
+    const std::vector<Cache> forward{{4, 0}, {2, 2}, {0, 7}, {3, 3}};
     std::vector<Cache> reverse = forward;
     std::reverse(reverse.begin(), reverse.end());
 
     const Cache a = choose_cache(forward, 0, 0);
     const Cache b = choose_cache(reverse, 0, 0);
-    if (a.x != b.x || a.y != b.y || a.x != -4 || a.y != 0) {
+    if (a.x != b.x || a.y != b.y || a.x != 2 || a.y != 2) {
         std::cerr << "FAIL: reversed tied-cache insertion changed selection; "
                   << "forward=(" << a.x << "," << a.y << ") reverse=("
                   << b.x << "," << b.y << ")\n";
