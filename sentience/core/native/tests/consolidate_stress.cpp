@@ -8,7 +8,6 @@
 #include <vector>
 
 namespace {
-
 uint64_t hash_u32(uint64_t hash, uint32_t value) {
     for (unsigned shift = 0; shift < 32; shift += 8) {
         hash ^= static_cast<uint8_t>((value >> shift) & 0xffU);
@@ -22,7 +21,6 @@ uint64_t hash_cell(uint64_t hash, const sentience::BeliefCell& cell) {
     uint32_t damage_bits = 0;
     std::memcpy(&confidence_bits, &cell.confidence, sizeof(confidence_bits));
     std::memcpy(&damage_bits, &cell.observed_damage, sizeof(damage_bits));
-
     hash = hash_u32(hash, static_cast<uint32_t>(cell.x));
     hash = hash_u32(hash, static_cast<uint32_t>(cell.y));
     hash = hash_u32(hash, cell.tile_type);
@@ -61,19 +59,16 @@ bool same_cell(const sentience::BeliefCell& a,
            a.confidence == b.confidence &&
            a.observed_damage == b.observed_damage;
 }
-
 } // namespace
 
-// Score ordering is intentionally unique (one final goal and monotonic steps),
-// allowing exact retained-set verification across standard-library implementations.
 int main() {
-    constexpr int32_t kInputCellsPerRound = 4096;
+    constexpr int32_t kInputCells = 4096;
     constexpr int32_t kMemoryLimit = 128;
     constexpr int32_t kRounds = 4;
 
     SentienceBudgetConfig budget{};
     budget.max_nodes_expanded_per_tick = 200;
-    budget.max_belief_updates_per_tick = 1;
+    budget.max_belief_updates_per_tick = kInputCells;
     budget.max_belief_size = kMemoryLimit;
     budget.re_plan_interval = 5;
     budget.local_uncertainty_radius = 5;
@@ -81,32 +76,26 @@ int main() {
 
     sentience::BeliefStore beliefs(budget);
     std::vector<sentience::BeliefCell> observed;
-    observed.reserve(static_cast<size_t>(kInputCellsPerRound * kRounds));
+    observed.reserve(static_cast<size_t>(kInputCells * kRounds));
+    std::vector<SentienceCellInput> visible(static_cast<size_t>(kInputCells));
 
     for (int32_t round = 1; round <= kRounds; ++round) {
-        const int32_t goal_x =
-            round * 10000 + (kInputCellsPerRound - 1);
-        const int32_t goal_y = (kInputCellsPerRound - 1) % 17;
+        const int32_t goal_x = round * 10000 + (kInputCells - 1);
+        const int32_t goal_y = (kInputCells - 1) % 17;
 
-        for (int32_t i = 0; i < kInputCellsPerRound; ++i) {
-            const int32_t step =
-                (round - 1) * kInputCellsPerRound + i + 1;
+        for (int32_t i = 0; i < kInputCells; ++i) {
             SentienceCellInput input{};
             input.x = round * 10000 + i;
             input.y = i % 17;
             input.tile_type =
-                (round == kRounds && i == kInputCellsPerRound - 1)
+                (round == kRounds && i == kInputCells - 1)
                     ? SENTIENCE_TILE_GOAL
                     : ((i % 29 == 0) ? SENTIENCE_TILE_WALL
                                      : SENTIENCE_TILE_EMPTY);
             input.overlay = SENTIENCE_OVERLAY_NONE;
             input.sign_source_id = -1;
             input.gate_open = 1;
-
-            int32_t contradictions = 0;
-            int32_t source_contradictions = 0;
-            beliefs.update_from_observation(
-                step, &input, 1, &contradictions, &source_contradictions);
+            visible[static_cast<size_t>(i)] = input;
 
             sentience::BeliefCell expected{};
             expected.x = input.x;
@@ -117,24 +106,24 @@ int main() {
             expected.gate_open = input.gate_open;
             expected.relay_active = input.relay_active;
             expected.sign_source_id = input.sign_source_id;
-            expected.first_seen_step = step;
-            expected.last_seen_step = step;
+            expected.first_seen_step = round;
+            expected.last_seen_step = round;
             expected.confidence = 1.0f;
             expected.observed_damage = 0.0f;
             observed.push_back(expected);
-
-            if (beliefs.cells.size() > static_cast<size_t>(kMemoryLimit)) {
-                std::cerr << "FAIL: memory limit exceeded at step "
-                          << step << ": " << beliefs.cells.size() << "\n";
-                return 1;
-            }
         }
 
-        if (beliefs.cells.size() == 0 ||
-            beliefs.cells.size() > static_cast<size_t>(kMemoryLimit)) {
-            std::cerr << "FAIL: invalid retained-cell count after round "
-                      << round << ": " << beliefs.cells.size() << "\n";
-            return 2;
+        int32_t contradictions = 0;
+        int32_t source_contradictions = 0;
+        beliefs.update_from_observation(
+            round, visible.data(), kInputCells,
+            &contradictions, &source_contradictions);
+
+        if (beliefs.cells.size() != static_cast<size_t>(kMemoryLimit)) {
+            std::cerr << "FAIL: expected " << kMemoryLimit
+                      << " retained cells after round " << round
+                      << ", got " << beliefs.cells.size() << "\n";
+            return 1;
         }
 
         std::vector<sentience::BeliefCell> expected_retained = observed;
@@ -146,7 +135,7 @@ int main() {
                       if (a.x != b.x) return a.x < b.x;
                       return a.y < b.y;
                   });
-        expected_retained.resize(beliefs.cells.size());
+        expected_retained.resize(kMemoryLimit);
         std::sort(expected_retained.begin(), expected_retained.end(),
                   [](const auto& a, const auto& b) {
                       if (a.x != b.x) return a.x < b.x;
@@ -164,42 +153,36 @@ int main() {
                       return a.y < b.y;
                   });
 
-        if (actual_retained.size() != expected_retained.size()) {
-            std::cerr << "FAIL: retained count differs from reference set\n";
-            return 3;
-        }
-
         uint64_t fingerprint = 14695981039346656037ULL;
         for (size_t i = 0; i < actual_retained.size(); ++i) {
             if (!same_cell(actual_retained[i], expected_retained[i])) {
-                std::cerr << "FAIL: retained cell content/selection mismatch"
-                          << " after round " << round
-                          << " at sorted index " << i
+                std::cerr << "FAIL: tie-ranked retained cell mismatch after round "
+                          << round << " at index " << i
                           << " actual=(" << actual_retained[i].x << ","
                           << actual_retained[i].y << ") expected=("
                           << expected_retained[i].x << ","
                           << expected_retained[i].y << ")\n";
-                return 4;
+                return 2;
             }
             fingerprint = hash_cell(fingerprint, actual_retained[i]);
         }
 
-        if (round == kRounds && beliefs.get(goal_x, goal_y) == nullptr) {
+        const bool goal_retained = beliefs.get(goal_x, goal_y) != nullptr;
+        if (round == kRounds && !goal_retained) {
             std::cerr << "FAIL: final goal cell was discarded\n";
-            return 5;
+            return 3;
         }
 
         std::cout << "round=" << round
                   << " input_cells=" << observed.size()
                   << " retained_cells=" << actual_retained.size()
-                  << " goal_retained="
-                  << ((round == kRounds &&
-                       beliefs.get(goal_x, goal_y) != nullptr) ? 1 : 0)
+                  << " tie_groups=present"
+                  << " goal_retained=" << (goal_retained ? 1 : 0)
                   << " fingerprint=" << std::hex << std::setw(16)
                   << std::setfill('0') << fingerprint << std::dec << "\n";
     }
 
-    std::cout << "PASS: consolidation retained the reference top-ranked cells "
-              << "with exact field equality and deterministic fingerprints.\n";
+    std::cout << "PASS: consolidation selected the exact reference top-ranked "
+              << "set under tied scores and preserved every retained field.\n";
     return 0;
 }
