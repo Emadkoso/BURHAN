@@ -18,6 +18,11 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest benchmark revision queued/running; each run is expensive.
+concurrency:
+  group: batch-sliced-perf-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sliced-benchmark:
     name: Apple Silicon / Clang / sequential 2x2 A-B / 2000 NPC
