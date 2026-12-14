@@ -16,10 +16,12 @@
 // and BeliefStore::consolidate as well as the Homeostasis path; limiting the
 // pragma to update() therefore did not satisfy the cross-architecture gate.
 // Keep this policy translation-unit scoped. Do not re-enable "fast" below.
+#if SENTIENCE_DISABLE_FMA
 #if defined(__clang__)
 #pragma clang fp contract(off)
 #elif defined(__GNUC__)
 #pragma GCC optimize ("fp-contract=off")
+#endif
 #endif
 
 namespace {
@@ -337,7 +339,11 @@ void BeliefStore::consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, flo
         consolidate_scratch_.end(),
         [](const ConsolidateItem& a, const ConsolidateItem& b) {
             if (a.score != b.score) return a.score > b.score;
+#if SENTIENCE_DISABLE_TIEBREAK
+            return false;
+#else
             return a.key < b.key;
+#endif
         }
     );
 
@@ -1218,10 +1224,12 @@ bool BrainInstance::serialize_state(std::vector<uint8_t>& out) const {
     beliefs_.cells.for_each([&](uint64_t key, const BeliefCell& cell) {
         ordered_cells.emplace_back(key, cell);
     });
+#if !SENTIENCE_DISABLE_TIEBREAK
     std::sort(ordered_cells.begin(), ordered_cells.end(),
               [](const auto& a, const auto& b) {
                   return a.first < b.first;
               });
+#endif
     for (const auto& entry : ordered_cells) {
         const BeliefCell& cell = entry.second;
         writer.i32(cell.x);
