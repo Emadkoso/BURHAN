@@ -7,7 +7,7 @@
 
 ## ملخص بالعربية
 
-هذه الصفحة هي المرجع الموحد لحالة المشروع والتحقق. نجاح CI يعني نجاح الوظائف التي شغّلها ذلك المسار فقط؛ ولا يعني اعتمادًا إنتاجيًا أو تشغيلًا داخل Unity Editor أو تحسنًا مثبتًا في قدرات نموذج لغوي.
+هذه الصفحة هي المرجع الموحد لحالة المشروع والتحقق. أكد مالك المشروع تشغيل SENTIENCE فعليًا داخل Unity وGodot؛ لذلك يُصنّف التكاملان كتكاملين عاملين تم التحقق من تشغيلهما بحسب تأكيد المالك، وليس كعينات مصدرية فقط. نجاح CI يعني نجاح الوظائف التي شغّلها ذلك المسار فقط؛ ولا يعني اعتمادًا إنتاجيًا أو تحسنًا مثبتًا في قدرات نموذج لغوي.
 
 ## Product definition
 
@@ -26,9 +26,9 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | Python distribution | Package build and release-archive install smoke jobs succeeded in main CI #308 and PR #50 CI #307 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
 | Unity portable C# core | Portable C# core job succeeded in main CI #308 and PR #50 CI #307 | Portable build/test only |
-| Unity existing-NPC sample | Package Manager sample now contains a concrete grid/XZ NavMesh observation + executor adapter; source-reviewed only | Source only; not runtime-verified |
-| Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
-| Unreal / Godot | Community source materials; no engine runtime validation | Source only |
+| Unity integration | Owner confirms actual runtime operation of SENTIENCE inside Unity; CI portable C# checks are separate evidence | Runtime operation owner-confirmed; exact editor/player version and reproducible logs not yet attached here |
+| Godot integration | Owner confirms actual runtime operation of SENTIENCE inside Godot; repository's Godot bridge guide must be reconciled with this status | Runtime operation owner-confirmed; exact Godot version, GDExtension build details and reproducible logs not yet attached here |
+| Unreal integration | Community source materials; no engine runtime validation | Source only |
 | Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
 | Agent Brain live-model utility | Current CI validates the paired benchmark CLI and runs an offline scripted probe; it does not execute a live paired-model comparison | Not established |
 | NPC C# semantic memory | Bounded in-process structured facts; no persistence contract in this store | Runtime state only |
@@ -44,9 +44,11 @@ The semantic-memory-holdout job was **skipped** in this main-branch run. Do not 
 
 PR #50's current head `763fd93f93e65903b4f268f15464c68845b49073` completed all nine jobs successfully, including the latest Wilcoxon fallback regression test and a semantic-memory diagnostic. The diagnostic reported `passed=true` and `semantic_answerability_gate_passed=true`, but `release_gate_passed=false`; its source explicitly labels the 100-query dataset previously inspected and not a blind holdout. The 40-request host-LLM verifier sample is bounded and is not a calibrated probability model. PR #50 remains open and unmerged.
 
-### PR #49 Unity status
+### Engine runtime status
 
-PR #49 contains Unity interaction-handler lifecycle changes and EditMode test source. No GitHub Actions run was found for its current head during the latest review. Its Vercel deployment status is not a Unity test result. Unity Editor Test Runner, Play Mode, and a real game build remain unverified. PR #49 remains open and currently reports `mergeable=false`; do not merge until the branch/base conflict state is resolved and the Unity tests are executed.
+The project owner has explicitly confirmed that SENTIENCE has been run inside both Unity and Godot. The canonical support classification is therefore **runtime integration — owner-confirmed** for both engines, not source-only or demo-only. The current repository review did not independently reproduce those runs or find versioned Editor/Play Mode and Godot runtime logs attached to the current main branch. This is an evidence-packaging gap, not a claim that the integrations do not work.
+
+PR #49 separately contains Unity interaction-handler lifecycle changes and EditMode test source. No GitHub Actions run was found for its current head during the latest review. Its Vercel deployment status is not a Unity test result. PR #49 remains open and currently reports `mergeable=false`; this PR state does not invalidate the owner's report that the Unity integration itself has run.
 
 ## Proprietary licensing and rights audit
 
@@ -61,9 +63,10 @@ The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity pac
 - A deterministic offline benchmark validates only the harness/runtime contracts it covers, not live provider behavior.
 - Historical benchmark figures are specific to their recorded code, scenarios, hardware, seeds, and methodology. They are not universal performance guarantees.
 - The current synthetic 200-NPC smoke benchmark measured approximately 23.25 group simulation ticks per second for 50 ticks; the output field name `fps_impact_at_200_npc` is misleading and this is not rendered Unity FPS.
-- Portable C# compilation is not Unity Editor/Play Mode verification.
-- The new existing-NPC NavMesh sample is source-reviewed only until imported and run in Unity Editor/Play Mode.
-- Source files for Unreal and Godot are not proof of working engine integrations.
+- Portable C# compilation is not, by itself, Unity Editor/Play Mode verification; the separate owner-confirmed Unity runtime report is recorded above.
+- The Package Manager NavMesh sample has a narrower evidence status than the overall Unity integration; do not infer that every sample path has been run.
+- Godot runtime operation is owner-confirmed; the exact version/build/runtime evidence has not yet been attached to this status record.
+- Source files for Unreal are not proof of a working engine integration.
 - A successful CI run is not a production-readiness certification.
 
 ## Documentation authority
