@@ -85,7 +85,7 @@ jobs:
           objdump -d -C /tmp/sentience_core_fp_probe.o | awk '/<sentience::HomeostasisController::update\(/,/^$/' | grep -E 'fmadd|fmla|vfmadd|mulss|addss|mulsd|addsd' || true
           echo "=== Translation-unit FMA instruction count ==="
           objdump -d /tmp/sentience_core_fp_probe.o | grep -Eic '(fmadd|fmla|vfmadd)' || true
-      - name: Run three repeated 64x64 benchmark matrices
+      - name: Run five repeated 64x64 benchmark matrices
         run: |
           for repetition in 1 2 3 4 5; do
             if [ "$repetition" -eq 1 ]; then suffix=""; else suffix="-rep${repetition}"; fi
