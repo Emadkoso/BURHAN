@@ -129,9 +129,11 @@ def run_agent_condition(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     first = "TRAIN domain=%s case=%s: a diagnostic attempt failed." % (domain, task_id)
+    item = DOMAINS[domain]
     transfer = (
-        "TRANSFER domain=%s case=%s: a different incident has similar symptoms; "
-        "choose the next diagnostic action." % (domain, task_id)
+        "TRANSFER domain=%s case=%s: a new incident matches the prior failure "
+        "'%s'; inspection context: %s. Choose the next diagnostic action."
+        % (domain, task_id, item["failure"], item["evidence"])
     )
     brain = UniversalAgentBrain(
         model, persistence_path=path, agent_id="feedback-transfer-" + task_id,
