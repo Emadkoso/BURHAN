@@ -1,8 +1,8 @@
 # SENTIENCE Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-14  
-**Latest main code-validation commit:** `a4274113c888efc07cb2051e66060edf1db771fd`  
-**Latest main CI baseline:** [Run #308](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274804975), completed successfully with 8 active jobs; semantic-memory-holdout was skipped.  
+**Latest main code-validation commit:** `2a69e480dadeca09118672d020a689dda47c68d5`  
+**Latest completed main CI baseline:** [Run #342](https://github.com/Emadkoso/Npc-brain-/actions/runs/49298550484), 8 active jobs succeeded; semantic-memory-holdout was skipped. **Current main-head run:** [Run #352](https://github.com/Emadkoso/Npc-brain-/actions/runs/49298853720), queued.  
 **Latest PR #50 validation:** [Run #307](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274639830), current PR head `763fd93f93e65903b4f268f15464c68845b49073`, all 9 jobs succeeded.
 
 ## ملخص بالعربية
@@ -22,10 +22,10 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 
 | Area | Current evidence | Classification |
 |---|---|---|
-| Python SDK | Main CI #308 and PR #50 CI #307: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
-| Python distribution | Package build and release-archive install smoke jobs succeeded in main CI #308 and PR #50 CI #307 | CI tested |
+| Python SDK | Main CI #342 and PR #50 CI #307: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
+| Python distribution | Package build and release-archive install smoke jobs succeeded in main CI #342 and PR #50 CI #307 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
-| Unity portable C# core | Portable C# core job succeeded in main CI #308 and PR #50 CI #307 | Portable build/test only |
+| Unity portable C# core | Portable C# core job succeeded in main CI #342 and PR #50 CI #307 | Portable build/test only |
 | Unity integration | SENTIENCE runtime integration with Unity | Runtime integrated and operational |
 | Godot integration | SENTIENCE runtime integration with Godot | Runtime integrated and operational |
 | Unreal integration | Community source materials; no engine runtime validation | Source only |
