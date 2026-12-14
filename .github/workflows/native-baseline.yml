@@ -1,0 +1,66 @@
+name: Native Baseline and Cross-Architecture Parity
+
+on:
+  push:
+    branches: [feat/bench-baseline]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  native-baseline:
+    name: Native baseline (\${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-22.04
+            expected_machine: x86_64
+          - arch: arm64
+            runner: macos-14
+            expected_machine: arm64
+    runs-on: \${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        env:
+          EXPECTED_MACHINE: \${{ matrix.expected_machine }}
+        run: |
+          ACTUAL_MACHINE="$(uname -m)"
+          echo "Expected: $EXPECTED_MACHINE"
+          echo "Actual:   $ACTUAL_MACHINE"
+          test "$ACTUAL_MACHINE" = "$EXPECTED_MACHINE"
+      - name: Build instrumented native benchmark
+        run: make -C sentience/core/native baseline-runner CXX=c++
+      - name: Run 64x64 baseline matrix
+        run: |
+          python benchmarks/native_baseline.py \
+            --runner sentience/core/native/build/native_baseline_runner \
+            --ticks 100 \
+            --output native-baseline-\${{ matrix.arch }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-baseline-\${{ matrix.arch }}
+          path: native-baseline-\${{ matrix.arch }}.json
+          if-no-files-found: error
+          retention-days: 30
+
+  compare-parity:
+    name: Compare x86_64 and ARM64 deterministic hashes
+    needs: native-baseline
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: native-baseline-*
+          path: artifacts
+          merge-multiple: true
+      - name: Require matching command hashes
+        run: |
+          python benchmarks/compare_native_parity.py \
+            artifacts/native-baseline-x86_64.json \
+            artifacts/native-baseline-arm64.json
