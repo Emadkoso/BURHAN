@@ -280,11 +280,14 @@ int main(int argc, char** argv) {
             else sentience_brain_step(brain, &obs, &out);
             const uint64_t allocations =
                 measure_allocations ? sentience_alloc_tracking_end() : 0;
+            uint64_t allocation_sites[SENTIENCE_ALLOC_SITE_COUNT]{};
+            if(measure_allocations) sentience_alloc_tracking_get_site_counts(allocation_sites,SENTIENCE_ALLOC_SITE_COUNT);
 
             if (measure_allocations) {
                 *allocation_sum += allocations;
                 *allocation_max = std::max(*allocation_max, allocations);
                 if (allocations > 0) ++(*allocation_tick_calls);
+                for(uint32_t site=0;site<SENTIENCE_ALLOC_SITE_COUNT;++site) allocation_site_totals[site]+=allocation_sites[site];
             }
             if (cached_fast_hits && out.cached_fast_hit) ++(*cached_fast_hits);
             if (hash && discrete_hash && float_hash && confidence_hash &&
@@ -323,6 +326,8 @@ int main(int argc, char** argv) {
     uint64_t allocations_total = 0;
     uint64_t allocations_max = 0;
     uint64_t allocating_tick_calls = 0;
+    uint64_t allocation_site_totals[SENTIENCE_ALLOC_SITE_COUNT]{};
+    const char* allocation_site_names[SENTIENCE_ALLOC_SITE_COUNT]={"unknown","belief_map","source_trust","consolidate_scratch","search_slots","open_heap","bfs_queue","cached_path"};
     uint64_t cached_fast_hits = 0;
     uint64_t parity_hash = 1469598103934665603ULL;
     uint64_t discrete_parity_hash = 1469598103934665603ULL;
@@ -493,6 +498,9 @@ int main(int argc, char** argv) {
               << "\"npc_steps_with_allocations\":" << allocating_tick_calls << ","
               << "\"max_operator_new_calls_per_npc_step\":" << allocations_max << ","
               << "\"scope\":\"current-thread scalar/array operator new; direct malloc is not intercepted\"},"
+    std::cout << "\"allocation_site_counts\":{";
+    for(uint32_t site=0;site<SENTIENCE_ALLOC_SITE_COUNT;++site){if(site)std::cout<<",";std::cout<<"\""<<allocation_site_names[site]<<"\":"<<allocation_site_totals[site];}
+    std::cout << "},"
               << "\"parity_hash\":\"" << std::hex << parity_hash << "\","
               << "\"discrete_parity_hash\":\"" << discrete_parity_hash << "\","
               << "\"float_parity_hash\":\"" << float_parity_hash << "\","
