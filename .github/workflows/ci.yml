@@ -31,7 +31,6 @@ jobs:
           shellcheck -s sh run_full_benchmark.sh scripts/package_release_candidate.sh
           actionlint .github/workflows/*.yml
 
-jobs:
   python-sdk-and-benchmarks:
     runs-on: ubuntu-22.04
     strategy:
