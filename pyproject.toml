@@ -5,10 +5,10 @@ build-backend = "hatchling.build"
 [project]
 name = "sentience-npc"
 version = "1.5.1-rc.1"
-description = "Dual cognitive runtime: offline deterministic NPC AI SDK plus a model-agnostic Agent Brain preview, with C++17 and Python interfaces."
+description = "Proprietary dual cognitive runtime: offline deterministic NPC AI SDK plus a model-agnostic Agent Brain preview, with C++17 and Python interfaces."
 readme = "README.md"
 requires-python = ">=3.9"
-license = {text = "AGPL-3.0-or-later OR LicenseRef-SENTIENCE-Commercial"}
+license = {text = "LicenseRef-SENTIENCE-Proprietary"}
 authors = [
   {name = "Emad Koso"}
 ]
@@ -29,7 +29,6 @@ keywords = [
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: GNU Affero General Public License v3 or later (AGPLv3+)",
   "License :: Other/Proprietary License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.9",
