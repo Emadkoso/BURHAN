@@ -375,6 +375,10 @@ int main(int argc, char** argv) {
     cache_diag.first_update_damage_ratio_bits = 1469598103934665603ULL;
     cache_diag.first_update_stress_delta_bits = 1469598103934665603ULL;
     cache_diag.first_update_stress_final_bits = 1469598103934665603ULL;
+    cache_diag.first_update_prediction_error_bits = 1469598103934665603ULL;
+    cache_diag.first_update_last_damage_bits = 1469598103934665603ULL;
+    cache_diag.first_update_stress_before_bits = 1469598103934665603ULL;
+    cache_diag.first_update_last_event = 1469598103934665603ULL;
     std::vector<double> belief_cell_counts;
     std::vector<double> belief_map_capacity_slots;
     std::vector<double> belief_map_allocated_bytes;
@@ -459,6 +463,10 @@ int main(int argc, char** argv) {
         cache_diag.first_update_damage_ratio_bits = append_u64_hash(cache_diag.first_update_damage_ratio_bits, one.first_update_damage_ratio_bits);
         cache_diag.first_update_stress_delta_bits = append_u64_hash(cache_diag.first_update_stress_delta_bits, one.first_update_stress_delta_bits);
         cache_diag.first_update_stress_final_bits = append_u64_hash(cache_diag.first_update_stress_final_bits, one.first_update_stress_final_bits);
+        cache_diag.first_update_prediction_error_bits = append_u64_hash(cache_diag.first_update_prediction_error_bits, one.first_update_prediction_error_bits);
+        cache_diag.first_update_last_damage_bits = append_u64_hash(cache_diag.first_update_last_damage_bits, one.first_update_last_damage_bits);
+        cache_diag.first_update_stress_before_bits = append_u64_hash(cache_diag.first_update_stress_before_bits, one.first_update_stress_before_bits);
+        cache_diag.first_update_last_event = append_u64_hash(cache_diag.first_update_last_event, one.first_update_last_event);
     }
 
     std::cout << std::fixed << std::setprecision(6)
@@ -535,7 +543,11 @@ int main(int argc, char** argv) {
               << "\"energy_ratio\":\"" << cache_diag.first_update_energy_ratio_bits << "\","
               << "\"damage_ratio\":\"" << cache_diag.first_update_damage_ratio_bits << "\","
               << "\"stress_delta\":\"" << cache_diag.first_update_stress_delta_bits << "\","
-              << "\"stress_final\":\"" << cache_diag.first_update_stress_final_bits << std::dec << "\"},"
+              << "\"stress_final\":\"" << cache_diag.first_update_stress_final_bits << "\","
+              << "\"prediction_error\":\"" << cache_diag.first_update_prediction_error_bits << "\","
+              << "\"last_damage\":\"" << cache_diag.first_update_last_damage_bits << "\","
+              << "\"stress_before\":\"" << cache_diag.first_update_stress_before_bits << "\","
+              << "\"last_event\":\"" << cache_diag.first_update_last_event << std::dec << "\"},"
               << "\"numeric_op_diagnostics\":{"
               << "\"stress\":{"
               << "\"add\":" << cache_diag.stress_op_add << ","
