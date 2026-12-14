@@ -368,7 +368,7 @@ int main(int argc, char** argv) {
     SentienceBrainStats final_stats{};
     sentience_brain_get_stats(brains.front(), &final_stats);
     SentienceCacheMissCounters cache_diag{};
-    SentienceCacheMissCounters fma_path_coverage{};
+    SentienceFmaPathCoverage fma_path_coverage{};
     for (SentienceBrainHandle* brain : brains) {
         SentienceFmaPathCoverage one{};
         sentience_brain_get_fma_path_coverage(brain, &one);
