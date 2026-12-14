@@ -371,8 +371,10 @@ def main():
             base_url=args.answerability_base_url,
             model=args.answerability_model,
             api_key=args.answerability_api_key,
-            # Stay comfortably below Cohere Trial's 20 requests/minute cap.
-            # The 4.5s interval also leaves room for other usage on the same key.
+            # This benchmark waits for optional asynchronous verification only
+            # after local retrieval has completed. Give the free-tier endpoint
+            # a bounded but realistic response window.
+            timeout=120.0,
             min_request_interval_seconds=4.5,
         )
         answerability_verifier = build_semantic_answerability_policy(chat_adapter)
@@ -522,7 +524,26 @@ def main():
             and semantic_gate_passed
         ),
         "semantic_answerability_gate_passed": semantic_gate_passed,
-        "release_gate_passed": False,
+        "release_gate_requirements": {
+            "blind_holdout_verified": False,
+            "validation_threshold_calibrated": False,
+            "false_accept_rate_is_zero": (
+                semantic["false_positive_rate_on_unanswerable"] == 0.0
+            ),
+            "acceptance_recall_at_least_85_percent": (
+                semantic["recall_at_5"] >= 0.85
+            ),
+            "local_deterministic_acceptance": True,
+            "llm_not_on_retrieval_critical_path": True,
+        },
+        "release_gate_passed": all([
+            False,  # No sequestered blind holdout has been run.
+            False,  # No separate validation-set PR calibration is recorded yet.
+            semantic["false_positive_rate_on_unanswerable"] == 0.0,
+            semantic["recall_at_5"] >= 0.85,
+            True,
+            True,
+        ]),
         "query_manifest": [
             {"query": query, "expected_id": expected}
             for query, expected in queries
