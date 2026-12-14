@@ -1,13 +1,14 @@
 # Community integrations
 
-Unity is the only officially supported game engine. The Unreal and Godot
-materials below are community-maintained, source-level only, and have no
-runtime verification. They are not production-supported integrations.
+Unity and Godot are recorded as runtime integrations based on the project
+owner's confirmation that SENTIENCE has been run inside both engines. Exact
+engine versions, target platforms, and reproducible run logs should be attached
+to the project evidence record. Unreal remains community-maintained,
+source-level only, and has no runtime verification.
 
 - [Unreal source integration](UNREAL_EXISTING_NPC_TUTORIAL.md)
 - [Godot source integration](GODOT_EXISTING_NPC_TUTORIAL.md)
 
 ## العربية
 
-Unity هو محرك الألعاب الوحيد المدعوم رسميًا. مواد Unreal وGodot أدناه مجتمعية
-ومصدرية فقط، ولم تخضع للتحقق وقت التشغيل، ولا تُعد تكاملات مدعومة للإنتاج.
+Unity وGodot مسجلان كتَكامُلَين عاملين وقت التشغيل وفق تأكيد مالك المشروع. يلزم إرفاق إصدارات المحركات والمنصات وسجلات التشغيل لإكمال حزمة الأدلة. Unreal ما زال مصدريًا فقط ولم يُتحقق من تشغيله.
