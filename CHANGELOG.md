@@ -1,3 +1,11 @@
+## Unreleased — deterministic retrieval and optional asynchronous verification
+
+- Make local AL-MIZAN evidence governance the only memory-acceptance decision on the retrieval critical path; host LLM answerability checks run asynchronously and cannot block or veto local retrieval.
+- Bound optional verifier work with duplicate suppression, a short-lived result cache, a bounded in-flight queue, explicit deferred-work diagnostics, and an out-of-path wait/diagnostics API.
+- Add bounded provider retry budgets, exponential backoff for transient transport/server failures, and quota-aware 429 handling.
+- Add precision-recall threshold calibration that selects the highest-recall operating point with exactly zero false accepts, with an explicit 85% recall target.
+- Calibrate the cross-encoder threshold on a separate validation partition and compute release-gate status from numeric requirements; the known diagnostic dataset remains ineligible as a blind release holdout.
+
 ## Unreleased — English Agent Brain semantic retrieval
 - Add an optional lazy-loaded `intfloat/e5-small-v2` embedding provider with distinct query and passage prefixes; the default installation remains free of eager model downloads.
 - Normalize English retrieval tokens and split underscore-delimited identifiers while retaining lexical fallback when semantic dependencies are unavailable.
