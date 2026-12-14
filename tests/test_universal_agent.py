@@ -858,6 +858,25 @@ def test_cross_encoder_reranker_diagnostics_report_raw_score_and_gate():
     assert details[0]["accepted"] is True
 
 
+def test_optional_async_verifier_cannot_bypass_local_reranker_threshold():
+    from threading import Event
+
+    called = Event()
+    brain = UniversalAgentBrain(
+        ScriptedModel([]),
+        reranker_fn=lambda query, passage: -1.0,
+        reranker_threshold=0.5,
+        answerability_fn=lambda query, features: called.set() or True,
+    )
+    brain.memory.observe(
+        "project-fact", {"statement": "The project is called SENTIENCE."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    assert brain._recall("What is the project called?") == []
+    assert not called.is_set()
+
+
 def test_optional_answerability_policy_is_async_and_cannot_veto_local_recall():
     from threading import Event
 
