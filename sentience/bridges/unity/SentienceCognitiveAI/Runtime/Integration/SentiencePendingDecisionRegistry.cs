@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Emad Koso. All rights reserved. SENTIENCE proprietary software; use and distribution require a separate written license.
+
 using System;
 using System.Collections.Generic;
 using System.Threading;

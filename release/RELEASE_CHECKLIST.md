@@ -20,7 +20,7 @@ A checked item must have reproducible evidence tied to the exact commit being re
 | Unreal / Godot | Community source-only; not runtime-verified | Do not claim official support |
 | Agent Brain | Development preview | External model required; not production-certified |
 | Live-model evaluation | Small historical pilot only | Not broad evidence of improvement or superiority |
-| Commercial rights provenance | File-by-file audit pending | Blocking for a fully cleared closed-source distribution |
+| Commercial rights provenance | Unity package source metadata aligned after rights-holder confirmation; full repo/binary/dependency audit pending | Blocking for a fully cleared closed-source distribution |
 
 ## Release-candidate gates
 
@@ -34,7 +34,8 @@ A checked item must have reproducible evidence tied to the exact commit being re
 
 ### Proprietary licensing and provenance
 - [ ] Complete file-by-file copyright, contributor, and license-header review, including historical Apache-2.0, AGPL-3.0, and legacy notices.
-- [ ] Resolve the Unity package's explicit Apache-2.0 LICENSE, NOTICE, package.json declaration, and ENTITY 8 / SENTIENCE Research source header; obtain documented relicensing authority or exclude/replace it before claiming a fully proprietary Unity release.
+- [x] Record the rights holder's explicit confirmation of ownership/control of ENTITY 8 / SENTIENCE Research and authority to designate new Unity package distributions as proprietary; align package LICENSE, NOTICE, package.json, and all 19 C# source headers. Prior Apache-2.0 grants, if any, remain unaffected.
+- [ ] Verify provenance and third-party contents of the bundled Unity native binary (`Plugins/x86_64/libsentience_core.so`) before including it in a proprietary release.
 - [ ] Review every dependency and third-party notice in the exact distribution archive.
 - [ ] Confirm every component in the closed-source build is owned by the Licensor or can lawfully be distributed in compiled form under its applicable license.
 - [ ] Exclude, replace, or separately comply with any component that cannot be included in the proprietary distribution.

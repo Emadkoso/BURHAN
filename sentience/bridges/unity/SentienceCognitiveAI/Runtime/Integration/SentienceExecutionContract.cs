@@ -1,3 +1,5 @@
+// Copyright (c) 2026 Emad Koso. All rights reserved. SENTIENCE proprietary software; use and distribution require a separate written license.
+
 using Sentience.CognitiveAI.Native;
 
 namespace Sentience.CognitiveAI.Integration
