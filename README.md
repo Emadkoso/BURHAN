@@ -137,14 +137,11 @@ Unity هو المحرك الوحيد المدعوم رسميًا؛ وتكامل�
 
 تتضمن الوثائق مرجع الواجهة، ودليل دمج Unity، والقيود المعروفة، ونتائج الأداء. راجع الروابط أعلاه. الإصدار الحالي هو **1.5.1-rc.1**.
 
-## الترخيص المزدوج (Dual License)
+## Proprietary licensing
 
-يخضع مشروع **SENTIENCE** لنظام **الترخيص المزدوج (`AGPL-3.0-or-later` أو `Commercial License`)**:
+SENTIENCE is being transitioned to a fully proprietary, closed-source commercial product. Access to the private repository does not grant a right to use, copy, modify, or redistribute the source code. Customer use will be limited to compiled deliverables under a separately executed commercial agreement. See [LICENSE](LICENSE), [the draft commercial agreement](LICENSE-COMMERCIAL.md), and [NOTICE](NOTICE).
 
-1. **الترخيص مفتوح المصدر (`AGPL-3.0-or-later` — `LICENSE-AGPL-3.0.txt`):**
-   - للمشاريع مفتوحة المصدر، والبحث العلمي، والتقييم، بشرط الالتزام الكامل بشروط `AGPL-3.0`، بما في ذلك إتاحة الكود المصدري الكامل للعمل المشتق عند انطباق شروط الترخيص.
-2. **الترخيص التجاري (`LICENSE-COMMERCIAL.md`):**
-   - مطلوب للاستخدام المغلق المصدر أو التجاري الذي لا يلتزم بمتطلبات الكشف المصدري في `AGPL-3.0`.
+**Rights qualification:** historical releases and files carrying separate Apache-2.0, AGPL-3.0, or third-party notices remain subject to their applicable terms. The file-level provenance and dependency audit is a release gate; this README does not claim that audit is complete.
 
 ## Reproduce All Verified Checks
 ```bash
