@@ -2,10 +2,17 @@
 
 Branch: `fix/cache-tiebreak-for-each-audit`.
 
-## Repository-wide `for_each_mut` search status
+## `for_each_mut` audit: native code and bindings
 
-All 20 C/C++ source/header files in the repository tree were fetched and scanned for the exact token `for_each_mut`. The only match is the method declaration at `sentience/core/native/src/sentience_core.hpp:135`; there are **zero call sites** in those C/C++ files. GitHub's indexed code-search response was empty but marked incomplete, so this does not certify every non-C/C++ text file under `sentience/`, `tests/`, and `scripts/`. Because `FlatCoordMap` is a native C++ type, the relevant implementation-level call-site audit is complete; a literal all-file recursive grep remains an explicit documentation/text-file check, not a proven zero across every file type.
+- All 20 C/C++ source/header files in the repository tree were fetched and scanned for the exact token `for_each_mut`. The only match is the method declaration at `sentience/core/native/src/sentience_core.hpp:135`; there are **zero call sites** in those C/C++ files.
+- Python native binding reviewed: `sentience/native_bridge.py`. It uses `ctypes.CDLL` and binds only exported `sentience_brain_*` C ABI functions. It does not bind C++ objects, accept C++ callbacks, or expose `for_each_mut`.
+- Unity C# bindings reviewed: `SentienceNativeInterop.cs` and `SentienceAdapterInterop.cs`. Their `DllImport` declarations call only exported C ABI entry points; neither declares nor can name `FlatCoordMap::for_each_mut`.
+- The C ABI header `sentience_c_api.h` exports opaque brain/adapter handles and functions, with no `for_each_mut` entry point.
+- The legacy Unity `SentienceBridge.cs` starts a Python process and exchanges JSON; it does not invoke native C++ methods.
+- The native Unreal/Godot bridges compile or include native C++ implementation code; they are covered by the C/C++ source scan above.
+- The repository tree contains no `.pyi`, `.swig`, `.go`, or `.rs` binding source files.
 
+Conclusion: no current Python/C# binding path exposes `for_each_mut`. The method remains an internal C++ template method, not an exported ABI surface.
 ## Native `FlatCoordMap::for_each` call-site audit
 
 Scope: the five call sites in `sentience/core/native/src/sentience_core.cpp`.
@@ -30,10 +37,11 @@ The test covers:
 - `SENTIENCE_STATE_VERSION` is now `2`; new saves write canonical packed-key order.
 - The deserializer continues to accept version `1` because the record layout and field payloads are unchanged.
 - Loading a v1 save reconstructs the map; the next save writes v2 in canonical order.
-- The regression test emulates a v1 header, loads it, and verifies the migrated v2 bytes equal the canonical current save.
+- The local regression test covers v1 header acceptance and v2 round-trip.
+- The cross-platform migration test emits genuine v1 byte streams using the historical pre-v2 serializer and verifies both on x86_64 and ARM64.
 - Adapter envelope versioning remains separate; the nested brain state carries its own version.
 
-This is a compatible format evolution, not a breaking change to the field layout. Cross-platform replay equivalence still requires the pending Apple job and parity gate.
+This is a compatible format evolution, not a breaking change to the field layout. Cross-platform replay equivalence still requires the pending x86/ARM migration jobs and Apple parity gate.
 
 ## Scope limitations
 
