@@ -225,6 +225,10 @@ typedef struct SentienceCacheMissCounters {
     uint64_t first_update_damage_ratio_bits;
     uint64_t first_update_stress_delta_bits;
     uint64_t first_update_stress_final_bits;
+    uint64_t first_update_prediction_error_bits;
+    uint64_t first_update_last_damage_bits;
+    uint64_t first_update_stress_before_bits;
+    uint64_t first_update_last_event;
 } SentienceCacheMissCounters;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
