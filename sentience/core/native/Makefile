@@ -1,5 +1,11 @@
 CXX := g++
-CXXFLAGS := -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -Iinclude
+SENTIENCE_DISABLE_FMA ?= 1
+SENTIENCE_DISABLE_TIEBREAK ?= 0
+FP_CONTRACT := $(if $(filter 1,$(SENTIENCE_DISABLE_FMA)),off,fast)
+CXXFLAGS := -O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type -Iinclude \
+	-DSENTIENCE_DISABLE_FMA=$(SENTIENCE_DISABLE_FMA) \
+	-DSENTIENCE_DISABLE_TIEBREAK=$(SENTIENCE_DISABLE_TIEBREAK) \
+	-ffp-contract=$(FP_CONTRACT)
 LDFLAGS := -shared
 
 BUILD_DIR := build
