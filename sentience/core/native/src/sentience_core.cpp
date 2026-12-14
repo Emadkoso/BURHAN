@@ -384,6 +384,10 @@ void HomeostasisController::get_numeric_op_counters(SentienceCacheMissCounters& 
     out.first_update_damage_ratio_bits=numeric_op_counters_.first_update_damage_ratio_bits;
     out.first_update_stress_delta_bits=numeric_op_counters_.first_update_stress_delta_bits;
     out.first_update_stress_final_bits=numeric_op_counters_.first_update_stress_final_bits;
+    out.first_update_prediction_error_bits=numeric_op_counters_.first_update_prediction_error_bits;
+    out.first_update_last_damage_bits=numeric_op_counters_.first_update_last_damage_bits;
+    out.first_update_stress_before_bits=numeric_op_counters_.first_update_stress_before_bits;
+    out.first_update_last_event=numeric_op_counters_.first_update_last_event;
 #else
     (void)out;
 #endif
