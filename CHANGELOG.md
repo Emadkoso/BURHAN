@@ -1,3 +1,9 @@
+## Unreleased — Native baseline benchmark and cross-architecture parity
+- Add a reproducible 64x64 synthetic-world native benchmark for 3, 200, 1,000, and 2,000 NPCs, reporting per-decision and per-frame p50/p95/p99 latency, process high-water RSS, and CPU time.
+- Add test-binary-only allocation telemetry for current-thread C++ operator-new calls during each native step; direct malloc remains explicitly outside this counter's coverage.
+- Add deterministic command-output hashes and x86_64/ARM64 CI comparison; exclude wall-clock timing from parity hashes.
+- Keep production core behavior unchanged; results are native synthetic benchmarks and do not claim game-engine runtime performance.
+
 ## Unreleased — TII per-agent persistence regression
 - Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
 - Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
