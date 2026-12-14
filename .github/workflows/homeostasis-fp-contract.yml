@@ -62,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}
-          path: "$RUNNER_TEMP/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt"
+          path: ${{ runner.temp }}/consolidate-stress-${{ matrix.os }}-${{ matrix.compiler }}.txt
           if-no-files-found: error
           retention-days: 30
       - name: Verify entire native object contains no fused multiply-add
