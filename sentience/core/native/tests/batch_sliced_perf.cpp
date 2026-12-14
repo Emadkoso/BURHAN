@@ -4,8 +4,10 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <string>
 #include <limits>
 #include <numeric>
 #include <vector>
@@ -16,10 +18,10 @@ constexpr const char* kFmaMode = "off";
 #else
 constexpr const char* kFmaMode = "on";
 #endif
-#if SENTIENCE_DISABLE_TIEBREAK
-constexpr const char* kTieBreakMode = "off";
+#if SENTIENCE_DISABLE_ORDERING_FIXES
+constexpr const char* kOrderingFixesMode = "off";
 #else
-constexpr const char* kTieBreakMode = "on";
+constexpr const char* kOrderingFixesMode = "on";
 #endif
 using Clock = std::chrono::steady_clock;
 constexpr int32_t kNpcCount = 2000;
@@ -234,15 +236,23 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
 }
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--self-test-fail-gate") {
+        const bool deliberately_failing_case = (kFairnessThresholdMs + 0.001) <= kFairnessThresholdMs;
+        if (deliberately_failing_case) return 1;
+        std::cerr << "FAIL: 200 ms fairness gate exceeded in self-test\n";
+        return 2;
+    }
     bool fairness_gate_failed = false;
-    std::cout << "npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
+    const char* runner_name_env = std::getenv("RUNNER_NAME");
+    const char* runner_name = runner_name_env ? runner_name_env : "unknown";
+    std::cout << "runner_name,npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,"
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,derived_brain_path_threshold_us_per_npc,"
-                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,compile_fma,compile_tiebreak,p99_frame_ms,max_frame_ms\n";
+                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -256,7 +266,7 @@ int main() {
                      (!cached && !s.fairness_full_pass))) {
                     fairness_gate_failed = true;
                 }
-                std::cout << kNpcCount << "," << (cached ? "cached" : "full") << ","
+                std::cout << runner_name << "," << kNpcCount << "," << (cached ? "cached" : "full") << ","
                           << std::fixed << std::setprecision(3) << budget << "," << rep << ","
                           << s.observe_us << "," << s.brain_us << "," << s.total_us << ","
                           << s.observe_us_per_npc << "," << s.brain_us_per_npc << ","
@@ -268,7 +278,9 @@ int main() {
                           << kDerivedBrainPathThresholdUsPerNpc << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
                           << (budget == 5000.0 && cached ? (s.fairness_cached_pass ? "PASS" : "FAIL") : "N/A") << ","
-                          << kFmaMode << "," << kTieBreakMode << ","
+                          << kFmaMode << "," << kOrderingFixesMode << ","
+                          << (budget == 5000.0 ? s.brain_us_per_npc / kDerivedBrainPathThresholdUsPerNpc : 0.0) << ","
+                          << (budget == 5000.0 ? (kDerivedBrainPathThresholdUsPerNpc - s.brain_us_per_npc) * 100.0 / kDerivedBrainPathThresholdUsPerNpc : 0.0) << ","
                           << s.p99_frame_ms << "," << s.max_frame_ms << "\n";
             }
         }
