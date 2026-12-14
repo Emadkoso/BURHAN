@@ -52,7 +52,8 @@ class OpenAICompatibleChatAdapter:
 
     def __init__(self, base_url: str, model: str, api_key: Optional[str] = None,
                  timeout: float = 45.0, max_response_bytes: int = 1048576,
-                 min_request_interval_seconds: float = 0.0) -> None:
+                 min_request_interval_seconds: float = 0.0,
+                 retry_budget_seconds: float = 60.0) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
         if not isinstance(model, str) or not model.strip():
@@ -64,12 +65,16 @@ class OpenAICompatibleChatAdapter:
         if (not math.isfinite(float(min_request_interval_seconds))
                 or float(min_request_interval_seconds) < 0):
             raise ValueError("min_request_interval_seconds must be finite and non-negative")
+        if (not math.isfinite(float(retry_budget_seconds))
+                or float(retry_budget_seconds) <= 0):
+            raise ValueError("retry_budget_seconds must be finite and positive")
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self.timeout = float(timeout)
         self.max_response_bytes = int(max_response_bytes)
         self.min_request_interval_seconds = float(min_request_interval_seconds)
+        self.retry_budget_seconds = float(retry_budget_seconds)
         self._last_request_started_at: Optional[float] = None
         self._request_lock = RLock()
         self._rate_limit_error: Optional[str] = None
@@ -88,26 +93,33 @@ class OpenAICompatibleChatAdapter:
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
-        # Serialize calls and enforce a caller-selected minimum start interval.
-        # Retry a transient 429 only a bounded number of times; respect numeric
-        # Retry-After when supplied and never spin against an exhausted quota.
+        # Serialize calls, enforce a minimum start interval, and keep all
+        # retries within one explicit wall-clock budget.
         with self._request_lock:
             if self._rate_limit_error is not None:
                 raise RuntimeError(self._rate_limit_error)
             data = None
+            deadline = time.monotonic() + self.retry_budget_seconds
             for attempt in range(3):
                 now = time.monotonic()
                 if self._last_request_started_at is not None:
                     elapsed = now - self._last_request_started_at
-                    remaining = self.min_request_interval_seconds - elapsed
-                    if remaining > 0:
-                        time.sleep(remaining)
+                    remaining_interval = self.min_request_interval_seconds - elapsed
+                    if remaining_interval > 0:
+                        if now + remaining_interval >= deadline:
+                            raise TimeoutError("Model retry budget exhausted while rate limiting")
+                        time.sleep(remaining_interval)
+                remaining_budget = deadline - time.monotonic()
+                if remaining_budget <= 0:
+                    raise TimeoutError("Model retry budget exhausted")
                 self._last_request_started_at = time.monotonic()
                 request = urllib.request.Request(
                     endpoint, data=payload, headers=headers, method="POST"
                 )
                 try:
-                    with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    with urllib.request.urlopen(
+                        request, timeout=min(self.timeout, remaining_budget)
+                    ) as response:
                         raw = response.read(self.max_response_bytes + 1)
                         if len(raw) > self.max_response_bytes:
                             raise ValueError("Model endpoint response exceeds max_response_bytes")
@@ -118,33 +130,43 @@ class OpenAICompatibleChatAdapter:
                         exc.read().decode("utf-8", errors="replace")
                     )
                     message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
-                    if exc.code != 429:
+                    if exc.code == 429:
+                        if re.search(
+                            r"daily.{0,20}(limit|quota)|"
+                            r"(limit|quota).{0,20}(exhausted|depleted)|"
+                            r"insufficient credits",
+                            detail,
+                            flags=re.IGNORECASE,
+                        ):
+                            self._rate_limit_error = message
+                            raise RuntimeError(message)
+                        retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                        try:
+                            delay = float(retry_after) if retry_after is not None else 2.0 ** attempt
+                        except (TypeError, ValueError, OverflowError):
+                            delay = 2.0 ** attempt
+                    elif 500 <= exc.code <= 599:
+                        delay = 2.0 ** attempt
+                    else:
                         raise RuntimeError(message)
-                    # Daily quota exhaustion is not transient; cache it
-                    # immediately. Ordinary short-window throttling may recover.
-                    if re.search(
-                        r"daily.{0,20}(limit|quota)|"
-                        r"(limit|quota).{0,20}(exhausted|depleted)|"
-                        r"insufficient credits",
-                        detail,
-                        flags=re.IGNORECASE,
-                    ):
-                        self._rate_limit_error = message
-                        raise RuntimeError(message)
-                    if attempt >= 2:
-                        self._rate_limit_error = message
-                        raise RuntimeError(message)
-                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
-                    try:
-                        delay = float(retry_after) if retry_after is not None else 30.0
-                    except (TypeError, ValueError, OverflowError):
-                        delay = 30.0
-                    time.sleep(max(1.0, min(delay, 90.0)))
-                except urllib.error.URLError as exc:
-                    raise RuntimeError(
-                        "Model endpoint connection failed: %s"
-                        % _redact_model_error_detail(exc.reason)
-                    )
+                    remaining_budget = deadline - time.monotonic()
+                    if attempt >= 2 or remaining_budget <= 0 or delay >= remaining_budget:
+                        if exc.code == 429:
+                            self._rate_limit_error = message
+                        raise RuntimeError(
+                            "%s; bounded retry budget exhausted" % message
+                        )
+                    time.sleep(max(0.0, delay))
+                except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                    remaining_budget = deadline - time.monotonic()
+                    if attempt >= 2 or remaining_budget <= 0:
+                        raise RuntimeError(
+                            "Model endpoint transient failure after bounded retries: %s"
+                            % _redact_model_error_detail(getattr(exc, "reason", exc))
+                        )
+                    time.sleep(min(2.0 ** attempt, remaining_budget))
+            if data is None:
+                raise RuntimeError("Model endpoint did not return a response within retry budget")
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
