@@ -11,3 +11,12 @@
 - A stronger reference-selection test now checks every retained cell field against the top-ranked reference set and emits a deterministic per-round fingerprint. CI comparison of Apple Silicon against Linux ARM64 is pending after the latest test/workflow update.
 - The translation-unit-wide policy addresses floating-point contraction only; it does not itself prove functional correctness of consolidation.
 - Do not replace the translation-unit-wide policy with a Homeostasis-only/function-scoped policy without a passing memory-pressure test and rechecked cross-architecture parity.
+
+## Cross-architecture parity investigation
+
+- The earlier no-FP-contraction 64x64 benchmark showed Apple Silicon versus Linux ARM64 mismatches in all 16 cases, including both discrete and floating-point parity hashes. FMA absence alone therefore did not close the parity gate.
+- Code inspection found that the A* heap comparator ordered nodes by `f` only. Equal-`f` nodes had no deterministic secondary order, allowing standard-library heap implementations to choose different expansion sequences.
+- The candidate branch now uses a total ordering by `f`, then `g`, then packed coordinate key. This is a diagnostic candidate fix, not yet accepted.
+- The new 16-case parity runner currently produces identical hashes on Linux x86_64 and ARM64 with GCC and Clang. Apple Silicon parity is pending.
+- Five-run performance data from the earlier benchmark indicates the full no-FP-contraction build has a preliminary Apple Silicon p99 regression: median across case medians +3.16%, with a worst case median +21.61% (2,000 NPC, full mode, energy 60). Linux x86_64 and ARM64 case-median deltas were -0.89% and -0.85%, respectively. Re-measure the exact tie-break candidate before any adoption decision.
+- The reference-selection consolidation stress test verifies the complete retained set and all stored fields, and produced identical four-round fingerprints on Linux x86_64, Linux ARM64, and macOS Apple Silicon in the first log-based comparison. Formal artifact-based diff is being rerun after correcting the upload path.
