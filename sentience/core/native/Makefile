@@ -34,7 +34,7 @@ test-asan: $(ASAN_TEST_TARGET)
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 $(ASAN_TEST_TARGET)
 
 $(BASELINE_RUNNER): $(BASELINE_SOURCES) src/sentience_core.hpp include/sentience_c_api.h tests/allocation_telemetry.h | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -pthread $(BASELINE_SOURCES) -o $@
+	$(CXX) $(CXXFLAGS) -DSENTIENCE_ENABLE_CACHE_DIAGNOSTICS=1 -pthread $(BASELINE_SOURCES) -o $@
 
 baseline-runner: $(BASELINE_RUNNER)
 
