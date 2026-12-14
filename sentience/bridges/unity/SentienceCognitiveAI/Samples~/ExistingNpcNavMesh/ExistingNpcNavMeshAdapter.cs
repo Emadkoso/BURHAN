@@ -68,10 +68,18 @@ namespace Sentience.CognitiveAI.Samples
             {
                 bool reachedGoal = goal != null &&
                     Vector3.Distance(transform.position, goal.position) <= Mathf.Max(cellSize * 0.5f, 0.2f);
+                bool reachedHazard = Physics.CheckSphere(
+                    transform.position, cellProbeRadius, hazardLayers);
                 _goalReached = reachedGoal;
+                if (reachedHazard)
+                {
+                    _lastDamage = 5f;
+                    energy = Mathf.Max(0f, energy - _lastDamage);
+                }
                 FinishPending(
                     SentienceAdapterFeedbackStatus.Completed,
-                    reachedGoal ? SentienceEventType.GoalReached : SentienceEventType.Moved);
+                    reachedGoal ? SentienceEventType.GoalReached :
+                    reachedHazard ? SentienceEventType.Hazard : SentienceEventType.Moved);
             }
         }
 
@@ -82,6 +90,9 @@ namespace Sentience.CognitiveAI.Samples
 
             int centerX = WorldToGrid(transform.position.x);
             int centerY = WorldToGrid(transform.position.z);
+            bool hasGoal = goal != null;
+            int goalX = hasGoal ? WorldToGrid(goal.position.x) : 0;
+            int goalY = hasGoal ? WorldToGrid(goal.position.z) : 0;
             int diameter = visionRadius * 2 + 1;
             var cells = new SentienceCellInput[diameter * diameter];
             int index = 0;
@@ -96,21 +107,22 @@ namespace Sentience.CognitiveAI.Samples
                     bool hazard = Physics.CheckSphere(sample, cellProbeRadius, hazardLayers);
                     bool blocked = Physics.CheckSphere(sample, cellProbeRadius, obstacleLayers);
 
+                    SentienceTileType tileType = hazard
+                        ? SentienceTileType.Hazard
+                        : blocked ? SentienceTileType.Wall : SentienceTileType.Empty;
+                    if (!hazard && !blocked && hasGoal && x == goalX && y == goalY)
+                        tileType = SentienceTileType.Goal;
+
                     cells[index++] = new SentienceCellInput
                     {
                         x = x,
                         y = y,
-                        tile_type = (byte)(hazard
-                            ? SentienceTileType.Hazard
-                            : blocked ? SentienceTileType.Wall : SentienceTileType.Empty),
+                        tile_type = (byte)tileType,
                         hazard_damage = hazard ? 5f : 0f
                     };
                 }
             }
 
-            bool hasGoal = goal != null;
-            int goalX = hasGoal ? WorldToGrid(goal.position.x) : 0;
-            int goalY = hasGoal ? WorldToGrid(goal.position.z) : 0;
             bool reached = hasGoal &&
                 Vector3.Distance(transform.position, goal.position) <= Mathf.Max(cellSize * 0.5f, 0.2f);
             _goalReached = reached;
