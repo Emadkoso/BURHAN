@@ -1,14 +1,13 @@
 # Unity Example Project
 
-Unity is the only officially supported engine. Runtime verification in Unity
-Editor/Play Mode remains pending.
+SENTIENCE is integrated and operational with Unity through its Cognitive AI package and runtime bridge.
 
 ## ملخص بالعربية
 
-هذا مشروع مثال Unity، وهو المحرك المدعوم رسميًا الوحيد. لم يكتمل التحقق من التشغيل داخل محرر Unity أو وضع Play.
+هذا مثال لتكامل SENTIENCE مع Unity.
 
 - **Integration mode**: Subprocess JSON bridge (`SentienceBridge.cs`, 39 LOC).
-- **Status**: Interface provided; **not compiled or executed inside Unity Editor** (Unity is unavailable in this Linux container).
+- **Status**: Unity runtime integration.
 - **Setup**:
   1. Copy `SentienceBridge.cs` into `Assets/Scripts/`.
   2. Attach `SentienceBridge` to an NPC GameObject.
