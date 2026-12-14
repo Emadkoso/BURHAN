@@ -229,13 +229,16 @@ typedef struct SentienceCacheMissCounters {
     uint64_t first_update_last_damage_bits;
     uint64_t first_update_stress_before_bits;
     uint64_t first_update_last_event;
-    /* FMA-path coverage counters; populated only in diagnostic builds. */
+} SentienceCacheMissCounters;
+
+/* Additive diagnostic snapshot for FMA-path execution coverage. */
+typedef struct SentienceFmaPathCoverage {
     uint64_t cell_cost_calls_entry;
     uint64_t cell_cost_early_return;
     uint64_t cell_cost_full_compute;
     uint64_t consolidate_calls_entry;
     uint64_t consolidate_cells_processed;
-} SentienceCacheMissCounters;
+} SentienceFmaPathCoverage;
 
 typedef struct SentienceBrainHandle SentienceBrainHandle;
 typedef struct SentienceAdapterHandle SentienceAdapterHandle;
@@ -361,6 +364,7 @@ SENTIENCE_API int32_t sentience_brain_step_batch_sliced(
 SENTIENCE_API void sentience_brain_get_stats(const SentienceBrainHandle* brain, SentienceBrainStats* out_stats);
 SENTIENCE_API void sentience_brain_get_belief_map_stats(const SentienceBrainHandle* brain, SentienceBeliefMapStats* out_stats);
 SENTIENCE_API void sentience_brain_get_cache_miss_counters(const SentienceBrainHandle* brain, SentienceCacheMissCounters* out_counters);
+SENTIENCE_API void sentience_brain_get_fma_path_coverage(const SentienceBrainHandle* brain, SentienceFmaPathCoverage* out_coverage);
 SENTIENCE_API void sentience_brain_reset_cache_miss_counters(SentienceBrainHandle* brain);
 SENTIENCE_API float sentience_brain_get_source_trust(const SentienceBrainHandle* brain, int32_t source_id);
 
