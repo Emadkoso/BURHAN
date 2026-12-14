@@ -7,5 +7,12 @@
   "author": {
     "name": "ENTITY 8 / SENTIENCE Research"
   },
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "SEE LICENSE IN LICENSE",
+  "samples": [
+    {
+      "displayName": "SENTIENCE — Existing NPC NavMesh Integration",
+      "description": "A working reference adapter showing observation capture, NavMesh execution, cancellation, and terminal decision feedback.",
+      "path": "Samples~/ExistingNpcNavMesh"
+    }
+  ]
 }
