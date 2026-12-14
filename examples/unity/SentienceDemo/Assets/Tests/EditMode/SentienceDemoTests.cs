@@ -1,13 +1,101 @@
-// Copyright (c) 2026 ENTITY 8 / SENTIENCE Research. Licensed under the Apache License, Version 2.0.
+// Copyright (c) 2026 ENTITY 8 / SENTIENCE Research. All rights reserved. See the package LICENSE.
 
+using System;
+using System.Reflection;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Sentience.CognitiveAI;
+using UnityEngine;
+using UnityEngine.Events;
 
 namespace Sentience.Demo.Tests
 {
     public class SentienceDemoTests
     {
+        [Test]
+        public void RuntimeInteractionHandlerCanBeRegisteredAndUnregistered()
+        {
+            var gameObject = new GameObject("interaction-handler-test");
+            try
+            {
+                var executor = gameObject.AddComponent<SentienceExistingNpcNavMeshExecutor>();
+                UnityAction handler = () => { };
+
+                executor.RegisterInteractHandler(handler);
+
+                Assert.IsTrue(executor.UnregisterInteractHandler(handler));
+                Assert.IsFalse(executor.UnregisterInteractHandler(handler));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(gameObject);
+            }
+        }
+
+        [Test]
+        public void DuplicateRuntimeInteractionHandlerRegistrationInvokesOnlyOnce()
+        {
+            var gameObject = new GameObject("interaction-handler-duplicate-test");
+            try
+            {
+                var executor = gameObject.AddComponent<SentienceExistingNpcNavMeshExecutor>();
+                int invocationCount = 0;
+                UnityAction handler = () => invocationCount++;
+
+                executor.RegisterInteractHandler(handler);
+                executor.RegisterInteractHandler(handler);
+
+                var eventField = typeof(SentienceExistingNpcNavMeshExecutor).GetField(
+                    "onInteract", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(eventField);
+                var interactionEvent = (UnityEvent)eventField.GetValue(executor);
+                interactionEvent.Invoke();
+
+                Assert.AreEqual(1, invocationCount);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(gameObject);
+            }
+        }
+
+        [Test]
+        public void DestroyingExecutorRemovesRuntimeInteractionHandlers()
+        {
+            var gameObject = new GameObject("interaction-handler-destroy-test");
+            var executor = gameObject.AddComponent<SentienceExistingNpcNavMeshExecutor>();
+            int invocationCount = 0;
+            UnityAction handler = () => invocationCount++;
+            executor.RegisterInteractHandler(handler);
+
+            var eventField = typeof(SentienceExistingNpcNavMeshExecutor).GetField(
+                "onInteract", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(eventField);
+            var interactionEvent = (UnityEvent)eventField.GetValue(executor);
+
+            UnityEngine.Object.DestroyImmediate(gameObject);
+            interactionEvent.Invoke();
+
+            Assert.AreEqual(0, invocationCount);
+        }
+
+        [Test]
+        public void RuntimeInteractionHandlerRejectsNullAndDuplicateCleanupIsSafe()
+        {
+            var gameObject = new GameObject("interaction-handler-null-test");
+            try
+            {
+                var executor = gameObject.AddComponent<SentienceExistingNpcNavMeshExecutor>();
+                Assert.Throws<ArgumentNullException>(
+                    () => executor.RegisterInteractHandler(null));
+                Assert.IsFalse(executor.UnregisterInteractHandler(null));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(gameObject);
+            }
+        }
+
         [Test]
         public void MultipleNpcsMaintainIsolatedCognitiveStates()
         {
