@@ -147,12 +147,16 @@ bool verify(const std::string& first_path, const std::string& second_path) {
         std::cerr << "FAIL: v2 loader rejected a legacy v1 fixture\n";
         return false;
     }
+    if (first_v2 != second_v2) {
+        std::cerr << "FAIL: canonical v2 bytes differ after local v1 migration\n";
+        return false;
+    }
     if (first_fp != second_fp) {
         std::cerr << "FAIL: 16/16 decisions differ after v1 migration\n";
         return false;
     }
 
-    std::cout << "PASS: distinct legacy-v1 byte streams; "
+    std::cout << "PASS: distinct legacy-v1 byte streams; identical canonical-v2 bytes; "
               << kDecisionCases << "/" << kDecisionCases
               << " decisions match after migration; fingerprint="
               << std::hex << first_fp << std::dec << "\n";
