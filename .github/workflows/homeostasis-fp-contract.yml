@@ -47,18 +47,19 @@ jobs:
         run: |
           "$CXX" --version
           "$CXX" -std=c++17 -O3 -fPIC -Wall -Wextra -Werror=return-type -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-      - name: Verify Homeostasis update contains no fused multiply-add
+      - name: Verify entire native object contains no fused multiply-add
         if: runner.os == 'Linux'
         env:
           CXX: ${{ matrix.compiler }}
         working-directory: sentience/core/native
         run: |
           "$CXX" -std=c++17 -O3 -fPIC -Iinclude -c src/sentience_core.cpp -o "$RUNNER_TEMP/sentience_core.o"
-          objdump -d -C "$RUNNER_TEMP/sentience_core.o" |
-            awk '/<.*HomeostasisController::update\(/ { inside=1 } inside && /<.*>:/ && !/HomeostasisController::update\(/ { exit } inside { print }' |
-            tee "$RUNNER_TEMP/homeostasis-update.asm"
-          if grep -Eiq '\b(vfmadd|vfnmadd|fmadd|fmsub|fnmadd|fmla|fmls)\b' "$RUNNER_TEMP/homeostasis-update.asm"; then
-            echo "Fused multiply-add instruction found in HomeostasisController::update"
+          objdump -d -C "$RUNNER_TEMP/sentience_core.o" > "$RUNNER_TEMP/sentience_core.asm"
+          # Scan every instruction in the translation unit object, not only
+          # HomeostasisController::update or its currently visible callers.
+          if grep -Eio '\\b(vfm(add|sub|nmadd|nmsub)[a-z0-9]*|fm(add|sub)|fnm(add|sub)|fmla|fmls)\\b' "$RUNNER_TEMP/sentience_core.asm" |
+             tee "$RUNNER_TEMP/fma-instructions.txt"; then
+            echo "Fused multiply-add instruction(s) found in sentience_core.o"
             exit 1
           fi
-          test -s "$RUNNER_TEMP/homeostasis-update.asm"
+          echo "No fused multiply-add instructions found in sentience_core.o"
