@@ -22,10 +22,12 @@ jobs:
     name: Apple Silicon / Clang / sequential 2x2 A-B / 2000 NPC
     runs-on: macos-15
     timeout-minutes: 180
-    env:
-      RUNNER_NAME: ${{ runner.name }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Record runner identity
+        shell: bash
+        run: echo "RUNNER_NAME=${{ runner.name }}" >> "$GITHUB_ENV"
 
       - name: Verify fairness gate fails closed
         working-directory: sentience/core/native
