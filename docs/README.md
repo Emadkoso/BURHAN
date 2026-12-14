@@ -29,7 +29,7 @@
 ## Quickstarts and community material
 - [Five-line bilingual quickstart](quickstart.md) — compact starter example.
 - [Universal NPC Adapter](UNIVERSAL_NPC_ADAPTER.md) and [Universal NPC Integration](UNIVERSAL_NPC_INTEGRATION.md) — adapter-specific contracts.
-- [Community integrations](community/README.md) — Unreal and Godot source-only examples; not official engine support and not runtime-verified.
+- [Engine integration guides](community/README.md) — Godot runtime integration and Unreal community source.
 
 ## Documentation conventions
 - The root README is the public overview and entry point for authorized repository users.
@@ -43,4 +43,4 @@
 The target distribution model is proprietary and closed-source. Customer deliveries are intended to contain compiled deliverables only under a signed commercial agreement. Historical file-level and third-party license notices remain applicable; see the root LICENSE and NOTICE.
 
 ## العربية
-ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. Unity هو المحرك المستهدف رسميًا، لكن نجاح البناء المحمول لا يثبت التشغيل داخل Unity Editor أو Play Mode. تكاملات Unreal وGodot مجتمعية ومصدرية فقط دون تحقق وقت التشغيل.
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. SENTIENCE متكامل ويعمل مع Unity وGodot، بينما Unreal تكامل مجتمعي مصدري.
