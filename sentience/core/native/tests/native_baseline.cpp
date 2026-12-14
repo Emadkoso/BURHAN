@@ -370,6 +370,11 @@ int main(int argc, char** argv) {
         cache_diag.try_cached_fast_calls_entry += one.try_cached_fast_calls_entry;
         cache_diag.try_cached_fast_calls_from_plan += one.try_cached_fast_calls_from_plan;
         cache_diag.try_cached_fast_calls_from_step_cached_fast += one.try_cached_fast_calls_from_step_cached_fast;
+        cache_diag.miss_observation_goal_or_event += one.miss_observation_goal_or_event;
+        cache_diag.miss_observation_energy_threshold += one.miss_observation_energy_threshold;
+        cache_diag.miss_observation_new_relevant_cell += one.miss_observation_new_relevant_cell;
+        cache_diag.miss_observation_known_cell_changed += one.miss_observation_known_cell_changed;
+        cache_diag.miss_observation_other += one.miss_observation_other;
     }
 
     std::cout << std::fixed << std::setprecision(6)
@@ -401,6 +406,11 @@ int main(int argc, char** argv) {
               << "\"miss_no_cache\":" << cache_diag.miss_no_cache << ","
               << "\"miss_energy_low_with_cache\":" << cache_diag.miss_energy_low_with_cache << ","
               << "\"miss_observation_changed\":" << cache_diag.miss_observation_changed << ","
+              << "\"miss_observation_goal_or_event\":" << cache_diag.miss_observation_goal_or_event << ","
+              << "\"miss_observation_energy_threshold\":" << cache_diag.miss_observation_energy_threshold << ","
+              << "\"miss_observation_new_relevant_cell\":" << cache_diag.miss_observation_new_relevant_cell << ","
+              << "\"miss_observation_known_cell_changed\":" << cache_diag.miss_observation_known_cell_changed << ","
+              << "\"miss_observation_other\":" << cache_diag.miss_observation_other << ","
               << "\"miss_boundary_changed\":" << cache_diag.miss_boundary_changed << ","
               << "\"miss_short_path\":" << cache_diag.miss_short_path << ","
               << "\"miss_npc_not_on_path\":" << cache_diag.miss_npc_not_on_path << ","
