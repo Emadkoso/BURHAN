@@ -97,6 +97,7 @@ def main():
             "repetitions": len(group),
             "median_brain_path_us_per_npc": f"{brain:.6f}",
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
+            "p99_measurement_method": "p99 across slices of elapsed_us/executed_NPCs; normalized proxy, not isolated per-NPC timing",
             "fma_off_p99_ratio_vs_on_order_on": "N/A",
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
             "median_actual_to_threshold_ratio": f"{ratio:.6f}",
