@@ -15,10 +15,17 @@ def main() -> int:
         raise SystemExit("Usage: compare_native_parity.py [--allow-toolchain-mismatch] first.json second.json")
     x86, arm = load(args[0]), load(args[1])
     x86_machine, arm_machine = x86.get("host", {}).get("machine"), arm.get("host", {}).get("machine")
-    if x86_machine not in {"x86_64", "AMD64"}:
-        raise SystemExit(f"Expected x86_64 artifact, got machine={x86_machine!r}")
-    if arm_machine not in {"arm64", "aarch64"}:
-        raise SystemExit(f"Expected ARM64 artifact, got machine={arm_machine!r}")
+    if allow_toolchain_mismatch:
+        if x86_machine not in {"arm64", "aarch64"} or arm_machine not in {"arm64", "aarch64"}:
+            raise SystemExit(
+                f"Apple/Linux ARM64 comparison requires two ARM64 artifacts, got "
+                f"{x86_machine!r} and {arm_machine!r}"
+            )
+    else:
+        if x86_machine not in {"x86_64", "AMD64"}:
+            raise SystemExit(f"Expected x86_64 artifact, got machine={x86_machine!r}")
+        if arm_machine not in {"arm64", "aarch64"}:
+            raise SystemExit(f"Expected ARM64 artifact, got machine={arm_machine!r}")
     def index(report: dict) -> dict:
         return {(row["npcs"], row["mode"], row.get("scenario_energy", 60.0)): row["parity_hash"] for row in report.get("runs", [])}
     x86_runs, arm_runs = index(x86), index(arm)
