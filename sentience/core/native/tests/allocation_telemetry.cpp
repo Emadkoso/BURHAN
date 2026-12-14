@@ -28,8 +28,9 @@ extern "C" void sentience_alloc_site_leave() noexcept {
     current_site=site_depth?site_stack[--site_depth]:SENTIENCE_ALLOC_UNKNOWN;
 }
 extern "C" void sentience_alloc_tracking_get_site_counts(uint64_t* out,uint32_t count) noexcept {
-    if(!out)return;const uint32_t n=count<SENTIENCE_ALLOC_SITE_COUNT?count:SENTIENCE_ALLOC_SITE_COUNT;
-    for(uint32_t i=0;i<n;++i)out[i]=site_allocations[i];
+    if (!out) return;
+    const uint32_t n = count < SENTIENCE_ALLOC_SITE_COUNT ? count : SENTIENCE_ALLOC_SITE_COUNT;
+    for (uint32_t i = 0; i < n; ++i) out[i] = site_allocations[i];
 }
 
 void* operator new(std::size_t size) {
