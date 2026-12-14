@@ -25,17 +25,23 @@ components implementing `ISentienceObservationSource` and
 executor must validate requests and delegate them to the NPC's existing
 movement or controller system.
 
-The repository does not currently include those concrete components. Therefore
-there is no honest copy/paste `NavMeshAgent` or `CharacterController` executor
-in this tutorial and no claim that either system has been exercised.
+A concrete source-level sample now exists at
+`sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/`.
+It provides one component implementing both interfaces for a grid-aligned
+top-down `NavMeshAgent` NPC, including observation capture, destination
+submission, cancellation, and terminal feedback. Import it through Package
+Manager > SENTIENCE > Samples. It is not a universal adapter and has not yet
+been executed in Unity Editor or Play Mode. No CharacterController adapter is
+included.
 
 ## Requirements for a game-side executor
 
 The executor must return `Accepted` only after it accepts a request, return an
 actual terminal status later using that request's decision ID, and make
 cancellation asynchronous where required. `TryCancel` returning `false` is
-not proof that an action stopped. Unresolved actions at NPC destruction or
-scene unload are a known reliability gap in the current bridge.
+not proof that an action stopped. The sample stops its NavMeshAgent and reports
+`Interrupted` when disabled; full scene-unload and destruction behavior still
+requires Unity Play Mode validation.
 
 ## Portable checks (not Unity tests)
 
@@ -54,3 +60,14 @@ These compile/test the portable runtime ABI consumer only. They do not compile
 the Unity `MonoBehaviour` bridge, open a Unity project, load the plugin in
 Editor, or validate an existing NPC. Unity Editor build and Play Mode evidence
 remain required.
+
+
+## Existing NPC NavMesh sample
+
+The Package Manager sample is documented in
+`sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/README.md`.
+It requires a baked NavMesh, a `NavMeshAgent`, a goal Transform, aligned grid
+coordinates, and obstacle/hazard layer masks. Exclude the NPC's own collider
+and walkable floor from those masks. The sample's physics mapping and movement
+policy are illustrative; replace them with game-owned perception and action
+validation for a real project.
