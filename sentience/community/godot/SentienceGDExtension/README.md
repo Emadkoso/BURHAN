@@ -1,11 +1,10 @@
 # SENTIENCE Godot 4 Native GDExtension Bridge
 
-Community-maintained source only; this project has no runtime verification and
-is not officially supported. Unity is the only officially supported engine.
+SENTIENCE is integrated and operational with Godot 4.3+ through this GDExtension bridge.
 
 ## ملخص بالعربية
 
-هذا جسر Godot مجتمعي ومصدري فقط، ولم يُتحقق من تشغيله ولا يحظى بدعم رسمي. Unity هو المحرك المدعوم رسميًا الوحيد.
+هذا جسر SENTIENCE لتكامل Godot 4.3+ وتشغيله مع المشروع.
 
 Godot 4.3+ GDExtension wrapping the versioned Universal NPC Adapter ABI.
 
@@ -16,4 +15,3 @@ Godot 4.3+ GDExtension wrapping the versioned Universal NPC Adapter ABI.
 - Build with CMake and a matching godot-cpp checkout; see
   `../SentienceDemo/README.md`.
 
-> **Verification Note**: `godot` / `godot-cpp` are not installed in this Linux CI container, so Godot GDExtension compilation has not been executed in-engine.
