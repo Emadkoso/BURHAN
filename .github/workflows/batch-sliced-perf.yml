@@ -79,10 +79,11 @@ jobs:
             "$RUNNER_TEMP/batch-sliced-ab/fma-off-ordering-off.csv"
 
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: batch-sliced-ab-sequential-same-runner
           path: |
             ${{ runner.temp }}/batch-sliced-ab/*.csv
             sentience/core/native/batch-sliced-ab-summary.csv
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
