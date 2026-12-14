@@ -25,6 +25,7 @@ Do not describe the two paths as one model or claim that Agent Brain is equivale
 | Python distribution | Package build and release-archive install smoke jobs succeeded in CI #239 | CI tested |
 | Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
 | Unity portable C# core | Portable C# core job succeeded in CI #239 | Portable build/test only |
+| Unity existing-NPC sample | Package Manager sample now contains a concrete grid/XZ NavMesh observation + executor adapter; source-reviewed only | Source only; not runtime-verified |
 | Unity Editor and Play Mode | No current Unity Editor run is recorded in this CI baseline | Not runtime-verified |
 | Unreal / Godot | Community source materials; no engine runtime validation | Source only |
 | Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
@@ -42,7 +43,7 @@ The semantic-memory-holdout job was **skipped** in this run. Do not count it as 
 
 The repository visibility is **private**. The target model for new releases is fully proprietary and closed-source: compiled customer deliverables only, under a signed commercial agreement. The root LICENSE states this policy for SENTIENCE-owned material for which the Licensor holds the necessary rights.
 
-The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity package rights belong to them in full and authorized proprietary designation for new distributions. Accordingly, the Unity package LICENSE, NOTICE, package metadata, and all 19 C# source headers have been aligned with the proprietary policy. This does not retroactively revoke any Apache-2.0 rights granted to prior recipients. See [Rights Audit](RIGHTS_AUDIT.md). The package's bundled native binary provenance, complete repository ownership, dependencies, and release artifacts still require review. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
+The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity package rights belong to them in full and authorized proprietary designation for new distributions. Accordingly, the Unity package LICENSE, NOTICE, package metadata, and all 19 C# source headers have been aligned with the proprietary policy. This does not retroactively revoke any Apache-2.0 rights granted to prior recipients. See [Rights Audit](RIGHTS_AUDIT.md). A Package Manager sample for an existing grid-aligned NavMesh NPC now demonstrates observation capture, movement submission, cancellation, and terminal feedback. It is source-level only; no Unity Editor/Play Mode/player execution has been recorded. The sample is intentionally limited and is not a universal NPC controller. The package's bundled native binary provenance, complete repository ownership, dependencies, and release artifacts still require review. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
 
 ## Claims that are not established
 
@@ -51,6 +52,7 @@ The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity pac
 - A deterministic offline benchmark validates only the harness/runtime contracts it covers, not live provider behavior.
 - Historical benchmark figures are specific to their recorded code, scenarios, hardware, seeds, and methodology. They are not universal performance guarantees.
 - Portable C# compilation is not Unity Editor/Play Mode verification.
+- The new existing-NPC NavMesh sample is source-reviewed only until imported and run in Unity Editor/Play Mode.
 - Source files for Unreal and Godot are not proof of working engine integrations.
 - A successful CI run is not a production-readiness certification.
 
