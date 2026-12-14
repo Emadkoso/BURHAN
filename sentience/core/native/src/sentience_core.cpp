@@ -719,8 +719,13 @@ bool Navigator::try_cached_fast(
     }
     if (cached_path_index + 1 >= cached_path.size()) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-        if (called_from_plan) ++try_cached_fast_plan_miss_cannot_advance;
-        else ++try_cached_fast_step_miss_cannot_advance;
+        if (called_from_plan) {
+            ++try_cached_fast_plan_miss_cannot_advance;
+            ++try_cached_fast_plan_miss_path_exhausted;
+        } else {
+            ++try_cached_fast_step_miss_cannot_advance;
+            ++try_cached_fast_step_miss_path_exhausted;
+        }
         if (diagnostics) ++diagnostics->miss_cannot_advance;
 #endif
         return false;
@@ -728,10 +733,19 @@ bool Navigator::try_cached_fast(
 
     int32_t nx = cached_path[cached_path_index + 1].x;
     int32_t ny = cached_path[cached_path_index + 1].y;
-    if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
+    const bool next_blacklisted = anti_stuck.is_blacklisted(nx, ny, step);
+    const bool next_passable = beliefs.is_passable(nx, ny, has_key);
+    if (!next_passable || next_blacklisted) {
 #if defined(SENTIENCE_ENABLE_CACHE_DIAGNOSTICS)
-        if (called_from_plan) ++try_cached_fast_plan_miss_cannot_advance;
-        else ++try_cached_fast_step_miss_cannot_advance;
+        if (called_from_plan) {
+            ++try_cached_fast_plan_miss_cannot_advance;
+            if (next_blacklisted) ++try_cached_fast_plan_miss_next_blacklisted;
+            else ++try_cached_fast_plan_miss_next_not_passable;
+        } else {
+            ++try_cached_fast_step_miss_cannot_advance;
+            if (next_blacklisted) ++try_cached_fast_step_miss_next_blacklisted;
+            else ++try_cached_fast_step_miss_next_not_passable;
+        }
         if (diagnostics) ++diagnostics->miss_cannot_advance;
 #endif
         return false;
@@ -1690,11 +1704,17 @@ void BrainInstance::get_cache_miss_counters(SentienceCacheMissCounters& out) con
     out.try_cached_fast_plan_miss_short_path = navigator_.try_cached_fast_plan_miss_short_path;
     out.try_cached_fast_plan_miss_npc_not_on_path = navigator_.try_cached_fast_plan_miss_npc_not_on_path;
     out.try_cached_fast_plan_miss_cannot_advance = navigator_.try_cached_fast_plan_miss_cannot_advance;
+    out.try_cached_fast_plan_miss_path_exhausted = navigator_.try_cached_fast_plan_miss_path_exhausted;
+    out.try_cached_fast_plan_miss_next_not_passable = navigator_.try_cached_fast_plan_miss_next_not_passable;
+    out.try_cached_fast_plan_miss_next_blacklisted = navigator_.try_cached_fast_plan_miss_next_blacklisted;
     out.try_cached_fast_step_hit = navigator_.try_cached_fast_step_hit;
     out.try_cached_fast_step_miss_boundary_changed = navigator_.try_cached_fast_step_miss_boundary_changed;
     out.try_cached_fast_step_miss_short_path = navigator_.try_cached_fast_step_miss_short_path;
     out.try_cached_fast_step_miss_npc_not_on_path = navigator_.try_cached_fast_step_miss_npc_not_on_path;
     out.try_cached_fast_step_miss_cannot_advance = navigator_.try_cached_fast_step_miss_cannot_advance;
+    out.try_cached_fast_step_miss_path_exhausted = navigator_.try_cached_fast_step_miss_path_exhausted;
+    out.try_cached_fast_step_miss_next_not_passable = navigator_.try_cached_fast_step_miss_next_not_passable;
+    out.try_cached_fast_step_miss_next_blacklisted = navigator_.try_cached_fast_step_miss_next_blacklisted;
     homeostasis_.get_numeric_op_counters(out);
 #else
     out = SentienceCacheMissCounters{};
@@ -1714,11 +1734,17 @@ void BrainInstance::reset_cache_miss_counters() noexcept {
     navigator_.try_cached_fast_plan_miss_short_path = 0;
     navigator_.try_cached_fast_plan_miss_npc_not_on_path = 0;
     navigator_.try_cached_fast_plan_miss_cannot_advance = 0;
+    navigator_.try_cached_fast_plan_miss_path_exhausted = 0;
+    navigator_.try_cached_fast_plan_miss_next_not_passable = 0;
+    navigator_.try_cached_fast_plan_miss_next_blacklisted = 0;
     navigator_.try_cached_fast_step_hit = 0;
     navigator_.try_cached_fast_step_miss_boundary_changed = 0;
     navigator_.try_cached_fast_step_miss_short_path = 0;
     navigator_.try_cached_fast_step_miss_npc_not_on_path = 0;
     navigator_.try_cached_fast_step_miss_cannot_advance = 0;
+    navigator_.try_cached_fast_step_miss_path_exhausted = 0;
+    navigator_.try_cached_fast_step_miss_next_not_passable = 0;
+    navigator_.try_cached_fast_step_miss_next_blacklisted = 0;
 #endif
 }
 
