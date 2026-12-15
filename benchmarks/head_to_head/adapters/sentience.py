@@ -90,6 +90,8 @@ class SentienceAdapter:
                 "sources": sources,
                 "beliefs": beliefs,
                 "pending_claims": sum(len(v) for v in brain.beliefs.evidence.pending_claims.values()),
+                "after_report": native["after_report"],
+                "deceptions_encountered": int(brain.beliefs.evidence.deceptions_encountered),
             },
             {
                 "engine_version": self.expected_version,
