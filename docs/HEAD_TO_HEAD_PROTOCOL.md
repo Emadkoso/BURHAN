@@ -121,10 +121,19 @@ the three-system score.
   the complete final state against a control instance that applied prefix+suffix
   without interruption.
 
-SR-1 and SR-2 are separate pass/fail results. A pass in SR-1 does not imply SR-2.
+SR-1 and SR-2 are separate results. A pass in SR-1 does not imply SR-2. Use these SR-2 outcomes: `pass` when restore-and-continue runs and matches; `fail` when it runs and semantic state diverges; `not_verifiable` when the native engine lacks sufficient logical time, seed/RNG state, or a structured snapshot/restore contract. Never relabel `not_verifiable` as `fail`.
 Canonicalization may remove only documented nondeterministic metadata (for example
 wall-clock timestamps or process-local IDs); never round or normalize confidence,
 scores, floating-point values, ordering, or other semantic state.
+
+**Thespis 0.6.0 preflight:** its native `World.phase` is the logical clock used by
+ evidence phases, recall recency, and drive decay. `Session.new(game, seed=...)`
+ records the seed in the serialized world; `Session.snapshot()` includes the full
+ world, and `Session.restore(game, snapshot)` reconstructs it. The adapter must test
+ this with a JSON round-trip and a fresh session, then compare the full control and
+ restored continuation states. `time.monotonic()` used for line-settlement latency
+ is diagnostic and is not part of the serialized world. These source-level properties
+ make SR-2 verifiable in principle; only the dedicated passing test establishes `pass`.
 
 ### 4.3 Decision Replay
 
