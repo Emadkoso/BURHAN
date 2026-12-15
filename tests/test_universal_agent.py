@@ -1105,3 +1105,25 @@ def test_al_mizan_default_gate_reports_ambiguous_candidate_conflict():
         confidence=0.92, node_type="UserFact",
     )
     assert brain._recall("What is the project codename?") == []
+
+
+
+def test_recall_decay_uses_logical_game_ticks_not_wall_clock():
+    brain = UniversalAgentBrain(
+        ScriptedModel([]), ticks_per_game_day=10,
+    )
+    brain.memory.observe(
+        "stable-fact", {"fact": "the gate is open"},
+        source="user_input", confidence=1.0,
+    )
+    fresh_diagnostics = []
+    brain._recall("gate open", diagnostics=fresh_diagnostics)
+    assert fresh_diagnostics[0]["age_days"] == 0
+    fresh_factor = fresh_diagnostics[0]["recency_factor"]
+
+    for _ in range(300):
+        brain.memory.advance_tick()
+    stale_diagnostics = []
+    brain._recall("gate open", diagnostics=stale_diagnostics)
+    assert stale_diagnostics[0]["age_days"] == 30
+    assert stale_diagnostics[0]["recency_factor"] < fresh_factor
