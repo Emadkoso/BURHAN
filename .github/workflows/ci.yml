@@ -98,6 +98,16 @@ jobs:
           path: v11-single-seed-trace.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run and display independent A* Belief-only seed-0 trace
+        run: |
+          python -m benchmarks.v11_astar_belief_only_trace | tee v11-astar-belief-only-trace.json
+      - name: Upload independent A* Belief-only trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11-astar-belief-only-trace-${{ matrix.python-version }}-${{ github.sha }}
+          path: v11-astar-belief-only-trace.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run scalability smoke check
         run: python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
       - name: Check documentation & version consistency
