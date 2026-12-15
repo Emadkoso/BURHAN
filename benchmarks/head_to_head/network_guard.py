@@ -138,3 +138,28 @@ def assert_model_calls_zero(counter):
         raise AssertionError("model_calls counter is required")
     if counter.model_calls != 0:
         raise AssertionError(f"model_calls must be 0, got {counter.model_calls}")
+
+
+
+def assert_no_model_files_opened(trace_log):
+    """Reject openat records for common local model weight formats."""
+    import re
+    from pathlib import PurePosixPath
+
+    extensions = {
+        ".gguf", ".onnx", ".safetensors", ".pth", ".h5",
+        ".tflite", ".pt", ".bin",
+    }
+    opened = []
+    with open(trace_log, "r", encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if "openat(" not in line:
+                continue
+            match = re.search(r'openat\([^,]*,\s*"((?:[^"\\]|\\.)*)"', line)
+            if not match:
+                continue
+            path = match.group(1)
+            if PurePosixPath(path).suffix.lower() in extensions:
+                opened.append(path)
+    if opened:
+        raise AssertionError(f"local model file(s) opened: {sorted(set(opened))}")
