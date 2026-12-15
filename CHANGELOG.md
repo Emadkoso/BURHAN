@@ -1,3 +1,8 @@
+## Unreleased — Product truth and documentation unification
+- Add a consolidated product and sales brief separating NPC Brain from the Universal Agent Brain preview.
+- State evidence-backed claims, open PR boundaries, engine compatibility scope, performance limitations, commercial pilot positioning, and customer-facing answers.
+- Align the documentation index, root README, project status, performance report, and known limitations with the current repository review without promoting unmerged PR work to released functionality.
+
 ## Unreleased — TII per-agent persistence regression
 - Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
 - Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
