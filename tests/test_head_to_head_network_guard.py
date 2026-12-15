@@ -75,3 +75,61 @@ def test_forbidden_local_model_module_is_rejected(monkeypatch):
     monkeypatch.setitem(sys.modules, "llama_cpp", object())
     with pytest.raises(AssertionError, match="llama_cpp"):
         assert_no_forbidden_model_modules()
+
+
+
+def test_guard_blocks_httpx_call_to_live_mock_ollama():
+    """Positive test: an actual local HTTP endpoint is unreachable under guard."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import httpx
+
+    class OllamaTagsHandler(BaseHTTPRequestHandler):
+        requests_seen = 0
+
+        def do_GET(self):
+            type(self).requests_seen += 1
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(b'{"models": []}')
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), OllamaTagsHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        url = f"http://127.0.0.1:{server.server_port}/api/tags"
+        with pytest.raises(AssertionError, match="network attempt"):
+            with assert_no_network_calls():
+                # httpx uses the real socket path; the guard must reject it.
+                httpx.get(url, timeout=1.0)
+        assert OllamaTagsHandler.requests_seen == 0
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def test_model_file_openat_trace_is_rejected(tmp_path):
+    from benchmarks.head_to_head.network_guard import assert_no_model_files_opened
+    trace = tmp_path / "trace.log"
+    trace.write_text(
+        'openat(AT_FDCWD, "/models/agent.gguf", O_RDONLY) = 3\\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="agent.gguf"):
+        assert_no_model_files_opened(trace)
+
+
+def test_non_model_openat_trace_is_allowed(tmp_path):
+    from benchmarks.head_to_head.network_guard import assert_no_model_files_opened
+    trace = tmp_path / "trace.log"
+    trace.write_text(
+        'openat(AT_FDCWD, "/tmp/test-data.json", O_RDONLY) = 3\\n',
+        encoding="utf-8",
+    )
+    assert_no_model_files_opened(trace)
