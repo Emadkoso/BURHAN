@@ -137,7 +137,8 @@ jobs:
       - name: Build public evaluation bundle
         run: |
           make release-eval
-          test -f dist/sentience-eval-"$(sed -n 's/^version = "\\([^\"]*\\)"$/\\1/p' pyproject.toml)".tar.gz
+          VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          test -f "dist/sentience-eval-$VERSION.tar.gz"
           test -f dist/eval/MANIFEST.txt
           test ! -e dist/eval/archive
       - name: Install archive in isolated environment
