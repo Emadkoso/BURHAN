@@ -150,3 +150,76 @@ def test_belief_update_budget_drops_excess_input_without_exceeding_per_tick_limi
     assert store.total_updates_dropped_by_budget == 1_993
     assert len(store.cells) == 7
     assert len(store.cells) <= budget.max_belief_updates_per_tick
+
+
+def test_32_interleaved_npc_brains_keep_evidence_and_runtime_state_isolated():
+    import math
+
+    from sentience import NPCBrain, WorldObservation
+    from sentience.types import BudgetConfig
+
+    actor_count = 32
+    ticks_per_actor = 256
+    brains = [
+        NPCBrain(
+            ticks_per_game_day=86_400,
+            seed=10_000 + actor_id,
+            budget=BudgetConfig(
+                max_nodes_expanded_per_tick=64,
+                max_belief_updates_per_tick=16,
+                max_belief_size=128,
+                max_pending_claims=16,
+                claim_max_age_steps=100,
+            ),
+        )
+        for actor_id in range(actor_count)
+    ]
+
+    # Interleave every actor on every logical tick. Each NPC receives one
+    # unique false report, one direct correction, then a long blocked-motion
+    # suffix that exercises prediction, planning, homeostasis and anti-stuck.
+    for step in range(1, ticks_per_actor + 1):
+        for actor_id, brain in enumerate(brains):
+            coord = (actor_id + 10, actor_id % 5)
+            source_id = f"witness-{actor_id}"
+            if step == 1:
+                visible = [
+                    CellPerception(
+                        x=coord[0],
+                        y=coord[1],
+                        tile_type="sign",
+                        sign_claim=SignClaim(kind="hazard", x=coord[0], y=coord[1]),
+                        sign_source=source_id,
+                    )
+                ]
+            elif step == 2:
+                visible = [
+                    CellPerception(x=coord[0], y=coord[1], tile_type="empty")
+                ]
+            else:
+                visible = []
+
+            observation = WorldObservation(
+                step=step,
+                position=(0, 0),
+                energy=max(1.0, 100.0 - step * 0.15),
+                max_energy=100.0,
+                visible_cells=visible,
+                last_action_event="blocked" if step >= 3 else "none",
+                active_goal=(actor_id + 8, 0),
+                scenario_name=f"max-stress-npc-{actor_id}",
+            )
+            command = brain.step(observation)
+            assert math.isfinite(command.confidence)
+            assert math.isfinite(command.tick_time_ms)
+            assert brain.total_ticks == step
+            assert len(brain.beliefs.cells) <= 128
+            assert set(brain.beliefs.evidence.sources) <= {source_id}
+
+    for actor_id, brain in enumerate(brains):
+        source_id = f"witness-{actor_id}"
+        coord = (actor_id + 10, actor_id % 5)
+        assert brain.beliefs.evidence.deceptions_encountered == 1
+        assert brain.beliefs.evidence.sources[source_id].trust_score == 0.08999999999999998
+        assert brain.beliefs.cells[coord].tile_type == "empty"
+        assert brain.total_ticks == ticks_per_actor
