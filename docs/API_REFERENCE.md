@@ -22,7 +22,7 @@ does not interpret arbitrary natural language.
 
 ## Core Classes
 
-### `NPCBrain(seed=0, max_energy=100.0, budget=None, decision_log_path=None, prediction_log_path=None, persist_trust=True, thread_safe=False)`
+### `NPCBrain(seed=42, max_energy=100.0, budget=None, decision_log_path=None, prediction_log_path=None, persist_trust=True, thread_safe=False, *, ticks_per_game_day)`
 - **`step(obs: WorldObservation) -> NPCCommand`**: Executes one cognitive tick (`OBSERVE -> DETECT ERROR -> BELIEVE -> UNDERSTAND -> PLAN -> META -> EXECUTE -> LEARN`). Sanitizes `NaN`/`inf` numeric inputs.
 - **`reset_episode(max_energy=100.0, preserve_sources=None) -> None`**: Resets episode-local state (`beliefs.cells`, `demoted_goals`, `anti_stuck`, `meta`, `homeostasis`) while preserving long-term learned costs, `self_model`, and `evidence.sources` (when `persist_trust=True`).
 - **`get_debug_snapshot() -> Dict[str, Any]`**: Returns live telemetry (`belief_count`, `uncertainty`, `confidence`, `stress`, `trusted_sources`, `untrusted_sources`, `memory_footprint_kb`, `total_ticks`).
@@ -56,3 +56,8 @@ does not interpret arbitrary natural language.
 - **`WorldObservation(step, position, energy, max_energy, visible_cells, last_action_event="none", last_damage=0.0, active_goal=None, has_key=False, goal_reached=False)`**
 - **`CellPerception(x, y, tile_type="empty", overlay=None, sign_claim=None, sign_source=None, hazard_damage=None, relay_active=None, gate_open=None)`**
 - **`NPCCommand(action, target, intent_reason, confidence, stress, is_escaping_stuck, algorithm_used, nodes_expanded, tick_time_ms, subgoal, info_loss)`**
+
+
+### Logical-time configuration
+
+`NPCBrain` and `TIIEngine` require `ticks_per_game_day` as a positive integer keyword argument. TII snapshots are Schema v3 and persist `current_tick`, `current_sequence`, and the configured tick scale. `NPCBrain.step()` and `step_cached_fast()` each advance the clock once. v1/v2 snapshots are rejected and must be recreated; there is no automatic wall-clock-to-game-time migration.
