@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import platform
 from pathlib import Path
 from typing import Any
@@ -245,11 +246,17 @@ def main() -> None:
         for system, packet in systems.items()
         for metric in METRIC_KEYS
     ]
+    uname = os.uname()
     report = {
         "schema_version": "1.0",
         "test": "liar-basic-v1",
         "preregistration": "docs/LIAR_TEST_THRESHOLDS.md",
-        "environment": {"python": platform.python_version(), "platform": platform.platform()},
+        "environment": {
+            "python": platform.python_version(),
+            "system": uname.sysname,
+            "release": uname.release,
+            "machine": uname.machine,
+        },
         "scenario": SCENARIO,
         "systems": systems,
         "matrix": matrix,
