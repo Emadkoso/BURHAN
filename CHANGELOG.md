@@ -1,3 +1,7 @@
+## Unreleased — Native 5,000-tick QA replay
+- Add a native record/replay regression that records 5,000 tick observations, replays them through a fresh brain, and compares every semantic decision field while excluding nondeterministic timing measurements.
+- Add Linux x86_64 and macOS 15 Apple Silicon CI jobs and require identical cross-platform decision fingerprints; this is distinct from Save/Load round-trip coverage.
+
 ## Unreleased — TII per-agent persistence regression
 - Add a 32-agent regression test that reloads all independent TII snapshots concurrently in one process, checks exact per-agent knowledge and working-memory boundaries across three restart cycles, and verifies the final durable snapshots.
 - Document the persistence-isolation coverage in the changelog so the pull request satisfies the repository CI change-record requirement.
