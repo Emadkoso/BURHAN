@@ -661,6 +661,9 @@ class TIIEngine:
                 for key in ("created_tick", "created_sequence", "updated_tick", "updated_sequence"):
                     if key not in record:
                         raise ValueError
+                for item in record.get("evidence", []):
+                    if not all(key in item for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence")):
+                        raise ValueError
                 evidence = [Evidence(**item) for item in record.get("evidence", [])]
                 node = KnowledgeNode(
                     node_id=record["node_id"], node_type=record["node_type"],
@@ -709,6 +712,12 @@ class TIIEngine:
                         raise ValueError
                 item = Evidence(**record)
                 engine.evidence_memory[f"evidence-{item.ingested_sequence}"] = item
+            for record in data.get("events", []) + data.get("episodic_memory", []):
+                if "recorded_tick" not in record or "recorded_sequence" not in record:
+                    raise ValueError
+            for record in data.get("temporal_memory", []):
+                if "recorded_tick" not in record or "recorded_sequence" not in record:
+                    raise ValueError
             engine.episodic_memory.extend(data.get("episodic_memory", []))
             engine.temporal_memory.extend(data.get("temporal_memory", []))
             engine.system_logs.extend(data.get("system_logs", []))
