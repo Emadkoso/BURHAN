@@ -78,6 +78,16 @@ jobs:
           path: v11-real-game-results.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run and display 40-seed exploration-preference ablation
+        run: |
+          python -m benchmarks.v11_exploration_ablation | tee v11-exploration-ablation-results.json
+      - name: Upload exploration-preference ablation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11-exploration-ablation-${{ matrix.python-version }}-${{ github.sha }}
+          path: v11-exploration-ablation-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run scalability smoke check
         run: python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
       - name: Check documentation & version consistency
