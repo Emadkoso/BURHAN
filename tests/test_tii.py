@@ -244,18 +244,14 @@ def test_non_finite_event_time_and_validity_window_are_rejected():
 def test_load_rejects_non_finite_timestamps(tmp_path):
     path = tmp_path / "bad-time.json"
     path.write_text(json.dumps({
+        "schema_version": 3,
+        "current_tick": 0,
+        "current_sequence": 0,
+        "ticks_per_game_day": 86400,
         "seed": 0,
         "memory_limit": 100,
-        "created_at": 1.0,
-        "knowledge_nodes": [{
-            "node_id": "n1",
-            "node_type": "fact",
-            "properties": {},
-            "evidence": [],
-            "confidence": 0.5,
-            "created_at": float("nan"),
-            "updated_at": 1.0,
-        }],
+        "created_at": float("nan"),
+        "knowledge_nodes": [],
     }), encoding="utf-8")
     with pytest.raises(ValueError, match="created_at"):
         TIIEngine.load(str(path))
