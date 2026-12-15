@@ -10,6 +10,8 @@ COST_LIMIT_PCT = 5.0
 P99_INVESTIGATE_RATIO = 1.5
 P99_REJECT_RATIO = 2.0
 P99_MIN_SAMPLES = 1000
+P99_OVER_MEDIAN_MAX_RATIO = 1.5
+EXPECTED_REPETITIONS = 5
 P99_STABILITY_WARN_PCT = 30.0
 MAX_FAILURE_RATE_PCT = 0.1
 MAX_SAME_NPC_STARVED_PCT = 25.0
@@ -91,8 +93,8 @@ def main():
                         f"FAIL: missing/extra budget probes for {(fma, ordering, mode)}: {sorted(present)}"
                     )
     for key, group in groups.items():
-        if len(group) != 3:
-            raise SystemExit(f"FAIL: expected exactly 3 repetitions for {key}, found {len(group)}")
+        if len(group) != EXPECTED_REPETITIONS:
+            raise SystemExit(f"FAIL: expected exactly {EXPECTED_REPETITIONS} repetitions for {key}, found {len(group)}")
 
     summary = []
     for key, group in sorted(groups.items()):
@@ -106,6 +108,7 @@ def main():
         failure_rate_cycle = max(float(r["failure_rate_per_cycle_pct"]) for r in group)
         failure_rate_unique = max(float(r["failure_rate_unique_npcs_pct"]) for r in group)
         same_npc_starved = max(float(r["same_npc_starved_pct"]) for r in group)
+        starved_gt_20 = max(int(r["starved_npcs_gt_20pct_count"]) for r in group)
         starved_gt_50 = max(int(r["starved_npcs_gt_50pct_count"]) for r in group)
         starved_100 = max(int(r["starved_npcs_100pct_count"]) for r in group)
         accounting_ok = all(r["failure_accounting_consistent"] == "true" for r in group)
@@ -116,6 +119,7 @@ def main():
             failure_rate_unique <= MAX_UNIQUE_STARVED_NPCS_PCT and
             accounting_ok) else "FAIL"
         p99_values = [float(r["p99_brain_path_us_per_npc"]) for r in group]
+        p99_over_median_ratio = max(float(r["p99_over_median_ratio"]) for r in group)
         p99_stability = ((max(p99_values) - min(p99_values)) / median(p99_values) * 100.0) if median(p99_values) else math.inf
         p99_samples = min(int(r["p99_samples_count"]) for r in group)
         ratio = brain / threshold if threshold else math.inf
@@ -130,7 +134,10 @@ def main():
             "median_brain_path_us_per_npc": f"{brain:.6f}",
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
             "p99_samples_count_min_per_repetition": p99_samples,
-            "p99_stability_range_pct_across_3_repetitions": f"{p99_stability:.3f}",
+            "p99_stability_range_pct_across_5_repetitions": f"{p99_stability:.3f}",
+            "p99_over_median_ratio": f"{p99_over_median_ratio:.6f}",
+            "p99_over_median_ratio_limit": f"{P99_OVER_MEDIAN_MAX_RATIO:.3f}",
+            "p99_over_median_measurement": "p99/median of per-slice elapsed_us/executed_NPCs samples; normalized slice proxy, not isolated per-NPC timing",
             "function_level_acceptance_policy": "same as TU-level: median cost <=5%, p99 cost increase <=50%, and identical fairness gates; not run in this workflow",
             "p99_spread_formula": P99_SPREAD_FORMULA,
             "worst_npc_id": worst_row["worst_npc_id"],
@@ -139,6 +146,8 @@ def main():
             "worst_npc_gap_metric": "max update-gap frames multiplied by 1000/60; 60fps-equivalent, not wall-clock",
             "same_npc_starved_pct": f"{same_npc_starved:.3f}",
             "same_npc_starved_limit_pct": f"{MAX_SAME_NPC_STARVED_PCT:.3f}",
+            "starved_npcs_gt_20pct_count": starved_gt_20,
+            "starved_npcs_gt_20pct_interpretation": "diagnostic only; counts NPCs with >20% over-limit update intervals",
             "starved_npcs_gt_50pct_count": starved_gt_50,
             "starved_npcs_100pct_count": starved_100,
             "failure_accounting_consistent": str(accounting_ok).lower(),
@@ -200,8 +209,8 @@ def main():
             int(target_row["p99_samples_count_min_per_repetition"]),
             int(baseline_row["p99_samples_count_min_per_repetition"]),
         )
-        target_p99_stability = float(target_row["p99_stability_range_pct_across_3_repetitions"])
-        baseline_p99_stability = float(baseline_row["p99_stability_range_pct_across_3_repetitions"])
+        target_p99_stability = float(target_row["p99_stability_range_pct_across_5_repetitions"])
+        baseline_p99_stability = float(baseline_row["p99_stability_range_pct_across_5_repetitions"])
         p99_stability = max(target_p99_stability, baseline_p99_stability)
         baseline_p99 = float(
             baseline_row["median_p99_brain_path_us_per_npc"]
@@ -249,11 +258,13 @@ def main():
         if p99_decision != "PASS":
             failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
         if p99_stability > P99_STABILITY_WARN_PCT:
-            print(f"WARN: {mode} p99 varies {p99_stability:.1f}% across 3 repetitions (>30%)")
+            print(f"WARN: {mode} p99 spread ((max-min)/median) is {p99_stability:.1f}% across 5 repetitions (>30%)")
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
         if p99_stability > P99_STABILITY_WARN_PCT:
             failures.append(f"{mode}: p99 spread ((max-min)/median) {p99_stability:.1f}% exceeds 30%")
+        if p99_over_median_ratio > P99_OVER_MEDIAN_MAX_RATIO:
+            failures.append(f"{mode}: p99/median slice-cost ratio {p99_over_median_ratio:.3f} exceeds {P99_OVER_MEDIAN_MAX_RATIO:.1f}; inspect tail and rely on measured update-gap gate")
         if fma_cost > COST_LIMIT_PCT:
             failures.append(
                 f"{mode}: FMA-off median cost {fma_cost:.3f}% exceeds {COST_LIMIT_PCT:.1f}%"
