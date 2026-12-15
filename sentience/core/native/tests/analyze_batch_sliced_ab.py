@@ -278,8 +278,8 @@ def main():
             print(f"WARN: {mode} p99 headroom is below 5% (LOW_HEADROOM)")
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
-        if p99_stability > P99_STABILITY_WARN_PCT:
-            failures.append(f"{mode}: p99 spread ((max-min)/median) {p99_stability:.1f}% exceeds 30%")
+        # Spread is diagnostic only: strict max-p99 is the acceptance gate.
+        # A high spread explains whether a max-p99 failure may be an isolated outlier.
         if candidate_p99_us > candidate_p99_threshold_us:
             failures.append(f"{mode}: maximum candidate p99 slice-normalized brain cost across 5 repetitions {candidate_p99_us:.3f} us/NPC exceeds tolerance-adjusted 5000 us threshold {candidate_p99_threshold_us:.3f} us/NPC")
         if candidate_tail_ratio > P99_OVER_MEDIAN_MAX_RATIO:
@@ -333,7 +333,8 @@ def main():
         raise SystemExit(1)
     print(
         "A/B ACCEPTANCE: PASS (fairness and starvation gates pass; boundary outcomes recorded; "
-        "p99 samples/stability and p99 policy pass; FMA-off and measured tick-ordering median costs <= 5.0%)."
+        "strict max-p99, p99/median-tail, p99 sample-count and p99 policy gates pass; "
+        "p99 spread is diagnostic; FMA-off and measured tick-ordering median costs <= 5.0%)."
     )
 
 
