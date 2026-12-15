@@ -1003,9 +1003,11 @@ class NPCBrain:
         """Restore a strict Schema v3 NPCBrain checkpoint."""
         if not isinstance(data, dict):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
-        state_version = data.get("state_version")
-        if state_version is None:
+        if "state_version" not in data:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        state_version = data["state_version"]
+        if state_version is None:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if not isinstance(state_version, int) or isinstance(state_version, bool):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if state_version < 3:
