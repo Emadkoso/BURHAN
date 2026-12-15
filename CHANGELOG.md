@@ -1,3 +1,8 @@
+## Unreleased — Full-world adversarial NPC scenario gate
+- Add a deterministic mutable-world integration simulation covering conflicting witnesses, direct evidence correction, resource/cache priority, costly hazards, and a mid-episode navigation blockage.
+- Run four fixed seeds and require goal completion, cache collection, zero hazard damage/collisions, resolved claims, and reproducible semantic traces.
+- Explicitly scope the result to the Python NPCBrain and synthetic grid-world harness; it is not Unity runtime evidence or a commercial competitor benchmark.
+
 ## Unreleased — Maximum adversarial evidence stress gate
 - Add deterministic 20,000-operation hostile evidence fuzzing with per-operation boundedness and trust invariants.
 - Add duplicate-claim flooding, 4,096-claim eviction/expiry, exact replay, and 2,000-cell update-budget stress regressions.
