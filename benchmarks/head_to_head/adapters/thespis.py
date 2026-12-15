@@ -87,7 +87,7 @@ class ThespisAdapter:
         evidence_rows = []
         for belief in inspected["beliefs"]:
             claim = belief["claim"]
-            label = f'{claim["pred"]}({claim["a"]},{claim.get("b", "")})'
+            label = ("not " if claim.get("neg") else "") + f'{claim["pred"]}({claim["a"]},{claim.get("b", "")})'
             beliefs[label] = {
                 "confidence": float(belief["opinion"]["b"]),
                 "disbelief": float(belief["opinion"]["d"]),
