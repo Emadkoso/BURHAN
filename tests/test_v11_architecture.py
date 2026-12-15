@@ -16,7 +16,7 @@ from sentience.types import (
 
 
 def test_save_load_json_roundtrip_consistency():
-    brain = NPCBrain(seed=42, max_energy=120.0, budget=BudgetConfig(max_belief_size=500))
+    brain = NPCBrain(ticks_per_game_day=86400, seed=42, max_energy=120.0, budget=BudgetConfig(max_belief_size=500))
     obs0 = WorldObservation(
         step=0,
         position=(1, 1),
@@ -61,7 +61,7 @@ def test_save_load_json_roundtrip_consistency():
 
 
 def test_invalid_and_nan_observations_handled_safely():
-    brain = NPCBrain(seed=0, max_energy=100.0)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=0, max_energy=100.0)
     bad_obs = WorldObservation(
         step=0,
         position=(1, 1),
@@ -81,7 +81,7 @@ def test_invalid_and_nan_observations_handled_safely():
 
 
 def test_thread_safe_concurrent_steps_and_snapshot():
-    brain = NPCBrain(seed=5, max_energy=100.0, thread_safe=True)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=5, max_energy=100.0, thread_safe=True)
     errors = []
 
     def worker(offset: int) -> None:
@@ -113,10 +113,10 @@ def test_thread_safe_concurrent_steps_and_snapshot():
 def test_staggered_scheduler_multi_npc_lifecycle_and_safety():
     sched = StaggeredScheduler(stagger_groups=4)
     for i in range(8):
-        sched.register(f"npc_{i}", NPCBrain(seed=i, max_energy=100.0))
+        sched.register(f"npc_{i}", NPCBrain(ticks_per_game_day=86400, seed=i, max_energy=100.0))
 
     # Creation & destruction
-    sched.register("temp_npc", NPCBrain(seed=99))
+    sched.register("temp_npc", NPCBrain(ticks_per_game_day=86400, seed=99))
     sched.unregister("temp_npc")
 
     obs_map = {
@@ -153,7 +153,7 @@ def test_staggered_scheduler_multi_npc_lifecycle_and_safety():
 
 
 def test_memory_boundary_consolidation_enforced():
-    brain = NPCBrain(seed=0, budget=BudgetConfig(max_belief_size=15, max_belief_updates_per_tick=100))
+    brain = NPCBrain(ticks_per_game_day=86400, seed=0, budget=BudgetConfig(max_belief_size=15, max_belief_updates_per_tick=100))
     cells = [CellPerception(x=x, y=y, tile_type=TileType.EMPTY.value) for x in range(10) for y in range(4)]
     brain.step(WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0, visible_cells=cells))
     assert len(brain.beliefs.cells) <= 15
