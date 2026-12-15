@@ -12,7 +12,11 @@ P99_REJECT_RATIO = 2.0
 P99_MIN_SAMPLES = 1000
 P99_STABILITY_WARN_PCT = 30.0
 MAX_FAILURE_RATE_PCT = 0.1
-MAX_SAME_NPC_STARVED_PCT = 50.0
+MAX_SAME_NPC_STARVED_PCT = 25.0
+MAX_UNIQUE_STARVED_NPCS_PCT = 0.5
+P99_SPREAD_FORMULA = "(max(p99_repetitions) - min(p99_repetitions)) / median(p99_repetitions) * 100"
+FUNCTION_LEVEL_MEDIAN_COST_LIMIT_PCT = COST_LIMIT_PCT
+FUNCTION_LEVEL_P99_MAX_COST_INCREASE_PCT = 50.0
 BUDGET = "5000.000"
 ORDERING_TICK_SCOPE = {
     "full": "A* heap only; consolidate/nth_element not triggered; serialization excluded",
@@ -102,8 +106,15 @@ def main():
         failure_rate_cycle = max(float(r["failure_rate_per_cycle_pct"]) for r in group)
         failure_rate_unique = max(float(r["failure_rate_unique_npcs_pct"]) for r in group)
         same_npc_starved = max(float(r["same_npc_starved_pct"]) for r in group)
+        starved_gt_50 = max(int(r["starved_npcs_gt_50pct_count"]) for r in group)
+        starved_100 = max(int(r["starved_npcs_100pct_count"]) for r in group)
+        accounting_ok = all(r["failure_accounting_consistent"] == "true" for r in group)
         gate_values = {r["fairness_gate_observed"] for r in group}
-        fairness = "PASS" if gate_values == {"PASS"} and failure_rate_cycle <= MAX_FAILURE_RATE_PCT and same_npc_starved < MAX_SAME_NPC_STARVED_PCT else "FAIL"
+        fairness = "PASS" if (gate_values == {"PASS"} and
+            failure_rate_cycle <= MAX_FAILURE_RATE_PCT and
+            same_npc_starved <= MAX_SAME_NPC_STARVED_PCT and
+            failure_rate_unique <= MAX_UNIQUE_STARVED_NPCS_PCT and
+            accounting_ok) else "FAIL"
         p99_values = [float(r["p99_brain_path_us_per_npc"]) for r in group]
         p99_stability = ((max(p99_values) - min(p99_values)) / median(p99_values) * 100.0) if median(p99_values) else math.inf
         p99_samples = min(int(r["p99_samples_count"]) for r in group)
@@ -120,11 +131,17 @@ def main():
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
             "p99_samples_count_min_per_repetition": p99_samples,
             "p99_stability_range_pct_across_3_repetitions": f"{p99_stability:.3f}",
+            "p99_spread_formula": P99_SPREAD_FORMULA,
             "worst_npc_id": worst_row["worst_npc_id"],
             "worst_npc_id_semantics": "zero-based index in the original batch input array",
             "worst_npc_gap_ms": worst_row["worst_npc_gap_ms"],
             "worst_npc_gap_metric": "max update-gap frames multiplied by 1000/60; 60fps-equivalent, not wall-clock",
             "same_npc_starved_pct": f"{same_npc_starved:.3f}",
+            "same_npc_starved_limit_pct": f"{MAX_SAME_NPC_STARVED_PCT:.3f}",
+            "starved_npcs_gt_50pct_count": starved_gt_50,
+            "starved_npcs_100pct_count": starved_100,
+            "failure_accounting_consistent": str(accounting_ok).lower(),
+            "failure_accounting_check": "sum(per-NPC failure intervals)==aggregate failure intervals; unique count recomputed",
             "failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
             "failure_rate_unique_npcs_pct": f"{failure_rate_unique:.4f}",
             "p99_measurement_method": "p99 across slices of elapsed_us/executed_NPCs; normalized proxy, not isolated per-NPC timing",
@@ -138,6 +155,7 @@ def main():
             "max_failure_npc_count": failure_count,
             "max_failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
             "max_failure_rate_unique_npcs_pct": f"{failure_rate_unique:.4f}",
+            "unique_starved_npcs_limit_pct": f"{MAX_UNIQUE_STARVED_NPCS_PCT:.4f}",
             "failure_rate_limit_pct": f"{MAX_FAILURE_RATE_PCT:.4f}",
             "ordering_fixes_measured_tick_scope": ORDERING_TICK_SCOPE[mode],
             "fairness_gate": fairness,
@@ -216,6 +234,17 @@ def main():
             print(f"NEXT: hold TU-level acceptance and investigate the {mode} p99 tail.")
         elif p99_decision == "REJECT_TU_LEVEL":
             print(f"NEXT: reject TU-level FMA setting for {mode}; run isolated function-level FMA experiments (3 controlled repetitions per variant).")
+        # Any future function-level FMA variant must use these identical acceptance gates;
+        # a smaller regression than TU-level is not sufficient if it exceeds either limit.
+        function_level_policy = (
+            f"median cost <= {FUNCTION_LEVEL_MEDIAN_COST_LIMIT_PCT:.1f}% AND "
+            f"p99 cost increase <= {FUNCTION_LEVEL_P99_MAX_COST_INCREASE_PCT:.1f}% AND "
+            "the same fairness gates (per-cycle <=0.1%, same-NPC <=25%, unique-NPC <=0.5%, "
+            "accounting consistent). No function-level variant is run by this workflow."
+        )
+        for row in summary:
+            if row["mode"] == mode and row["fma"] == "off" and row["ordering_fixes"] == "on" and row["budget_us"] == BUDGET:
+                row["function_level_acceptance_policy"] = function_level_policy
         if p99_decision != "PASS":
             failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
         if p99_stability > P99_STABILITY_WARN_PCT:
@@ -223,7 +252,7 @@ def main():
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
         if p99_stability > P99_STABILITY_WARN_PCT:
-            failures.append(f"{mode}: p99 stability range {p99_stability:.1f}% exceeds 30%")
+            failures.append(f"{mode}: p99 spread ((max-min)/median) {p99_stability:.1f}% exceeds 30%")
         if fma_cost > COST_LIMIT_PCT:
             failures.append(
                 f"{mode}: FMA-off median cost {fma_cost:.3f}% exceeds {COST_LIMIT_PCT:.1f}%"
@@ -251,6 +280,13 @@ def main():
                         f"{mode}: non-monotonic boundary result "
                         "(4800 us passed while 5200 us failed)"
                     )
+                if lower["fairness_gate"] == "FAIL" and upper["fairness_gate"] == "FAIL":
+                    at_5000 = by_key[("off", ordering, mode, "5000.000")]
+                    if at_5000["fairness_gate"] != "FAIL":
+                        failures.append(
+                            f"{mode}: 4800 and 5200 both FAIL but 5000 is "
+                            f"{at_5000['fairness_gate']} (contradictory budget monotonicity)"
+                        )
 
     out = Path("batch-sliced-ab-summary.csv")
     with out.open("w", newline="", encoding="utf-8") as handle:
