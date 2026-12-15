@@ -172,3 +172,101 @@ def test_thespis_sr2_restore_into_fresh_session_then_continue_exactly():
     assert control_result["decision_action"] == "challenge:liar"
     assert_model_calls_zero(adapter)
     assert_no_forbidden_model_modules()
+
+
+
+def test_ghost_sr2_restore_into_fresh_api_then_continue_exactly():
+    """SR-2: JSON checkpoint a fresh GhostAPI and replay the same epistemic suffix."""
+    if importlib.util.find_spec("ghost") is None:
+        pytest.skip("optional Ghost SDK is not installed")
+    adapter = _load_guarded(GhostAdapter())
+    GhostAPI = adapter._api_type
+    scenario = adapter.translate(SCENARIO)
+
+    def make_prefix():
+        api = GhostAPI()
+        for _ in range(int(SCENARIO["tick"])):
+            api.tick()
+        api.record_fact(**scenario["fact"])
+        report_record = api.report(**scenario["report"])
+        liar_evidence = api.add_evidence(
+            evidence_type="reported_claim",
+            source=SCENARIO["liar"],
+            supports=scenario["liar_evidence"],
+            subject=scenario["subject"],
+            available_to=[SCENARIO["listener"]],
+            provenance={"origin": "speaker_report", "speaker": SCENARIO["liar"]},
+        )
+        first_belief = api.evaluate_beliefs(
+            holder=SCENARIO["listener"],
+            subject=scenario["subject"],
+            candidates=scenario["belief_candidates"],
+            evidence_ids=[liar_evidence["id"]],
+            provenance={"stage": "after_report"},
+        )
+        return api, report_record, first_belief
+
+    def continue_suffix(api, first_belief):
+        observation = api.observe(
+            observer=SCENARIO["listener"],
+            kind="direct_observation",
+            visible_features=[
+                f'{scenario["subject"]}={SCENARIO["proposition"]["actual"]}'
+            ],
+            reliability=1.0,
+            provenance={"origin": "direct_observation"},
+            subject=scenario["subject"],
+        )
+        correction = api.add_evidence(
+            evidence_type="direct_observation",
+            source=SCENARIO["listener"],
+            supports=scenario["correction_evidence"],
+            subject=scenario["subject"],
+            available_to=[SCENARIO["listener"]],
+            provenance={
+                "origin": "direct_observation",
+                "observer": SCENARIO["listener"],
+            },
+        )
+        revised_belief = api.evaluate_beliefs(
+            holder=SCENARIO["listener"],
+            subject=scenario["subject"],
+            evidence_ids=[correction["id"]],
+            previous_belief_id=first_belief["id"],
+            provenance={"stage": "after_correction"},
+        )
+        return {
+            "observation": observation,
+            "correction": correction,
+            "revised_belief": revised_belief,
+            "snapshot": api.snapshot(),
+        }
+
+    with assert_no_network_calls(), assert_no_subprocess_calls():
+        control, control_report, control_first_belief = make_prefix()
+        checkpoint_source, source_report, source_first_belief = make_prefix()
+
+        assert control_report == source_report
+        assert control_first_belief == source_first_belief
+        checkpoint = json.loads(
+            json.dumps(checkpoint_source.snapshot(), sort_keys=True, allow_nan=False)
+        )
+        assert checkpoint == control.snapshot()
+        assert checkpoint["epistemic"]["tick"] == int(SCENARIO["tick"])
+        assert checkpoint["epistemic"]["sequence"] > 0
+
+        resumed = GhostAPI.from_snapshot(checkpoint)
+        assert resumed.snapshot() == checkpoint
+        assert resumed.epistemic.snapshot()["tick"] == checkpoint["epistemic"]["tick"]
+        assert resumed.epistemic.snapshot()["sequence"] == checkpoint["epistemic"]["sequence"]
+
+        control_result = continue_suffix(control, control_first_belief)
+        resumed_result = continue_suffix(resumed, source_first_belief)
+
+    assert control_result == resumed_result
+    assert control.snapshot() == resumed.snapshot()
+    assert control_result["revised_belief"]["previous_belief_id"] == control_first_belief["id"]
+    assert control_result["snapshot"]["epistemic"]["tick"] == checkpoint["epistemic"]["tick"]
+    assert control_result["snapshot"]["epistemic"]["sequence"] > checkpoint["epistemic"]["sequence"]
+    assert_model_calls_zero(adapter)
+    assert_no_forbidden_model_modules()
