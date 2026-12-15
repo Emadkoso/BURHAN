@@ -116,16 +116,17 @@ def test_4096_unique_claims_obey_eviction_and_stale_expiry():
     assert (4_095, -4_095) in tracker.pending_claims
 
     # Verify every retained claim against contradictory direct evidence.
+    evictions_before_verification = tracker.stale_claims_expired
     for coord in list(tracker.pending_claims):
         tracker.verify_against_observation(
             CellPerception(x=coord[0], y=coord[1], tile_type="empty"),
             current_step=4_096,
         )
 
+    verification_expiries = tracker.stale_claims_expired - evictions_before_verification
     assert tracker._total_pending_count == 0
     assert _pending_count(tracker) == 0
-    assert tracker.deceptions_encountered <= cap
-    assert tracker.stale_claims_expired + tracker.deceptions_encountered == cap
+    assert tracker.deceptions_encountered + verification_expiries == cap
     assert all(0.02 <= source.trust_score <= 0.98 for source in tracker.sources.values())
 
 
