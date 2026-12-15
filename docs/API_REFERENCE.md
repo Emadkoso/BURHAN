@@ -22,7 +22,7 @@ does not interpret arbitrary natural language.
 
 ## Core Classes
 
-### `NPCBrain(seed=42, max_energy=100.0, budget=None, decision_log_path=None, prediction_log_path=None, persist_trust=True, thread_safe=False, *, ticks_per_game_day)`
+### `NPCBrain(*, ticks_per_game_day, seed=42, max_energy=100.0, budget=None, decision_log_path=None, prediction_log_path=None, persist_trust=True, thread_safe=False)`
 - **`step(obs: WorldObservation) -> NPCCommand`**: Executes one cognitive tick (`OBSERVE -> DETECT ERROR -> BELIEVE -> UNDERSTAND -> PLAN -> META -> EXECUTE -> LEARN`). Sanitizes `NaN`/`inf` numeric inputs.
 - **`reset_episode(max_energy=100.0, preserve_sources=None) -> None`**: Resets episode-local state (`beliefs.cells`, `demoted_goals`, `anti_stuck`, `meta`, `homeostasis`) while preserving long-term learned costs, `self_model`, and `evidence.sources` (when `persist_trust=True`).
 - **`get_debug_snapshot() -> Dict[str, Any]`**: Returns live telemetry (`belief_count`, `uncertainty`, `confidence`, `stress`, `trusted_sources`, `untrusted_sources`, `memory_footprint_kb`, `total_ticks`).
