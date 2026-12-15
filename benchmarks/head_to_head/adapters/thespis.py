@@ -121,6 +121,7 @@ class ThespisAdapter:
                 "decision_reason_type": "string",
                 "decision_confidence": "not exposed by native Decision record",
                 "belief_confidence_semantics": "Belief.conf = subjective-logic projected probability; opinion b/d/u are preserved",
+                "report_confidence_mapping": "not consumed; native credence() is derived from trust_in [-5,+5]",
             },
         )
 
