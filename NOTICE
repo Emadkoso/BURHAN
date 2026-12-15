@@ -9,12 +9,12 @@ scope and limitations of that notice. No customer-facing commercial license
 agreement is included in this repository.
 
 IMPORTANT RIGHTS QUALIFICATION:
-Some historical source files may contain Apache-2.0, AGPL-3.0, legacy
-copyright, or other file-level notices. Third-party dependencies and bundled
-materials may carry independent licenses. Those notices and permissions are
-not erased by this project-level notice. A file-by-file provenance,
-contributor, and dependency audit is required before representing the entire
-distribution as exclusively proprietary or shipping a closed-source build.
+Some historical source files may contain open-source, legacy copyright, or
+other file-level notices. Third-party dependencies and bundled materials
+may carry independent licenses. Those notices and permissions are not
+erased by this project-level notice. A file-by-file provenance, contributor,
+and dependency audit is required before representing the entire distribution
+as exclusively proprietary or shipping a closed-source build.
 
 Historical versions and copies already distributed under earlier licenses
 remain subject to the terms applicable to those copies. No retroactive
