@@ -60,8 +60,8 @@ $(CONSOLIDATE_STRESS_TARGET): tests/consolidate_stress.cpp src/sentience_core.cp
 test-consolidate-stress: $(CONSOLIDATE_STRESS_TARGET)
 	$(CONSOLIDATE_STRESS_TARGET)
 
-$(CACHE_TIEBREAK_TARGET): tests/cache_ordering_fixes_stress.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
-	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/cache_ordering_fixes_stress.cpp -o $@
+$(CACHE_TIEBREAK_TARGET): tests/cache_tiebreak_stress.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -pthread src/sentience_core.cpp tests/cache_tiebreak_stress.cpp -o $@
 
 test-cache-ordering_fixes: $(CACHE_TIEBREAK_TARGET)
 	$(CACHE_TIEBREAK_TARGET)
