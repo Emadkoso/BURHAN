@@ -123,4 +123,5 @@ class GhostAdapter:
         )
         return self.extract(scenario, {
             "api": api, "snapshot_1": snapshot_1, "snapshot_after_report": snapshot_after_report,
+            "subject": native_input["subject"],
         })
