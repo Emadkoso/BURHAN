@@ -1,3 +1,6 @@
+## Unreleased — Competitive benchmark protocol
+- Define capability-specific competitor cohorts, canonical scenario families, evidence statuses, adapter contracts, fairness controls, and publication acceptance gates; explicitly prohibit unsupported winner claims.
+
 ## Unreleased — TII Schema v3 logical time
 - Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
 - Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
