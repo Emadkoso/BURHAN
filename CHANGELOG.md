@@ -1,3 +1,8 @@
+## Unreleased — Three-engine head-to-head foundation
+- Document a neutral field mapping and measurement-availability audit for SENTIENCE, Thespis, and GhoCentric CMI; explicitly mark non-equivalent fields out of scope.
+- Define separate Liar-behavior, state-replay, decision-replay, and cross-platform-parity report rows, with Ghost host-score action replay labelled separately from native NPC decision quality.
+- Add a fail-closed Python socket/DNS guard and regression tests so swallowed network exceptions still fail an offline benchmark.
+
 ## Unreleased — Product truth and documentation unification
 - Add a consolidated product and sales brief separating NPC Brain from the Universal Agent Brain preview.
 - State evidence-backed claims, open PR boundaries, engine compatibility scope, performance limitations, commercial pilot positioning, and customer-facing answers.
