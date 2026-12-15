@@ -1,3 +1,8 @@
+## Unreleased — Maximum adversarial evidence stress gate
+- Add deterministic 20,000-operation hostile evidence fuzzing with per-operation boundedness and trust invariants.
+- Add duplicate-claim flooding, 4,096-claim eviction/expiry, exact replay, and 2,000-cell update-budget stress regressions.
+- Scope the gate to evidence/memory invariants; do not present it as game-level or competitor superiority evidence.
+
 ## Unreleased — TII Schema v3 logical time
 - Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
 - Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
