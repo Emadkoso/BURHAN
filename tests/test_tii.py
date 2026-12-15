@@ -377,11 +377,12 @@ def test_schema_v3_rejects_missing_required_envelope_fields():
 
 
 def test_global_sequence_breaks_same_tick_eviction_ties():
-    engine = TIIEngine(ticks_per_game_day=86400, memory_limit=1)
-    engine.observe("first", {"v": 1})
-    engine.observe("second", {"v": 2})
-    engine.knowledge_nodes["first"].updated_at = 9999999999.0
-    engine.knowledge_nodes["second"].updated_at = 1.0
+    engine = TIIEngine(ticks_per_game_day=86400, memory_limit=2)
+    first = engine.observe("first", {"v": 1})
+    second = engine.observe("second", {"v": 2})
+    first.updated_at = 9999999999.0
+    second.updated_at = 1.0
+    engine.memory_limit = 1
     engine._enforce_limits()
     assert "first" not in engine.knowledge_nodes
     assert "second" in engine.knowledge_nodes
