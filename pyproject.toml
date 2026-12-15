@@ -49,6 +49,10 @@ dev = [
 semantic = [
   "sentence-transformers>=2.6",
 ]
+head-to-head = [
+  "thespis-sdk==0.6.0; python_version >= '3.12'",
+  "ghocentric-ghost-engine==1.11.0",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["sentience"]
