@@ -50,8 +50,8 @@ jobs:
         with:
           name: qa-replay-${{ matrix.name }}
           path: |
-            ${{ github.workspace }}/qa-replay-${{ matrix.name }}.txt
-            ${{ github.workspace }}/qa-replay-${{ matrix.name }}.csv
+            qa-replay-${{ matrix.name }}.txt
+            qa-replay-${{ matrix.name }}.csv
           if-no-files-found: error
           retention-days: 30
 
