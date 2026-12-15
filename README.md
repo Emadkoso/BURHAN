@@ -30,7 +30,7 @@ SENTIENCE provides a small deterministic, offline-first NPC decision API. The qu
 
 ## Commercial productization
 
-See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. SENTIENCE is in commercialization preparation; broader release qualification, reproducible engine-version evidence, and a file-level licensing audit remain open gates.
+See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. The [Product Truth and Sales Brief](docs/PRODUCT_TRUTH_AND_SALES_BRIEF.md) is the concise reference for evidence-backed positioning, limitations, and customer questions. SENTIENCE is in commercialization preparation; broader release qualification, reproducible engine-version evidence, and a file-level licensing audit remain open gates.
 
 ## Documentation & Quickstart
 - **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
