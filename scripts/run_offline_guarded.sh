@@ -30,9 +30,13 @@ if grep -E 'socket\(AF_INET6?[,)]|((connect|connect6|sendto|sendmsg|recvfrom|rec
   grep -E 'socket\(AF_INET6?[,)]|((connect|connect6|sendto|sendmsg|recvfrom|recvmsg|bind|listen|accept|accept4)\(.*sa_family=AF_INET6?[,}])' "$trace_file" >&2 || true
   exit 97
 fi
-if grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >/dev/null; then
+model_file_pattern='openat\\(.*"[^"]+\\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"'
+# Python .pth files inside site/dist-packages are startup path configuration,
+# not model weights. Keep rejecting .pth weights everywhere else.
+model_openings="$(grep -Ei "$model_file_pattern" "$trace_file" | grep -Eiv '/(site|dist)-packages/[^"]+\\.pth"' || true)"
+if [[ -n "$model_openings" ]]; then
   echo "local model file opened:" >&2
-  grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >&2 || true
+  printf '%s\\n' "$model_openings" >&2
   exit 93
 fi
 exec_count="$(grep -Ec 'execve(at)?\(' "$trace_file" || true)"
