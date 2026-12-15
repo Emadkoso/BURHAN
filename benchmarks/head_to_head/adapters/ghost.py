@@ -68,6 +68,7 @@ class GhostAdapter:
                 "source_confidence_status": "not_exposed; provenance and evidence strength are retained as records",
                 "beliefs": dimensions,
                 "evidence": evidence,
+                "after_report": native["first_belief"],
             },
             {
                 "engine_version": self.expected_version,
@@ -123,5 +124,6 @@ class GhostAdapter:
         )
         return self.extract(scenario, {
             "api": api, "snapshot_1": snapshot_1, "snapshot_after_report": snapshot_after_report,
-            "subject": native_input["subject"],
+            "subject": native_input["subject"], "first_belief": first_belief,
+            "report_record": native_input["report"],
         })
