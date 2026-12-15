@@ -1,6 +1,7 @@
 """Offline adapter load and canonical round-trip tests against pinned native SDKs."""
 from __future__ import annotations
 
+import importlib.util
 import json
 
 import pytest
@@ -51,18 +52,18 @@ def _load_guarded(adapter):
 
 
 def test_adapter_loads(adapter_type):
-    if adapter_type is ThespisAdapter:
-        pytest.importorskip("thespis")
-    if adapter_type is GhostAdapter:
-        pytest.importorskip("ghost")
+    if adapter_type is ThespisAdapter and importlib.util.find_spec("thespis") is None:
+        pytest.skip("optional Thespis SDK is not installed")
+    if adapter_type is GhostAdapter and importlib.util.find_spec("ghost") is None:
+        pytest.skip("optional Ghost SDK is not installed")
     _load_guarded(adapter_type())
 
 
 def test_adapter_roundtrip(adapter_type):
-    if adapter_type is ThespisAdapter:
-        pytest.importorskip("thespis")
-    if adapter_type is GhostAdapter:
-        pytest.importorskip("ghost")
+    if adapter_type is ThespisAdapter and importlib.util.find_spec("thespis") is None:
+        pytest.skip("optional Thespis SDK is not installed")
+    if adapter_type is GhostAdapter and importlib.util.find_spec("ghost") is None:
+        pytest.skip("optional Ghost SDK is not installed")
     adapter = _load_guarded(adapter_type())
     outputs = []
     for _ in range(2):
@@ -85,8 +86,13 @@ def test_adapter_roundtrip(adapter_type):
 
 
 def test_thespis_native_trust_scale_is_not_normalized():
-    pytest.importorskip("thespis")
-    result = _load_guarded(ThespisAdapter()).run(SCENARIO)
+    if importlib.util.find_spec("thespis") is None:
+        pytest.skip("optional Thespis SDK is not installed")
+    adapter = _load_guarded(ThespisAdapter())
+    with assert_no_network_calls(), assert_no_subprocess_calls():
+        result = adapter.run(SCENARIO)
+    assert_no_forbidden_model_modules()
+    assert_model_calls_zero(adapter)
     assert result["decision_trace"]["source_trust"] == {
         "value": 2, "scale": "Thespis native trust_in [-5,+5]; never normalized",
     }
@@ -94,8 +100,13 @@ def test_thespis_native_trust_scale_is_not_normalized():
 
 
 def test_ghost_decision_replay_is_out_of_scope():
-    pytest.importorskip("ghost")
-    result = _load_guarded(GhostAdapter()).run(SCENARIO)
+    if importlib.util.find_spec("ghost") is None:
+        pytest.skip("optional Ghost SDK is not installed")
+    adapter = _load_guarded(GhostAdapter())
+    with assert_no_network_calls(), assert_no_subprocess_calls():
+        result = adapter.run(SCENARIO)
+    assert_no_forbidden_model_modules()
+    assert_model_calls_zero(adapter)
     assert result["metrics"]["decision_replay"]["status"] == "out_of_scope"
     assert result["decision_trace"]["action"] is None
     assert result["native_metadata"]["decision_owner"] == "host"
