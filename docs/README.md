@@ -3,6 +3,8 @@
 **Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
 
 ## Product and commercial adoption
+- [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) — canonical product boundaries, evidence-backed claims, pilot positioning, and customer-facing answers.
+- [NPC Brain Demo Evaluation Protocol](DEMO_EVALUATION_PROTOCOL.md) — reproducible design-partner comparison procedure and blank run sheet; not evidence of a completed demo.
 - [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — closed-source product strategy, target customers, rights gates, pilot sequence, and product metrics.
 - [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md) — initial Unity product scope, design-partner pilot, customer qualification, acceptance scorecard, and current sales status.
 - [Rights Audit](RIGHTS_AUDIT.md) — preliminary file-level license findings and mandatory proprietary-release gates.
@@ -43,4 +45,4 @@
 The target distribution model is proprietary and closed-source. Customer deliveries are intended to contain compiled deliverables only under a signed commercial agreement. Historical file-level and third-party license notices remain applicable; see the root LICENSE and NOTICE.
 
 ## العربية
-ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. SENTIENCE متكامل ويعمل مع Unity وGodot، بينما Unreal تكامل مجتمعي مصدري.
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. توجد تكاملات تشغيلية مع Unity وGodot ضمن نطاقات موثقة؛ جسر Godot الحالي ثنائي الأبعاد، بينما Unreal مواد مجتمعية مصدرية دون تحقق وقت التشغيل.

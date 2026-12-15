@@ -55,6 +55,14 @@ The repository visibility is **public** at the project owner's request to enable
 
 The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity package rights belong to them in full and authorized proprietary designation for new distributions. Accordingly, the Unity package LICENSE, NOTICE, package metadata, and all 19 C# source headers have been aligned with the proprietary policy. This does not retroactively revoke any Apache-2.0 rights granted to prior recipients. See [Rights Audit](RIGHTS_AUDIT.md). A Package Manager sample for an existing grid-aligned NavMesh NPC now demonstrates observation capture, movement submission, cancellation, and terminal feedback. It is source-level only; no Unity Editor/Play Mode/player execution has been recorded. The sample is intentionally limited and is not a universal NPC controller. The package's bundled native binary provenance, complete repository ownership, dependencies, and release artifacts still require review. A targeted default-branch code search for common credential patterns returned no matches, but a complete Git-history secret scan has not been completed. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
 
+## Repository review update — 2026-12-15
+
+The following open changes were visible during this review and are **not merged into main**: PR #53 (cross-platform determinism and batch-sliced performance harness), PR #54 (5,000-tick record/replay), and PR #55 (per-tick CSV diagnostics). PR #53 describes a previously passed 16-case native parity matrix and x86/ARM migration fingerprint comparison, but its performance acceptance run is incomplete. PR #54 and PR #55 are diagnostic/test proposals; their existence does not prove a completed Linux/Apple Silicon replay match. Do not present these PRs as released functionality or claim cross-platform 5,000-tick parity until the relevant runs and raw artifacts are inspected.
+
+Recent repository history also includes Unity interaction-handler lifecycle hardening, multi-agent TII persistence-isolation regression coverage, and Godot Windows extension binary routing. These commit subjects identify code changes; each still requires its corresponding build/runtime evidence before stronger compatibility claims are made.
+
+The previously documented CI run numbers in this page are historical baselines, not a statement that the latest main-head workflow is currently green. Recheck the exact current run, jobs, and skipped states before publishing a fresh CI claim. For consolidated customer-facing positioning and claim boundaries, see [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md).
+
 ## Claims that are not established
 
 - SENTIENCE is not a standalone language model and has not been shown to outperform general-purpose LLMs.
