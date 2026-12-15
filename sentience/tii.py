@@ -283,8 +283,8 @@ class TIIEngine:
                 created_tick=self.current_tick,
                 created_sequence=self.next_sequence(),
                 updated_tick=self.current_tick,
+                updated_sequence=self.next_sequence(),
             )
-            node.updated_sequence = node.created_sequence
             self.knowledge_nodes[entity_id] = node
             self.semantic_memory[entity_id] = node
         else:
@@ -397,20 +397,23 @@ class TIIEngine:
         success_criteria: Optional[Dict[str, Any]] = None,
         failure_conditions: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
+        existing = self.procedural_memory.get(name)
+        created_tick = int(existing["created_tick"]) if existing is not None else self.current_tick
+        created_sequence = int(existing["created_sequence"]) if existing is not None else self.next_sequence()
         procedure = {
             "name": name,
             "steps": list(steps),
             "success_criteria": dict(success_criteria or {}),
             "failure_conditions": list(failure_conditions or []),
-            "uses": 0,
-            "successes": 0,
-            "failures": 0,
+            "uses": int(existing.get("uses", 0)) if existing else 0,
+            "successes": int(existing.get("successes", 0)) if existing else 0,
+            "failures": int(existing.get("failures", 0)) if existing else 0,
             "updated_at": time.time(),
-            "created_tick": self.current_tick,
-            "created_sequence": self.next_sequence(),
+            "created_tick": created_tick,
+            "created_sequence": created_sequence,
             "updated_tick": self.current_tick,
+            "updated_sequence": self.next_sequence(),
         }
-        procedure["updated_sequence"] = procedure["created_sequence"]
         self.procedural_memory[name] = procedure
         self._enforce_limits()
         return procedure
