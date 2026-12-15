@@ -20,7 +20,7 @@ Every adapter emits schema version 1.0 with:
 - decision_trace: tick, action, target, confidence, source_trust
 - state_snapshot_1: state before the report
 - state_snapshot_2: state after the report and correction
-- belief_state: native beliefs, evidence and source information without scale conversion
+- belief_state: native beliefs, evidence and source information without scale conversion, including an after_report stage before contradictory evidence
 - metrics: exactly the nine result slots from HEAD_TO_HEAD_PROTOCOL.md
 - native_metadata: version and native-only fields
 
