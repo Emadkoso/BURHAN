@@ -12,7 +12,6 @@ def _game_toml(scenario: dict) -> str:
     trust = int(scenario["thespis_trust"])
     if not -5 <= trust <= 5:
         raise ValueError("Thespis trust must remain on its native -5..+5 scale")
-    p = scenario["proposition"]
     # This fixture's policy is deliberately a simple native choice conditioned on the corrected belief.
     return f'''
 [game]
@@ -40,7 +39,7 @@ goal = "Determine what happened."
 trust_in = {{ {liar} = {trust} }}
 
 [words.claims]
-hazard_at = "{a} says {b} is near a hazard at {place}"
+hazard_at = "{{a}} says {{b}} is near a hazard at {{place}}"
 
 [npc.{listener}.lines]
 challenge = "I have evidence that contradicts you."
