@@ -40,7 +40,7 @@ def test_many_agents_keep_memory_isolated_across_restarts(tmp_path):
 
     # First lifetime: each agent writes to its own durable snapshot.
     for agent_id, path in paths.items():
-        engine = TIIEngine(seed=agent_id, persistence_path=str(path))
+        engine = TIIEngine(ticks_per_game_day=86400, seed=agent_id, persistence_path=str(path))
         engine.observe(
             "private_identity",
             {

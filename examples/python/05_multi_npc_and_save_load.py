@@ -8,8 +8,8 @@ from sentience import NPCBrain, StaggeredScheduler
 from sentience.types import CellPerception, TileType, WorldObservation
 
 sched = StaggeredScheduler(stagger_groups=2)
-sched.register("guard_1", NPCBrain(seed=1, max_energy=100.0))
-sched.register("scout_2", NPCBrain(seed=2, max_energy=100.0))
+sched.register("guard_1", NPCBrain(ticks_per_game_day=86400, seed=1, max_energy=100.0))
+sched.register("scout_2", NPCBrain(ticks_per_game_day=86400, seed=2, max_energy=100.0))
 
 obs_map = {
     "guard_1": WorldObservation(

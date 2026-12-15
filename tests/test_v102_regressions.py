@@ -30,7 +30,7 @@ def test_memory_bounded_over_10000_ticks_and_warmup_stability():
         claim_max_age_steps=50,
         max_belief_size=500,
     )
-    brain = NPCBrain(seed=7, max_energy=100.0, budget=budget)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=7, max_energy=100.0, budget=budget)
 
     cells = [
         CellPerception(x=x, y=y, tile_type=TileType.EMPTY.value)
@@ -74,7 +74,7 @@ def test_cumulative_brier_preserved_after_ring_buffer_eviction():
 
 
 def test_episode_reset_preserves_long_term_learning_and_clears_episode_state():
-    brain = NPCBrain(seed=3, persist_trust=True)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=3, persist_trust=True)
     brain.beliefs.evidence.support_source("oracle_sign")
     trust_before = brain.beliefs.get_source_trust("oracle_sign").trust_score
     brain.prediction.learned_hazard_cost = 18.0
@@ -139,7 +139,7 @@ def test_belief_confidence_isolation_and_recovery():
 
 
 def test_local_uncertainty_separated_from_global_memory():
-    brain = NPCBrain(seed=0, budget=BudgetConfig(local_uncertainty_radius=5, max_belief_size=5000, max_belief_updates_per_tick=500))
+    brain = NPCBrain(ticks_per_game_day=86400, seed=0, budget=BudgetConfig(local_uncertainty_radius=5, max_belief_size=5000, max_belief_updates_per_tick=500))
 
     # 1. Empty observation region
     empty_obs = WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0, visible_cells=[])
@@ -283,7 +283,7 @@ def test_benchmark_script_syntax_and_module_invocation():
 
 def test_local_uncertainty_large_memory_uses_absolute_y_coordinate():
     """The large-memory scan must center its window on the NPC's full position."""
-    brain = NPCBrain(
+    brain = NPCBrain(ticks_per_game_day=86400, 
         seed=1,
         budget=BudgetConfig(
             local_uncertainty_radius=5,

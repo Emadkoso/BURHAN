@@ -27,8 +27,8 @@ def test_no_hidden_map_leakage_into_astar():
     for y in range(1, 14):
         env2.set_tile((12, y), TileType.WALL.value)
 
-    b1 = NPCBrain(seed=1)
-    b2 = NPCBrain(seed=1)
+    b1 = NPCBrain(ticks_per_game_day=86400, seed=1)
+    b2 = NPCBrain(ticks_per_game_day=86400, seed=1)
     cmd1 = b1.step(env1.get_observation())
     cmd2 = b2.step(env2.get_observation())
     assert cmd1.nodes_expanded == cmd2.nodes_expanded

@@ -62,8 +62,8 @@ It is integrated into `NPCBrain` and is included in JSON save/load snapshots:
 ```python
 from sentience import NPCBrain, TIIEngine
 
-brain = NPCBrain(seed=0)
-tii = TIIEngine(seed=0)
+brain = NPCBrain(seed=0, ticks_per_game_day=86400)
+tii = TIIEngine(seed=0, ticks_per_game_day=86400)
 tii.observe("gate", {"open": True}, source="sensor", evidence_level="verified_fact")
 decision = tii.make_decision(
     goal="cross",
@@ -152,3 +152,8 @@ python3 -m benchmarks.v11_real_game_experiment
 python3 -m benchmarks.v11_scalability
 sh ./run_full_benchmark.sh
 ```
+
+
+### Logical game-time memory (Schema v3)
+
+`NPCBrain` and `TIIEngine` require an explicit positive integer `ticks_per_game_day`. `NPCBrain.step()` and `step_cached_fast()` advance the logical clock exactly once. Memory retrieval and bounded-memory eviction use persisted logical tick/sequence metadata, never Unix wall-clock timestamps. TII snapshots use schema v3; v1/v2 snapshots are rejected because wall-clock timestamps cannot be converted reliably into logical game ticks. Recreate NPC state when upgrading.

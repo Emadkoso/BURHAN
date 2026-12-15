@@ -37,6 +37,8 @@ from sentience.types import (
     BudgetConfig,
     Coord,
     NPCCommand,
+    PredictionErrorResult,
+    PredictionRecord,
     SignClaim,
     SourceTrust,
     TileType,
@@ -49,7 +51,9 @@ class NPCBrain:
 
     def __init__(
         self,
-        seed: int = 0,
+        *,
+        ticks_per_game_day: int,
+        seed: int = 42,
         max_energy: float = 100.0,
         budget: Optional[BudgetConfig] = None,
         decision_log_path: Optional[str] = None,
@@ -73,7 +77,7 @@ class NPCBrain:
         self.prediction = PredictionEngine(log_path=prediction_log_path, max_error_history=err_cap)
         self.self_model = SelfModel(max_prediction_outcomes=out_cap)
         self.meta = MetaMonitor()
-        self.tii = TIIEngine(seed=seed)
+        self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
@@ -163,11 +167,13 @@ class NPCBrain:
 
     def step(self, obs: WorldObservation) -> NPCCommand:
         with self._lock:
+            self.tii.advance_tick()
             return self._step_unlocked(self._sanitize_observation(obs))
 
     def step_cached_fast(self, obs: WorldObservation) -> NPCCommand:
         """Fast-path continuation for StaggeredScheduler when cached path is valid."""
         with self._lock:
+            self.tii.advance_tick()
             obs = self._sanitize_observation(obs)
             t0 = time.perf_counter()
             critical_event = (
@@ -813,6 +819,8 @@ class NPCBrain:
         with self._lock:
             return {
                 "version": "1.5.1-rc.1",
+                "state_version": 3,
+                "ticks_per_game_day": self.tii.ticks_per_game_day,
                 "seed": self.seed,
                 "persist_trust": self.persist_trust,
                 "thread_safe": self.thread_safe,
@@ -874,6 +882,19 @@ class NPCBrain:
                     for clist in self.beliefs.evidence.pending_claims.values()
                     for pc in clist
                 ],
+                "belief_store_runtime": {
+                    "boundary_changed": self.beliefs.boundary_changed,
+                    "contradictions_detected": self.beliefs.contradictions_detected,
+                    "total_updates_applied": self.beliefs.total_updates_applied,
+                    "total_updates_dropped_by_budget": self.beliefs.total_updates_dropped_by_budget,
+                    "evidence": {
+                        "deceptions_detected": self.beliefs.evidence.deceptions_detected,
+                        "deceptions_encountered": self.beliefs.evidence.deceptions_encountered,
+                        "false_trust_events": self.beliefs.evidence.false_trust_events,
+                        "stale_claims_expired": self.beliefs.evidence.stale_claims_expired,
+                        "total_pending_count": self.beliefs.evidence._total_pending_count,
+                    },
+                },
                 "prediction": {
                     "learned_hazard_cost": self.prediction.learned_hazard_cost,
                     "learned_crack_cost": self.prediction.learned_crack_cost,
@@ -902,12 +923,99 @@ class NPCBrain:
                 "last_energy": self.last_energy,
                 "last_target": list(self.last_target) if self.last_target else None,
                 "total_ticks": self.total_ticks,
+                # Runtime state required for exact checkpoint continuation.
+                "rng_state": self.rng.getstate(),
+                "anti_stuck": {
+                    "stall_threshold": self.anti_stuck.stall_threshold,
+                    "oscillation_window": self.anti_stuck.oscillation_window,
+                    "history": [list(pos) for pos in self.anti_stuck.history],
+                    "blocked_streak": self.anti_stuck.blocked_streak,
+                    "path_fail_streak": self.anti_stuck.path_fail_streak,
+                    "blacklist": [
+                        {"coord": list(coord), "expires_at": expiry}
+                        for coord, expiry in sorted(self.anti_stuck.blacklist.items())
+                    ],
+                    "stuck_events": self.anti_stuck.stuck_events,
+                    "escape_attempts": self.anti_stuck.escape_attempts,
+                    "escape_successes": self.anti_stuck.escape_successes,
+                    "active_escape_start_pos": (
+                        list(self.anti_stuck._active_escape_start_pos)
+                        if self.anti_stuck._active_escape_start_pos is not None else None
+                    ),
+                    "active_escape_step": self.anti_stuck._active_escape_step,
+                },
+                "navigator": {
+                    "cached_path": (
+                        [list(pos) for pos in self.navigator.cached_path]
+                        if self.navigator.cached_path is not None else None
+                    ),
+                    "cached_goal": (
+                        list(self.navigator.cached_goal)
+                        if self.navigator.cached_goal is not None else None
+                    ),
+                    "last_plan_step": self.navigator.last_plan_step,
+                    "replans_per_episode": self.navigator.replans_per_episode,
+                    "info_loss_decisions": self.navigator.info_loss_decisions,
+                    "total_nodes_expanded": self.navigator.total_nodes_expanded,
+                },
+                "meta": {
+                    "consecutive_astar_failures": self.meta.consecutive_astar_failures,
+                    "total_interventions": self.meta.total_interventions,
+                },
+                "prediction_runtime": {
+                    "pending": (
+                        {
+                            "step": self.prediction.pending.step,
+                            "action": self.prediction.pending.action.value,
+                            "current_pos": list(self.prediction.pending.current_pos),
+                            "expected_pos": list(self.prediction.pending.expected_pos),
+                            "expected_passable": self.prediction.pending.expected_passable,
+                            "expected_damage": self.prediction.pending.expected_damage,
+                            "used_source": self.prediction.pending.used_source,
+                            "expected_confidence": self.prediction.pending.expected_confidence,
+                        }
+                        if self.prediction.pending is not None else None
+                    ),
+                    "adjustments_this_episode": dict(self.prediction.adjustments_this_episode),
+                    "errors_history": [
+                        {
+                            "step": item.step,
+                            "prediction_error": item.prediction_error,
+                            "cause": item.cause,
+                            "expected_pos": list(item.expected_pos),
+                            "actual_pos": list(item.actual_pos),
+                            "expected_damage": item.expected_damage,
+                            "actual_damage": item.actual_damage,
+                            "source_id": item.source_id,
+                            "repaired_param": item.repaired_param,
+                        }
+                        for item in self.prediction.errors_history
+                    ],
+                    "max_adjustments_per_cause_per_episode": self.prediction.max_adjustments_per_cause_per_episode,
+                },
+                "episode_false_trust": self._episode_false_trust,
+                "last_evidence_assessment": deepcopy(self._last_evidence_assessment),
                 "tii": self.tii.to_dict(),
             }
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "NPCBrain":
-        """Restore an NPCBrain instance from a dictionary produced by `to_dict()`."""
+        """Restore a strict Schema v3 NPCBrain checkpoint."""
+        if not isinstance(data, dict):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if "state_version" not in data:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        state_version = data["state_version"]
+        if state_version is None:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if not isinstance(state_version, int) or isinstance(state_version, bool):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if state_version < 3:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        if state_version > 3:
+            raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
+        if "ticks_per_game_day" not in data or "tii" not in data or "seed" not in data:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         b_raw = data.get("budget", {})
         budget = BudgetConfig(**b_raw) if b_raw else BudgetConfig()
         h_raw = data.get("homeostasis", {})
@@ -917,6 +1025,7 @@ class NPCBrain:
             budget=budget,
             persist_trust=bool(data.get("persist_trust", True)),
             thread_safe=bool(data.get("thread_safe", False)),
+            ticks_per_game_day=data["ticks_per_game_day"],
         )
         hs = brain.homeostasis.state
         hs.energy = float(h_raw.get("energy", hs.max_energy))
@@ -926,8 +1035,11 @@ class NPCBrain:
         hs.memory_pressure = float(h_raw.get("memory_pressure", 0.0))
         hs.goal_progress = float(h_raw.get("goal_progress", 0.0))
         tii_raw = data.get("tii")
-        if tii_raw:
-            brain.tii = TIIEngine.from_dict(tii_raw)
+        if not isinstance(tii_raw, dict):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if tii_raw.get("ticks_per_game_day") != data["ticks_per_game_day"]:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        brain.tii = TIIEngine.from_dict(tii_raw)
 
         for c_raw in data.get("cells", []):
             coord = (int(c_raw["coord"][0]), int(c_raw["coord"][1]))
@@ -970,6 +1082,22 @@ class NPCBrain:
             brain.beliefs.evidence.pending_claims.setdefault(coord, []).append(pc)
             brain.beliefs.evidence._total_pending_count += 1
 
+        belief_runtime = data.get("belief_store_runtime", {})
+        brain.beliefs.boundary_changed = bool(belief_runtime.get("boundary_changed", False))
+        brain.beliefs.contradictions_detected = int(belief_runtime.get("contradictions_detected", 0))
+        brain.beliefs.total_updates_applied = int(belief_runtime.get("total_updates_applied", 0))
+        brain.beliefs.total_updates_dropped_by_budget = int(
+            belief_runtime.get("total_updates_dropped_by_budget", 0)
+        )
+        evidence_runtime = belief_runtime.get("evidence", {})
+        brain.beliefs.evidence.deceptions_detected = int(evidence_runtime.get("deceptions_detected", 0))
+        brain.beliefs.evidence.deceptions_encountered = int(evidence_runtime.get("deceptions_encountered", 0))
+        brain.beliefs.evidence.false_trust_events = int(evidence_runtime.get("false_trust_events", 0))
+        brain.beliefs.evidence.stale_claims_expired = int(evidence_runtime.get("stale_claims_expired", 0))
+        brain.beliefs.evidence._total_pending_count = int(
+            evidence_runtime.get("total_pending_count", brain.beliefs.evidence._total_pending_count)
+        )
+
         p_raw = data.get("prediction", {})
         brain.prediction.learned_hazard_cost = float(p_raw.get("learned_hazard_cost", 5.0))
         brain.prediction.learned_crack_cost = float(p_raw.get("learned_crack_cost", 3.0))
@@ -998,6 +1126,98 @@ class NPCBrain:
         lt = data.get("last_target")
         brain.last_target = (int(lt[0]), int(lt[1])) if lt else None
         brain.total_ticks = int(data.get("total_ticks", 0))
+
+        # Restore deterministic RNG continuation, not merely its original seed.
+        def _as_tuple_tree(value):
+            if isinstance(value, list):
+                return tuple(_as_tuple_tree(item) for item in value)
+            return value
+
+        if data.get("rng_state") is not None:
+            brain.rng.setstate(_as_tuple_tree(data["rng_state"]))
+
+        anti_raw = data.get("anti_stuck", {})
+        anti = brain.anti_stuck
+        anti.stall_threshold = int(anti_raw.get("stall_threshold", anti.stall_threshold))
+        anti.oscillation_window = int(anti_raw.get("oscillation_window", anti.oscillation_window))
+        anti.history = deque(
+            ((int(pos[0]), int(pos[1])) for pos in anti_raw.get("history", [])),
+            maxlen=max(anti.stall_threshold, anti.oscillation_window),
+        )
+        anti.blocked_streak = int(anti_raw.get("blocked_streak", 0))
+        anti.path_fail_streak = int(anti_raw.get("path_fail_streak", 0))
+        anti.blacklist = {
+            (int(item["coord"][0]), int(item["coord"][1])): int(item["expires_at"])
+            for item in anti_raw.get("blacklist", [])
+        }
+        anti.stuck_events = int(anti_raw.get("stuck_events", 0))
+        anti.escape_attempts = int(anti_raw.get("escape_attempts", 0))
+        anti.escape_successes = int(anti_raw.get("escape_successes", 0))
+        start_pos = anti_raw.get("active_escape_start_pos")
+        anti._active_escape_start_pos = (
+            (int(start_pos[0]), int(start_pos[1])) if start_pos is not None else None
+        )
+        active_step = anti_raw.get("active_escape_step")
+        anti._active_escape_step = int(active_step) if active_step is not None else None
+
+        nav_raw = data.get("navigator", {})
+        cached_path = nav_raw.get("cached_path")
+        brain.navigator._set_cached_path(
+            [(int(pos[0]), int(pos[1])) for pos in cached_path]
+            if cached_path is not None else None
+        )
+        cached_goal = nav_raw.get("cached_goal")
+        brain.navigator.cached_goal = (
+            (int(cached_goal[0]), int(cached_goal[1])) if cached_goal is not None else None
+        )
+        brain.navigator.last_plan_step = int(nav_raw.get("last_plan_step", -999))
+        brain.navigator.replans_per_episode = int(nav_raw.get("replans_per_episode", 0))
+        brain.navigator.info_loss_decisions = int(nav_raw.get("info_loss_decisions", 0))
+        brain.navigator.total_nodes_expanded = int(nav_raw.get("total_nodes_expanded", 0))
+
+        meta_raw = data.get("meta", {})
+        brain.meta.consecutive_astar_failures = int(meta_raw.get("consecutive_astar_failures", 0))
+        brain.meta.total_interventions = int(meta_raw.get("total_interventions", 0))
+
+        prediction_raw = data.get("prediction_runtime", {})
+        pending_raw = prediction_raw.get("pending")
+        if pending_raw is not None:
+            brain.prediction.pending = PredictionRecord(
+                step=int(pending_raw["step"]),
+                action=ActionType(pending_raw["action"]),
+                current_pos=(int(pending_raw["current_pos"][0]), int(pending_raw["current_pos"][1])),
+                expected_pos=(int(pending_raw["expected_pos"][0]), int(pending_raw["expected_pos"][1])),
+                expected_passable=bool(pending_raw["expected_passable"]),
+                expected_damage=float(pending_raw.get("expected_damage", 0.0)),
+                used_source=pending_raw.get("used_source"),
+                expected_confidence=float(pending_raw.get("expected_confidence", 0.8)),
+            )
+        brain.prediction.adjustments_this_episode = {
+            str(key): int(value)
+            for key, value in prediction_raw.get("adjustments_this_episode", {}).items()
+        }
+        brain.prediction.max_adjustments_per_cause_per_episode = int(
+            prediction_raw.get(
+                "max_adjustments_per_cause_per_episode",
+                brain.prediction.max_adjustments_per_cause_per_episode,
+            )
+        )
+        brain.prediction.errors_history.clear()
+        for item in prediction_raw.get("errors_history", []):
+            brain.prediction.errors_history.append(PredictionErrorResult(
+                step=int(item["step"]),
+                prediction_error=float(item["prediction_error"]),
+                cause=str(item["cause"]),
+                expected_pos=(int(item["expected_pos"][0]), int(item["expected_pos"][1])),
+                actual_pos=(int(item["actual_pos"][0]), int(item["actual_pos"][1])),
+                expected_damage=float(item["expected_damage"]),
+                actual_damage=float(item["actual_damage"]),
+                source_id=item.get("source_id"),
+                repaired_param=item.get("repaired_param"),
+            ))
+
+        brain._episode_false_trust = int(data.get("episode_false_trust", 0))
+        brain._last_evidence_assessment = deepcopy(data.get("last_evidence_assessment"))
         return brain
 
 

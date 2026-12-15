@@ -34,6 +34,10 @@ class Evidence:
     confidence: float = 0.5
     observed_at: float = field(default_factory=time.time)
     ingested_at: float = field(default_factory=time.time)
+    observed_tick: int = 0
+    observed_sequence: int = 0
+    ingested_tick: int = 0
+    ingested_sequence: int = 0
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
@@ -50,6 +54,10 @@ class KnowledgeNode:
     confidence: float = 0.5
     created_at: float = field(default_factory=time.time)
     updated_at: float = field(default_factory=time.time)
+    created_tick: int = 0
+    created_sequence: int = 0
+    updated_tick: int = 0
+    updated_sequence: int = 0
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
@@ -69,6 +77,8 @@ class Relationship:
     valid_from: Optional[float] = None
     valid_until: Optional[float] = None
     verified: bool = False
+    recorded_tick: int = 0
+    recorded_sequence: int = 0
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
@@ -94,6 +104,8 @@ class Prediction:
     resolution_date: Optional[float] = None
     error_measurement: Optional[float] = None
     created_at: float = field(default_factory=time.time)
+    created_tick: int = 0
+    created_sequence: int = 0
 
     def __post_init__(self) -> None:
         self.confidence = clamp_finite_unit_interval(self.confidence, "confidence")
@@ -123,6 +135,8 @@ class Decision:
     outcome: Any = None
     evaluated_at: Optional[float] = None
     created_at: float = field(default_factory=time.time)
+    created_tick: int = 0
+    created_sequence: int = 0
 
     def __post_init__(self) -> None:
         self.created_at = finite_float(self.created_at, "created_at")
@@ -132,14 +146,23 @@ class Decision:
 class TIIEngine:
     """Persistent, domain-independent cognitive state for TII 2.0."""
 
-    version = "2.0"
+    version = "3.0"
 
     def __init__(
         self,
-        seed: int = 0,
+        *,
+        ticks_per_game_day: int,
+        seed: int = 42,
         memory_limit: int = 10000,
         persistence_path: Optional[str] = None,
     ) -> None:
+        if isinstance(ticks_per_game_day, bool) or not isinstance(ticks_per_game_day, int):
+            raise TypeError("ticks_per_game_day must be an integer")
+        if ticks_per_game_day <= 0:
+            raise ValueError("ticks_per_game_day must be positive")
+        self.ticks_per_game_day = ticks_per_game_day
+        self.current_tick = 0
+        self.current_sequence = 0
         self.seed = seed
         self.memory_limit = max(1, int(memory_limit))
         self.persistence_path = Path(persistence_path) if persistence_path else None
@@ -156,68 +179,73 @@ class TIIEngine:
         self.decisions: Dict[str, Decision] = {}
         self.system_logs: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
-        self._sequence = 0
         if self.persistence_path is not None:
             target_path = self.persistence_path
             target_path.parent.mkdir(parents=True, exist_ok=True)
             if target_path.exists():
-                data = json.loads(
-                    target_path.read_text(encoding="utf-8")
-                )
+                data = json.loads(target_path.read_text(encoding="utf-8"))
                 restored = self.from_dict(data)
+                if restored.ticks_per_game_day != ticks_per_game_day:
+                    raise ValueError("ticks_per_game_day does not match persisted TII snapshot")
                 self.__dict__.update(restored.__dict__)
-                # from_dict creates a detached engine; retain this instance's
-                # configured path so subsequent save() calls remain persistent.
                 self.persistence_path = target_path
         self._enforce_limits()
 
-    def _trim_mapping(self, mapping: Dict[str, Any], timestamp: Callable[[Any], float]) -> set:
-        """Keep the most recently updated entries in a persistent mapping."""
+    @property
+    def _sequence(self) -> int:
+        """Compatibility view of the engine-wide monotonic sequence."""
+        return self.current_sequence
+
+    @_sequence.setter
+    def _sequence(self, value: int) -> None:
+        self.current_sequence = int(value)
+
+    def advance_tick(self) -> int:
+        self.current_tick += 1
+        return self.current_tick
+
+    def next_sequence(self) -> int:
+        self.current_sequence += 1
+        return self.current_sequence
+
+    def _trim_mapping(self, mapping: Dict[str, Any], logical_key: Callable[[Any], tuple]) -> set:
+        """Evict the oldest logical update; wall-clock diagnostics never participate."""
         excess = len(mapping) - self.memory_limit
         if excess <= 0:
             return set()
-        ordered = sorted(
-            mapping.items(),
-            key=lambda item: float(timestamp(item[1]) or 0.0),
-        )
+        ordered = sorted(mapping.items(), key=lambda item: logical_key(item[1]))
         removed = {key for key, _ in ordered[:excess]}
         for key in removed:
             mapping.pop(key, None)
         return removed
 
     def _enforce_limits(self) -> None:
-        """Bound persistent collections; recent updates win over stale records."""
         for node in self.knowledge_nodes.values():
             if len(node.evidence) > self.memory_limit:
                 node.evidence = node.evidence[-self.memory_limit:]
-
         removed_nodes = self._trim_mapping(
-            self.knowledge_nodes, lambda node: node.updated_at
+            self.knowledge_nodes, lambda node: (node.updated_tick, node.updated_sequence)
         )
         for node_id in removed_nodes:
             self.semantic_memory.pop(node_id, None)
         for node_id in list(self.semantic_memory):
             if node_id not in self.knowledge_nodes:
                 self.semantic_memory.pop(node_id, None)
-
         if removed_nodes:
             for relationship_id, relationship in list(self.relationships.items()):
-                if (relationship.source_id in removed_nodes
-                        or relationship.target_id in removed_nodes):
+                if relationship.source_id in removed_nodes or relationship.target_id in removed_nodes:
                     self.relationships.pop(relationship_id, None)
-
-        self._trim_mapping(self.relationships, lambda item: item.recorded_at)
-        self._trim_mapping(self.evidence_memory, lambda item: item.ingested_at)
-        self._trim_mapping(self.predictions, lambda item: item.created_at)
-        self._trim_mapping(self.decisions, lambda item: item.created_at)
+        self._trim_mapping(self.relationships, lambda item: (item.recorded_tick, item.recorded_sequence))
+        self._trim_mapping(self.evidence_memory, lambda item: (item.ingested_tick, item.ingested_sequence))
+        self._trim_mapping(self.predictions, lambda item: (item.created_tick, item.created_sequence))
+        self._trim_mapping(self.decisions, lambda item: (item.created_tick, item.created_sequence))
         self._trim_mapping(
             self.procedural_memory,
-            lambda item: item.get("updated_at", 0.0),
+            lambda item: (int(item.get("updated_tick", item.get("created_tick", 0))), int(item.get("updated_sequence", item.get("created_sequence", 0))),),
         )
 
     def _id(self, prefix: str) -> str:
-        self._sequence += 1
-        return f"{prefix}-{self._sequence}"
+        return f"{prefix}-{self.next_sequence()}"
 
     def set_goal(self, goal: str, context: Optional[Dict[str, Any]] = None) -> None:
         self.working_memory["goal"] = str(goal)
@@ -237,13 +265,20 @@ class TIIEngine:
         if event_time is not None:
             event_time = finite_float(event_time, "event_time")
         now = time.time()
+        observed_sequence = self.next_sequence()
+        ingested_sequence = self.next_sequence()
         evidence = Evidence(
             source=source,
             evidence_level=evidence_level,
             confidence=confidence,
             observed_at=event_time if event_time is not None else now,
+            ingested_at=now,
+            observed_tick=self.current_tick,
+            observed_sequence=observed_sequence,
+            ingested_tick=self.current_tick,
+            ingested_sequence=ingested_sequence,
         )
-        evidence_key = f"{source}:{entity_id}:{json.dumps(properties or {}, sort_keys=True, default=str)}"
+        evidence_key = f"evidence-{ingested_sequence}"
         self.evidence_memory[evidence_key] = evidence
 
         existing = self.knowledge_nodes.get(entity_id)
@@ -256,6 +291,10 @@ class TIIEngine:
                 confidence=confidence,
                 created_at=now,
                 updated_at=now,
+                created_tick=self.current_tick,
+                created_sequence=self.next_sequence(),
+                updated_tick=self.current_tick,
+                updated_sequence=self.next_sequence(),
             )
             self.knowledge_nodes[entity_id] = node
             self.semantic_memory[entity_id] = node
@@ -273,6 +312,8 @@ class TIIEngine:
             else:
                 existing.confidence = max(existing.confidence, confidence)
             existing.updated_at = now
+            existing.updated_tick = self.current_tick
+            existing.updated_sequence = self.next_sequence()
             self._record_temporal(entity_id, previous, dict(existing.properties), now)
             node = existing
         self._record_event("observation", entity_id, dict(properties or {}), evidence, now)
@@ -298,6 +339,8 @@ class TIIEngine:
             target_id=target_id,
             evidence=list(evidence or []),
             confidence=confidence,
+            recorded_tick=self.current_tick,
+            recorded_sequence=self.next_sequence(),
             valid_from=valid_from,
             valid_until=valid_until,
             verified=verified,
@@ -319,6 +362,8 @@ class TIIEngine:
                 "after": current.get(key),
                 "superseded": True,
                 "superseded_at": at,
+                "superseded_tick": self.current_tick,
+                "superseded_sequence": self.next_sequence(),
             }
             for key in sorted(set(previous) | set(current))
             if previous.get(key) != current.get(key)
@@ -329,6 +374,8 @@ class TIIEngine:
                     "entity_id": entity_id,
                     "changed": changed,
                     "recorded_at": at,
+                    "recorded_tick": self.current_tick,
+                    "recorded_sequence": self.next_sequence(),
                     "status": "superseded_history",
                 }
             )
@@ -348,6 +395,8 @@ class TIIEngine:
             "data": data,
             "evidence": asdict(evidence),
             "recorded_at": at,
+            "recorded_tick": self.current_tick,
+            "recorded_sequence": self.next_sequence(),
         }
         self.events.append(record)
         self.episodic_memory.append(record)
@@ -359,15 +408,22 @@ class TIIEngine:
         success_criteria: Optional[Dict[str, Any]] = None,
         failure_conditions: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
+        existing = self.procedural_memory.get(name)
+        created_tick = int(existing["created_tick"]) if existing is not None else self.current_tick
+        created_sequence = int(existing["created_sequence"]) if existing is not None else self.next_sequence()
         procedure = {
             "name": name,
             "steps": list(steps),
             "success_criteria": dict(success_criteria or {}),
             "failure_conditions": list(failure_conditions or []),
-            "uses": 0,
-            "successes": 0,
-            "failures": 0,
+            "uses": int(existing.get("uses", 0)) if existing else 0,
+            "successes": int(existing.get("successes", 0)) if existing else 0,
+            "failures": int(existing.get("failures", 0)) if existing else 0,
             "updated_at": time.time(),
+            "created_tick": created_tick,
+            "created_sequence": created_sequence,
+            "updated_tick": self.current_tick,
+            "updated_sequence": self.next_sequence(),
         }
         self.procedural_memory[name] = procedure
         self._enforce_limits()
@@ -398,6 +454,8 @@ class TIIEngine:
             resolution_criteria=dict(resolution_criteria or {}),
             evidence_used=list(evidence_used or []),
             confidence=clamp_finite_unit_interval(confidence, "confidence"),
+            created_tick=self.current_tick,
+            created_sequence=self.next_sequence(),
         )
         self.predictions[prediction.prediction_id] = prediction
         self._enforce_limits()
@@ -441,6 +499,8 @@ class TIIEngine:
             chosen_option=chosen_option,
             reasons=list(reasons or []),
             reversible=reversible,
+            created_tick=self.current_tick,
+            created_sequence=self.next_sequence(),
         )
         self.decisions[decision.decision_id] = decision
         self._enforce_limits()
@@ -518,6 +578,8 @@ class TIIEngine:
             "entity_id": "self",
             "data": dict(self.working_memory),
             "recorded_at": at,
+            "recorded_tick": self.current_tick,
+            "recorded_sequence": self.next_sequence(),
         }
         self.events.append(record)
         self.episodic_memory.append(record)
@@ -532,6 +594,10 @@ class TIIEngine:
     def get_snapshot(self) -> Dict[str, Any]:
         return {
             "version": self.version,
+            "schema_version": 3,
+            "current_tick": self.current_tick,
+            "current_sequence": self.current_sequence,
+            "ticks_per_game_day": self.ticks_per_game_day,
             "seed": self.seed,
             "memory_limit": self.memory_limit,
             "created_at": self.created_at,
@@ -547,7 +613,6 @@ class TIIEngine:
             "decisions": [asdict(item) for item in self.decisions.values()],
             "system_logs": [dict(record) for record in self.system_logs],
             "events": [dict(record) for record in self.events],
-            "sequence": self._sequence,
             "self_evaluation": self.self_evaluate(),
         }
 
@@ -579,71 +644,141 @@ class TIIEngine:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "TIIEngine":
-        engine = cls(
-            seed=int(data.get("seed", 0)),
-            memory_limit=max(1, int(data.get("memory_limit", 10000))),
+        if not isinstance(data, dict):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if "schema_version" not in data:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        schema_version = data["schema_version"]
+        if schema_version is None:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if not isinstance(schema_version, int) or isinstance(schema_version, bool):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if schema_version < 3:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        if schema_version > 3:
+            raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
+        required = (
+            "current_tick", "current_sequence", "ticks_per_game_day", "seed",
+            "memory_limit", "created_at", "working_memory", "knowledge_nodes",
+            "relationships", "predictions", "decisions", "evidence_memory",
+            "events", "episodic_memory", "temporal_memory", "procedural_memory",
         )
-        engine.created_at = finite_float(
-            data.get("created_at", engine.created_at), "created_at"
-        )
-        engine.working_memory = dict(data.get("working_memory", {}))
-
-        for record in data.get("knowledge_nodes", data.get("semantic_memory", [])):
-            evidence = [Evidence(**item) for item in record.get("evidence", [])]
-            node = KnowledgeNode(
-                node_id=record["node_id"],
-                node_type=record["node_type"],
-                properties=dict(record.get("properties", {})),
-                evidence=evidence,
-                confidence=float(record.get("confidence", 0.5)),
-                created_at=float(record.get("created_at", time.time())),
-                updated_at=float(record.get("updated_at", time.time())),
+        if any(key not in data for key in required):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if any(
+            isinstance(data[key], bool) or not isinstance(data[key], int)
+            for key in ("current_tick", "current_sequence")
+        ) or data["current_tick"] < 0 or data["current_sequence"] < 0:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        try:
+            engine = cls(
+                ticks_per_game_day=data["ticks_per_game_day"],
+                seed=int(data["seed"]),
+                memory_limit=max(1, int(data["memory_limit"])),
             )
-            engine.knowledge_nodes[node.node_id] = node
-            engine.semantic_memory[node.node_id] = node
+            engine.current_tick = int(data["current_tick"])
+            engine.current_sequence = int(data["current_sequence"])
+            if engine.current_tick < 0 or engine.current_sequence < 0:
+                raise ValueError
+            engine.created_at = finite_float(data["created_at"], "created_at")
+            engine.working_memory = dict(data.get("working_memory", {}))
 
-        for record in data.get("relationships", []):
-            engine.relationships[record["relationship_id"]] = Relationship(
-                relationship_id=record["relationship_id"],
-                source_id=record["source_id"],
-                relation_type=record["relation_type"],
-                target_id=record["target_id"],
-                evidence=[Evidence(**item) for item in record.get("evidence", [])],
-                confidence=float(record.get("confidence", 0.5)),
-                recorded_at=float(record.get("recorded_at", time.time())),
-                valid_from=record.get("valid_from"),
-                valid_until=record.get("valid_until"),
-                verified=bool(record.get("verified", False)),
-            )
-        for record in data.get("predictions", []):
-            engine.predictions[record["prediction_id"]] = Prediction(
-                **{
+            def load_evidence(items: List[Dict[str, Any]]) -> List[Evidence]:
+                for item in items:
+                    if not all(key in item for key in (
+                        "observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"
+                    )):
+                        raise ValueError
+                return [Evidence(**item) for item in items]
+            for record in data.get("knowledge_nodes", []):
+                for key in ("created_tick", "created_sequence", "updated_tick", "updated_sequence"):
+                    if key not in record:
+                        raise ValueError
+                evidence = load_evidence(record.get("evidence", []))
+                node = KnowledgeNode(
+                    node_id=record["node_id"], node_type=record["node_type"],
+                    properties=dict(record.get("properties", {})), evidence=evidence,
+                    confidence=float(record.get("confidence", 0.5)),
+                    created_at=float(record.get("created_at", 0.0)),
+                    updated_at=float(record.get("updated_at", 0.0)),
+                    created_tick=int(record["created_tick"]),
+                    created_sequence=int(record["created_sequence"]),
+                    updated_tick=int(record["updated_tick"]),
+                    updated_sequence=int(record["updated_sequence"]),
+                )
+                engine.knowledge_nodes[node.node_id] = node
+                engine.semantic_memory[node.node_id] = node
+            for record in data.get("relationships", []):
+                if "recorded_tick" not in record or "recorded_sequence" not in record:
+                    raise ValueError
+                engine.relationships[record["relationship_id"]] = Relationship(
+                    relationship_id=record["relationship_id"], source_id=record["source_id"],
+                    relation_type=record["relation_type"], target_id=record["target_id"],
+                    evidence=load_evidence(record.get("evidence", [])),
+                    confidence=float(record.get("confidence", 0.5)),
+                    recorded_at=float(record.get("recorded_at", 0.0)),
+                    recorded_tick=int(record["recorded_tick"]),
+                    recorded_sequence=int(record["recorded_sequence"]),
+                    valid_from=record.get("valid_from"), valid_until=record.get("valid_until"),
+                    verified=bool(record.get("verified", False)),
+                )
+            for record in data.get("predictions", []):
+                if "created_tick" not in record or "created_sequence" not in record:
+                    raise ValueError
+                engine.predictions[record["prediction_id"]] = Prediction(**{
                     **record,
-                    "evidence_used": [Evidence(**item) for item in record.get("evidence_used", [])],
-                }
-            )
-        for record in data.get("decisions", []):
-            engine.decisions[record["decision_id"]] = Decision(
-                **{
+                    "evidence_used": load_evidence(record.get("evidence_used", [])),
+                })
+            for record in data.get("decisions", []):
+                if "created_tick" not in record or "created_sequence" not in record:
+                    raise ValueError
+                engine.decisions[record["decision_id"]] = Decision(**{
                     **record,
-                    "evidence_used": [Evidence(**item) for item in record.get("evidence_used", [])],
-                }
-            )
-
-        engine.episodic_memory.extend(data.get("episodic_memory", []))
-        engine.temporal_memory.extend(data.get("temporal_memory", []))
-        engine.system_logs.extend(data.get("system_logs", []))
-        engine.events.extend(data.get("events", []))
-        engine.procedural_memory.update(data.get("procedural_memory", {}))
-        engine.evidence_memory.update(
-            {
-                str(index): Evidence(**item)
-                for index, item in enumerate(data.get("evidence_memory", []))
-            }
-        )
-        engine._sequence = int(data.get("sequence", 0))
-        engine._enforce_limits()
-        return engine
+                    "evidence_used": load_evidence(record.get("evidence_used", [])),
+                })
+            for record in data.get("evidence_memory", []):
+                for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"):
+                    if key not in record:
+                        raise ValueError
+                item = Evidence(**record)
+                engine.evidence_memory[f"evidence-{item.ingested_sequence}"] = item
+            for record in data.get("events", []) + data.get("episodic_memory", []):
+                if "recorded_tick" not in record or "recorded_sequence" not in record:
+                    raise ValueError
+            for record in data.get("temporal_memory", []):
+                if "recorded_tick" not in record or "recorded_sequence" not in record:
+                    raise ValueError
+            engine.episodic_memory.extend(data.get("episodic_memory", []))
+            engine.temporal_memory.extend(data.get("temporal_memory", []))
+            engine.system_logs.extend(data.get("system_logs", []))
+            engine.events.extend(data.get("events", []))
+            for name, record in data.get("procedural_memory", {}).items():
+                if not all(key in record for key in ("created_tick", "created_sequence", "updated_tick", "updated_sequence")):
+                    raise ValueError
+                engine.procedural_memory[name] = dict(record)
+            logical_sequences = [engine.current_sequence]
+            for node in engine.knowledge_nodes.values():
+                logical_sequences.extend((node.created_sequence, node.updated_sequence))
+            for item in engine.relationships.values():
+                logical_sequences.append(item.recorded_sequence)
+            for item in engine.evidence_memory.values():
+                logical_sequences.extend((item.observed_sequence, item.ingested_sequence))
+            for item in engine.predictions.values():
+                logical_sequences.append(item.created_sequence)
+            for item in engine.decisions.values():
+                logical_sequences.append(item.created_sequence)
+            for item in engine.procedural_memory.values():
+                logical_sequences.extend((int(item["created_sequence"]), int(item["updated_sequence"])))
+            for item in list(engine.events) + list(engine.episodic_memory) + list(engine.temporal_memory):
+                logical_sequences.append(int(item["recorded_sequence"]))
+            if any(sequence < 0 or sequence > engine.current_sequence for sequence in logical_sequences):
+                raise ValueError
+            engine._enforce_limits()
+            return engine
+        except (KeyError, TypeError, ValueError, OverflowError) as exc:
+            if str(exc).startswith("SENTIENCE_ERR_"):
+                raise
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT") from exc
 
     @classmethod
     def load(cls, path: str) -> "TIIEngine":
