@@ -118,9 +118,12 @@ struct Summary {
     double failure_rate_per_cycle_pct = 0;
     double failure_rate_unique_npcs_pct = 0;
     double p99_brain_path_us_per_npc = 0;
+    double median_brain_path_us_per_npc = 0;
+    double p99_over_median_ratio = 0;
     uint64_t p99_samples_count = 0;
     uint32_t worst_npc_id = 0;
     uint32_t failure_npc_count = 0;
+    uint32_t starved_npcs_gt_20pct_count = 0;
     uint32_t starved_npcs_gt_50pct_count = 0;
     uint32_t starved_npcs_100pct_count = 0;
     bool failure_accounting_consistent = true;
@@ -269,6 +272,10 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.total_us_per_npc = s.total_us / static_cast<double>(kNpcCount);
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
     s.p99_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.99);
+    s.median_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.50);
+    s.p99_over_median_ratio = s.median_brain_path_us_per_npc > 0.0
+        ? s.p99_brain_path_us_per_npc / s.median_brain_path_us_per_npc
+        : std::numeric_limits<double>::infinity();
     s.p99_samples_count = static_cast<uint64_t>(slice_brain_us_per_npc.size());
     // Per-cycle rate is the aggregate percentage of NPC update intervals that exceeded
     // 12 frames; each NPC contributes one interval per completed measured cycle after its first sample.
@@ -292,6 +299,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
             const double npc_starved_pct = 100.0 * static_cast<double>(failures) /
                                            static_cast<double>(intervals);
             s.same_npc_starved_pct = std::max(s.same_npc_starved_pct, npc_starved_pct);
+            if (npc_starved_pct > 20.0) ++s.starved_npcs_gt_20pct_count;
             if (npc_starved_pct > 50.0) ++s.starved_npcs_gt_50pct_count;
             if (failures == intervals) ++s.starved_npcs_100pct_count;
         }
@@ -380,14 +388,15 @@ int main(int argc, char** argv) {
                  "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,worst_npc_id,worst_npc_gap_ms,same_npc_starved_pct,"
-                 "failure_npc_count,starved_npcs_gt_50pct_count,starved_npcs_100pct_count,"
+                 "failure_npc_count,starved_npcs_gt_20pct_count,starved_npcs_gt_50pct_count,starved_npcs_100pct_count,"
                  "failure_accounting_consistent,failure_rate_per_cycle_pct,failure_rate_unique_npcs_pct,"
-                 "p99_samples_count,derived_brain_path_threshold_us_per_npc,"
+                 "p99_samples_count,median_slice_brain_path_us_per_npc,p99_over_median_ratio,"
+                 "derived_brain_path_threshold_us_per_npc,"
                  "fairness_gate_observed,fairness_gate_full_5000us,fairness_gate_cached_5000us,"
                  "compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
-            for (int rep = 0; rep < 3; ++rep) {
+            for (int rep = 0; rep < 5; ++rep) {
                 Summary s;
                 if (!run_case(budget, cached, rep, s)) {
                     std::cerr << "FAIL: could not complete sliced benchmark\n";
@@ -410,10 +419,12 @@ int main(int argc, char** argv) {
                           << s.max_update_gap_at_60fps_ms << ","
                           << s.worst_npc_id << "," << s.worst_npc_gap_ms << ","
                           << s.same_npc_starved_pct << "," << s.failure_npc_count << ","
-                          << s.starved_npcs_gt_50pct_count << "," << s.starved_npcs_100pct_count << ","
+                          << s.starved_npcs_gt_20pct_count << "," << s.starved_npcs_gt_50pct_count << ","
+                          << s.starved_npcs_100pct_count << ","
                           << (s.failure_accounting_consistent ? "true" : "false") << ","
                           << s.failure_rate_per_cycle_pct << ","
                           << s.failure_rate_unique_npcs_pct << "," << s.p99_samples_count << ","
+                          << s.median_brain_path_us_per_npc << "," << s.p99_over_median_ratio << ","
                           << kDerivedBrainPathThresholdUsPerNpc << ","
                           << (s.fairness_gate_result ? "PASS" : "FAIL") << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
