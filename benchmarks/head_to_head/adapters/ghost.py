@@ -76,6 +76,7 @@ class GhostAdapter:
                 "native_decision_policy": False,
                 "decision_trace_note": "Action is null unless a host action is explicitly supplied in canonical_scenario.",
                 "provenance_note": "Ghost records source/provenance metadata but not a universal per-source trust scalar.",
+                "report_record": native["report_record"],
             },
         )
 
@@ -89,7 +90,7 @@ class GhostAdapter:
             api.tick()
         snapshot_1 = deepcopy(api.snapshot())
         api.record_fact(**native_input["fact"])
-        api.report(**native_input["report"])
+        report_record = api.report(**native_input["report"])
         liar_evidence = api.add_evidence(
             evidence_type="reported_claim", source=scenario["liar"],
             supports=native_input["liar_evidence"], subject=native_input["subject"],
@@ -124,6 +125,6 @@ class GhostAdapter:
         )
         return self.extract(scenario, {
             "api": api, "snapshot_1": snapshot_1, "snapshot_after_report": snapshot_after_report,
-            "subject": native_input["subject"], "first_belief": first_belief,
+            "subject": native_input["subject"], "first_belief": first_belief, "report_record": report_record,
             "report_record": native_input["report"],
         })
