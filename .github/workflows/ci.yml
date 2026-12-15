@@ -107,6 +107,7 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
+      SENTIENCE_REQUIRE_PROVIDER_CHAIN: "1"
       SENTIENCE_GROQ_API_KEY: ${{ secrets.SENTIENCE_GROQ_API_KEY }}
       SENTIENCE_GROQ_MODEL: openai/gpt-oss-120b
       SENTIENCE_CEREBRAS_API_KEY: ${{ secrets.SENTIENCE_CEREBRAS_API_KEY }}
