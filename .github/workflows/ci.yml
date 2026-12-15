@@ -245,7 +245,7 @@ jobs:
           pip download --no-deps --only-binary=:all: --dest "$RUNNER_TEMP/ghost-wheel" "ghocentric-ghost-engine==1.12.0"
           WHEEL="$(find "$RUNNER_TEMP/ghost-wheel" -maxdepth 1 -name '*.whl' -print -quit)"
           test -n "$WHEEL"
-          echo "cf367638afdb1744e315b1f908ba88bf9d23e11a801b34f57c58a3d4be1af983  $WHEEL" | sha256sum --check
+          python -c 'import hashlib, pathlib, sys; actual=hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest(); expected="cf367638afdb1744e315b1f908ba88bf9d23e11a801b34f57c58a3d4be1af983"; assert actual == expected, f"Ghost wheel SHA-256 mismatch: {actual}"' "$WHEEL"
           pip install --no-deps "$WHEEL"
       - name: Verify runner identity and exact semantic fingerprints
         run: |
