@@ -11,7 +11,7 @@ mkdir -p "$OUT"
 cp -R sentience "$OUT/"
 mkdir -p "$OUT/sentience/core/native/build"
 cp sentience/core/native/build/libsentience_core.so "$OUT/sentience/core/native/build/"
-cp README.md LICENSE LICENSE-COMMERCIAL.md NOTICE IP_AUDIT_CLEANUP.md "$OUT/"
+cp README.md LICENSE NOTICE IP_AUDIT_CLEANUP.md "$OUT/"
 cp -R docs "$OUT/"
 cp pyproject.toml requirements.txt "$OUT/"
 (
