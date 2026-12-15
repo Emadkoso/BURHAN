@@ -11,6 +11,8 @@ from benchmarks.head_to_head.decision_trace import compare_decision_traces, trac
 from benchmarks.head_to_head.adapters.sentience import SentienceAdapter
 from benchmarks.head_to_head.adapters.thespis import ThespisAdapter
 
+REPLAY_SEEDS = (7, 19, 41, 73, 101)
+
 SCENARIO = {
     "scenario_id": "liar-basic-v1",
     "liar": "liar",
@@ -162,10 +164,52 @@ def run_thespis_replay(scenario: Mapping[str, Any] = SCENARIO) -> dict:
 
 
 def run_decision_replay(scenario: Mapping[str, Any] = SCENARIO) -> dict:
+    """Run one fixture/seed for backwards-compatible focused replay."""
     return {
         "schema_version": "1.0",
         "scenario_id": scenario["scenario_id"],
+        "seed": int(scenario["seed"]),
         "engines": [run_sentience_replay(scenario), run_thespis_replay(scenario)],
+    }
+
+
+def run_decision_replay_matrix(
+    seeds: tuple[int, ...] = REPLAY_SEEDS,
+    scenario: Mapping[str, Any] = SCENARIO,
+) -> dict:
+    """Replay one preregistered fixture across fixed seeds; not a scenario sweep."""
+    if not seeds or len(seeds) != len(set(seeds)):
+        raise ValueError("replay seeds must be a non-empty sequence of unique integers")
+    cases = []
+    for seed in seeds:
+        if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+            raise ValueError("replay seeds must be non-negative integers")
+        case_scenario = dict(scenario)
+        case_scenario["seed"] = seed
+        cases.append(run_decision_replay(case_scenario))
+    engine_summary = {}
+    for engine in ("sentience", "thespis"):
+        comparisons = [
+            next(item for item in case["engines"] if item["engine"] == engine)["comparison"]
+            for case in cases
+        ]
+        engine_summary[engine] = {
+            "status": "pass" if all(item["status"] == "pass" for item in comparisons) else "fail",
+            "cases": len(comparisons),
+            "passed": sum(item["status"] == "pass" for item in comparisons),
+            "failed_seeds": [
+                cases[index]["seed"] for index, item in enumerate(comparisons)
+                if item["status"] != "pass"
+            ],
+        }
+    return {
+        "schema_version": "1.1",
+        "coverage_kind": "fixed_seed_replay_of_one_behavioral_fixture",
+        "scenario_id": scenario["scenario_id"],
+        "seeds": list(seeds),
+        "case_count": len(cases),
+        "engine_summary": engine_summary,
+        "cases": cases,
     }
 
 
@@ -173,10 +217,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="path for the machine-readable replay report")
     args = parser.parse_args()
-    report = run_decision_replay()
+    report = run_decision_replay_matrix()
     Path(args.output).write_text(json.dumps(report, indent=2, sort_keys=True, allow_nan=False) + "\n",
                                  encoding="utf-8")
-    failed = [item["engine"] for item in report["engines"] if item["comparison"]["status"] != "pass"]
+    failed = [engine for engine, item in report["engine_summary"].items() if item["status"] != "pass"]
     if failed:
         raise SystemExit("native decision replay mismatch: " + ", ".join(failed))
     return 0
