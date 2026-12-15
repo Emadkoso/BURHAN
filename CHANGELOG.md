@@ -60,11 +60,10 @@
 - Clarify that the Unity C# semantic-memory store is bounded in-process state without a persistence/restore contract; keep this distinct from Python NPCBrain save/load and Agent Brain persistence.
 - Update the project-level NOTICE to point to the current dual-license notice while preserving historical release and file-level license notices.
 
-## Unreleased — Dual licensing
-- Introduce the SENTIENCE dual-license notice: GNU AGPL-3.0-or-later OR SENTIENCE Commercial License.
-- Add the complete AGPL-3.0-or-later license text and a separate commercial license document.
-- Update README licensing guidance, the limitations document, and Python package license/author metadata.
-- Attribute the new licensing materials to Emad Koso; prior Apache-2.0 commits remain governed by their original license terms.
+## Unreleased — Proprietary licensing policy
+- Set the intended licensing policy for SENTIENCE-owned, rights-cleared material to proprietary and closed-source.
+- Clarify that third-party components and files with independent license terms remain governed by their applicable terms.
+
 
 ## Unreleased — NPC Brain bounded semantic memory
 - Add a dependency-free, per-NPC structured semantic fact store with bounded capacity and culture-invariant entity keys.
