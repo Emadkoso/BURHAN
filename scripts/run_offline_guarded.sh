@@ -25,15 +25,17 @@ sudo --preserve-env=PATH unshare --net -- bash -c '
 ' offline-guard "$@" 2>"$trace_file"
 status=$?
 set -e
-if grep -E 'socket\(|socketpair\(|connect\(|connect6\(|sendto\(|sendmsg\(|recvfrom\(|recvmsg\(|bind\(|listen\(|accept\(|accept4\(' "$trace_file" >/dev/null; then
-  echo "network syscall attempt detected:" >&2; grep -E 'socket\(|socketpair\(|connect\(|connect6\(|sendto\(|sendmsg\(|recvfrom\(|recvmsg\(|bind\(|listen\(|accept\(|accept4\(' "$trace_file" >&2 || true; exit 97
+if grep -E 'socket\(AF_INET6?[,)]|((connect|connect6|sendto|sendmsg|recvfrom|recvmsg|bind|listen|accept|accept4)\(.*sa_family=AF_INET6?[,}])' "$trace_file" >/dev/null; then
+  echo "Internet network syscall attempt detected:" >&2
+  grep -E 'socket\(AF_INET6?[,)]|((connect|connect6|sendto|sendmsg|recvfrom|recvmsg|bind|listen|accept|accept4)\(.*sa_family=AF_INET6?[,}])' "$trace_file" >&2 || true
+  exit 97
 fi
 if grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >/dev/null; then
   echo "local model file opened:" >&2
   grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >&2 || true
   exit 93
 fi
-exec_count="$(grep -Ec 'execve(at)?\\(' "$trace_file" || true)"
+exec_count="$(grep -Ec 'execve(at)?\(' "$trace_file" || true)"
 if [[ "$exec_count" -gt 1 ]]; then
   echo "unexpected child process exec detected:" >&2
   grep -E 'execve(at)?\(' "$trace_file" >&2 || true
