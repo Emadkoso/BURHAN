@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from statistics import mean
 
-from benchmarks.environments.v11_dynamic_facility import DynamicFacilityEnv
+from benchmarks.v11_real_game_experiment import DynamicFacilityEnv
 from benchmarks.metrics import run_episode
 from sentience.brain import NPCBrain
 from sentience.types import BudgetConfig
