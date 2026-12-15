@@ -1,4 +1,6 @@
 ## Unreleased
+- Add six Unity EditMode regression tests for the pending-decision lifecycle: zero/duplicate IDs, acceptance, cancellation, terminal feedback, detached snapshots, and shutdown cleanup. These tests extend source-level coverage and do not claim Unity Editor execution.
+- Add four preregistered SENTIENCE-native behavioral fixtures for conflicting witnesses, partial observation, survival-vs-goal priority, and stuck recovery, with explicit expected outcomes and honest cross-engine NOT_COMPARABLE status.
 - Add a fixed five-seed native decision replay matrix for the existing liar fixture, with per-seed traces and per-engine pass/fail summaries; this expands replay reproducibility coverage, not behavioral scenario coverage.
 - Add native checkpoint/restore decision replay for SENTIENCE and Thespis with offline-guarded tests and CI artifacts.
 

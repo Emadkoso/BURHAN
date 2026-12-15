@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Sentience.CognitiveAI;
+using Sentience.CognitiveAI.Integration;
+using Sentience.CognitiveAI.Native;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -196,6 +198,93 @@ namespace Sentience.Demo.Tests
             Assert.IsTrue(store.SemanticMemory.TryGet("cell:3:9", "tile_type", out var fact));
             Assert.AreEqual("Goal", fact.Value);
             Assert.IsFalse(store.SemanticMemory.TryGet("cell:8:2", "tile_type", out _));
+        }
+
+        [Test]
+        public void PendingRegistryRejectsZeroAndDuplicateDecisionIds()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var zero = new SentienceDecisionId();
+            var id = new SentienceDecisionId { high = 1, low = 1 };
+
+            Assert.IsFalse(registry.RegisterIssued(zero, 1));
+            Assert.IsTrue(registry.RegisterIssued(id, 10));
+            Assert.IsFalse(registry.RegisterIssued(id, 11));
+            Assert.AreEqual(1, registry.Count);
+            Assert.AreEqual(10UL, registry.Snapshot()[0].ObservationSequence);
+        }
+
+        [Test]
+        public void PendingRegistryRequiresAcceptedBeforeNormalCompletion()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var id = new SentienceDecisionId { high = 2, low = 3 };
+
+            Assert.IsTrue(registry.RegisterIssued(id, 20));
+            Assert.IsTrue(registry.TrySetAccepted(id));
+            Assert.IsTrue(registry.TryResolveTerminal(
+                id, SentienceAdapterFeedbackStatus.Completed));
+            Assert.IsFalse(registry.Contains(id));
+            Assert.AreEqual(0, registry.Count);
+        }
+
+        [Test]
+        public void PendingRegistryCancellationMustEndInTerminalFeedback()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var id = new SentienceDecisionId { high = 3, low = 4 };
+
+            Assert.IsTrue(registry.RegisterIssued(id, 30));
+            Assert.IsTrue(registry.TrySetCancelRequested(id));
+            Assert.IsFalse(registry.TryResolveAccepted(id));
+            Assert.IsTrue(registry.TryResolveTerminal(
+                id, SentienceAdapterFeedbackStatus.Interrupted));
+            Assert.IsFalse(registry.Contains(id));
+        }
+
+        [Test]
+        public void PendingRegistryDoesNotTreatAcceptedAsTerminalFeedback()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var id = new SentienceDecisionId { high = 4, low = 5 };
+
+            Assert.IsTrue(registry.RegisterIssued(id, 40));
+            Assert.IsFalse(registry.TryResolveTerminal(
+                id, SentienceAdapterFeedbackStatus.Accepted));
+            Assert.IsTrue(registry.Contains(id));
+            Assert.AreEqual(1, registry.Count);
+        }
+
+        [Test]
+        public void PendingRegistrySnapshotIsDetachedAndShutdownClearsPendingEntries()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var id = new SentienceDecisionId { high = 5, low = 6 };
+            Assert.IsTrue(registry.RegisterIssued(id, 50));
+
+            SentiencePendingDecision[] snapshot = registry.Snapshot();
+            snapshot[0].State = SentiencePendingDecisionState.Failed;
+            Assert.AreEqual(
+                SentiencePendingDecisionState.Issued,
+                registry.Snapshot()[0].State);
+
+            SentiencePendingDecision[] unresolved = registry.ResolveAllForShutdown();
+            Assert.AreEqual(1, unresolved.Length);
+            Assert.AreEqual(50UL, unresolved[0].ObservationSequence);
+            Assert.AreEqual(0, registry.Count);
+            Assert.IsFalse(registry.Contains(id));
+        }
+
+        [Test]
+        public void PendingRegistryRejectsUnknownAndNonTerminalResolution()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var unknown = new SentienceDecisionId { high = 9, low = 9 };
+
+            Assert.IsFalse(registry.TryResolveTerminal(
+                unknown, SentienceAdapterFeedbackStatus.Failed));
+            Assert.IsFalse(registry.TryResolveAccepted(unknown));
+            Assert.AreEqual(0, registry.Count);
         }
     }
 }
