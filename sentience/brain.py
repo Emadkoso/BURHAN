@@ -58,6 +58,8 @@ class NPCBrain:
         prediction_log_path: Optional[str] = None,
         persist_trust: bool = True,
         thread_safe: bool = False,
+        *,
+        ticks_per_game_day: int,
     ) -> None:
         self.rng = random.Random(seed)
         self.seed = seed
@@ -75,7 +77,7 @@ class NPCBrain:
         self.prediction = PredictionEngine(log_path=prediction_log_path, max_error_history=err_cap)
         self.self_model = SelfModel(max_prediction_outcomes=out_cap)
         self.meta = MetaMonitor()
-        self.tii = TIIEngine(seed=seed)
+        self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
@@ -165,11 +167,13 @@ class NPCBrain:
 
     def step(self, obs: WorldObservation) -> NPCCommand:
         with self._lock:
+            self.tii.advance_tick()
             return self._step_unlocked(self._sanitize_observation(obs))
 
     def step_cached_fast(self, obs: WorldObservation) -> NPCCommand:
         """Fast-path continuation for StaggeredScheduler when cached path is valid."""
         with self._lock:
+            self.tii.advance_tick()
             obs = self._sanitize_observation(obs)
             t0 = time.perf_counter()
             critical_event = (
@@ -815,6 +819,8 @@ class NPCBrain:
         with self._lock:
             return {
                 "version": "1.5.1-rc.1",
+                "state_version": 3,
+                "ticks_per_game_day": self.tii.ticks_per_game_day,
                 "seed": self.seed,
                 "persist_trust": self.persist_trust,
                 "thread_safe": self.thread_safe,
@@ -994,7 +1000,18 @@ class NPCBrain:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "NPCBrain":
-        """Restore an NPCBrain instance from a dictionary produced by `to_dict()`."""
+        """Restore a strict Schema v3 NPCBrain checkpoint."""
+        if not isinstance(data, dict):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        state_version = data.get("state_version")
+        if not isinstance(state_version, int) or isinstance(state_version, bool):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if state_version < 3:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        if state_version > 3:
+            raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
+        if "ticks_per_game_day" not in data or "tii" not in data:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         b_raw = data.get("budget", {})
         budget = BudgetConfig(**b_raw) if b_raw else BudgetConfig()
         h_raw = data.get("homeostasis", {})
@@ -1004,6 +1021,7 @@ class NPCBrain:
             budget=budget,
             persist_trust=bool(data.get("persist_trust", True)),
             thread_safe=bool(data.get("thread_safe", False)),
+            ticks_per_game_day=data["ticks_per_game_day"],
         )
         hs = brain.homeostasis.state
         hs.energy = float(h_raw.get("energy", hs.max_energy))
