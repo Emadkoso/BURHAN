@@ -138,16 +138,16 @@ int main() {
     }
 
     const char* csv_path = std::getenv("SENTIENCE_REPLAY_CSV");
-    if (csv_path == nullptr || csv_path[0] == '\\0') {
+    if (csv_path == nullptr || csv_path[0] == '\0') {
         csv_path = "qa-replay-decisions.csv";
     }
     std::FILE* csv = std::fopen(csv_path, "w");
     if (csv == nullptr) {
-        std::fprintf(stderr, "Replay test: cannot open CSV output '%s'.\\n", csv_path);
+        std::fprintf(stderr, "Replay test: cannot open CSV output '%s'.\n", csv_path);
         sentience_brain_destroy(recording_brain);
         return 1;
     }
-    std::fprintf(csv, "tick,action,target,confidence,stress,uncertainty,nodes_expanded\\n");
+    std::fprintf(csv, "tick,action,target,confidence,stress,uncertainty,nodes_expanded\n");
 
     uint64_t fingerprint = 14695981039346656037ULL;
     for (int tick = 0; tick < kReplayTicks; ++tick) {
@@ -162,7 +162,7 @@ int main() {
         } else {
             std::snprintf(target, sizeof(target), "none");
         }
-        std::fprintf(csv, "%d,%u,\\"%s\\",%.9g,%.9g,%.9g,%d\\n",
+        std::fprintf(csv, "%d,%u,\"%s\",%.9g,%.9g,%.9g,%d\n",
                      tick + 1, entry.expected.action, target,
                      static_cast<double>(entry.expected.confidence),
                      static_cast<double>(entry.expected.stress),
@@ -171,8 +171,12 @@ int main() {
     }
     const int csv_close_result = std::fclose(csv);
     if (csv_close_result != 0) {
-        std::fprintf(stderr, "Replay test: failed to finalize CSV output '%s'.\\n", csv_path);
+        std::fprintf(stderr, "Replay test: failed to finalize CSV output '%s'.\n", csv_path);
         sentience_brain_destroy(recording_brain);
+        return 1;
+    }
+    std::printf("QA_REPLAY_CSV=%s\n", csv_path);
+    sentience_brain_destroy(recording_brain);
         return 1;
     }
     std::printf("QA_REPLAY_CSV=%s\\n", csv_path);
