@@ -664,8 +664,18 @@ class TIIEngine:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
         if schema_version > 3:
             raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
-        required = ("current_tick", "current_sequence", "ticks_per_game_day", "seed", "memory_limit")
+        required = (
+            "current_tick", "current_sequence", "ticks_per_game_day", "seed",
+            "memory_limit", "created_at", "working_memory", "knowledge_nodes",
+            "relationships", "predictions", "decisions", "evidence_memory",
+            "events", "episodic_memory", "temporal_memory", "procedural_memory",
+        )
         if any(key not in data for key in required):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if any(
+            isinstance(data[key], bool) or not isinstance(data[key], int)
+            for key in ("current_tick", "current_sequence")
+        ) or data["current_tick"] < 0 or data["current_sequence"] < 0:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         try:
             engine = cls(
