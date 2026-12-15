@@ -352,3 +352,48 @@ def test_step_and_cached_fallback_advance_exactly_one_logical_tick():
         active_goal=(2, 2), visible_cells=[],
     ))
     assert brain.tii.current_tick == 2
+
+
+
+def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
+    with pytest.raises(ValueError, match="positive"):
+        NPCBrain(ticks_per_game_day=0)
+    with pytest.raises(TypeError, match="integer"):
+        NPCBrain(ticks_per_game_day=True)
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
+        NPCBrain.from_dict({"state_version": 4})
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
+        TIIEngine.from_dict({"schema_version": 4})
+
+
+def test_schema_v3_rejects_missing_required_envelope_fields():
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict({"schema_version": 3})
+
+
+def test_global_sequence_breaks_same_tick_eviction_ties():
+    engine = TIIEngine(ticks_per_game_day=86400, memory_limit=1)
+    engine.observe("first", {"v": 1})
+    engine.observe("second", {"v": 2})
+    engine.knowledge_nodes["first"].updated_at = 9999999999.0
+    engine.knowledge_nodes["second"].updated_at = 1.0
+    engine._enforce_limits()
+    assert "first" not in engine.knowledge_nodes
+    assert "second" in engine.knowledge_nodes
+
+
+def test_creation_and_update_sequences_are_distinct_and_persisted():
+    engine = TIIEngine(ticks_per_game_day=100)
+    node = engine.observe("fact", {"v": 1})
+    assert node.created_sequence < node.updated_sequence
+    procedure = engine.record_procedure("routine", ["one"])
+    created_sequence = procedure["created_sequence"]
+    updated_sequence = procedure["updated_sequence"]
+    engine.advance_tick()
+    procedure = engine.record_procedure("routine", ["one", "two"])
+    assert procedure["created_sequence"] == created_sequence
+    assert procedure["updated_sequence"] > updated_sequence
+    assert procedure["updated_tick"] == 1
+    restored = TIIEngine.from_dict(json.loads(json.dumps(engine.to_dict())))
+    assert restored.procedural_memory["routine"]["created_sequence"] == created_sequence
+    assert restored.procedural_memory["routine"]["updated_sequence"] == procedure["updated_sequence"]
