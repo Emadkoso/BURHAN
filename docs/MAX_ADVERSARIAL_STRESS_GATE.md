@@ -15,6 +15,7 @@ The suite applies deterministic hostile traces to SENTIENCE's native EvidenceTra
 - 10,000 identical-claim flood against one source and coordinate.
 - 4,096 unique claims against a capacity of 257, followed by contradictory direct observations and stale-claim accounting.
 - 2,000 visible cells delivered in one tick against a seven-update budget.
+- 32 interleaved independent NPCBrain instances × 256 ticks each (8,192 total steps), each receiving a unique false report, direct correction, then blocked-motion pressure; verify no cross-agent evidence leakage, bounded memory, finite outputs, and per-agent correction.
 
 ## Acceptance
 
