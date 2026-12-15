@@ -135,6 +135,7 @@ class ThespisAdapter:
         session = Session.new(game, seed=int(scenario["seed"]))
         if session.mind.active:
             raise AssertionError("Thespis model voice must be inactive for the offline adapter")
+        session.tick(steps=int(scenario["tick"]))
         snapshot_1 = deepcopy(session.snapshot())
         session.observe(
             "tell", native_input["liar"], native_input["listener"],
