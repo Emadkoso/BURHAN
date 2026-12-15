@@ -387,6 +387,7 @@ def main() -> int:
 
     summary = summarize(rows)
     csv_path = str(Path(args.output).with_suffix(".csv"))
+    paired_csv_path = str(Path(args.output).with_name(Path(args.output).stem + "-paired.csv"))
     import csv
     csv_fields = ["case", "repetition", "condition", "provider_used", "model_used", "success", "model_calls", "memory_hits", "tool_calls", "latency_seconds", "end_to_end_latency_seconds", "error"]
     with Path(csv_path).open("w", newline="", encoding="utf-8") as stream:
@@ -394,6 +395,14 @@ def main() -> int:
         writer.writeheader()
         for row in rows:
             writer.writerow({key: row.get(key, "") for key in csv_fields})
+    paired_fields = ["case", "repetition", "provider_used_sentience", "provider_used_raw", "model_used_sentience", "model_used_raw", "invalid_pair", "success_delta", "latency_delta_seconds"]
+    with Path(paired_csv_path).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=paired_fields)
+        writer.writeheader()
+        comparisons = paired_comparison(rows)
+        for case, pairs in comparisons.items():
+            for pair in pairs:
+                writer.writerow({"case": case, **pair})
     errors = [
         {key: row[key] for key in ("case", "repetition", "condition", "error")}
         for row in rows if "error" in row
@@ -407,6 +416,7 @@ def main() -> int:
         "live_eval_status": "PASS" if not errors and not incomplete else "FAIL",
         "live_eval_status_reason": "same pinned provider/model used for both conditions" if not errors and not incomplete else "trial errors or incomplete paired report",
         "csv_report": csv_path,
+        "paired_csv_report": paired_csv_path,
         "base_url": args.base_url,
         "repetitions_per_case": args.repetitions,
         "seed": args.seed,
