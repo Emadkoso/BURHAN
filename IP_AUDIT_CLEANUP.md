@@ -22,7 +22,7 @@ The root `LICENSE` and `NOTICE` are deliberately qualified. Preserve those quali
 | Area / path | Evidence observed | Current classification | Required action |
 |---|---|---|---|
 | Root `LICENSE` | Proprietary notice limited to SENTIENCE-owned material; explicitly preserves third-party and historical rights | Qualified project-level notice | Keep qualification; do not expand scope without chain-of-title evidence |
-| Root `NOTICE` | Warns that historical source may contain Apache-2.0, AGPL-3.0 or other file-level terms | Third-party / historical notice | Retain and reconcile against file-level inventory |
+| Root `NOTICE` | Identifies independent third-party, contributor, and file-level terms | Third-party / file-level notice | Reconcile against file-level inventory |
 | Customer-facing commercial agreement | No executed customer agreement is included in this branch | Not present | Prepare a new agreement separately and obtain qualified legal review before use |
 | `docs/RIGHTS_AUDIT.md` | Records prior Unity package relicensing based on rights-holder representation; explicitly says this is not independent chain-of-title verification | Partial rights evidence | Verify source/assets/history and retain the prior-copy qualification |
 | `sentience/bridges/unity/SentienceCognitiveAI/LICENSE`, `NOTICE`, `package.json`, 20 C# files | Existing audit records proprietary alignment after owner confirmation | Rights-holder representation, not independent audit | 20 C# headers were checked in the current branch; verify source authorship, assets, bundled plugins and historic copies |
