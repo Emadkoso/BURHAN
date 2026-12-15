@@ -43,6 +43,8 @@ jobs:
           }
       - name: Run tests and native adapter lifecycle with ASAN
         run: make test
+      - name: Run five-minute evaluator demo
+        run: python -m sentience.evaluator_demo
       - name: Run Python-level network guard tests including local HTTP positive test
         run: python -m pytest tests/test_head_to_head_network_guard.py -q
       - name: Install syscall audit tools
@@ -132,6 +134,13 @@ jobs:
           test -f "$ARCHIVE/LICENSE"
           test -f "$ARCHIVE/NOTICE"
           test -f "$ARCHIVE/sentience/__init__.py"
+      - name: Build public evaluation bundle
+        run: |
+          make release-eval
+          VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          test -f "dist/sentience-eval-$VERSION.tar.gz"
+          test -f dist/eval/MANIFEST.txt
+          test ! -e dist/eval/archive
       - name: Install archive in isolated environment
         run: |
           python -m venv "$RUNNER_TEMP/sentience-archive-venv"

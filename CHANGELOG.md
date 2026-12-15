@@ -1,3 +1,10 @@
+## Unreleased — Enterprise evaluation packaging and rights audit
+- Add a preliminary IP/license inventory with explicit ownership, binary-provenance, dependency, historical-distribution, and legal-review release blockers.
+- Remove superseded archive pages, the transient audit log, and the obsolete draft commercial-license file from the working tree while preserving Git history; exclude historical/generated result artifacts from release packaging.
+- Record that the private-core/public-SDK split remains a release blocker because proprietary source is still present in the public repository and its history.
+- Add a five-minute local evaluator covering deception filtering, TII temporal history, and decision/execution audit records.
+- Add `make release-eval` to compile the native C++17 library and create a manifest-backed public evaluation bundle; explicitly classify the bundle as Python-source evaluation material, not a binary-only commercial SDK.
+
 ## Unreleased — Full-world adversarial NPC scenario gate
 - Add a deterministic mutable-world integration simulation covering conflicting witnesses, direct evidence correction, resource/cache priority, costly hazards, and a mid-episode navigation blockage.
 - Run four fixed seeds and require goal completion, cache collection, zero hazard damage/collisions, resolved claims, and reproducible semantic traces.
@@ -53,11 +60,10 @@
 - Clarify that the Unity C# semantic-memory store is bounded in-process state without a persistence/restore contract; keep this distinct from Python NPCBrain save/load and Agent Brain persistence.
 - Update the project-level NOTICE to point to the current dual-license notice while preserving historical release and file-level license notices.
 
-## Unreleased — Dual licensing
-- Introduce the SENTIENCE dual-license notice: GNU AGPL-3.0-or-later OR SENTIENCE Commercial License.
-- Add the complete AGPL-3.0-or-later license text and a separate commercial license document.
-- Update README licensing guidance, the limitations document, and Python package license/author metadata.
-- Attribute the new licensing materials to Emad Koso; prior Apache-2.0 commits remain governed by their original license terms.
+## Unreleased — Proprietary licensing policy
+- Set the intended licensing policy for SENTIENCE-owned, rights-cleared material to proprietary and closed-source.
+- Clarify that third-party components and files with independent license terms remain governed by their applicable terms.
+
 
 ## Unreleased — NPC Brain bounded semantic memory
 - Add a dependency-free, per-NPC structured semantic fact store with bounded capacity and culture-invariant entity keys.

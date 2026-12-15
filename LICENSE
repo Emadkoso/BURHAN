@@ -1,25 +1,19 @@
 SENTIENCE — PROPRIETARY SOFTWARE
 Copyright (c) 2026 Emad Koso. All rights reserved.
 
-SENTIENCE is intended to be distributed as a closed-source, proprietary
-software product. No license to access, use, copy, modify, create derivative
-works from, publish, distribute, sublicense, or otherwise exploit SENTIENCE
-source code is granted by making this repository private or by providing
-access to it, except under a separate written agreement signed by the
-copyright holder.
+SENTIENCE-owned software is proprietary and closed-source. No license to
+access, use, copy, modify, create derivative works from, publish, distribute,
+sublicense, or otherwise exploit SENTIENCE-owned source code is granted
+except under a separate written agreement signed by the copyright holder.
 
-This notice applies only to SENTIENCE-owned material for which the licensor
-holds the necessary rights and which is not governed by a separate
-third-party, contributor, or file-level license notice. Third-party
-components remain subject to their own license terms. Historical releases
-and copies previously distributed under Apache-2.0, AGPL-3.0, or another
-license remain governed by the terms applicable to those copies; this notice
-does not retroactively revoke previously granted rights.
+This notice applies only to material for which the copyright holder owns or
+controls the necessary rights. Third-party components, contributor-owned
+material, and files carrying separate license notices remain subject to
+their applicable terms.
 
 Commercial use, binary SDK distribution, source access, support, and
-enterprise/OEM rights require a separate written agreement. The current
-customer-facing agreement is a draft and must receive qualified legal review
-before execution.
+enterprise/OEM rights require a separate written agreement signed by the
+copyright holder.
 
 For licensing inquiries, contact the repository owner through:
 https://github.com/Emadkoso/Npc-brain-

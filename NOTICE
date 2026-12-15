@@ -1,24 +1,17 @@
 SENTIENCE — THIRD-PARTY AND RIGHTS NOTICE
 
 Copyright (c) 2026 Emad Koso. All rights reserved in SENTIENCE-owned material
-to the extent those rights are held by the licensor.
+to the extent those rights are held by the copyright holder.
 
-The intended licensing model for new, rights-cleared SENTIENCE releases is
-proprietary and closed-source. The repository-root LICENSE describes the
-scope and limitations of that notice. The file LICENSE-COMMERCIAL.md is a
-draft customer agreement and is not effective until reviewed and executed.
+The intended licensing model for SENTIENCE-owned material in new,
+rights-cleared releases is proprietary and closed-source. The repository-root
+LICENSE describes the scope and limitations of that notice.
 
-IMPORTANT RIGHTS QUALIFICATION:
-Some historical source files may contain Apache-2.0, AGPL-3.0, legacy
-copyright, or other file-level notices. Third-party dependencies and bundled
-materials may carry independent licenses. Those notices and permissions are
-not erased by this project-level notice. A file-by-file provenance,
-contributor, and dependency audit is required before representing the entire
-distribution as exclusively proprietary or shipping a closed-source build.
-
-Historical versions and copies already distributed under earlier licenses
-remain subject to the terms applicable to those copies. No retroactive
-revocation is claimed.
+Third-party dependencies, contributor-owned material, and bundled components
+may carry independent license terms. Those terms are not changed by this
+project-level notice. A file-by-file provenance, contributor, and dependency
+audit is required before representing an entire distribution as exclusively
+proprietary or shipping a closed-source build.
 
 For the applicable terms of a specific file, inspect that file's own header
 and the corresponding third-party license materials.
