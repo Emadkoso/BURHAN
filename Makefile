@@ -1,6 +1,6 @@
 PYTHON ?= python3
 
-.PHONY: test test-python test-native check-version
+.PHONY: test test-python test-native check-version release-eval
 
 test: test-native test-python
 
@@ -12,3 +12,6 @@ test-python:
 
 check-version:
 	$(PYTHON) scripts/check_version_consistency.py
+
+release-eval:
+	sh scripts/build_release_eval.sh
