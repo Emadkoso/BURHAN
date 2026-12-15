@@ -1,13 +1,13 @@
-"""Compare exact semantic fingerprints from all required platform runners."""
+"""Compare exact state and decision fingerprints from required platform runners."""
 from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 
 REQUIRED_PLATFORMS = {"linux-x86_64", "linux-arm64", "macos-arm64"}
 REQUIRED_SYSTEMS = {"sentience", "thespis", "ghost"}
+DECISION_OUT_OF_SCOPE = {"ghost"}
 
 
 def _first_difference(left, right, path="$"):
@@ -30,6 +30,33 @@ def _first_difference(left, right, path="$"):
                 return found
         return None
     return None if left == right else path + " (value differs)"
+
+
+def _compare_surface(packets, system, surface):
+    reference = packets.get("linux-x86_64")
+    result = {"status": "not_verified", "fingerprints": {}, "first_difference": None}
+    if not reference or system not in reference.get("systems", {}):
+        return result
+    reference_item = reference["systems"][system]
+    reference_payload = reference_item["semantic_payload"][surface]
+    hash_key = "state_sha256" if surface == "state" else "decision_sha256"
+    result["fingerprints"]["linux-x86_64"] = reference_item[hash_key]
+    complete = True
+    for platform_id in sorted(REQUIRED_PLATFORMS - {"linux-x86_64"}):
+        packet = packets.get(platform_id)
+        item = packet.get("systems", {}).get(system) if packet else None
+        if not item:
+            complete = False
+            continue
+        result["fingerprints"][platform_id] = item[hash_key]
+        difference = _first_difference(reference_payload, item["semantic_payload"][surface])
+        if difference:
+            result["first_difference"] = {"platform": platform_id, "path": difference}
+    if result["first_difference"]:
+        result["status"] = "fail"
+    elif complete and len(result["fingerprints"]) == len(REQUIRED_PLATFORMS):
+        result["status"] = "pass" if len(set(result["fingerprints"].values())) == 1 else "fail"
+    return result
 
 
 def main() -> int:
@@ -64,43 +91,30 @@ def main() -> int:
         "systems": {},
         "errors": errors,
     }
-
-    reference = packets.get("linux-x86_64")
     for system in sorted(REQUIRED_SYSTEMS):
-        system_report = {"status": "not_verified", "fingerprints": {}, "first_difference": None}
-        if reference and system in reference.get("systems", {}):
-            ref_item = reference["systems"][system]
-            system_report["fingerprints"]["linux-x86_64"] = ref_item.get("semantic_sha256")
-            ref_payload = ref_item.get("semantic_payload")
-            comparable = True
-            for platform_id in sorted(REQUIRED_PLATFORMS - {"linux-x86_64"}):
-                packet = packets.get(platform_id)
-                item = packet.get("systems", {}).get(system) if packet else None
-                if not item:
-                    comparable = False
-                    continue
-                system_report["fingerprints"][platform_id] = item.get("semantic_sha256")
-                difference = _first_difference(ref_payload, item.get("semantic_payload"))
-                if difference:
-                    comparable = False
-                    system_report["first_difference"] = {
-                        "platform": platform_id,
-                        "path": difference,
-                    }
-            if comparable and len(system_report["fingerprints"]) == len(REQUIRED_PLATFORMS):
-                hashes = set(system_report["fingerprints"].values())
-                if len(hashes) == 1:
-                    system_report["status"] = "pass"
-                else:
-                    system_report["status"] = "fail"
-                    errors.append(system + ": semantic fingerprints differ")
-            elif system_report["first_difference"]:
-                system_report["status"] = "fail"
-                errors.append(system + ": semantic payload differs at " + system_report["first_difference"]["path"])
-        report["systems"][system] = system_report
+        state = _compare_surface(packets, system, "state")
+        decision = (
+            {"status": "out_of_scope", "note": "Ghost has no native NPC decision policy."}
+            if system in DECISION_OUT_OF_SCOPE
+            else _compare_surface(packets, system, "decision")
+        )
+        report["systems"][system] = {
+            "state_parity": state,
+            "decision_parity": decision,
+        }
+        if state["status"] == "fail":
+            errors.append(system + ": state parity failed")
+        if decision["status"] == "fail":
+            errors.append(system + ": decision parity failed")
 
-    if errors or any(item["status"] != "pass" for item in report["systems"].values()):
-        report["status"] = "fail" if any(item["status"] == "fail" for item in report["systems"].values()) else "not_verified"
+    report["errors"] = errors
+    statuses = [
+        surface["status"]
+        for system_result in report["systems"].values()
+        for surface in (system_result["state_parity"], system_result["decision_parity"])
+    ]
+    if errors or any(status not in {"pass", "out_of_scope"} for status in statuses):
+        report["status"] = "fail" if "fail" in statuses or errors else "not_verified"
 
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
