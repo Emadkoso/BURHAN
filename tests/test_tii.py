@@ -16,7 +16,7 @@ from sentience import (
 
 
 def test_tii_engine_records_knowledge_evidence_and_change():
-    engine = TIIEngine(seed=7)
+    engine = TIIEngine(ticks_per_game_day=86400, seed=7)
     evidence = Evidence(source="sensor", evidence_level="verified_fact", confidence=0.9)
     node = engine.observe(
         "gate",
@@ -48,7 +48,7 @@ def test_tii_engine_records_knowledge_evidence_and_change():
 
 
 def test_tii_prediction_decision_and_json_round_trip():
-    engine = TIIEngine(seed=3)
+    engine = TIIEngine(ticks_per_game_day=86400, seed=3)
     prediction = engine.record_prediction(
         statement="Route is safe if gate stays open",
         domain="navigation",
@@ -76,11 +76,11 @@ def test_tii_prediction_decision_and_json_round_trip():
 
 def test_tii_persistence_loads_existing_state(tmp_path):
     path = tmp_path / "tii.json"
-    engine = TIIEngine(seed=5)
+    engine = TIIEngine(ticks_per_game_day=86400, seed=5)
     engine.observe("cache", {"charged": True}, source="sensor")
     engine.save(path)
 
-    restored = TIIEngine(seed=99, persistence_path=str(path))
+    restored = TIIEngine(ticks_per_game_day=86400, seed=99, persistence_path=str(path))
     assert restored.knowledge_nodes["cache"].properties["charged"] is True
     assert restored.persistence_path == path
 
@@ -94,7 +94,7 @@ def test_tii_public_architecture_aliases_and_brain_integration():
     assert TII20 is TIIEngine
     assert UniversalCognitiveArchitecture is TIIEngine
 
-    brain = NPCBrain(seed=11)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=11)
     brain.step(
         WorldObservation(
             step=1,
@@ -116,7 +116,7 @@ def test_tii_public_architecture_aliases_and_brain_integration():
 
 
 def test_npc_brain_audits_tick_evidence_without_blocking_deterministic_action():
-    brain = NPCBrain(seed=17)
+    brain = NPCBrain(ticks_per_game_day=86400, seed=17)
     command = brain.step(WorldObservation(
         step=1,
         position=(2, 3),
@@ -137,7 +137,7 @@ def test_npc_brain_audits_tick_evidence_without_blocking_deterministic_action():
 
 
 def test_memory_limit_bounds_persistent_collections_and_round_trips():
-    engine = TIIEngine(seed=13, memory_limit=3)
+    engine = TIIEngine(ticks_per_game_day=86400, seed=13, memory_limit=3)
 
     for index in range(10):
         engine.observe("entity-%d" % index, {"value": index}, source="test")
@@ -194,7 +194,7 @@ def test_non_finite_confidence_is_rejected_in_all_evidence_bearing_records():
                 relationship_id="r", source_id="a", relation_type="rel",
                 target_id="b", confidence=value,
             )
-        engine = TIIEngine()
+        engine = TIIEngine(ticks_per_game_day=86400)
         with pytest.raises(ValueError, match="finite"):
             engine.record_prediction(
                 statement="test", domain="test", target_variable="x",
@@ -216,14 +216,14 @@ def test_finite_confidence_values_are_clamped_not_rejected():
 
 
 def test_observe_normalizes_numeric_string_confidence_before_update():
-    engine = TIIEngine()
+    engine = TIIEngine(ticks_per_game_day=86400)
     node = engine.observe("fact", {"value": "known"}, confidence="0.75")
     assert node.confidence == 0.75
     assert node.evidence[-1].confidence == 0.75
 
 
 def test_non_finite_event_time_and_validity_window_are_rejected():
-    engine = TIIEngine()
+    engine = TIIEngine(ticks_per_game_day=86400)
     with pytest.raises(ValueError, match="event_time"):
         engine.observe("gate", {"open": True}, event_time=float("nan"))
     with pytest.raises(ValueError, match="valid_from"):
@@ -262,7 +262,7 @@ def test_load_rejects_non_finite_timestamps(tmp_path):
 
 
 def test_superseding_observation_does_not_keep_old_confidence():
-    engine = TIIEngine()
+    engine = TIIEngine(ticks_per_game_day=86400)
     engine.observe("gate", {"open": False}, confidence=0.9)
     updated = engine.observe("gate", {"open": True}, confidence=0.2)
     assert updated.properties["open"] is True
