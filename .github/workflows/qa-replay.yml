@@ -1,0 +1,67 @@
+name: SENTIENCE QA Replay
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sentience/core/native/**"
+      - ".github/workflows/qa-replay.yml"
+  push:
+    branches: [test/qa-replay-5000-cross-platform]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    name: 5000-tick replay (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+          - name: macos-15-arm64
+            os: macos-15
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify runner architecture
+        if: matrix.name == 'macos-15-arm64'
+        run: test "$(uname -m)" = "arm64"
+      - name: Compile and execute 5000-tick record/replay
+        shell: bash
+        run: |
+          set -o pipefail
+          make -C sentience/core/native qa-replay | tee "qa-replay-${{ matrix.name }}.txt"
+      - name: Upload replay fingerprint
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-replay-${{ matrix.name }}
+          path: qa-replay-${{ matrix.name }}.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  compare-platform-fingerprints:
+    name: Compare Linux and Apple Silicon replay fingerprints
+    needs: replay
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-replay-*
+          merge-multiple: true
+      - name: Require identical 5000-tick decision fingerprints
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(find . -maxdepth 1 -name 'qa-replay-*.txt' | wc -l | tr -d ' ')" = "2"
+          fingerprints="$(grep -h '^QA_REPLAY_FINGERPRINT=' qa-replay-*.txt | cut -d= -f2 | sort -u)"
+          test "$(printf '%s\n' "$fingerprints" | wc -l | tr -d ' ')" = "1" || {
+            echo "Linux and Apple Silicon replay fingerprints differ:"
+            grep -h '^QA_REPLAY_FINGERPRINT=' qa-replay-*.txt
+            exit 1
+          }
+          grep -h '^QA_REPLAY_TICKS=5000$' qa-replay-*.txt
+          echo "Cross-platform QA replay fingerprints match: $fingerprints"
