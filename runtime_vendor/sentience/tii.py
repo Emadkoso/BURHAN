@@ -33,9 +33,7 @@ def optional_finite_float(value: Any, name: str) -> Optional[float]:
 
 def clamp_finite_unit_interval(value: Any, name: str) -> float:
     number = finite_float(value, name)
-    if number < 0.0 or number > 1.0:
-        raise ValueError(f"{name} must be in [0, 1]")
-    return number
+    return max(0.0, min(1.0, number))
 
 
 
