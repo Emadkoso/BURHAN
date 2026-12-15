@@ -7,7 +7,7 @@ import json
 from sentience import NPCBrain
 from sentience.types import BudgetConfig, CellPerception, SignClaim, TileType, WorldObservation
 
-brain = NPCBrain(seed=0, budget=BudgetConfig(max_tick_history=100, claim_max_age_steps=50))
+brain = NPCBrain(ticks_per_game_day=86400, seed=0, budget=BudgetConfig(max_tick_history=100, claim_max_age_steps=50))
 brain.step(
     WorldObservation(
         step=0,
