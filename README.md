@@ -1,4 +1,4 @@
-# SENTIENCE — NPC Cognitive Runtime
+# SENTIENCE — NPC Cognitive Runtime (v1.5.1-rc.1)
 
 **SENTIENCE is a local cognitive decision runtime for game NPCs, with a separate model-wrapping Agent Brain preview.** It turns structured observations into proposed decisions and inspectable evidence/state records. The game retains authority over movement, physics, animation, permissions, and final action execution.
 
