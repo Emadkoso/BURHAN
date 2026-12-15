@@ -876,6 +876,19 @@ class NPCBrain:
                     for clist in self.beliefs.evidence.pending_claims.values()
                     for pc in clist
                 ],
+                "belief_store_runtime": {
+                    "boundary_changed": self.beliefs.boundary_changed,
+                    "contradictions_detected": self.beliefs.contradictions_detected,
+                    "total_updates_applied": self.beliefs.total_updates_applied,
+                    "total_updates_dropped_by_budget": self.beliefs.total_updates_dropped_by_budget,
+                    "evidence": {
+                        "deceptions_detected": self.beliefs.evidence.deceptions_detected,
+                        "deceptions_encountered": self.beliefs.evidence.deceptions_encountered,
+                        "false_trust_events": self.beliefs.evidence.false_trust_events,
+                        "stale_claims_expired": self.beliefs.evidence.stale_claims_expired,
+                        "total_pending_count": self.beliefs.evidence._total_pending_count,
+                    },
+                },
                 "prediction": {
                     "learned_hazard_cost": self.prediction.learned_hazard_cost,
                     "learned_crack_cost": self.prediction.learned_crack_cost,
@@ -1045,6 +1058,22 @@ class NPCBrain:
             )
             brain.beliefs.evidence.pending_claims.setdefault(coord, []).append(pc)
             brain.beliefs.evidence._total_pending_count += 1
+
+        belief_runtime = data.get("belief_store_runtime", {})
+        brain.beliefs.boundary_changed = bool(belief_runtime.get("boundary_changed", False))
+        brain.beliefs.contradictions_detected = int(belief_runtime.get("contradictions_detected", 0))
+        brain.beliefs.total_updates_applied = int(belief_runtime.get("total_updates_applied", 0))
+        brain.beliefs.total_updates_dropped_by_budget = int(
+            belief_runtime.get("total_updates_dropped_by_budget", 0)
+        )
+        evidence_runtime = belief_runtime.get("evidence", {})
+        brain.beliefs.evidence.deceptions_detected = int(evidence_runtime.get("deceptions_detected", 0))
+        brain.beliefs.evidence.deceptions_encountered = int(evidence_runtime.get("deceptions_encountered", 0))
+        brain.beliefs.evidence.false_trust_events = int(evidence_runtime.get("false_trust_events", 0))
+        brain.beliefs.evidence.stale_claims_expired = int(evidence_runtime.get("stale_claims_expired", 0))
+        brain.beliefs.evidence._total_pending_count = int(
+            evidence_runtime.get("total_pending_count", brain.beliefs.evidence._total_pending_count)
+        )
 
         p_raw = data.get("prediction", {})
         brain.prediction.learned_hazard_cost = float(p_raw.get("learned_hazard_cost", 5.0))
