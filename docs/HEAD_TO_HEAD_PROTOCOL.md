@@ -248,7 +248,7 @@ Python-only guard.
 - SENTIENCE has scoped native CI evidence for matching fingerprints across Linux
   x86_64, Linux ARM64 and Apple Silicon, with GCC/Clang comparisons in the
   recorded workflow. This supports the precise claim that the tested native core
-  fingerprint matched across those tested configurations. It does not prove
+  fingerprint matched across those two tested Linux configurations. It does not prove
   universal bitwise parity for every runtime, integration, or complete NPCBrain
   path.
 - Thespis has deterministic/state-replay design and APIs, but equivalent
@@ -256,7 +256,7 @@ Python-only guard.
   `not_verified`, not `fail`.
 - Ghost is an epistemic state layer, not an equivalent standalone NPC decision
   engine. Its state/replay claims must be evaluated within that category. Equivalent
-  three-platform parity evidence has not been verified in this audit.
+  two-Linux-platform parity evidence has not been verified in this audit.
 - A market claim may say SENTIENCE has published CI evidence for the specified
   cross-platform native-core fingerprint tests. It may not say SENTIENCE is the
   only deterministic engine, or that competitors fail, without a broader,
@@ -273,3 +273,8 @@ an outcome measurement; the Liar Test runs only after Python and OS-level offlin
 SR-2 applies exclusively to `NPCBrain` cognitive state. `universal_agent` (Agent Brain Preview) is explicitly excluded from SR-2 and carries no determinism claim under this protocol. Approval timeouts in `universal_agent` remain real-time by design and are outside SR-2 scope.
 
 A valid SR-2 run requires TII Schema v3 logical ticks and sequence metadata. The strict restore-and-continue comparator must compare all behavioral state exactly; diagnostic wall-clock timestamps may be excluded only after they have been removed from every retrieval and eviction decision. No normalization of logical tick or sequence fields is permitted.
+
+
+## Temporary platform scope (December 2026)
+
+The active cross-platform parity gate currently requires Linux x86_64 and Linux ARM64 only. Apple Silicon/macOS ARM64 is explicitly deferred because its hosted runner remained queued; it is not counted as PASS or FAIL and is not required to complete this gate. Re-enable the macOS matrix entry and add `macos-arm64` to the comparator's `REQUIRED_PLATFORMS` only when Apple Silicon validation is resumed.
