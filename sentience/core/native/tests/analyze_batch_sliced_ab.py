@@ -7,8 +7,12 @@ import sys
 from pathlib import Path
 
 COST_LIMIT_PCT = 5.0
-P99_WARNING_RATIO = 1.5
+P99_INVESTIGATE_RATIO = 1.5
+P99_REJECT_RATIO = 2.0
+P99_MIN_SAMPLES = 1000
+P99_STABILITY_WARN_PCT = 30.0
 MAX_FAILURE_RATE_PCT = 0.1
+MAX_SAME_NPC_STARVED_PCT = 50.0
 BUDGET = "5000.000"
 ORDERING_TICK_SCOPE = {
     "full": "A* heap only; consolidate/nth_element not triggered; serialization excluded",
@@ -79,13 +83,16 @@ def main():
         p99_brain = median([r["p99_brain_path_us_per_npc"] for r in group])
         threshold = median([r["derived_brain_path_threshold_us_per_npc"] for r in group])
         gap_ms = max(float(r["max_update_gap_at_60fps_ms"]) for r in group)
+        worst_row = max(group, key=lambda r: float(r["worst_npc_gap_ms"]))
         failure_count = max(int(r["failure_npc_count"]) for r in group)
-        failure_rate = max(float(r["failure_rate_pct"]) for r in group)
-        fairness = "N/A"
-        if budget == BUDGET:
-            field = "fairness_gate_cached_5000us" if mode == "cached" else "fairness_gate_full_5000us"
-            fairness_values = {r[field] for r in group}
-            fairness = "PASS" if fairness_values == {"PASS"} and failure_rate <= MAX_FAILURE_RATE_PCT else "FAIL"
+        failure_rate_cycle = max(float(r["failure_rate_per_cycle_pct"]) for r in group)
+        failure_rate_unique = max(float(r["failure_rate_unique_npcs_pct"]) for r in group)
+        same_npc_starved = max(float(r["same_npc_starved_pct"]) for r in group)
+        gate_values = {r["fairness_gate_observed"] for r in group}
+        fairness = "PASS" if gate_values == {"PASS"} and failure_rate_cycle <= MAX_FAILURE_RATE_PCT and same_npc_starved < MAX_SAME_NPC_STARVED_PCT else "FAIL"
+        p99_values = [float(r["p99_brain_path_us_per_npc"]) for r in group]
+        p99_stability = ((max(p99_values) - min(p99_values)) / median(p99_values) * 100.0) if median(p99_values) else math.inf
+        p99_samples = min(int(r["p99_samples_count"]) for r in group)
         ratio = brain / threshold if threshold else math.inf
         headroom = (threshold - brain) * 100.0 / threshold if threshold else -math.inf
         summary.append({
@@ -97,6 +104,13 @@ def main():
             "repetitions": len(group),
             "median_brain_path_us_per_npc": f"{brain:.6f}",
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
+            "p99_samples_count_min_per_repetition": p99_samples,
+            "p99_stability_range_pct_across_3_repetitions": f"{p99_stability:.3f}",
+            "worst_npc_id": worst_row["worst_npc_id"],
+            "worst_npc_gap_ms": worst_row["worst_npc_gap_ms"],
+            "same_npc_starved_pct": f"{same_npc_starved:.3f}",
+            "failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
+            "failure_rate_unique_npcs_pct": f"{failure_rate_unique:.4f}",
             "p99_measurement_method": "p99 across slices of elapsed_us/executed_NPCs; normalized proxy, not isolated per-NPC timing",
             "fma_off_p99_ratio_vs_on_order_on": "N/A",
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
@@ -104,10 +118,12 @@ def main():
             "headroom_pct": f"{headroom:.3f}",
             "max_update_gap_at_60fps_ms": f"{gap_ms:.3f}",
             "max_failure_npc_count": failure_count,
-            "max_failure_rate_pct": f"{failure_rate:.4f}",
+            "max_failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
+            "max_failure_rate_unique_npcs_pct": f"{failure_rate_unique:.4f}",
             "failure_rate_limit_pct": f"{MAX_FAILURE_RATE_PCT:.4f}",
             "ordering_fixes_measured_tick_scope": ORDERING_TICK_SCOPE[mode],
             "fairness_gate": fairness,
+            "boundary_probe_result": "PASS" if budget in ("4800.000", "5200.000") and fairness == "PASS" else ("FAIL" if budget in ("4800.000", "5200.000") else "N/A"),
             "high_per_npc_cost_ratio_gt_1_5": "YES" if ratio > 1.5 else "NO",
         })
 
@@ -154,11 +170,29 @@ def main():
             f"ORDERING_FIXES_MEASURED_TICK_COST={ordering_cost:.3f}% "
             f"(scope: {ORDERING_TICK_SCOPE[mode]}), FMA_OFF_P99_RATIO={p99_ratio:.3f}"
         )
-        if p99_ratio > P99_WARNING_RATIO:
-            print(
-                f"WARN: {mode} FMA-off p99 slice-normalized brain-path cost ratio "
-                f"{p99_ratio:.3f} exceeds {P99_WARNING_RATIO:.1f}"
-            )
+        p99_cost_pct = (p99_ratio - 1.0) * 100.0
+        if p99_ratio <= P99_INVESTIGATE_RATIO:
+            p99_decision = "PASS"
+        elif p99_ratio <= P99_REJECT_RATIO:
+            p99_decision = "INVESTIGATE"
+        else:
+            p99_decision = "REJECT_TU_LEVEL"
+        for row in summary:
+            if row["fma"] == "off" and row["ordering_fixes"] == "on" and row["mode"] == mode and row["budget_us"] == BUDGET:
+                row["fma_off_p99_cost_increase_pct"] = f"{p99_cost_pct:.3f}"
+                row["p99_decision"] = p99_decision
+        print(
+            f"{mode}: FMA-off p99 cost increase={p99_cost_pct:.3f}% -> {p99_decision} "
+            f"(PASS <=50%; INVESTIGATE >50%..100%; REJECT >100%)"
+        )
+        if p99_decision != "PASS":
+            failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
+        if p99_stability > P99_STABILITY_WARN_PCT:
+            print(f"WARN: {mode} p99 varies {p99_stability:.1f}% across 3 repetitions (>30%)")
+        if p99_samples < P99_MIN_SAMPLES:
+            failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
+        if p99_stability > P99_STABILITY_WARN_PCT:
+            failures.append(f"{mode}: p99 stability range {p99_stability:.1f}% exceeds 30%")
         if fma_cost > COST_LIMIT_PCT:
             failures.append(
                 f"{mode}: FMA-off median cost {fma_cost:.3f}% exceeds {COST_LIMIT_PCT:.1f}%"
@@ -173,8 +207,13 @@ def main():
             if row["fairness_gate"] != "PASS":
                 failures.append(
                     f"{mode} ordering={ordering}: fairness gate FAIL "
-                    f"(failure rate {row['max_failure_rate_pct']}%)"
+                    f"(per-cycle {row['max_failure_rate_per_cycle_pct']}%, "
+                    f"same-NPC starvation {row['same_npc_starved_pct']}%)"
                 )
+        for boundary in ("4800.000", "5200.000"):
+            probe = by_key[("off", ordering, mode, boundary)]
+            if probe["fairness_gate"] not in ("PASS", "FAIL"):
+                failures.append(f"{mode} ordering={ordering}: missing {boundary} us boundary outcome")
 
     out = Path("batch-sliced-ab-summary.csv")
     with out.open("w", newline="", encoding="utf-8") as handle:
@@ -189,8 +228,8 @@ def main():
             print("FAIL:", failure, file=sys.stderr)
         raise SystemExit(1)
     print(
-        "A/B ACCEPTANCE: PASS (both fairness modes pass; FMA-off and measured "
-        "tick-ordering median costs <= 5.0%)."
+        "A/B ACCEPTANCE: PASS (fairness and starvation gates pass; boundary outcomes recorded; "
+        "p99 samples/stability and p99 policy pass; FMA-off and measured tick-ordering median costs <= 5.0%)."
     )
 
 
