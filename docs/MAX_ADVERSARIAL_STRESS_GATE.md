@@ -23,3 +23,7 @@ All assertions must pass on the existing CI Python matrix. This gate does not cl
 ## Known limits
 
 The test is intentionally offline and uses no model. It does not simulate a full game, multiple NPC scheduling, navigation, combat, social coordination, or human-like deception. Those require a separate scenario harness and measured baselines.
+
+## Reproduction
+
+Run with `python -m pytest tests/test_max_adversarial_evidence_stress.py -q`. The full repository CI matrix remains the authoritative execution record.
