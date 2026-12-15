@@ -57,6 +57,11 @@ bool fairness_gate_pass(double failure_rate_pct) noexcept {
     return failure_rate_pct <= kMaxFailureRatePct;
 }
 
+// CLI-only exit mapping; intentionally separate from SentienceStatus values.
+int fairness_cli_exit_code(bool gate_passed) noexcept {
+    return gate_passed ? 0 : 2;
+}
+
 double percentile(std::vector<double> values, double p) {
     if (values.empty()) return 0.0;
     std::sort(values.begin(), values.end());
@@ -306,7 +311,7 @@ int main(int argc, char** argv) {
         const bool deliberately_failing_case = fairness_gate_pass(kMaxFailureRatePct + 0.001);
         if (deliberately_failing_case) return 1;
         std::cerr << "PASS: synthetic >0.1% population failure maps to CLI exit code 2\n";
-        return 2; // CLI-only benchmark failure code; unrelated to SentienceStatus enum values.
+        return fairness_cli_exit_code(false);
     }
     if (argc == 2 && std::string(argv[1]) == "--self-test-threshold-boundaries") {
         const bool just_below = fairness_gate_pass(kMaxFailureRatePct - 0.001);
@@ -333,7 +338,7 @@ int main(int argc, char** argv) {
             return 1;
         }
         std::cerr << "PASS: real 1 us / 200-cycle run exceeded the 0.1% population limit and returned CLI exit code 2\n";
-        return 2; // CLI-only benchmark failure code; unrelated to SentienceStatus enum values.
+        return fairness_cli_exit_code(false);
     }
     bool fairness_gate_failed = false;
     const char* runner_name_env = std::getenv("RUNNER_NAME");
@@ -388,7 +393,7 @@ int main(int argc, char** argv) {
     }
     if (fairness_gate_failed) {
         std::cerr << "FAIL: 200 ms fairness gate exceeded in Full or Cached at 5000 us\n";
-        return 2;
+        return fairness_cli_exit_code(false);
     }
-    return 0;
+    return fairness_cli_exit_code(true);
 }
