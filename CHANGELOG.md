@@ -274,3 +274,5 @@
 - Added canonical JSON adapters for SENTIENCE, Thespis, and GhoCentric CMI.
 - Added offline adapter load/round-trip tests and a dedicated CI lane.
 - Documented native trust/provenance semantics and Ghost decision replay scope.
+
+- Added preregistered Liar Test thresholds and a 27-cell report; the test runs only after adapter load, round-trip and OS-level offline gates pass.
