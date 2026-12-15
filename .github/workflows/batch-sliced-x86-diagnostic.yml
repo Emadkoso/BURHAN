@@ -1,0 +1,87 @@
+name: Batch-sliced diagnostic (x86_64)
+
+on:
+  push:
+    branches:
+      - bench/batch-sliced-observe-fairness
+    paths:
+      - ".github/workflows/batch-sliced-x86-diagnostic.yml"
+      - "sentience/core/native/tests/batch_sliced_perf.cpp"
+      - "sentience/core/native/tests/analyze_batch_sliced_ab.py"
+      - "sentience/core/native/src/sentience_core.cpp"
+      - "sentience/core/native/src/sentience_core.hpp"
+      - "sentience/core/native/include/sentience_c_api.h"
+      - "sentience/core/native/Makefile"
+
+permissions:
+  contents: read
+
+# Separate group: this diagnostic must not cancel the pending Apple Silicon run.
+concurrency:
+  group: batch-sliced-x86-diagnostic-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sliced-diagnostic:
+    name: x86_64 / Clang / sequential 2x2 A-B / 2000 NPC
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify runner architecture and compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = "x86_64"
+          clang++ --version
+          echo "RUNNER_NAME=ubuntu-24.04-x86_64" >> "$GITHUB_ENV"
+
+      - name: Verify synthetic and real fairness fail-gates
+        working-directory: sentience/core/native
+        shell: bash
+        run: |
+          set -euo pipefail
+          make clean
+          make test-self-fail-gate CXX=clang++ SENTIENCE_DISABLE_FMA=1 SENTIENCE_DISABLE_ORDERING_FIXES=0
+
+      - name: Build and measure all four variants sequentially
+        working-directory: sentience/core/native
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/batch-sliced-x86"
+          for fma in on off; do
+            for ordering in on off; do
+              if [[ "$fma" == "off" ]]; then disable_fma=1; else disable_fma=0; fi
+              if [[ "$ordering" == "off" ]]; then disable_ordering=1; else disable_ordering=0; fi
+              make clean
+              make batch-sliced-perf-runner CXX=clang++ \
+                SENTIENCE_DISABLE_FMA="$disable_fma" \
+                SENTIENCE_DISABLE_ORDERING_FIXES="$disable_ordering"
+              output="$RUNNER_TEMP/batch-sliced-x86/fma-$fma-ordering-$ordering.csv"
+              ./build/batch_sliced_perf_runner > "$output"
+              test -s "$output"
+            done
+          done
+
+      - name: Analyze diagnostic results (x86_64 only)
+        working-directory: sentience/core/native
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tests/analyze_batch_sliced_ab.py \
+            "$RUNNER_TEMP/batch-sliced-x86/fma-on-ordering-on.csv" \
+            "$RUNNER_TEMP/batch-sliced-x86/fma-on-ordering-off.csv" \
+            "$RUNNER_TEMP/batch-sliced-x86/fma-off-ordering-on.csv" \
+            "$RUNNER_TEMP/batch-sliced-x86/fma-off-ordering-off.csv"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: batch-sliced-x86-diagnostic
+          path: |
+            ${{ runner.temp }}/batch-sliced-x86/*.csv
+            sentience/core/native/batch-sliced-ab-summary.csv
+          if-no-files-found: warn
+          retention-days: 30
