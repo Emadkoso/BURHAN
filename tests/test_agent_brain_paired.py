@@ -30,14 +30,36 @@ def test_summary_reports_mean_median_p95_and_errors():
 def test_paired_comparison_uses_case_and_repetition_keys():
     rows = [
         {"case": "tool_use", "repetition": 1,
-         "condition": "sentience_agent_brain", "success": True, "latency_seconds": 3.0},
+         "condition": "sentience_agent_brain", "provider_used": "openrouter",
+         "model_used": "test-model", "success": True, "latency_seconds": 3.0},
         {"case": "tool_use", "repetition": 1,
-         "condition": "raw_model_agent", "success": False, "latency_seconds": 5.0},
+         "condition": "raw_model_agent", "provider_used": "openrouter",
+         "model_used": "test-model", "success": False, "latency_seconds": 5.0},
     ]
     result = paired_comparison(rows)
     assert result["tool_use"] == [{
-        "repetition": 1, "success_delta": 1, "latency_delta_seconds": -2.0
+        "repetition": 1,
+        "provider_used_sentience": "openrouter",
+        "provider_used_raw": "openrouter",
+        "model_used_sentience": "test-model",
+        "model_used_raw": "test-model",
+        "invalid_pair": False,
+        "success_delta": 1,
+        "latency_delta_seconds": -2.0,
     }]
+
+
+def test_paired_comparison_excludes_provider_or_model_mismatch():
+    rows = [
+        {"case": "tool_use", "repetition": 1,
+         "condition": "sentience_agent_brain", "provider_used": "groq",
+         "model_used": "model-a", "success": True, "latency_seconds": 3.0},
+        {"case": "tool_use", "repetition": 1,
+         "condition": "raw_model_agent", "provider_used": "openrouter",
+         "model_used": "model-b", "success": False, "latency_seconds": 5.0},
+    ]
+    result = paired_comparison(rows)
+    assert result["tool_use"] == []
 
 
 def test_sanitize_error_redacts_provider_credential():
