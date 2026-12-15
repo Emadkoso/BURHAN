@@ -220,6 +220,6 @@ def test_32_interleaved_npc_brains_keep_evidence_and_runtime_state_isolated():
         source_id = f"witness-{actor_id}"
         coord = (actor_id + 10, actor_id % 5)
         assert brain.beliefs.evidence.deceptions_encountered == 1
-        assert brain.beliefs.evidence.sources[source_id].trust_score == 0.08999999999999998
+        assert math.isclose(brain.beliefs.evidence.sources[source_id].trust_score, 0.09, rel_tol=0.0, abs_tol=1e-12)
         assert brain.beliefs.cells[coord].tile_type == "empty"
         assert brain.total_ticks == ticks_per_actor
