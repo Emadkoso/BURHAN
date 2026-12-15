@@ -119,6 +119,14 @@ class OpenAICompatibleChatAdapter:
                     message = "Model endpoint returned HTTP %s: %s" % (exc.code, detail)
                     if exc.code != 429:
                         raise RuntimeError(message)
+                    # A provider may return HTTP 429 with a permanent model
+                    # or routing error. Do not retry or classify those as quota.
+                    if re.search(
+                        r"model[_ ]not[_ ]found|unknown model|unsupported model|invalid model",
+                        detail,
+                        flags=re.IGNORECASE,
+                    ):
+                        raise RuntimeError(message)
                     # Daily quota exhaustion is not transient; cache it
                     # immediately. Ordinary short-window throttling may recover.
                     if re.search(
