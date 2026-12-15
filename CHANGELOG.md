@@ -1,3 +1,8 @@
+## Unreleased — cross-platform parity gate
+- Add exact semantic state and native decision fingerprints for the pinned SENTIENCE, Thespis 0.6.0, and Ghost 1.12.0 adapters.
+- Add Linux x86_64, Linux ARM64, and Apple Silicon CI runners with a separate aggregator that compares state and decision parity without numeric normalization.
+- Keep Ghost native decision parity out of scope; require its epistemic state parity. Missing platform evidence remains not_verified.
+
 ## Unreleased — Ghost SR-2 checkpoint continuation gate
 - Add a Ghost 1.12.0-only test for JSON snapshot restoration into a fresh GhostAPI followed by an identical epistemic continuation suffix; compare complete public snapshots and returned records exactly.
 - Audit the pinned upstream v1.12.0 snapshot/restore and logical tick/sequence contracts without modifying the Ghost repository or package.
