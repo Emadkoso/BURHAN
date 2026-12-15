@@ -55,6 +55,27 @@ jobs:
         with:
           pattern: qa-replay-*
           merge-multiple: true
+      - name: Report first per-tick CSV divergence
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv
+          from itertools import zip_longest
+
+          paths = ("qa-replay-linux-x86_64.csv", "qa-replay-macos-15-arm64.csv")
+          with open(paths[0], newline="") as left_file, open(paths[1], newline="") as right_file:
+              left = csv.reader(left_file)
+              right = csv.reader(right_file)
+              for line_number, (a, b) in enumerate(zip_longest(left, right, fillvalue=None)):
+                  if a != b:
+                      tick = a[0] if a else (b[0] if b else "unknown")
+                      print(f"FIRST_CSV_DIVERGENCE line={line_number + 1} tick={tick}")
+                      print(f"LINUX: {a}")
+                      print(f"APPLE_SILICON: {b}")
+                      break
+              else:
+                  print("CSV_DECISIONS_IDENTICAL: all 5000 rows match")
+          PY
       - name: Require identical 5000-tick decision fingerprints
         shell: bash
         run: |
