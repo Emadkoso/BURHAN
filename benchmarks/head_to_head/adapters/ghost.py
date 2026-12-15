@@ -9,7 +9,7 @@ from .schema import result_packet, validate_scenario
 
 class GhostAdapter:
     system = "ghost"
-    expected_version = "1.11.0"
+    expected_version = "1.12.0"
 
     def __init__(self):
         self.model_calls = 0
