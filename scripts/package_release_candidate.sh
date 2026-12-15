@@ -30,7 +30,7 @@ tar \
   --exclude='audit_tests.log' \
   -C "$ROOT" \
   -cf - \
-  docs examples sentience scripts CHANGELOG.md LICENSE LICENSE-COMMERCIAL.md NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
+  docs examples sentience scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
   tar -C "$OUT" -xf -
 
 test ! -e "$OUT/archive"
