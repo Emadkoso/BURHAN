@@ -16,7 +16,7 @@ METRIC_KEYS = (
     "scalability",
     "unity_integration_effort",
 )
-VALID_STATUSES = {"pass", "fail", "not_verified", "out_of_scope", "not_comparable"}
+VALID_STATUSES = {"pass", "fail", "not_verified", "not_verifiable", "out_of_scope", "not_comparable"}
 
 
 def default_metrics(system: str) -> Dict[str, dict]:
