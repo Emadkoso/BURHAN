@@ -169,6 +169,6 @@ def test_thespis_sr2_restore_into_fresh_session_then_continue_exactly():
 
     assert control_result == resumed_result
     assert control.snapshot() == resumed.snapshot()
-    assert control_result["decision"]["action"] == "challenge:liar"
+    assert control_result["decision_action"] == "challenge:liar"
     assert_model_calls_zero(adapter)
     assert_no_forbidden_model_modules()
