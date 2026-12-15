@@ -82,15 +82,17 @@ def _semantic_payload(result: dict) -> dict:
 
 
 def _run_adapter(adapter_type) -> dict:
-    adapter = adapter_type()
-    assert_no_forbidden_model_modules()
-    with assert_no_network_calls(), assert_no_subprocess_calls():
-        adapter.load()
-        first = _semantic_payload(adapter.run(SCENARIO))
-        second = _semantic_payload(adapter.run(SCENARIO))
-    assert first == second, f"{adapter.system} is not repeatable on this runner"
-    assert_model_calls_zero(adapter)
-    assert_no_forbidden_model_modules()
+    outputs = []
+    for _ in range(2):
+        adapter = adapter_type()
+        assert_no_forbidden_model_modules()
+        with assert_no_network_calls(), assert_no_subprocess_calls():
+            adapter.load()
+            outputs.append(_semantic_payload(adapter.run(SCENARIO)))
+        assert_model_calls_zero(adapter)
+        assert_no_forbidden_model_modules()
+    first, second = outputs
+    assert first == second, f"{adapter_type.system} is not repeatable across fresh adapter instances on this runner"
     state_encoded = _canonical_json(first["state"])
     decision_encoded = _canonical_json(first["decision"])
     semantic_encoded = _canonical_json(first)
