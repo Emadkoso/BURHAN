@@ -8,6 +8,8 @@
 - [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — closed-source product strategy, target customers, rights gates, pilot sequence, and product metrics.
 - [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md) — initial Unity product scope, design-partner pilot, customer qualification, acceptance scorecard, and current sales status.
 - [Rights Audit](RIGHTS_AUDIT.md) — preliminary file-level license findings and mandatory proprietary-release gates.
+- [Evaluator Guide](EVALUATOR_GUIDE.md) — five-minute local evaluation and evidence boundaries.
+- [IP Audit and Cleanup](../IP_AUDIT_CLEANUP.md) — repository inventory, rights blockers, and release-content remediation.
 
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers, NPC Brain and Universal Agent Brain boundaries.
