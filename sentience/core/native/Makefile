@@ -7,6 +7,7 @@ TARGET := $(BUILD_DIR)/libsentience_core.so
 TEST_TARGET := $(BUILD_DIR)/adapter_consumer
 ASAN_TEST_OBJECT := $(BUILD_DIR)/adapter_consumer_asan.o
 ASAN_TEST_TARGET := $(BUILD_DIR)/adapter_consumer_asan
+REPLAY_TEST_TARGET := $(BUILD_DIR)/qa_replay_5000
 
 all: $(TARGET)
 
@@ -31,7 +32,13 @@ $(ASAN_TEST_TARGET): src/sentience_core.cpp src/sentience_core.hpp include/senti
 test-asan: $(ASAN_TEST_TARGET)
 	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 $(ASAN_TEST_TARGET)
 
+$(REPLAY_TEST_TARGET): tests/qa_replay_5000.cpp src/sentience_core.cpp src/sentience_core.hpp include/sentience_c_api.h | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -ffp-contract=off -pthread src/sentience_core.cpp tests/qa_replay_5000.cpp -o $@
+
+qa-replay: $(REPLAY_TEST_TARGET)
+	$(REPLAY_TEST_TARGET)
+
 clean:
 	rm -rf $(BUILD_DIR)
 
-.PHONY: all clean test test-asan
+.PHONY: all clean test test-asan qa-replay
