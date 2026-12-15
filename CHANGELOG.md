@@ -1,3 +1,6 @@
+## Unreleased
+- Add native checkpoint/restore decision replay for SENTIENCE and Thespis with offline-guarded tests and CI artifacts.
+
 ## Unreleased — Native Decision Replay comparator
 - Add strict ordered native decision-trace canonicalization, exact control-vs-restored comparison, SHA-256 fingerprints, and unit tests.
 - Specify fresh-instance checkpoint/restore continuation requirements for SENTIENCE and Thespis; keep Ghost native decision replay out of scope.
