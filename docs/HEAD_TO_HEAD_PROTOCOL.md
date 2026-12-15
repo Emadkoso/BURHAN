@@ -230,3 +230,10 @@ The pre-implementation review gate has been completed and recorded in HEAD_TO_HE
 exact package versions, field mappings, measurement status and offline boundaries
 were reviewed before adapter implementation. Adapter load/round-trip success is not
 an outcome measurement; the Liar Test runs only after Python and OS-level offline gates pass.
+
+
+## SR-2 Scope and Schema v3 precondition
+
+SR-2 applies exclusively to `NPCBrain` cognitive state. `universal_agent` (Agent Brain Preview) is explicitly excluded from SR-2 and carries no determinism claim under this protocol. Approval timeouts in `universal_agent` remain real-time by design and are outside SR-2 scope.
+
+A valid SR-2 run requires TII Schema v3 logical ticks and sequence metadata. The strict restore-and-continue comparator must compare all behavioral state exactly; diagnostic wall-clock timestamps may be excluded only after they have been removed from every retrieval and eviction decision. No normalization of logical tick or sequence fields is permitted.
