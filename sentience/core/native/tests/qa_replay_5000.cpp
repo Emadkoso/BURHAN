@@ -177,10 +177,6 @@ int main() {
     }
     std::printf("QA_REPLAY_CSV=%s\n", csv_path);
     sentience_brain_destroy(recording_brain);
-        return 1;
-    }
-    std::printf("QA_REPLAY_CSV=%s\\n", csv_path);
-    sentience_brain_destroy(recording_brain);
 
     SentienceBrainHandle* replay_brain =
         sentience_brain_create(kSeed, 100.0f, &budget);
