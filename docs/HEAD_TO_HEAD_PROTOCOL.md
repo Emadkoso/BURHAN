@@ -153,6 +153,30 @@ semantic numeric values. Record compiler/runtime versions and architecture.
 Existing SENTIENCE native CI fingerprints are prior scoped evidence, not a
 substitute for this protocol's own result.
 
+The dedicated CI matrix uses GitHub-hosted `ubuntu-22.04` (Linux x86_64),
+`ubuntu-24.04-arm` (Linux ARM64), and `macos-15` (Apple Silicon ARM64), with
+Python 3.12 and pinned SENTIENCE, Thespis 0.6.0, and Ghost 1.12.0 dependencies.
+Each runner executes the same canonical liar fixture twice in fresh adapter
+instances and must first reproduce its own exact semantic payload.
+
+The probe emits two separate fingerprints per engine:
+- **State parity:** initial snapshot, final snapshot, and extracted belief/evidence
+  state.
+- **Decision parity:** the complete native decision trace, including exact numeric
+  values and native source-trust representation. No rounding, scale conversion,
+  timestamp stripping beyond the adapter's already documented state canonicalizer,
+  or other semantic normalization is permitted.
+
+The report compares the Linux x86_64 artifact against both other platforms and
+requires all three artifacts. SENTIENCE and Thespis decision parity are compared
+because both own native NPC decision policies. Ghost decision parity is
+`out_of_scope`; Ghost state parity remains in scope. A missing runner artifact is
+`not_verified`, not a pass. A differing semantic value is a fail. The probe runs
+with Python-level network and subprocess guards; the Linux x86_64 head-to-head
+job retains the separate OS-level offline syscall audit. Timing and host/runtime
+diagnostics are excluded from parity hashes and must not be interpreted as
+performance comparisons.
+
 ### 4.5 Latency
 
 - Engines: measure native decision latency per tick with identical observation
