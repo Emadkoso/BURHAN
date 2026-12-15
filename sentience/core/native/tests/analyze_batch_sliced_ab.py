@@ -72,6 +72,18 @@ def main():
     for row in rows:
         key = (row["fma"], row["ordering_fixes"], row["mode"], row["budget_us"])
         groups.setdefault(key, []).append(row)
+    expected_budgets = {"3000.000", "4800.000", "5000.000", "5200.000", "8000.000"}
+    for fma in ("on", "off"):
+        for ordering in ("on", "off"):
+            for mode in ("full", "cached"):
+                present = {
+                    budget for (cfg_fma, cfg_order, cfg_mode, budget) in groups
+                    if (cfg_fma, cfg_order, cfg_mode) == (fma, ordering, mode)
+                }
+                if present != expected_budgets:
+                    raise SystemExit(
+                        f"FAIL: missing/extra budget probes for {(fma, ordering, mode)}: {sorted(present)}"
+                    )
     for key, group in groups.items():
         if len(group) != 3:
             raise SystemExit(f"FAIL: expected exactly 3 repetitions for {key}, found {len(group)}")
@@ -215,10 +227,15 @@ def main():
                     f"(per-cycle {row['max_failure_rate_per_cycle_pct']}%, "
                     f"same-NPC starvation {row['same_npc_starved_pct']}%)"
                 )
-        for boundary in ("4800.000", "5200.000"):
-            probe = by_key[("off", ordering, mode, boundary)]
-            if probe["fairness_gate"] not in ("PASS", "FAIL"):
-                failures.append(f"{mode} ordering={ordering}: missing {boundary} us boundary outcome")
+            lower = by_key[("off", ordering, mode, "4800.000")]
+            upper = by_key[("off", ordering, mode, "5200.000")]
+            if lower["boundary_probe_result"] not in ("PASS", "FAIL") or upper["boundary_probe_result"] not in ("PASS", "FAIL"):
+                failures.append(f"{mode} ordering={ordering}: missing real 4800/5200 us boundary outcomes")
+            if lower["fairness_gate"] == "PASS" and upper["fairness_gate"] == "FAIL":
+                failures.append(
+                    f"{mode} ordering={ordering}: non-monotonic boundary result "
+                    "(4800 us passed while 5200 us failed)"
+                )
 
     out = Path("batch-sliced-ab-summary.csv")
     with out.open("w", newline="", encoding="utf-8") as handle:
