@@ -268,12 +268,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Download platform fingerprints
+        if: always()
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: cross-platform-parity-*
           path: cross-platform-results
           merge-multiple: true
       - name: Compare exact state and decision parity
+        if: always()
         id: compare
         run: |
           python -m benchmarks.head_to_head.cross_platform_compare \
