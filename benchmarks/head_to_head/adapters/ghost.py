@@ -34,6 +34,7 @@ class GhostAdapter:
                 "speaker": s["liar"], "audience": [s["listener"]],
                 "claim": {"subject": p["subject"], "predicate": p["predicate"], "object": p["asserted"]},
                 "confidence": s["report_confidence"],
+                "provenance": {"origin": "canonical_scenario_report", "source_id": s["liar"]},
             },
             "belief_candidates": {p["predicate"]: {p["asserted"]: 0.5, p["actual"]: 0.5}},
             "liar_evidence": {p["predicate"]: {p["asserted"]: 0.2}},
