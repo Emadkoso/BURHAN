@@ -190,7 +190,7 @@ class RunLevelProviderSelector:
     @staticmethod
     def _error_details(error):
         message = str(error)
-        match = re.search(r"HTTP (\\d+):\\s*(.*)", message, flags=re.IGNORECASE | re.DOTALL)
+        match = re.search(r"HTTP (\d+):\s*(.*)", message, flags=re.IGNORECASE | re.DOTALL)
         status = int(match.group(1)) if match else None
         detail = match.group(2) if match else message
         payload = None
