@@ -88,6 +88,16 @@ jobs:
           path: v11-exploration-ablation-results.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run and display single-seed V11 diagnostic trace
+        run: |
+          python -m benchmarks.v11_single_seed_trace | tee v11-single-seed-trace.json
+      - name: Upload single-seed V11 diagnostic trace
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11-single-seed-trace-${{ matrix.python-version }}-${{ github.sha }}
+          path: v11-single-seed-trace.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run scalability smoke check
         run: python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
       - name: Check documentation & version consistency
