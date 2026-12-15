@@ -1,3 +1,8 @@
+## Unreleased — Ghost SR-2 checkpoint continuation gate
+- Add a Ghost 1.12.0-only test for JSON snapshot restoration into a fresh GhostAPI followed by an identical epistemic continuation suffix; compare complete public snapshots and returned records exactly.
+- Audit the pinned upstream v1.12.0 snapshot/restore and logical tick/sequence contracts without modifying the Ghost repository or package.
+- Keep Ghost SR-2 unverified until the pinned adapter job and OS-level offline audit pass; durable continuity archives remain outside this fixture unless their matching episode store is supplied.
+
 ## Unreleased — Thespis SR-2 restore-and-continue
 
 - Add an offline SR-2 test for Thespis 0.6.0: JSON checkpoint, fresh-session restore, identical continuation suffix, and exact full-state/decision comparison.
