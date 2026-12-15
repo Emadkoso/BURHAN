@@ -37,7 +37,12 @@ constexpr double kMaxFailureRatePct = 0.1; // At most 2 of 2000 NPCs may exceed 
 constexpr int32_t kFairnessGapFrames = static_cast<int32_t>(kFairnessThresholdMs * kFrameRateHz / 1000.0);
 constexpr int32_t kMinNpcsPerFrame = (kNpcCount + kFairnessGapFrames - 1) / kFairnessGapFrames;
 constexpr double kDerivedBrainPathThresholdUsPerNpc = 5000.0 / static_cast<double>(kMinNpcsPerFrame);
+#if SENTIENCE_DISABLE_FMA && !SENTIENCE_DISABLE_ORDERING_FIXES
+// Boundary probes run on the primary candidate build only to avoid multiplying CI cost.
 constexpr double kBudgetsUs[] = {3000.0, 4800.0, 5000.0, 5200.0, 8000.0};
+#else
+constexpr double kBudgetsUs[] = {3000.0, 5000.0, 8000.0};
+#endif
 
 struct Agent {
     int32_t x = 0, y = 0, gx = 0, gy = 0;
