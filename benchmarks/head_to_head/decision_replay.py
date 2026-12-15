@@ -50,12 +50,15 @@ def _sentience_suffix(brain, scenario: Mapping[str, Any]) -> list[dict]:
         sign_claim=claim, sign_source=scenario["liar"],
     )
     correction = CellPerception(x=x, y=y, tile_type=p["actual"])
-    commands = [
-        brain.step(_sentience_observation(int(scenario["tick"]), [report], scenario["scenario_id"])),
-        brain.step(_sentience_observation(int(scenario["tick"]) + 1, [correction], scenario["scenario_id"])),
+    observations = [
+        _sentience_observation(int(scenario["tick"]), [report], scenario["scenario_id"]),
+        _sentience_observation(int(scenario["tick"]) + 1, [correction], scenario["scenario_id"]),
     ]
     trace = []
-    for command in commands:
+    for observation in observations:
+        command = brain.step(observation)
+        # Capture the logical clock immediately after this decision. Reading it
+        # after executing the full suffix would assign the final position twice.
         trace.append({
             "tick": int(brain.tii.current_tick),
             "sequence": int(brain.tii.current_sequence),
