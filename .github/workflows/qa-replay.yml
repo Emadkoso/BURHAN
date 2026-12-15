@@ -34,12 +34,15 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          make -C sentience/core/native qa-replay | tee "qa-replay-${{ matrix.name }}.txt"
-      - name: Upload replay fingerprint
+          SENTIENCE_REPLAY_CSV="qa-replay-${{ matrix.name }}.csv" make -C sentience/core/native qa-replay | tee "qa-replay-${{ matrix.name }}.txt"
+      - name: Upload per-tick replay diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qa-replay-${{ matrix.name }}
-          path: qa-replay-${{ matrix.name }}.txt
+          path: |
+            qa-replay-${{ matrix.name }}.txt
+            qa-replay-${{ matrix.name }}.csv
           if-no-files-found: error
           retention-days: 30
 
