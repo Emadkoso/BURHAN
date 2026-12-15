@@ -66,16 +66,18 @@ def _check_runner(platform_id: str) -> dict:
 
 
 def _semantic_payload(result: dict) -> dict:
-    # These are the protocol's semantic parity surfaces. Timing, host details,
-    # packaging metadata and adapter-only diagnostics are intentionally excluded.
+    # Timing, host details, packaging metadata and adapter-only diagnostics are
+    # excluded. State and native decisions remain separate protocol outcomes.
     return {
-        "schema_version": result["schema_version"],
-        "system": result["system"],
-        "scenario_id": result["scenario_id"],
-        "decision_trace": result["decision_trace"],
-        "state_snapshot_1": result["state_snapshot_1"],
-        "state_snapshot_2": result["state_snapshot_2"],
-        "belief_state": result["belief_state"],
+        "state": {
+            "schema_version": result["schema_version"],
+            "system": result["system"],
+            "scenario_id": result["scenario_id"],
+            "state_snapshot_1": result["state_snapshot_1"],
+            "state_snapshot_2": result["state_snapshot_2"],
+            "belief_state": result["belief_state"],
+        },
+        "decision": result["decision_trace"],
     }
 
 
@@ -89,10 +91,14 @@ def _run_adapter(adapter_type) -> dict:
     assert first == second, f"{adapter.system} is not repeatable on this runner"
     assert_model_calls_zero(adapter)
     assert_no_forbidden_model_modules()
-    encoded = _canonical_json(first)
+    state_encoded = _canonical_json(first["state"])
+    decision_encoded = _canonical_json(first["decision"])
+    semantic_encoded = _canonical_json(first)
     return {
         "semantic_payload": first,
-        "semantic_sha256": hashlib.sha256(encoded.encode("utf-8")).hexdigest(),
+        "state_sha256": hashlib.sha256(state_encoded.encode("utf-8")).hexdigest(),
+        "decision_sha256": hashlib.sha256(decision_encoded.encode("utf-8")).hexdigest(),
+        "semantic_sha256": hashlib.sha256(semantic_encoded.encode("utf-8")).hexdigest(),
     }
 
 
