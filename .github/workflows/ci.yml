@@ -169,3 +169,29 @@ jobs:
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --no-deps --index-url https://test.pypi.org/simple/ "sentience-npc==1.5.0"
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -c "from importlib.metadata import version; from sentience import Brain; assert version('sentience-npc') == '1.5.0'; print('TestPyPI install OK:', version('sentience-npc'), type(Brain()).__name__)"
+
+  head-to-head-adapters:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.12 for pinned adapter SDKs
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE and pinned competitor SDKs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,head-to-head]"
+          pip install -r requirements-dev.txt
+      - name: Verify adapter load and canonical round-trip
+        run: python -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Install syscall audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace util-linux iproute2
+      - name: Run adapter tests under OS-level offline audit
+        run: |
+          chmod +x scripts/run_offline_guarded.sh
+          scripts/run_offline_guarded.sh "$(command -v python)" -m pytest tests/test_head_to_head_adapters.py -q
