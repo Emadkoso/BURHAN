@@ -35,6 +35,7 @@ def assert_no_network_calls():
         return blocked
 
     targets = [
+        (socket, "socket", "socket.socket_factory"),
         (socket, "create_connection", "socket.create_connection"),
         (socket, "getaddrinfo", "socket.getaddrinfo"),
         (socket, "gethostbyname", "socket.gethostbyname"),
