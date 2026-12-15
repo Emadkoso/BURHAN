@@ -45,4 +45,4 @@
 The target distribution model is proprietary and closed-source. Customer deliveries are intended to contain compiled deliverables only under a signed commercial agreement. Historical file-level and third-party license notices remain applicable; see the root LICENSE and NOTICE.
 
 ## العربية
-ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. SENTIENCE متكامل ويعمل مع Unity وGodot، بينما Unreal تكامل مجتمعي مصدري.
+ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. توجد تكاملات تشغيلية مع Unity وGodot ضمن نطاقات موثقة؛ جسر Godot الحالي ثنائي الأبعاد، بينما Unreal مواد مجتمعية مصدرية دون تحقق وقت التشغيل.
