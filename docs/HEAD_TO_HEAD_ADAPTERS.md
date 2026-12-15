@@ -45,7 +45,7 @@ The smoke adapters set measurement results to not_verified. They do not claim to
 
 ### Ghost
 
-- Pinned API: ghost.GhostAPI / ghost.EpistemicRuntime, package version 1.11.0.
+- Pinned API: ghost.GhostAPI / ghost.EpistemicRuntime, package version 1.12.0 from the active GhoCentric-CMI repository. The previous ghost-prototype repository is legacy.
 - The adapter records objective fact, observation/report, evidence and actor-owned belief revisions.
 - Provenance records identify sources and evidence history, but the audited API does not expose a universal numeric per-source trust/confidence scalar. The canonical source map therefore uses null values and explicitly labels this limitation.
 - Ghost does not choose NPC actions. decision_trace.action remains null unless a host action is supplied in the canonical scenario. decision_replay is out_of_scope, not not_verified.
@@ -55,4 +55,4 @@ The smoke adapters set measurement results to not_verified. They do not claim to
 
 test_adapter_loads imports each pinned engine under the Python network and subprocess guards, checks forbidden model/provider modules, and requires an explicit zero model-call counter. The round-trip test runs each real engine twice from fresh deterministic state and compares canonical snapshots, beliefs and decision traces.
 
-This is a load/round-trip gate only. It is not a Liar's Test result. The test environment must install the pinned optional competitor packages before running; Thespis 0.6.0 requires Python 3.12+, so the dedicated adapter CI lane runs on Python 3.12. The existing Python 3.9–3.12 SDK matrix remains unchanged.
+PyPI 1.12.0 currently has no publisher provenance attestation. CI verifies the published wheel SHA-256 before installation; this verifies the exact artifact bytes, not publisher identity. This is a load/round-trip gate only. It is not a Liar's Test result. The test environment must install the pinned optional competitor packages before running; Thespis 0.6.0 requires Python 3.12+, so the dedicated adapter CI lane runs on Python 3.12. The existing Python 3.9–3.12 SDK matrix remains unchanged.
