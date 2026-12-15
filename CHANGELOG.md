@@ -1,6 +1,7 @@
 ## Unreleased — Enterprise evaluation packaging and rights audit
 - Add a preliminary IP/license inventory with explicit ownership, binary-provenance, dependency, historical-distribution, and legal-review release blockers.
-- Exclude the historical archive and generated result artifacts from the release-candidate package; include the commercial-license draft with its notices.
+- Remove superseded archive pages and the transient audit log from the working tree while preserving Git history; exclude historical/generated result artifacts from release packaging and include the commercial-license draft with its notices.
+- Record that the private-core/public-SDK split remains a release blocker because proprietary source is still present in the public repository and its history.
 - Add a five-minute local evaluator covering deception filtering, TII temporal history, and decision/execution audit records.
 - Add `make release-eval` to compile the native C++17 library and create a manifest-backed public evaluation bundle; explicitly classify the bundle as Python-source evaluation material, not a binary-only commercial SDK.
 
