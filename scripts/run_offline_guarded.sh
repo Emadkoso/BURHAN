@@ -18,6 +18,8 @@ trace_file="$(mktemp)"
 probe_file="$(mktemp)"
 cleanup() { rm -f "$trace_file" "$probe_file"; }
 trap cleanup EXIT
+# strace runs as root inside the namespace; make the temporary trace targets writable.
+chmod 666 "$trace_file" "$probe_file"
 
 # Prove that the syscall auditor sees a raw libc socket() call made via ctypes.
 # This is expected to be detected, so this probe is deliberately not run through
