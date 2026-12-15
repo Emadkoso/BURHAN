@@ -30,13 +30,12 @@ def test_swallowed_connection_failure_still_fails_the_benchmark():
 def test_udp_attempt_is_blocked_and_counted():
     with pytest.raises(AssertionError, match="network attempt"):
         with assert_no_network_calls():
-            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
-                try:
-                    sock.sendto(b"probe", ("127.0.0.1", 9))
-                except NetworkCallBlocked:
-                    pass
-            finally:
+                sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            except NetworkCallBlocked:
+                # Socket construction itself is already a network-capable attempt.
+                pass
+            else:
                 sock.close()
 
 
