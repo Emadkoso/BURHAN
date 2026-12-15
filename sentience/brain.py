@@ -989,8 +989,6 @@ class NPCBrain:
                 },
                 "episode_false_trust": self._episode_false_trust,
                 "last_evidence_assessment": deepcopy(self._last_evidence_assessment),
-                "last_tick_time_ms": self.last_tick_time_ms,
-                "tick_times_ms": list(self.tick_times_ms),
                 "tii": self.tii.to_dict(),
             }
 
@@ -1195,9 +1193,6 @@ class NPCBrain:
 
         brain._episode_false_trust = int(data.get("episode_false_trust", 0))
         brain._last_evidence_assessment = deepcopy(data.get("last_evidence_assessment"))
-        brain.last_tick_time_ms = float(data.get("last_tick_time_ms", 0.0))
-        brain.tick_times_ms.clear()
-        brain.tick_times_ms.extend(float(value) for value in data.get("tick_times_ms", []))
         return brain
 
 
