@@ -108,6 +108,7 @@ struct Summary {
     uint32_t failure_npc_count = 0;
     bool fairness_full_pass = true;
     bool fairness_cached_pass = true;
+    bool fairness_gate_result = true;
     double p99_frame_ms = 0, max_frame_ms = 0;
 };
 
@@ -220,11 +221,12 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
                     if (previous_frame >= 0) {
                         const double gap_frames =
                             static_cast<double>(measured_frame_sequence - previous_frame);
-                        max_gap_frames = std::max(max_gap_frames, gap_frames);
-                        if (gap_frames > max_gap_frames_per_npc[static_cast<size_t>(idx)]) {
-                            max_gap_frames_per_npc[static_cast<size_t>(idx)] = gap_frames;
-                            if (gap_frames > max_gap_frames) worst_npc_id = static_cast<uint32_t>(idx);
+                        if (gap_frames > max_gap_frames) {
+                            max_gap_frames = gap_frames;
+                            worst_npc_id = static_cast<uint32_t>(idx);
                         }
+                        max_gap_frames_per_npc[static_cast<size_t>(idx)] = std::max(
+                            max_gap_frames_per_npc[static_cast<size_t>(idx)], gap_frames);
                         ++gap_interval_count_per_npc[static_cast<size_t>(idx)];
                         ++total_gap_intervals;
                         if (gap_frames > static_cast<double>(kFairnessGapFrames)) {
@@ -278,6 +280,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.max_update_gap_at_60fps_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     // Population gate: at most 0.1% of NPCs may exceed the 200 ms per-NPC update-gap limit.
     const bool fairness_pass = fairness_gate_pass(s.failure_rate_per_cycle_pct);
+    s.fairness_gate_result = fairness_pass;
     s.fairness_full_pass = cached || budget_us != 5000.0 || fairness_pass;
     s.fairness_cached_pass = !cached || budget_us != 5000.0 || fairness_pass;
     s.p99_frame_ms = s.p99_frame_us / 1000.0;
@@ -325,7 +328,8 @@ int main(int argc, char** argv) {
                  "max_update_gap_at_60fps_ms,worst_npc_id,worst_npc_gap_ms,same_npc_starved_pct,"
                  "failure_npc_count,failure_rate_per_cycle_pct,failure_rate_unique_npcs_pct,"
                  "p99_samples_count,derived_brain_path_threshold_us_per_npc,"
-                 "fairness_gate_full_5000us,fairness_gate_cached_5000us,compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
+                 "fairness_gate_observed,fairness_gate_full_5000us,fairness_gate_cached_5000us,"
+                 "compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
     for (double budget : kBudgetsUs) {
         for (bool cached : {false, true}) {
             for (int rep = 0; rep < 3; ++rep) {
@@ -354,6 +358,7 @@ int main(int argc, char** argv) {
                           << s.failure_rate_per_cycle_pct << ","
                           << s.failure_rate_unique_npcs_pct << "," << s.p99_samples_count << ","
                           << kDerivedBrainPathThresholdUsPerNpc << ","
+                          << (s.fairness_gate_result ? "PASS" : "FAIL") << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
                           << (budget == 5000.0 && cached ? (s.fairness_cached_pass ? "PASS" : "FAIL") : "N/A") << ","
                           << kFmaMode << "," << kOrderingFixesMode << ","
