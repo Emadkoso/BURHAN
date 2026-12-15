@@ -36,7 +36,7 @@ def benchmark_group(num_npcs: int, ticks: int, stagger_groups: int = 1) -> Dict[
     env.set_tile((98, 98), TileType.GOAL.value)
 
     brains = [
-        NPCBrain(seed=i, max_energy=500.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
+        NPCBrain(ticks_per_game_day=86400, seed=i, max_energy=500.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
         for i in range(num_npcs)
     ]
     sched = StaggeredScheduler(stagger_groups=stagger_groups) if stagger_groups > 1 else None
