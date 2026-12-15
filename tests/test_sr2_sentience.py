@@ -1,9 +1,9 @@
 """SR-2 checkpoint restore test for SENTIENCE only.
 
 The test compares a live control brain with a fresh NPCBrain restored from a
-JSON checkpoint, then applies the exact same continuation suffix. No state
-normalization is permitted: runtime state omitted from to_dict is compared
-explicitly so the test cannot pass by comparing only the serialized subset.
+JSON checkpoint, then applies the exact same continuation suffix. All behavioral
+state, including logical ticks and sequences, is compared exactly. Only wall-clock
+diagnostic fields are omitted after Schema v3 removes them from engine behavior.
 """
 from __future__ import annotations
 
