@@ -128,7 +128,12 @@ class ThespisAdapter:
             },
             native["snapshot_1"],
             deepcopy(session.snapshot()),
-            {"sources": source_confidence, "beliefs": beliefs, "evidence": evidence_rows},
+            {
+                "sources": source_confidence,
+                "beliefs": beliefs,
+                "evidence": evidence_rows,
+                "after_report": native["after_report"],
+            },
             {
                 "engine_version": self.expected_version,
                 "decision_reason": decision.reason,
@@ -156,6 +161,11 @@ class ThespisAdapter:
             "tell", native_input["liar"], native_input["listener"],
             claim=Claim(**native_input["claim"]), said=True, true=False,
         )
+        after_report = {
+            "inspect": deepcopy(session.inspect(native_input["listener"])),
+            "trust_in": int(session.world.npcs[native_input["listener"]].trust_in.get(native_input["liar"], 0)),
+            "snapshot": deepcopy(session.snapshot()),
+        }
         session.observe(
             "direct_observation", native_input["listener"], native_input["liar"],
             claim=Claim(**native_input["negative_claim"]), said=False,
@@ -168,4 +178,5 @@ class ThespisAdapter:
             raise AssertionError("Thespis did not record a native decision")
         return self.extract(scenario, {
             "session": session, "decision": decisions[-1], "line": line, "snapshot_1": snapshot_1,
+            "after_report": after_report,
         })
