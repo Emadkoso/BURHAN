@@ -8,7 +8,7 @@ done
 trace_file="$(mktemp)"; probe_file="$(mktemp)"
 trap 'rm -f "$trace_file" "$probe_file"' EXIT
 set +e
-sudo --preserve-env=PATH unshare --net -- strace -f -qq -e trace=network \
+sudo --preserve-env=PATH unshare --net -- strace -f -qq -e trace=network,openat,execve,execveat \
   python -c 'import ctypes; libc=ctypes.CDLL(None); fd=libc.socket(2, 1, 0); libc.close(fd) if fd >= 0 else None' 2>"$probe_file"
 probe_status=$?
 set -e
@@ -21,13 +21,24 @@ sudo --preserve-env=PATH unshare --net -- bash -c '
   if ip -brief link show lo | grep -q "UP"; then echo "loopback still UP" >&2; exit 96; fi
   listeners="$(ss -H -ltnp)"
   if [[ -n "$listeners" ]]; then echo "localhost TCP listener(s) found:" >&2; printf "%s\\n" "$listeners" >&2; exit 95; fi
-  exec strace -f -qq -e trace=network "$@"
+  exec strace -f -qq -e trace=network,openat,execve,execveat "$@"
 ' offline-guard "$@" 2>"$trace_file"
 status=$?
 set -e
 if grep -E 'socket\(|socketpair\(|connect\(|connect6\(|sendto\(|sendmsg\(|recvfrom\(|recvmsg\(|bind\(|listen\(|accept\(|accept4\(' "$trace_file" >/dev/null; then
   echo "network syscall attempt detected:" >&2; grep -E 'socket\(|socketpair\(|connect\(|connect6\(|sendto\(|sendmsg\(|recvfrom\(|recvmsg\(|bind\(|listen\(|accept\(|accept4\(' "$trace_file" >&2 || true; exit 97
 fi
+if grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >/dev/null; then
+  echo "local model file opened:" >&2
+  grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >&2 || true
+  exit 93
+fi
+exec_count="$(grep -c 'execve(at)?(' "$trace_file" || true)"
+if [[ "$exec_count" -gt 1 ]]; then
+  echo "unexpected child process exec detected:" >&2
+  grep -E 'execve(at)?\(' "$trace_file" >&2 || true
+  exit 92
+fi
 [[ $status -eq 0 ]] || { echo "offline command failed: $status" >&2; cat "$trace_file" >&2; exit "$status"; }
-[[ ! -s "$trace_file" ]] || { echo "strace log is not empty" >&2; cat "$trace_file" >&2; exit 94; }
-echo "offline audit passed: lo DOWN; no TCP listeners; zero network syscalls"
+echo "offline audit passed: lo DOWN; no TCP listeners; zero network syscalls; no model files opened; no child exec"
+
