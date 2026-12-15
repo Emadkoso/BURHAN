@@ -308,8 +308,15 @@ def paired_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
             baseline = indexed.get((case, repetition, "raw_model_agent"))
             if baseline is None:
                 continue
+            if row.get("provider_used") != baseline.get("provider_used") or row.get("model_used") != baseline.get("model_used"):
+                continue
             pairs.append({
                 "repetition": repetition,
+                "provider_used_sentience": row.get("provider_used"),
+                "provider_used_raw": baseline.get("provider_used"),
+                "model_used_sentience": row.get("model_used"),
+                "model_used_raw": baseline.get("model_used"),
+                "invalid_pair": False,
                 "success_delta": int(bool(row.get("success"))) - int(bool(baseline.get("success"))),
                 "latency_delta_seconds": (
                     round(float(row["latency_seconds"]) - float(baseline["latency_seconds"]), 3)
