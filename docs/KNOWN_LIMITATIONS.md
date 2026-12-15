@@ -18,7 +18,7 @@
 ## Compatibility limitations
 
 - The Package Manager NavMesh sample is a focused example for a grid-aligned top-down NavMeshAgent NPC; it is not a universal adapter. The packaged native library is Linux x86_64 only.
-- The documented Godot bridge is typed for `Node2D`; a `Node3D` / `CharacterBody3D` integration path is not included in the current source guide.
+- The documented Godot bridge is typed for `Node2D`; a `Node3D` / `CharacterBody3D` integration path is not included in the current source guide. A recent repository change routes the Windows extension binary into the addon, but that change alone is not a full Godot platform qualification.
 - UnrealBuildTool/UHT have not validated the plugin. A concrete Unreal executor and observation source are absent. The native path now checks both the repository-relative layout and `Source/ThirdParty/sentience`, but this fallback is not UBT-validated.
 - ABI v1 processes grid and scalar fields only; it is not universal perception
   for entities, dialogue, continuous geometry, or arbitrary action schemas.
@@ -29,7 +29,7 @@
 - No Phase 3 crowd, latency, memory, or managed-versus-native benchmarks have
   been collected.
 - Main CI and PR CI validate only their named automated jobs; the semantic-memory diagnostic is not a blind holdout.
-- Unity and Godot runtime integration is part of the supported SENTIENCE engine ecosystem.
+- Unity and Godot runtime integration is part of the SENTIENCE engine ecosystem; this does not imply every sample, platform binary, engine version, or deployment configuration has passed release acceptance.
 - A successful CI run does not, by itself, establish full commercial release readiness.
 
 Passing native or portable managed tests does not upgrade an engine's
