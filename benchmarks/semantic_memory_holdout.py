@@ -371,8 +371,8 @@ def main():
             base_url=args.answerability_base_url,
             model=args.answerability_model,
             api_key=args.answerability_api_key,
-            # Stay comfortably below Cohere Trial's 20 requests/minute cap.
-            # The 4.5s interval also leaves room for other usage on the same key.
+            # Stay below common provider rate limits and leave room for other
+            # usage on the same shared API key.
             min_request_interval_seconds=4.5,
         )
         answerability_verifier = build_semantic_answerability_policy(chat_adapter)
