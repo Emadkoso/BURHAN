@@ -1,4 +1,5 @@
 ## Unreleased
+- Add a fixed five-seed native decision replay matrix for the existing liar fixture, with per-seed traces and per-engine pass/fail summaries; this expands replay reproducibility coverage, not behavioral scenario coverage.
 - Add native checkpoint/restore decision replay for SENTIENCE and Thespis with offline-guarded tests and CI artifacts.
 
 ## Unreleased — Native Decision Replay comparator
