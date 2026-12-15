@@ -3,6 +3,7 @@
 **Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current CI evidence, supported targets, and validation boundaries.
 
 ## Product and commercial adoption
+- [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) — canonical product boundaries, evidence-backed claims, pilot positioning, and customer-facing answers.
 - [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md) — closed-source product strategy, target customers, rights gates, pilot sequence, and product metrics.
 - [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md) — initial Unity product scope, design-partner pilot, customer qualification, acceptance scorecard, and current sales status.
 - [Rights Audit](RIGHTS_AUDIT.md) — preliminary file-level license findings and mandatory proprietary-release gates.
