@@ -100,6 +100,14 @@ class GhostAdapter:
             provenance={"stage": "after_report"},
         )
         snapshot_after_report = deepcopy(api.snapshot())
+        api.observe(
+            observer=scenario["listener"],
+            kind="direct_observation",
+            visible_features=[f'{native_input["subject"]}={scenario["proposition"]["actual"]}'],
+            reliability=1.0,
+            provenance={"origin": "direct_observation"},
+            subject=native_input["subject"],
+        )
         correction = api.add_evidence(
             evidence_type="direct_observation", source=scenario["listener"],
             supports=native_input["correction_evidence"], subject=native_input["subject"],
