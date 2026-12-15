@@ -351,6 +351,8 @@ class TIIEngine:
                 "after": current.get(key),
                 "superseded": True,
                 "superseded_at": at,
+                "superseded_tick": self.current_tick,
+                "superseded_sequence": self.next_sequence(),
             }
             for key in sorted(set(previous) | set(current))
             if previous.get(key) != current.get(key)
@@ -361,6 +363,8 @@ class TIIEngine:
                     "entity_id": entity_id,
                     "changed": changed,
                     "recorded_at": at,
+                    "recorded_tick": self.current_tick,
+                    "recorded_sequence": self.next_sequence(),
                     "status": "superseded_history",
                 }
             )
@@ -380,6 +384,8 @@ class TIIEngine:
             "data": data,
             "evidence": asdict(evidence),
             "recorded_at": at,
+            "recorded_tick": self.current_tick,
+            "recorded_sequence": self.next_sequence(),
         }
         self.events.append(record)
         self.episodic_memory.append(record)
@@ -558,6 +564,8 @@ class TIIEngine:
             "entity_id": "self",
             "data": dict(self.working_memory),
             "recorded_at": at,
+            "recorded_tick": self.current_tick,
+            "recorded_sequence": self.next_sequence(),
         }
         self.events.append(record)
         self.episodic_memory.append(record)
