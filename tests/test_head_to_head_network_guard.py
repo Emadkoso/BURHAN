@@ -56,3 +56,22 @@ def test_swallowed_subprocess_attempt_still_fails(attempt):
             except SubprocessCallBlocked:
                 # A gateway that catches the block and falls back still fails.
                 pass
+
+
+
+def test_model_call_counter_is_mandatory_and_zero():
+    from types import SimpleNamespace
+    from benchmarks.head_to_head.network_guard import assert_model_calls_zero
+    with pytest.raises(AssertionError, match="required"):
+        assert_model_calls_zero(None)
+    with pytest.raises(AssertionError, match="must be 0"):
+        assert_model_calls_zero(SimpleNamespace(model_calls=2))
+    assert_model_calls_zero(SimpleNamespace(model_calls=0))
+
+
+def test_forbidden_local_model_module_is_rejected(monkeypatch):
+    import sys
+    from benchmarks.head_to_head.network_guard import assert_no_forbidden_model_modules
+    monkeypatch.setitem(sys.modules, "llama_cpp", object())
+    with pytest.raises(AssertionError, match="llama_cpp"):
+        assert_no_forbidden_model_modules()
