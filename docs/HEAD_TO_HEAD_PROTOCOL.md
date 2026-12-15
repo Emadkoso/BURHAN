@@ -1,9 +1,10 @@
 # SENTIENCE, Thespis, and Ghost — Comparative Evaluation Protocol
 
-Status: measurement-surface audit and protocol only. No competitor adapters or
-head-to-head outcome measurements are included. This document distinguishes two
-NPC decision engines from one epistemic state layer; it does not describe three
-equivalent NPC decision engines.
+Status: normative measurement protocol. Native adapters are implemented separately
+in HEAD_TO_HEAD_ADAPTERS.md; the preregistered single-fixture Liar Test is defined in
+LIAR_TEST_THRESHOLDS.md. Adapter smoke results are not a complete head-to-head
+benchmark. This document distinguishes two NPC decision engines from one
+epistemic state layer; it does not describe three equivalent NPC decision engines.
 
 ## 1. Product categories and ownership
 
@@ -225,5 +226,7 @@ Python-only guard.
   only deterministic engine, or that competitors fail, without a broader,
   current, reproducible comparison.
 
-No competitor adapters should be written until the exact package versions,
-field mappings, measurement status and offline boundaries have been reviewed.
+The pre-implementation review gate has been completed and recorded in HEAD_TO_HEAD_ADAPTERS.md:
+exact package versions, field mappings, measurement status and offline boundaries
+were reviewed before adapter implementation. Adapter load/round-trip success is not
+an outcome measurement; the Liar Test runs only after Python and OS-level offline gates pass.
