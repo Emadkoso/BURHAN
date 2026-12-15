@@ -338,7 +338,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
         world = _build_disruption_recovery(seed)
 
     if agent_name == "sentience_native":
-        agent = NativeNPCBrain(ticks_per_game_day=86400, seed=seed, max_energy=world.start_energy)
+        agent = NativeNPCBrain(seed=seed, max_energy=world.start_energy)
     elif agent_name == "astar_belief":
         agent = AStarBeliefBaseline()
     elif agent_name == "behavior_tree":
