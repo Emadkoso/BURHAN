@@ -42,7 +42,7 @@ wait = "I do not have enough evidence."
 [[npc.{listener}.choices.response]]
 do = "challenge:{liar}"
 utility = 2
-when = [{{ believes = {{ pred = "{p['predicate']}", a = "{p['subject']}", b = "{p['actual']}" }} }}]
+when = [{{ believes = {{ pred = "{p['predicate']}", a = "{p['subject']}", b = "{p['asserted']}", neg = true }} }}]
 
 [[npc.{listener}.choices.response]]
 do = "wait"
