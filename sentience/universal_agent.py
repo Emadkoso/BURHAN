@@ -64,11 +64,6 @@ class OpenAICompatibleChatAdapter:
                 or float(min_request_interval_seconds) < 0):
             raise ValueError("min_request_interval_seconds must be finite and non-negative")
         self.base_url = base_url.rstrip("/")
-        if isinstance(ticks_per_game_day, bool) or not isinstance(ticks_per_game_day, int):
-            raise TypeError("ticks_per_game_day must be an integer")
-        if ticks_per_game_day <= 0:
-            raise ValueError("ticks_per_game_day must be positive")
-        self.ticks_per_game_day = ticks_per_game_day
         self.model = model
         self.api_key = api_key
         self.timeout = float(timeout)
@@ -223,6 +218,11 @@ class UniversalAgentBrain:
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
+        if isinstance(ticks_per_game_day, bool) or not isinstance(ticks_per_game_day, int):
+            raise TypeError("ticks_per_game_day must be an integer")
+        if ticks_per_game_day <= 0:
+            raise ValueError("ticks_per_game_day must be positive")
+        self.ticks_per_game_day = ticks_per_game_day
         self.model = model
         if authorization_fn is not None and not callable(authorization_fn):
             raise TypeError("authorization_fn must be callable")
