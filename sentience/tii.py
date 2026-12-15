@@ -730,7 +730,7 @@ class TIIEngine:
                     raise ValueError
                 engine.decisions[record["decision_id"]] = Decision(**{
                     **record,
-                    "evidence_used": [Evidence(**item) for item in record.get("evidence_used", [])],
+                    "evidence_used": load_evidence(record.get("evidence_used", [])),
                 })
             for record in data.get("evidence_memory", []):
                 for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"):
