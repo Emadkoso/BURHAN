@@ -37,7 +37,7 @@ def run_scaling_matrix(ticks: int = 50) -> List[Dict[str, float]]:
         env = GridWorld(width=100, height=100, seed=0, max_energy=200.0, scenario_name=f"scale_{num_npcs}")
         env.set_tile((98, 98), TileType.GOAL.value)
         brains = [
-            NPCBrain(seed=i, max_energy=200.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
+            NPCBrain(ticks_per_game_day=86400, seed=i, max_energy=200.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
             for i in range(num_npcs)
         ]
         positions = [(1 + (i % 25), 1 + (i // 25)) for i in range(num_npcs)]
