@@ -43,6 +43,14 @@ jobs:
           }
       - name: Run tests and native adapter lifecycle with ASAN
         run: make test
+      - name: Install syscall audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace util-linux
+      - name: Run head-to-head offline guard under network namespace and strace
+        run: |
+          chmod +x scripts/run_offline_guarded.sh
+          scripts/run_offline_guarded.sh python -m pytest tests/test_head_to_head_network_guard.py -q
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
