@@ -70,7 +70,7 @@ Start with [Architecture](docs/ARCHITECTURE.md), [API Reference](docs/API_REFERE
 
 The intended model for new, rights-cleared SENTIENCE components is proprietary and closed-source. The repository's root license is qualified: it applies only to material for which the licensor holds the necessary rights and does not override third-party, contributor, file-level, or historical terms.
 
-The full file-level rights, contributor provenance, bundled native binary provenance, dependency SBOM, historical distribution review, and legal review are **not complete**. `LICENSE-COMMERCIAL.md` is a draft, not an executed customer agreement. See [IP Audit](IP_AUDIT_CLEANUP.md) and [Rights Audit](docs/RIGHTS_AUDIT.md). Do not treat this repository or current evaluation bundle as a cleared binary-only commercial release.
+The full file-level rights, contributor provenance, bundled native binary provenance, dependency SBOM, historical distribution review, and legal review are **not complete**. No customer-facing commercial license agreement is included in this repository. See [IP Audit](IP_AUDIT_CLEANUP.md) and [Rights Audit](docs/RIGHTS_AUDIT.md). Do not treat this repository or current evaluation bundle as a cleared binary-only commercial release.
 
 ## Project status and documents
 
