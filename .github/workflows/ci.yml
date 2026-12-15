@@ -68,10 +68,18 @@ jobs:
       - name: Run Python examples
         run: |
           for f in examples/python/*.py; do PYTHONPATH="$PWD" python "$f"; done
-      - name: Validate real-game experiment & scalability smoke check
+      - name: Run and display 40-seed real-game experiment
         run: |
-          python -m benchmarks.v11_real_game_experiment >/dev/null
-          python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
+          python -m benchmarks.v11_real_game_experiment | tee v11-real-game-results.json
+      - name: Upload real-game comparison results
+        uses: actions/upload-artifact@v4
+        with:
+          name: v11-real-game-results-${{ matrix.python-version }}-${{ github.sha }}
+          path: v11-real-game-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run scalability smoke check
+        run: python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
       - name: Check documentation & version consistency
         run: |
           sh -n run_full_benchmark.sh
