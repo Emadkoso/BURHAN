@@ -186,6 +186,7 @@ class RunLevelProviderSelector:
         self.providers = providers
         self.attempts = []
         self.selected = None
+        self.selected_index = None
 
     @staticmethod
     def _error_details(error):
@@ -249,7 +250,7 @@ class RunLevelProviderSelector:
             {"role": "system", "content": "Reply with exactly READY."},
             {"role": "user", "content": "Provider readiness check."},
         ]
-        for provider in self.providers:
+        for provider_index, provider in enumerate(self.providers):
             name = provider["name"]
             attempt = {"provider": name, "model": provider["model"], "preflight": "started"}
             self.attempts.append(attempt)
@@ -269,6 +270,7 @@ class RunLevelProviderSelector:
                 continue
             attempt["preflight"] = "passed"
             self.selected = provider
+            self.selected_index = provider_index
             return provider
         raise RuntimeError(
             "No answerability provider passed run-level preflight: "
@@ -276,7 +278,7 @@ class RunLevelProviderSelector:
         )
 
     def metrics(self):
-        return {"preflight_attempts": self.attempts}
+        return {"preflight_attempts": self.attempts, "selected_provider": self.selected.get("name") if self.selected else None, "selected_model": self.selected.get("model") if self.selected else None, "fallback_used": self.selected_index not in (None, 0), "selected_provider_index": self.selected_index}
 
 
 class PinnedProviderChatAdapter:
@@ -711,6 +713,8 @@ def main():
         "answerability_provider_model": pinned_provider.model_name if pinned_provider is not None else None,
         "answerability_provider_preflight": provider_selector.metrics() if provider_selector is not None else {},
         "answerability_provider_metrics": pinned_provider.metrics() if pinned_provider is not None else {},
+        "live_eval_status": ("DEGRADED" if provider_selector is not None and provider_selector.selected_index not in (None, 0) else ("PASS" if pinned_provider is not None and answerability_semantic is not None else "FAIL")),
+        "live_eval_status_reason": ("run-level preflight selected a fallback provider; keep provider/model reports separate" if provider_selector is not None and provider_selector.selected_index not in (None, 0) else ("single pinned provider completed the configured evaluation" if pinned_provider is not None and answerability_semantic is not None else "no successful pinned-provider evaluation was completed")),
         "answerability_csv": answerability_csv_path if pinned_provider is not None else None,
         "decision_layer_measured": (
             "host_llm_semantic_verifier_with_evidence_quote"
