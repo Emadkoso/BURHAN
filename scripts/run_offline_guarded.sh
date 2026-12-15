@@ -33,7 +33,7 @@ if grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$
   grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >&2 || true
   exit 93
 fi
-exec_count="$(grep -c 'execve(at)?(' "$trace_file" || true)"
+exec_count="$(grep -Ec 'execve(at)?(' "$trace_file" || true)"
 if [[ "$exec_count" -gt 1 ]]; then
   echo "unexpected child process exec detected:" >&2
   grep -E 'execve(at)?\(' "$trace_file" >&2 || true
