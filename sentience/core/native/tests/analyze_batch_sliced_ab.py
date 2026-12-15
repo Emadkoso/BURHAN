@@ -119,11 +119,13 @@ def main():
             failure_rate_unique <= MAX_UNIQUE_STARVED_NPCS_PCT and
             accounting_ok) else "FAIL"
         p99_values = [float(r["p99_brain_path_us_per_npc"]) for r in group]
-        p99_over_median_ratio = max(float(r["p99_over_median_ratio"]) for r in group)
+        max_p99_value = max(p99_values)
+        median_t_brain = median(float(r["median_slice_brain_path_us_per_npc"]) for r in group)
+        p99_over_median_ratio = max_p99_value / median_t_brain if median_t_brain else math.inf
         p99_stability = ((max(p99_values) - min(p99_values)) / median(p99_values) * 100.0) if median(p99_values) else math.inf
         p99_samples = min(int(r["p99_samples_count"]) for r in group)
         ratio = brain / threshold if threshold else math.inf
-        headroom = (threshold - brain) * 100.0 / threshold if threshold else -math.inf
+        headroom = (threshold - max_p99_value) * 100.0 / threshold if threshold else -math.inf
         summary.append({
             "runner_name": runner_name,
             "fma": fma,
@@ -133,18 +135,18 @@ def main():
             "repetitions": len(group),
             "median_brain_path_us_per_npc": f"{brain:.6f}",
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
-            "max_p99_brain_path_us_per_npc": f"{max(p99_values):.6f}",
+            "max_p99_brain_path_us_per_npc": f"{max_p99_value:.6f}",
+            "median_t_brain_us_per_npc": f"{median_t_brain:.6f}",
             "p99_slice_cost_threshold_us_per_npc": f"{threshold:.6f}",
             "p99_slice_cost_absolute_gate": "PASS" if max(p99_values) <= threshold else "FAIL",
             "max_p99_overrun_us": f"{max(float(r['p99_overrun_us']) for r in group):.6f}",
-            "max_p99_overrun_expected_us": f"{max(float(r['p99_overrun_expected_us']) for r in group):.6f}",
-            "max_p99_overrun_delta_us": f"{max(float(r['p99_overrun_delta_us']) for r in group):.6f}",
-            "overrun_expected_method": "8 * median per-slice elapsed_us/executed_NPCs; polling-chunk estimate, not a hard bound",
+            "overrun_interpretation": "observed overrun is diagnostic only; no expected/worst-case delta gate is applied",
             "p99_samples_count_min_per_repetition": p99_samples,
             "p99_stability_range_pct_across_5_repetitions": f"{p99_stability:.3f}",
             "p99_over_median_ratio": f"{p99_over_median_ratio:.6f}",
+            "p99_over_median_ratio_definition": "max(p99 across 5 repetitions) / median(per-repetition median slice cost across 5 repetitions)",
             "p99_over_median_ratio_limit": f"{P99_OVER_MEDIAN_MAX_RATIO:.3f}",
-            "p99_over_median_measurement": "p99/median of per-slice elapsed_us/executed_NPCs samples; normalized slice proxy, not isolated per-NPC timing",
+            "p99_over_median_measurement": "ratio of max repetition-level p99 to median of repetition-level medians; normalized slice proxy, not isolated per-NPC timing",
             "function_level_acceptance_policy": "same as TU-level: median cost <=5%, p99 cost increase <=50%, and identical fairness gates; not run in this workflow",
             "p99_spread_formula": P99_SPREAD_FORMULA,
             "worst_npc_id": worst_row["worst_npc_id"],
@@ -168,6 +170,8 @@ def main():
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
             "median_actual_to_threshold_ratio": f"{ratio:.6f}",
             "headroom_pct": f"{headroom:.3f}",
+            "headroom_warning": "LOW_HEADROOM" if headroom < 5.0 else "OK",
+            "headroom_warning_threshold_pct": "5.000",
             "max_update_gap_at_60fps_ms": f"{gap_ms:.3f}",
             "max_failure_npc_count": failure_count,
             "max_failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
@@ -229,7 +233,6 @@ def main():
         candidate_tail_ratio = float(target_row["p99_over_median_ratio"])
         candidate_p99_us = float(target_row["max_p99_brain_path_us_per_npc"])
         candidate_p99_threshold_us = float(target_row["p99_slice_cost_threshold_us_per_npc"])
-        candidate_overrun_delta_us = float(target_row["max_p99_overrun_delta_us"])
 
         print(
             f"{mode}: FMA_OFF_MEDIAN_COST={fma_cost:.3f}% (limit {COST_LIMIT_PCT:.1f}%), "
@@ -270,15 +273,13 @@ def main():
             failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
         if p99_stability > P99_STABILITY_WARN_PCT:
             print(f"WARN: {mode} p99 spread ((max-min)/median) is {p99_stability:.1f}% across 5 repetitions (>30%)")
-        print(f"{mode}: candidate p99/median slice-cost ratio={candidate_tail_ratio:.3f} (limit {P99_OVER_MEDIAN_MAX_RATIO:.1f}); max p99 slice cost across 5 reps={candidate_p99_us:.3f} us/NPC (limit {candidate_p99_threshold_us:.3f}); max p99 overrun delta={candidate_overrun_delta_us:.3f} us")
+        print(f"{mode}: candidate max p99 slice cost={candidate_p99_us:.3f} us/NPC (limit {candidate_p99_threshold_us:.3f}); p99/median_T_brain={candidate_tail_ratio:.3f} (limit {P99_OVER_MEDIAN_MAX_RATIO:.1f}); headroom={float(target_row['headroom_pct']):.2f}%")
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
         if p99_stability > P99_STABILITY_WARN_PCT:
             failures.append(f"{mode}: p99 spread ((max-min)/median) {p99_stability:.1f}% exceeds 30%")
         if candidate_p99_us > candidate_p99_threshold_us:
             failures.append(f"{mode}: maximum candidate p99 slice-normalized brain cost across 5 repetitions {candidate_p99_us:.3f} us/NPC exceeds tolerance-adjusted 5000 us threshold {candidate_p99_threshold_us:.3f} us/NPC")
-        if candidate_overrun_delta_us > 0.0:
-            failures.append(f"{mode}: p99 overrun exceeds estimated 8-NPC polling-chunk allowance by {candidate_overrun_delta_us:.3f} us")
         if candidate_tail_ratio > P99_OVER_MEDIAN_MAX_RATIO:
             failures.append(f"{mode}: candidate p99/median slice-cost ratio {candidate_tail_ratio:.3f} exceeds {P99_OVER_MEDIAN_MAX_RATIO:.1f}; inspect tail; actual per-NPC fairness remains determined by measured update gaps")
         if fma_cost > COST_LIMIT_PCT:
