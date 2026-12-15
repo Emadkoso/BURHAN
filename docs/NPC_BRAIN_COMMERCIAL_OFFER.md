@@ -3,7 +3,9 @@
 **Document type:** internal product and sales specification  
 **Status:** design-partner offer definition; not a public availability or production-readiness claim  
 **Product priority:** first commercial product  
-**Last updated:** 2026-12-14
+**Last updated:** 2026-12-15
+
+See [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) for the consolidated evidence-backed product definition, cross-component boundaries, and customer-facing claim rules.
 
 ## 1. The product we will sell first
 
