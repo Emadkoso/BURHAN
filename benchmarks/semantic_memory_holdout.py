@@ -262,6 +262,19 @@ def build_answerability_provider_router(args):
             os.environ.get("SENTIENCE_SAMBANOVA_MODEL", "GLM-5.3"),
         ),
     ]
+    required_chain = os.environ.get("SENTIENCE_REQUIRE_PROVIDER_CHAIN") == "1"
+    missing = [
+        name for name, key in (
+            ("SENTIENCE_GROQ_API_KEY", os.environ.get("SENTIENCE_GROQ_API_KEY")),
+            ("SENTIENCE_CEREBRAS_API_KEY", os.environ.get("SENTIENCE_CEREBRAS_API_KEY")),
+            ("SENTIENCE_SAMBANOVA_API_KEY", os.environ.get("SENTIENCE_SAMBANOVA_API_KEY")),
+        )
+        if not key
+    ]
+    if required_chain and missing:
+        raise RuntimeError(
+            "Required answerability provider secrets are missing: " + ", ".join(missing)
+        )
     openrouter_key = args.answerability_api_key
     openrouter_base = args.answerability_base_url
     openrouter_model = args.answerability_model
@@ -586,7 +599,7 @@ def main():
         "retrieval_warning": brain._retrieval_warning,
         "answerability_policy_configured": brain.answerability_fn is not None,
         "answerability_verifier_model": "provider-fallback-chain" if provider_router is not None else None,
-        "answerability_provider_order": (["groq", "cerebras", "sambanova", "openrouter"] if provider_router is not None else []),
+        "answerability_provider_order": list(provider_router.metrics()) if provider_router is not None else [],
         "answerability_provider_metrics": provider_router.metrics() if provider_router is not None else {},
         "decision_layer_measured": (
             "host_llm_semantic_verifier_with_evidence_quote"
