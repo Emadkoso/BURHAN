@@ -64,7 +64,11 @@ class SentienceAdapter:
         source_trust = None if source is None else float(source.trust_score)
         beliefs = {}
         for coord, cell in sorted(brain.beliefs.cells.items()):
-            beliefs[f"tile:{coord[0]},{coord[1]}"] = float(cell.confidence)
+            beliefs[f"tile:{coord[0]},{coord[1]}"] = {
+                "confidence": float(cell.confidence),
+                "tile_type": cell.tile_type,
+                "source_type": cell.source_type,
+            }
         sources = {
             source_id: float(record.trust_score)
             for source_id, record in sorted(brain.beliefs.evidence.sources.items())
@@ -114,6 +118,27 @@ class SentienceAdapter:
             scenario_name=scenario["scenario_id"],
         )
         brain.step(first)
+        report_stage = {
+            "pending_claims": [
+                {
+                    "coord": [coord[0], coord[1]],
+                    "claimed_kind": claim.claimed_kind,
+                    "source_id": claim.source_id,
+                    "step_received": claim.step_received,
+                }
+                for coord, claims in sorted(brain.beliefs.evidence.pending_claims.items())
+                for claim in claims
+            ],
+            "sources": {
+                source_id: {
+                    "trust_score": float(source.trust_score),
+                    "claims_made": int(source.claims_made),
+                    "claims_contradicted": int(source.claims_contradicted),
+                }
+                for source_id, source in sorted(brain.beliefs.evidence.sources.items())
+            },
+            "snapshot": _stable_snapshot(brain),
+        }
         correction = WorldObservation(
             step=native_input["correction_step"], position=native_input["position"],
             energy=native_input["energy"], max_energy=native_input["max_energy"],
@@ -121,4 +146,7 @@ class SentienceAdapter:
             scenario_name=scenario["scenario_id"],
         )
         command = brain.step(correction)
-        return self.extract(scenario, {"brain": brain, "command": command, "snapshot_1": snapshot_1})
+        return self.extract(scenario, {
+            "brain": brain, "command": command, "snapshot_1": snapshot_1,
+            "after_report": report_stage,
+        })
