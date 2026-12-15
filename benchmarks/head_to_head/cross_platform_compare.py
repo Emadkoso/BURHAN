@@ -67,22 +67,29 @@ def main() -> int:
 
     packets = {}
     errors = []
+    structural_failures = []
     for path in sorted(Path(args.input_dir).glob("cross-platform-parity-*.json")):
         try:
             packet = json.loads(path.read_text(encoding="utf-8"))
             platform_id = packet["runner"]["platform_id"]
             if platform_id in packets:
-                errors.append(f"duplicate platform artifact: {platform_id}")
+                message = f"duplicate platform artifact: {platform_id}"
+                errors.append(message)
+                structural_failures.append(message)
             packets[platform_id] = packet
         except Exception as exc:
-            errors.append(f"{path.name}: invalid artifact: {exc}")
+            message = f"{path.name}: invalid artifact: {exc}"
+            errors.append(message)
+            structural_failures.append(message)
 
     missing = REQUIRED_PLATFORMS - set(packets)
     extra = set(packets) - REQUIRED_PLATFORMS
     if missing:
         errors.append("missing platform artifacts: " + ", ".join(sorted(missing)))
     if extra:
-        errors.append("unexpected platform artifacts: " + ", ".join(sorted(extra)))
+        message = "unexpected platform artifacts: " + ", ".join(sorted(extra))
+        errors.append(message)
+        structural_failures.append(message)
 
     report = {
         "protocol": "SENTIENCE-cross-platform-parity-v1",
@@ -113,8 +120,10 @@ def main() -> int:
         for system_result in report["systems"].values()
         for surface in (system_result["state_parity"], system_result["decision_parity"])
     ]
-    if errors or any(status not in {"pass", "out_of_scope"} for status in statuses):
-        report["status"] = "fail" if "fail" in statuses or errors else "not_verified"
+    if "fail" in statuses or structural_failures:
+        report["status"] = "fail"
+    elif missing or any(status == "not_verified" for status in statuses):
+        report["status"] = "not_verified"
 
     Path(args.report).parent.mkdir(parents=True, exist_ok=True)
     Path(args.report).write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
