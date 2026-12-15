@@ -5,8 +5,8 @@ to the extent those rights are held by the licensor.
 
 The intended licensing model for new, rights-cleared SENTIENCE releases is
 proprietary and closed-source. The repository-root LICENSE describes the
-scope and limitations of that notice. The file LICENSE-COMMERCIAL.md is a
-draft customer agreement and is not effective until reviewed and executed.
+scope and limitations of that notice. No customer-facing commercial license
+agreement is included in this repository.
 
 IMPORTANT RIGHTS QUALIFICATION:
 Some historical source files may contain Apache-2.0, AGPL-3.0, legacy
