@@ -7,7 +7,7 @@ on:
       - "sentience/core/native/**"
       - ".github/workflows/qa-replay.yml"
   push:
-    branches: [test/qa-replay-5000-cross-platform]
+    branches: [test/qa-replay-5000-cross-platform, diagnostic/replay-per-tick-csv]
   workflow_dispatch:
 
 permissions:
