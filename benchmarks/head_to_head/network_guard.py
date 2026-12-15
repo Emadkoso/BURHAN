@@ -113,3 +113,28 @@ def assert_no_subprocess_calls():
                     "subprocess attempt(s) detected; offline benchmark rejected: "
                     + unique
                 )
+
+
+# Strict no-local-model policy. Presence and invocation are separate assertions.
+FORBIDDEN_MODEL_MODULES = frozenset({
+    "transformers", "llama_cpp", "onnxruntime", "torch", "tensorflow",
+    "vllm", "ctransformers", "gpt4all", "openai", "anthropic",
+    "litellm", "langchain",
+})
+
+
+def assert_no_forbidden_model_modules():
+    """Fail if any prohibited model/provider runtime was imported."""
+    import sys
+    loaded = sorted(name for name in sys.modules
+                    if name.split(".", 1)[0] in FORBIDDEN_MODEL_MODULES)
+    if loaded:
+        raise AssertionError(f"forbidden model modules loaded: {loaded}")
+
+
+def assert_model_calls_zero(counter):
+    """Require a real counter; a missing counter is never interpreted as zero."""
+    if counter is None or not hasattr(counter, "model_calls"):
+        raise AssertionError("model_calls counter is required")
+    if counter.model_calls != 0:
+        raise AssertionError(f"model_calls must be 0, got {counter.model_calls}")
