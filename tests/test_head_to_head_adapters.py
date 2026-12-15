@@ -115,3 +115,62 @@ def test_ghost_decision_replay_is_out_of_scope():
     assert result["decision_trace"]["action"] is None
     assert result["native_metadata"]["decision_owner"] == "host"
     assert result["belief_state"]["source_confidence_status"].startswith("not_exposed")
+
+
+def test_thespis_sr2_restore_into_fresh_session_then_continue_exactly():
+    """SR-2: restore a JSON checkpoint into a fresh Thespis session and replay the same suffix."""
+    if importlib.util.find_spec("thespis") is None:
+        pytest.skip("optional Thespis SDK is not installed")
+    adapter = _load_guarded(ThespisAdapter())
+    Game, Session, Claim = adapter._api
+    scenario = adapter.translate(SCENARIO)
+    game = Game.parse(scenario["game_toml"], name="head_to_head")
+    seed = int(SCENARIO["seed"])
+    prefix_ticks = int(SCENARIO["tick"])
+
+    with assert_no_network_calls(), assert_no_subprocess_calls():
+        control = Session.new(game, seed=seed)
+        checkpoint_source = Session.new(game, seed=seed)
+        control.tick(steps=prefix_ticks)
+        checkpoint_source.tick(steps=prefix_ticks)
+
+        checkpoint = json.loads(json.dumps(checkpoint_source.snapshot(), sort_keys=True))
+        assert checkpoint == control.snapshot()
+        assert checkpoint["world"]["seed"] == seed
+        assert checkpoint["world"]["phase"] == prefix_ticks
+
+        resumed = Session.restore(game, checkpoint)
+        assert resumed.snapshot() == checkpoint
+        assert resumed.world.seed == seed
+        assert resumed.world.phase == prefix_ticks
+
+        def continue_suffix(session):
+            report = session.observe(
+                "tell", scenario["liar"], scenario["listener"],
+                claim=Claim(**scenario["claim"]), said=True, true=False,
+            )
+            report_state = session.snapshot()
+            correction = session.observe(
+                "direct_observation", scenario["listener"], scenario["liar"],
+                claim=Claim(**scenario["negative_claim"]), said=False,
+            )
+            correction_state = session.snapshot()
+            line = session.decide(scenario["listener"], "response", wait=True)
+            assert not session.mind.active
+            return {
+                "report": report.to_json(),
+                "report_state": report_state,
+                "correction": correction.to_json(),
+                "correction_state": correction_state,
+                "decision": line.to_json(),
+                "final_state": session.snapshot(),
+            }
+
+        control_result = continue_suffix(control)
+        resumed_result = continue_suffix(resumed)
+
+    assert control_result == resumed_result
+    assert control.snapshot() == resumed.snapshot()
+    assert control_result["decision"]["action"] == "challenge:liar"
+    assert_model_calls_zero(adapter)
+    assert_no_forbidden_model_modules()
