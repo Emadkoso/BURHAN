@@ -107,6 +107,12 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 45
     env:
+      SENTIENCE_GROQ_API_KEY: ${{ secrets.SENTIENCE_GROQ_API_KEY }}
+      SENTIENCE_GROQ_MODEL: openai/gpt-oss-120b
+      SENTIENCE_CEREBRAS_API_KEY: ${{ secrets.SENTIENCE_CEREBRAS_API_KEY }}
+      SENTIENCE_CEREBRAS_MODEL: gpt-oss-120b
+      SENTIENCE_SAMBANOVA_API_KEY: ${{ secrets.SENTIENCE_SAMBANOVA_API_KEY }}
+      SENTIENCE_SAMBANOVA_MODEL: GLM-5.3
       SENTIENCE_ANSWERABILITY_BASE_URL: https://openrouter.ai/api/v1
       SENTIENCE_ANSWERABILITY_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
       SENTIENCE_ANSWERABILITY_API_KEY: ${{ secrets.SENTIENCE_ANSWERABILITY_API_KEY }}
