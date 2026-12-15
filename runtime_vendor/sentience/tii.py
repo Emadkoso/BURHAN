@@ -200,6 +200,15 @@ class TIIEngine:
                 self.persistence_path = target_path
         self._enforce_limits()
 
+    @property
+    def _sequence(self) -> int:
+        """Compatibility view of the engine-wide monotonic sequence."""
+        return self.current_sequence
+
+    @_sequence.setter
+    def _sequence(self, value: int) -> None:
+        self.current_sequence = int(value)
+
     def advance_tick(self) -> int:
         self.current_tick += 1
         return self.current_tick
@@ -647,6 +656,8 @@ class TIIEngine:
         if not isinstance(data, dict):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         schema_version = data.get("schema_version")
+        if schema_version is None:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
         if not isinstance(schema_version, int) or isinstance(schema_version, bool):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
