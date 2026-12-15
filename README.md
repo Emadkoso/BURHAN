@@ -33,6 +33,7 @@ SENTIENCE provides a small deterministic, offline-first NPC decision API. The qu
 See the [Commercial Product Plan](docs/COMMERCIAL_PRODUCT_PLAN.md) for the target customer, product packaging, release gates, pilot metrics, and current commercial-readiness status. SENTIENCE is in commercialization preparation; broader release qualification, reproducible engine-version evidence, and a file-level licensing audit remain open gates.
 
 ## Documentation & Quickstart
+- **Agent Brain evaluation policy**: `docs/AGENT_BRAIN_EVALUATION.md`
 - **Project Status and Evidence Baseline**: `docs/PROJECT_STATUS.md`
 - **Architecture**: `docs/ARCHITECTURE.md`
 - **Documentation index**: `docs/README.md`
