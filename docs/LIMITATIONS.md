@@ -18,3 +18,13 @@
 4. **Structured Signs Only**: Deception detection works strictly on structured `SignClaim(kind, x, y)` perceptions, not natural-language dialogue.
 5. **Operational Telemetry Only**: `stress`, `confidence`, `uncertainty`, `meta_awareness`, and `self_model` are strictly engineering control/telemetry variables, not claims of subjective experience.
 6. **License**: The SDK is dual-licensed (`AGPL-3.0-or-later` in `LICENSE-AGPL-3.0.txt` OR `SENTIENCE Commercial License` in `LICENSE-COMMERCIAL.md`; see `LICENSE`). Prior commits were under Apache-2.0, and historical commercial terms are archived in `archive/LICENSE_COMMERCIAL.txt`.
+
+
+## TII / NPCBrain Schema v3 compatibility
+
+- `NPCBrain` and `TIIEngine` require an explicit positive integer `ticks_per_game_day`.
+- `NPCBrain.step()` and `NPCBrain.step_cached_fast()` each advance the TII logical game clock exactly once. `finalize_episode()` does not advance it.
+- Retrieval decay and bounded-memory eviction use logical tick + global sequence metadata. Unix `*_at` timestamps remain diagnostic only and are not consulted by recall or eviction.
+- TII snapshots require `schema_version=3`; NPCBrain snapshots require `state_version=3`.
+- v1/v2 saves are rejected. Unix `updated_at` values cannot be converted reliably into logical `updated_tick` values because they represent different time semantics. Migration requires recreating NPC state; no silent migration is performed.
+- UniversalAgentBrain (Agent Brain Preview) remains outside SR-2. Its default `ticks_per_game_day=86400` assumes approximately one interaction per second for TII decay. This is a semantic change from prior wall-clock decay; override the value for the host application's interaction cadence. Approval timeouts remain real-time by design.
