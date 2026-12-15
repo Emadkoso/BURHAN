@@ -51,7 +51,7 @@ class NPCBrain:
 
     def __init__(
         self,
-        seed: int = 0,
+        seed: int = 42,
         max_energy: float = 100.0,
         budget: Optional[BudgetConfig] = None,
         decision_log_path: Optional[str] = None,
@@ -1004,13 +1004,15 @@ class NPCBrain:
         if not isinstance(data, dict):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         state_version = data.get("state_version")
+        if state_version is None:
+            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
         if not isinstance(state_version, int) or isinstance(state_version, bool):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if state_version < 3:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
         if state_version > 3:
             raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
-        if "ticks_per_game_day" not in data or "tii" not in data:
+        if "ticks_per_game_day" not in data or "tii" not in data or "seed" not in data:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         b_raw = data.get("budget", {})
         budget = BudgetConfig(**b_raw) if b_raw else BudgetConfig()
