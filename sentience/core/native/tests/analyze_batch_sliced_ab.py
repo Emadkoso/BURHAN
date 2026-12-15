@@ -124,7 +124,6 @@ def main():
         p99_over_median_ratio = max_p99_value / median_t_brain if median_t_brain else math.inf
         p99_stability = ((max(p99_values) - min(p99_values)) / median(p99_values) * 100.0) if median(p99_values) else math.inf
         p99_samples = min(int(r["p99_samples_count"]) for r in group)
-        ratio = brain / threshold if threshold else math.inf
         headroom = (threshold - max_p99_value) * 100.0 / threshold if threshold else -math.inf
         summary.append({
             "runner_name": runner_name,
