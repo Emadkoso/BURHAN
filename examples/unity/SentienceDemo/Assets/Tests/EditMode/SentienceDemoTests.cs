@@ -5,6 +5,8 @@ using System.Reflection;
 using System.Collections.Generic;
 using NUnit.Framework;
 using Sentience.CognitiveAI;
+using Sentience.CognitiveAI.Integration;
+using Sentience.CognitiveAI.Native;
 using UnityEngine;
 using UnityEngine.Events;
 
