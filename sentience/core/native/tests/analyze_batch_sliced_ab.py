@@ -112,6 +112,8 @@ def main():
             "failure_rate_per_cycle_pct": f"{failure_rate_cycle:.4f}",
             "failure_rate_unique_npcs_pct": f"{failure_rate_unique:.4f}",
             "p99_measurement_method": "p99 across slices of elapsed_us/executed_NPCs; normalized proxy, not isolated per-NPC timing",
+            "fma_off_p99_cost_increase_pct": "N/A",
+            "p99_decision": "N/A",
             "fma_off_p99_ratio_vs_on_order_on": "N/A",
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
             "median_actual_to_threshold_ratio": f"{ratio:.6f}",
@@ -157,6 +159,9 @@ def main():
         no_order = float(by_key[("off", "off", mode, BUDGET)]["median_brain_path_us_per_npc"])
         ordering_cost = (fma_off / no_order - 1.0) * 100.0 if no_order else math.inf
 
+        target_row = by_key[("off", "on", mode, BUDGET)]
+        p99_samples = int(target_row["p99_samples_count_min_per_repetition"])
+        p99_stability = float(target_row["p99_stability_range_pct_across_3_repetitions"])
         baseline_p99 = float(
             by_key[("on", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
         )
