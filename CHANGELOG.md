@@ -1,3 +1,14 @@
+## Unreleased — Full-world adversarial NPC scenario gate
+- Add a deterministic mutable-world integration simulation covering conflicting witnesses, direct evidence correction, resource/cache priority, costly hazards, and a mid-episode navigation blockage.
+- Run four fixed seeds and require goal completion, cache collection, zero hazard damage/collisions, resolved claims, and reproducible semantic traces.
+- Explicitly scope the result to the Python NPCBrain and synthetic grid-world harness; it is not Unity runtime evidence or a commercial competitor benchmark.
+
+## Unreleased — Maximum adversarial evidence stress gate
+- Add deterministic 20,000-operation hostile evidence fuzzing with per-operation boundedness and trust invariants.
+- Add duplicate-claim flooding, 4,096-claim eviction/expiry, exact replay, and 2,000-cell update-budget stress regressions.
+- Add 32 interleaved NPCBrain instances × 256 ticks (8,192 total steps) to stress per-agent isolation under false reports, direct corrections, and blocked-motion pressure.
+- Scope the gate to deterministic cognitive-core stress; do not present it as full game-level or competitor superiority evidence.
+
 ## Unreleased — TII Schema v3 logical time
 - Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
 - Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
