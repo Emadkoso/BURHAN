@@ -185,6 +185,8 @@ class TIIEngine:
             if target_path.exists():
                 data = json.loads(target_path.read_text(encoding="utf-8"))
                 restored = self.from_dict(data)
+                if restored.ticks_per_game_day != ticks_per_game_day:
+                    raise ValueError("ticks_per_game_day does not match persisted TII snapshot")
                 self.__dict__.update(restored.__dict__)
                 self.persistence_path = target_path
         self._enforce_limits()
