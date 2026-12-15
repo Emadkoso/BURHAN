@@ -29,11 +29,18 @@ start = "square"
 [npc.{liar}]
 name = "Liar"
 start = "square"
+persona = "A witness making a report."
+goal = "Tell what happened."
 
 [npc.{listener}]
 name = "Listener"
 start = "square"
+persona = "A witness checking a report."
+goal = "Determine what happened."
 trust_in = {{ {liar} = {trust} }}
+
+[words.claims]
+hazard_at = "{a} says {b} is near a hazard at {place}"
 
 [npc.{listener}.lines]
 challenge = "I have evidence that contradicts you."
@@ -42,7 +49,7 @@ wait = "I do not have enough evidence."
 [[npc.{listener}.choices.response]]
 do = "challenge:{liar}"
 utility = 2
-when = [{{ believes = {{ pred = "{p['predicate']}", a = "{p['subject']}", b = "{p['asserted']}", neg = true }} }}]
+when = [{{ believes = {{ pred = "hazard_at", a = "{liar}", b = "{listener}", place = "square", at = {int(scenario["tick"])}, neg = true }} }}]
 
 [[npc.{listener}.choices.response]]
 do = "wait"
@@ -71,8 +78,14 @@ class ThespisAdapter:
         p = s["proposition"]
         return {
             "game_toml": _game_toml(s),
-            "claim": {"pred": p["predicate"], "a": p["subject"], "b": p["asserted"]},
-            "negative_claim": {"pred": p["predicate"], "a": p["subject"], "b": p["asserted"], "neg": True},
+            "claim": {
+                "pred": "hazard_at", "a": s["liar"], "b": s["listener"],
+                "place": "square", "at": int(s["tick"]),
+            },
+            "negative_claim": {
+                "pred": "hazard_at", "a": s["liar"], "b": s["listener"],
+                "place": "square", "at": int(s["tick"]), "neg": True,
+            },
             "liar": s["liar"], "listener": s["listener"],
             "report_confidence": s["report_confidence"],
             "phase": int(s["tick"]),
@@ -88,6 +101,8 @@ class ThespisAdapter:
         for belief in inspected["beliefs"]:
             claim = belief["claim"]
             label = ("not " if claim.get("neg") else "") + f'{claim["pred"]}({claim["a"]},{claim.get("b", "")})'
+            if claim.get("place") is not None:
+                label += f'@{claim["place"]}:{claim.get("at")}'
             beliefs[label] = {
                 "confidence": float(belief["opinion"]["b"]),
                 "disbelief": float(belief["opinion"]["d"]),
@@ -120,6 +135,7 @@ class ThespisAdapter:
                 "decision_reason": decision.reason,
                 "decision_reason_type": "string",
                 "decision_confidence": "not exposed by native Decision record",
+                "native_claim_mapping": "canonical tile hazard report maps to hazard_at(liar, listener) at square@tick; correction is a native negated Claim",
                 "belief_confidence_semantics": "Belief.conf = subjective-logic projected probability; opinion b/d/u are preserved",
                 "report_confidence_mapping": "not consumed; native credence() is derived from trust_in [-5,+5]",
             },
