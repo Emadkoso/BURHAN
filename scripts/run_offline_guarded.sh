@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline execution: loopback DOWN, no TCP listeners, syscall audit.
+# Offline execution: loopback DOWN, no TCP listeners, Internet-socket syscall audit.
 set -euo pipefail
 [[ $# -gt 0 ]] || { echo "usage: $0 COMMAND [ARG ...]" >&2; exit 64; }
 for tool in sudo unshare strace ip ss; do
@@ -33,7 +33,7 @@ if grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$
   grep -Ei 'openat\(.*"[^"]+\.(gguf|onnx|safetensors|pth|h5|tflite|pt|bin)"' "$trace_file" >&2 || true
   exit 93
 fi
-exec_count="$(grep -Ec 'execve(at)?(' "$trace_file" || true)"
+exec_count="$(grep -Ec 'execve(at)?\\(' "$trace_file" || true)"
 if [[ "$exec_count" -gt 1 ]]; then
   echo "unexpected child process exec detected:" >&2
   grep -E 'execve(at)?\(' "$trace_file" >&2 || true
