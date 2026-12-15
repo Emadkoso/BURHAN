@@ -251,7 +251,16 @@ def test_load_rejects_non_finite_timestamps(tmp_path):
         "seed": 0,
         "memory_limit": 100,
         "created_at": float("nan"),
+        "working_memory": {},
         "knowledge_nodes": [],
+        "relationships": [],
+        "predictions": [],
+        "decisions": [],
+        "evidence_memory": [],
+        "events": [],
+        "episodic_memory": [],
+        "temporal_memory": [],
+        "procedural_memory": {},
     }), encoding="utf-8")
     with pytest.raises(ValueError, match="created_at"):
         TIIEngine.load(str(path))
