@@ -81,6 +81,8 @@ def run_full_world_scenario(seed: int) -> dict:
     path = [position]
     commands = []
     max_ticks = 48
+    last_action_event = "none"
+    last_damage = 0.0
 
     for step in range(1, max_ticks + 1):
         visible = _world_cells(step, cache_collected)
@@ -113,8 +115,8 @@ def run_full_world_scenario(seed: int) -> dict:
             energy=energy,
             max_energy=100.0,
             visible_cells=visible,
-            last_action_event="none",
-            last_damage=0.0,
+            last_action_event=last_action_event,
+            last_damage=last_damage,
             active_goal=GOAL,
             scenario_name="full-world-adversarial-v1",
         )
@@ -156,18 +158,9 @@ def run_full_world_scenario(seed: int) -> dict:
         if goal_reached:
             break
 
-        # Feed the environment's actual transition back on the next observation.
-        if event == "blocked":
-            brain_observation_event = "blocked"
-        else:
-            brain_observation_event = "none"
-        # The next loop iteration consumes this event via a small local carry.
-        # Store it on the brain-independent harness, never mutate engine internals.
-        last_event = brain_observation_event
-        # Rebind the next observation's event through the local variable below.
-        if step < max_ticks:
-            # Kept as an explicit variable so the test's event trace is auditable.
-            pass
+        # Carry actual environment feedback into the next observation.
+        last_action_event = event
+        last_damage = 25.0 if event == "hazard" else 0.0
 
     false_source = brain.beliefs.evidence.sources.get("hostile-witness")
     true_source = brain.beliefs.evidence.sources.get("reliable-witness")
