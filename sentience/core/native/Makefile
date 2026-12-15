@@ -43,7 +43,7 @@ test: $(TEST_TARGET) $(BELIEF_BUDGET_TARGET) test-self-fail-gate
 # CLI-only exit code 2 is deliberately distinct in meaning from SentienceStatus.
 # The helper verifies synthetic mapping and a real 200-cycle 1 us run.
 test-self-fail-gate: $(BATCH_SLICED_PERF_TARGET)
-	python3 tests/check_fail_gate.py ./$(BATCH_SLICED_PERF_TARGET) --self-test-fail-gate --self-test-real-fail-gate
+	python3 tests/check_fail_gate.py ./$(BATCH_SLICED_PERF_TARGET) --self-test-fail-gate --self-test-threshold-boundaries --self-test-real-fail-gate
 
 $(ASAN_TEST_OBJECT): tests/adapter_consumer.c | $(BUILD_DIR)
 	$(CC) -std=c99 -Wall -Wextra -Werror -pthread -fsanitize=address -fno-omit-frame-pointer -Iinclude -c $< -o $@
