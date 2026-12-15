@@ -44,6 +44,8 @@ The root `LICENSE`, `NOTICE`, and `LICENSE-COMMERCIAL.md` are deliberately quali
 
 ## Distribution cleanup performed in this branch
 
+- The obsolete `archive/README.md` and `archive/STORE_PAGE.md` files were removed from the working tree; their prior contents remain recoverable from Git history.
+- The transient root `audit_tests.log` was removed from the working tree; generated benchmark evidence under `results/` is retained as historical evidence and excluded from release packaging.
 - The release-candidate packaging script no longer adds the historical `archive/` directory to the candidate package.
 - The script also explicitly excludes generated `results/` and root `audit_tests.log` from the candidate package input set.
 - `LICENSE-COMMERCIAL.md` is included alongside `LICENSE` and `NOTICE`, so its draft status and limitations travel with the candidate package.
@@ -51,7 +53,13 @@ The root `LICENSE`, `NOTICE`, and `LICENSE-COMMERCIAL.md` are deliberately quali
 
 These changes reduce accidental distribution of stale sales copy. They do not resolve ownership or third-party license questions.
 
+## Public/private architecture boundary — not yet implemented
+
+The current repository is public and still contains the Python cognitive implementation, TII 2.0 source, native C++17 implementation, and engine bridge sources. A proprietary notice does not make publicly readable source private, and packaging only an evaluation bundle does not remove source already present in the public Git history. Therefore the requested private-core/public-SDK separation is **not complete**. Do not describe the present repository as a protected private-core architecture. A correct final separation requires an owner-approved private source repository (or other controlled source boundary), a public SDK repository containing only reviewed API headers/stubs, compiled evaluation/runtime artifacts, examples and public documentation, plus a provenance-controlled build/release pipeline. Moving or deleting current files from the working tree alone is insufficient while the old source remains in public Git history.
+
 ## Release blockers
+- [ ] Establish and approve the private source boundary for C++17/TII 2.0. Confirm repository visibility and access policy before moving proprietary code; do not assume a public repository can be made private without an explicit owner decision.
+- [ ] Design and test a public SDK surface that exposes only approved headers, API contracts, stubs, examples and compiled artifacts; prove no private source or debug symbols leak into the public package.
 
 - [ ] Complete file-by-file license/header scan across all 355 tree entries, including assets and nested package files.
 - [ ] Verify contributor identity, authorship, assignments and permissions for all included material.
