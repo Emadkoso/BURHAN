@@ -147,7 +147,7 @@ int main() {
         sentience_brain_destroy(recording_brain);
         return 1;
     }
-    std::fprintf(csv, "tick,action,target,confidence,stress,uncertainty,nodes_expanded\n");
+    std::fprintf(csv, "tick,action,algorithm_used,is_escaping_stuck,info_loss,target_x,target_y,has_target,cached_fast_hit,confidence,confidence_bits,stress,stress_bits,uncertainty,uncertainty_bits,nodes_expanded\n");
 
     uint64_t fingerprint = 14695981039346656037ULL;
     for (int tick = 0; tick < kReplayTicks; ++tick) {
@@ -155,19 +155,25 @@ int main() {
         sentience_brain_step(recording_brain, &entry.observation, &entry.expected);
         add_decision_to_hash(fingerprint, tick, entry.expected);
 
-        char target[64];
-        if (entry.expected.has_target) {
-            std::snprintf(target, sizeof(target), "%d:%d",
-                          entry.expected.target_x, entry.expected.target_y);
-        } else {
-            std::snprintf(target, sizeof(target), "none");
-        }
-        std::fprintf(csv, "%d,%u,\"%s\",%.9g,%.9g,%.9g,%d\n",
-                     tick + 1, entry.expected.action, target,
-                     static_cast<double>(entry.expected.confidence),
-                     static_cast<double>(entry.expected.stress),
-                     static_cast<double>(entry.expected.uncertainty),
-                     entry.expected.nodes_expanded);
+        std::fprintf(
+            csv,
+            "%d,%u,%u,%u,%u,%d,%d,%u,%u,%.9g,%08x,%.9g,%08x,%.9g,%08x,%d\n",
+            tick + 1,
+            entry.expected.action,
+            entry.expected.algorithm_used,
+            entry.expected.is_escaping_stuck,
+            entry.expected.info_loss,
+            entry.expected.target_x,
+            entry.expected.target_y,
+            entry.expected.has_target,
+            entry.expected.cached_fast_hit,
+            static_cast<double>(entry.expected.confidence),
+            float_bits(entry.expected.confidence),
+            static_cast<double>(entry.expected.stress),
+            float_bits(entry.expected.stress),
+            static_cast<double>(entry.expected.uncertainty),
+            float_bits(entry.expected.uncertainty),
+            entry.expected.nodes_expanded);
     }
     const int csv_close_result = std::fclose(csv);
     if (csv_close_result != 0) {
