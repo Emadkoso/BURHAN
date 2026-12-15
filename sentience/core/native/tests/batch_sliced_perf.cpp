@@ -123,9 +123,7 @@ struct Summary {
     double failure_rate_unique_npcs_pct = 0;
     double p99_brain_path_us_per_npc = 0;
     double median_brain_path_us_per_npc = 0;
-    double p99_over_median_ratio = 0;
-    double p99_overrun_expected_us = 0;
-    double p99_overrun_delta_us = 0;
+    double p99_over_median_ratio_per_repetition = 0;
     uint64_t p99_samples_count = 0;
     uint32_t worst_npc_id = 0;
     uint32_t failure_npc_count = 0;
@@ -279,7 +277,7 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
     s.p99_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.99);
     s.median_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.50);
-    s.p99_over_median_ratio = s.median_brain_path_us_per_npc > 0.0
+    s.p99_over_median_ratio_per_repetition = s.median_brain_path_us_per_npc > 0.0
         ? s.p99_brain_path_us_per_npc / s.median_brain_path_us_per_npc
         : std::numeric_limits<double>::infinity();
     s.p99_samples_count = static_cast<uint64_t>(slice_brain_us_per_npc.size());
@@ -318,10 +316,6 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.worst_npc_id = worst_npc_id;
     s.worst_npc_gap_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     s.p99_overrun_us = percentile(overrun_us, 0.99);
-    // Estimated allowance for one polling chunk. Checks occur every 8 NPCs;
-    // this is a median-cost estimate, not a hard upper bound on per-NPC time.
-    s.p99_overrun_expected_us = 8.0 * s.median_brain_path_us_per_npc;
-    s.p99_overrun_delta_us = s.p99_overrun_us - s.p99_overrun_expected_us;
     s.p99_overrun_pct = percentile(overrun_pct, 0.99);
     s.mean_npcs_per_frame = static_cast<double>(total_updates) /
                             static_cast<double>(frame_ns.size());
@@ -395,12 +389,12 @@ int main(int argc, char** argv) {
     std::cout << "runner_name,npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,p99_brain_path_us_per_npc,"
-                 "p99_overrun_us,p99_overrun_expected_us,p99_overrun_delta_us,p99_overrun_pct,mean_npcs_per_frame,"
+                 "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,worst_npc_id,worst_npc_gap_ms,same_npc_starved_pct,"
                  "failure_npc_count,starved_npcs_gt_20pct_count,starved_npcs_gt_50pct_count,starved_npcs_100pct_count,"
                  "failure_accounting_consistent,failure_rate_per_cycle_pct,failure_rate_unique_npcs_pct,"
-                 "p99_samples_count,median_slice_brain_path_us_per_npc,p99_over_median_ratio,"
+                 "p99_samples_count,median_slice_brain_path_us_per_npc,p99_over_median_ratio_per_repetition,"
                  "derived_brain_path_threshold_us_per_npc,"
                  "fairness_gate_observed,fairness_gate_full_5000us,fairness_gate_cached_5000us,"
                  "compile_fma,compile_ordering_fixes,brain_path_ratio_to_threshold,brain_path_headroom_pct,p99_frame_ms,max_frame_ms\n";
@@ -423,7 +417,6 @@ int main(int argc, char** argv) {
                           << s.observe_us_per_npc << "," << s.brain_us_per_npc << ","
                           << s.total_us_per_npc << "," << s.p99_frame_us << ","
                           << s.p99_brain_path_us_per_npc << "," << s.p99_overrun_us << ","
-                          << s.p99_overrun_expected_us << "," << s.p99_overrun_delta_us << ","
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
@@ -435,7 +428,7 @@ int main(int argc, char** argv) {
                           << (s.failure_accounting_consistent ? "true" : "false") << ","
                           << s.failure_rate_per_cycle_pct << ","
                           << s.failure_rate_unique_npcs_pct << "," << s.p99_samples_count << ","
-                          << s.median_brain_path_us_per_npc << "," << s.p99_over_median_ratio << ","
+                          << s.median_brain_path_us_per_npc << "," << s.p99_over_median_ratio_per_repetition << ","
                           << kDerivedBrainPathThresholdUsPerNpc << ","
                           << (s.fairness_gate_result ? "PASS" : "FAIL") << ","
                           << (budget == 5000.0 && !cached ? (s.fairness_full_pass ? "PASS" : "FAIL") : "N/A") << ","
