@@ -359,6 +359,9 @@ class UniversalAgentBrain:
                 return 0.0
             age_days = max(0, self.memory.current_tick - int(updated_tick or 0)) / self.memory.ticks_per_game_day
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
+            if diagnostics is not None:
+                diagnostics[-1]["age_days"] = age_days
+                diagnostics[-1]["recency_factor"] = recency
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
             # User assertions outrank generated assistant prose and old questions.
             provenance = 1.0
