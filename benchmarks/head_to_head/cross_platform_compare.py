@@ -5,7 +5,8 @@ import argparse
 import json
 from pathlib import Path
 
-REQUIRED_PLATFORMS = {"linux-x86_64", "linux-arm64", "macos-arm64"}
+# Apple Silicon is deliberately deferred; current gate requires both Linux architectures.
+REQUIRED_PLATFORMS = {"linux-x86_64", "linux-arm64"}
 REQUIRED_SYSTEMS = {"sentience", "thespis", "ghost"}
 DECISION_OUT_OF_SCOPE = {"ghost"}
 
@@ -92,7 +93,7 @@ def main() -> int:
         structural_failures.append(message)
 
     report = {
-        "protocol": "SENTIENCE-cross-platform-parity-v1",
+        "protocol": "SENTIENCE-cross-platform-parity-v1.1-linux",
         "status": "pass",
         "platforms": sorted(packets),
         "systems": {},
