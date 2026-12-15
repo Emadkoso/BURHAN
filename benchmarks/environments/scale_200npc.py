@@ -15,7 +15,7 @@ def run_scale_200npc(seed: int = 0, ticks: int = 20, num_npcs: int = 200) -> Dic
     env.set_tile((98, 98), TileType.GOAL.value)
 
     brains: List[NPCBrain] = [
-        NPCBrain(seed=seed + i, max_energy=200.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
+        NPCBrain(ticks_per_game_day=86400, seed=seed + i, max_energy=200.0, budget=BudgetConfig(max_nodes_expanded_per_tick=200))
         for i in range(num_npcs)
     ]
     positions = [(1 + (i % 20), 1 + (i // 20)) for i in range(num_npcs)]
