@@ -19,7 +19,7 @@ The suite applies deterministic hostile traces to SENTIENCE's native EvidenceTra
 
 ## Acceptance
 
-All assertions must pass on the existing CI Python matrix. This gate does not claim competitive superiority, game-world quality, Unity runtime compatibility, or performance superiority. It is a deterministic hostile-input regression suite for the evidence/memory-budget subsystem only.
+All assertions must pass on the existing CI Python matrix (Python 3.9–3.12). This gate does not claim competitive superiority, game-world quality, Unity runtime compatibility, or performance superiority. It is a deterministic hostile-input regression suite for the evidence/memory-budget subsystem only.
 
 ## Known limits
 
