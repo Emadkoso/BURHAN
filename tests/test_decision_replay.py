@@ -40,6 +40,8 @@ def test_thespis_native_decision_replay():
 
 
 def test_fixed_seed_decision_replay_matrix():
+    if importlib.util.find_spec("thespis") is None:
+        pytest.skip("optional Thespis SDK is not installed")
     result = _guarded(lambda: run_decision_replay_matrix((7, 19, 41)))
     assert result["coverage_kind"] == "fixed_seed_replay_of_one_behavioral_fixture"
     assert result["seeds"] == [7, 19, 41]
