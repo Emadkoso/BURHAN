@@ -56,3 +56,14 @@ The smoke adapters set measurement results to not_verified. They do not claim to
 test_adapter_loads imports each pinned engine under the Python network and subprocess guards, checks forbidden model/provider modules, and requires an explicit zero model-call counter. The round-trip test runs each real engine twice from fresh deterministic state and compares canonical snapshots, beliefs and decision traces.
 
 PyPI 1.12.0 currently has no publisher provenance attestation. CI verifies the published wheel SHA-256 before installation; this verifies the exact artifact bytes, not publisher identity. This is a load/round-trip gate only. It is not a Liar's Test result. SENTIENCE replay snapshots remove only documented wall-clock audit keys (created_at, updated_at, ingested_at, recorded_at, superseded_at); logical observation ticks and all behavioral numeric state remain untouched. The test environment must install the pinned optional competitor packages before running; Thespis 0.6.0 requires Python 3.12+, so the dedicated adapter CI lane runs on Python 3.12. The existing Python 3.9–3.12 SDK matrix remains unchanged.
+
+
+### Ghost SR-2 source audit and test boundary
+
+- Audited the upstream `GhoCentric/GhoCentric-CMI` tag `v1.12.0`, matching the pinned `ghocentric-ghost-engine==1.12.0` dependency; no Ghost source or package files are modified.
+- Public restoration contract: `GhostAPI.snapshot()` returns a JSON-safe complete API snapshot; `GhostAPI.from_snapshot(snapshot, episode_store=None)` creates a fresh API instance and validates/restores its engine, world, and epistemic runtime.
+- The adapter's tested path does not create durable continuity episodes, so its checkpoint has no external episode-archive dependency. Snapshots that do contain a continuity archive require the matching episode store and are deliberately outside this fixture.
+- `GhostAPI.tick()` advances engine/world time and calls `EpistemicRuntime.tick()`. The epistemic snapshot persists both logical `tick` and `sequence`; epistemic tick records elapsed time but deliberately applies no generic confidence decay.
+- The public GhostAPI path exposes no seed parameter. This fixture uses deterministic fact/report/evidence/belief operations and does not invent a seed or normalize state.
+- The SR-2 test applies the same report prefix to independent control/checkpoint instances, JSON-round-trips the snapshot, restores a fresh API with `from_snapshot`, then applies the same direct-observation/evidence/belief-revision suffix. It compares the complete intermediate and final public snapshots and returned records exactly.
+- Ghost SR-2 remains `not_verified` until the pinned-SDK adapter job and OS-level offline audit pass. This is state replay only; Ghost still does not own an NPC decision policy.
