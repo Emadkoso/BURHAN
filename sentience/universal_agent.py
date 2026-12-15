@@ -64,6 +64,11 @@ class OpenAICompatibleChatAdapter:
                 or float(min_request_interval_seconds) < 0):
             raise ValueError("min_request_interval_seconds must be finite and non-negative")
         self.base_url = base_url.rstrip("/")
+        if isinstance(ticks_per_game_day, bool) or not isinstance(ticks_per_game_day, int):
+            raise TypeError("ticks_per_game_day must be an integer")
+        if ticks_per_game_day <= 0:
+            raise ValueError("ticks_per_game_day must be positive")
+        self.ticks_per_game_day = ticks_per_game_day
         self.model = model
         self.api_key = api_key
         self.timeout = float(timeout)
@@ -214,6 +219,7 @@ class UniversalAgentBrain:
         authorization_fn: Optional[Callable[[str, str, str, str], bool]] = None,
         answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], Any]] = None,
         al_mizan_governance: Optional[AlMizanGovernance] = None,
+        ticks_per_game_day: int = 86400,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
@@ -286,7 +292,7 @@ class UniversalAgentBrain:
         )
         self.memory = (
             TIIEngine.load(str(self.persistence_path))
-            if self.persistence_path and self.persistence_path.exists() else TIIEngine()
+            if self.persistence_path and self.persistence_path.exists() else TIIEngine(ticks_per_game_day=ticks_per_game_day)
         )
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
@@ -369,7 +375,6 @@ class UniversalAgentBrain:
         terms = self._tokens(query)
         if not terms and self.embedding_fn is None:
             return []
-        now = time.time()
         candidates = []
         query_vector = None
         if self.embedding_fn:
@@ -384,7 +389,7 @@ class UniversalAgentBrain:
         seen = set()
         current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
-        def rank(payload: str, confidence: float, updated_at: float,
+        def rank(payload: str, confidence: float, updated_tick: int,
                  source: str = "", is_question: bool = False,
                  candidate_id: str = "") -> float:
             nonlocal query_vector
@@ -404,7 +409,7 @@ class UniversalAgentBrain:
                         % type(exc).__name__
                     )
                     query_vector = None
-                    return rank(payload, confidence, updated_at, source, is_question, candidate_id)
+                    return rank(payload, confidence, updated_tick, source, is_question, candidate_id)
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -431,7 +436,7 @@ class UniversalAgentBrain:
                 })
             if relevance < threshold:
                 return 0.0
-            age_days = max(0.0, now - float(updated_at or now)) / 86400.0
+            age_days = max(0, self.memory.current_tick - int(updated_tick or 0)) / self.memory.ticks_per_game_day
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
             # User assertions outrank generated assistant prose and old questions.
@@ -450,7 +455,7 @@ class UniversalAgentBrain:
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
             source = node.evidence[-1].source if node.evidence else ""
             question = any(mark in payload for mark in ("?", "؟"))
-            score = rank(payload, node.confidence, node.updated_at,
+            score = rank(payload, node.confidence, node.updated_tick,
                          source, question, node.node_id)
             if score:
                 fingerprint = hashlib.sha256(
@@ -459,7 +464,7 @@ class UniversalAgentBrain:
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
-                candidates.append((score, node.updated_at, {
+                candidates.append((score, node.updated_tick, {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
                 }, payload))
@@ -474,9 +479,9 @@ class UniversalAgentBrain:
             payload = json.dumps(event, ensure_ascii=False, sort_keys=True, default=str)
             evidence = event.get("evidence", {})
             confidence = evidence.get("confidence", 0.5) if isinstance(evidence, dict) else 0.5
-            recorded_at = event.get("recorded_at", now)
+            recorded_tick = int(event.get("recorded_tick", 0))
             source = evidence.get("source", "") if isinstance(evidence, dict) else ""
-            score = rank(payload, confidence, recorded_at, source,
+            score = rank(payload, confidence, recorded_tick, source,
                          any(mark in payload for mark in ("?", "؟")),
                          str(event.get("event_id") or event.get("entity_id") or "episode"))
             if score:
@@ -486,7 +491,7 @@ class UniversalAgentBrain:
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
-                candidates.append((score, recorded_at, {
+                candidates.append((score, recorded_tick, {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
@@ -1289,6 +1294,7 @@ class UniversalAgentBrain:
             raise ValueError("user_input must be a non-empty string")
         if len(user_input) > self.max_input_chars:
             raise ValueError("user_input exceeds max_input_chars")
+        self.memory.advance_tick()
         now = time.time()
         if self.max_requests_per_minute is not None:
             recent = [
