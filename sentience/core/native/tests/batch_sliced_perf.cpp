@@ -257,9 +257,12 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.p99_frame_us = percentile(frame_ns, 0.99) / 1000.0;
     s.p99_brain_path_us_per_npc = percentile(slice_brain_us_per_npc, 0.99);
     s.p99_samples_count = static_cast<uint64_t>(slice_brain_us_per_npc.size());
+    // Per-cycle rate is the aggregate percentage of NPC update intervals that exceeded
+    // 12 frames; each NPC contributes one interval per completed measured cycle after its first sample.
     s.failure_npc_count = static_cast<uint32_t>(std::count_if(
         failure_interval_count_per_npc.begin(), failure_interval_count_per_npc.end(),
         [](uint32_t count) { return count > 0; }));
+    // Unique rate counts each NPC once if any measured interval exceeded the threshold.
     s.failure_rate_per_cycle_pct = total_gap_intervals == 0 ? 0.0 :
         100.0 * static_cast<double>(failure_gap_intervals) / static_cast<double>(total_gap_intervals);
     s.failure_rate_unique_npcs_pct = 100.0 * static_cast<double>(s.failure_npc_count) /
