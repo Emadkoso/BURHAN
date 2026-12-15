@@ -272,6 +272,8 @@ def test_superseding_observation_does_not_keep_old_confidence():
 def test_ticks_per_game_day_is_required_and_positive():
     with pytest.raises(TypeError):
         TIIEngine()
+    with pytest.raises(TypeError):
+        NPCBrain()
     for invalid in (0, -1):
         with pytest.raises(ValueError, match="positive"):
             TIIEngine(ticks_per_game_day=invalid)
