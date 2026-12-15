@@ -8,7 +8,7 @@
 
 The repository currently declares a proprietary intent, but the available evidence does **not** establish that every file, asset, binary, contributor contribution, dependency, or historical release can lawfully be distributed under one proprietary license. Do not market the whole repository or any release artifact as exclusively proprietary until the open provenance items below are closed.
 
-The root `LICENSE`, `NOTICE`, and `LICENSE-COMMERCIAL.md` are deliberately qualified. Preserve those qualifications. The commercial agreement is explicitly a draft and requires qualified legal review before customer execution.
+The root `LICENSE` and `NOTICE` are deliberately qualified. Preserve those qualifications. No customer-facing commercial license agreement is included in this branch.
 
 ## Inventory scope and limits
 
@@ -23,7 +23,7 @@ The root `LICENSE`, `NOTICE`, and `LICENSE-COMMERCIAL.md` are deliberately quali
 |---|---|---|---|
 | Root `LICENSE` | Proprietary notice limited to SENTIENCE-owned material; explicitly preserves third-party and historical rights | Qualified project-level notice | Keep qualification; do not expand scope without chain-of-title evidence |
 | Root `NOTICE` | Warns that historical source may contain Apache-2.0, AGPL-3.0 or other file-level terms | Third-party / historical notice | Retain and reconcile against file-level inventory |
-| `LICENSE-COMMERCIAL.md` | Calls itself a draft; license scope depends on rights held or authorized; no final fees, warranties, liability or governing law | Draft agreement only | Obtain qualified legal review; do not offer as executed terms |
+| Customer-facing commercial agreement | No executed customer agreement is included in this branch | Not present | Prepare a new agreement separately and obtain qualified legal review before use |
 | `docs/RIGHTS_AUDIT.md` | Records prior Unity package relicensing based on rights-holder representation; explicitly says this is not independent chain-of-title verification | Partial rights evidence | Verify source/assets/history and retain the prior-copy qualification |
 | `sentience/bridges/unity/SentienceCognitiveAI/LICENSE`, `NOTICE`, `package.json`, 19 C# files | Existing audit records proprietary alignment after owner confirmation | Rights-holder representation, not independent audit | Check every file header, assets, bundled plugins and historic copies |
 | `sentience/bridges/unity/SentienceCognitiveAI/Plugins/x86_64/libsentience_core.so` | Binary is present in the repository tree; provenance is still listed as unresolved in RIGHTS_AUDIT | Unverified binary | Rebuild from reviewed source, record build inputs/toolchain/hash, inspect linked/embedded components, or exclude from any commercial artifact |
@@ -48,7 +48,7 @@ The root `LICENSE`, `NOTICE`, and `LICENSE-COMMERCIAL.md` are deliberately quali
 - The transient root `audit_tests.log` was removed from the working tree; generated benchmark evidence under `results/` is retained as historical evidence and excluded from release packaging.
 - The release-candidate packaging script no longer adds the historical `archive/` directory to the candidate package.
 - The script also explicitly excludes generated `results/` and root `audit_tests.log` from the candidate package input set.
-- `LICENSE-COMMERCIAL.md` is included alongside `LICENSE` and `NOTICE`, so its draft status and limitations travel with the candidate package.
+- The obsolete draft `LICENSE-COMMERCIAL.md` was removed from this branch and is no longer copied into release or evaluation packages. No customer-facing commercial agreement is included.
 - The repository history is not rewritten or deleted. Historical material remains available in Git; it is simply not part of the current candidate archive.
 
 These changes reduce accidental distribution of stale sales copy. They do not resolve ownership or third-party license questions.
