@@ -169,3 +169,46 @@ jobs:
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --no-deps --index-url https://test.pypi.org/simple/ "sentience-npc==1.5.0"
           "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -c "from importlib.metadata import version; from sentience import Brain; assert version('sentience-npc') == '1.5.0'; print('TestPyPI install OK:', version('sentience-npc'), type(Brain()).__name__)"
+
+  head-to-head-adapters:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.12 for pinned adapter SDKs
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE and pinned competitor SDKs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install -r requirements-dev.txt
+          pip install "thespis-sdk==0.6.0"
+          mkdir -p "$RUNNER_TEMP/ghost-wheel"
+          pip download --no-deps --only-binary=:all: --dest "$RUNNER_TEMP/ghost-wheel" "ghocentric-ghost-engine==1.12.0"
+          WHEEL="$(find "$RUNNER_TEMP/ghost-wheel" -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          echo "cf367638afdb1744e315b1f908ba88bf9d23e11a801b34f57c58a3d4be1af983  $WHEEL" | sha256sum --check
+          pip install --no-deps "$WHEEL"
+      - name: Verify adapter load and canonical round-trip
+        run: python -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Install syscall audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace util-linux iproute2
+      - name: Run adapter tests under OS-level offline audit
+        run: |
+          chmod +x scripts/run_offline_guarded.sh
+          scripts/run_offline_guarded.sh "$(command -v python)" -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Run preregistered Liar Test under OS-level offline audit
+        run: |
+          scripts/run_offline_guarded.sh "$(command -v python)" -m benchmarks.head_to_head.liar_test --output "$RUNNER_TEMP/liar-test-results.json"
+      - name: Upload 27-cell Liar Test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: head-to-head-liar-test-results
+          path: ${{ runner.temp }}/liar-test-results.json
+          if-no-files-found: error
+          retention-days: 30
