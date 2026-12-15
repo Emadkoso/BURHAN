@@ -1,3 +1,7 @@
+## Unreleased — Visible V11 real-game benchmark results
+- Replace the silent 40-seed V11 real-game comparison invocation with a visible JSON report and a retained GitHub Actions artifact for each Python matrix version.
+- Preserve the existing benchmark implementation and scalability smoke check; this change exposes results without altering agents, scenarios, seeds, or scoring.
+
 ## Unreleased — Product truth and documentation unification
 - Add a consolidated product and sales brief separating NPC Brain from the Universal Agent Brain preview.
 - State evidence-backed claims, open PR boundaries, engine compatibility scope, performance limitations, commercial pilot positioning, and customer-facing answers.
