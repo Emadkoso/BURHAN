@@ -340,12 +340,14 @@ int main(int argc, char** argv) {
         const bool just_below = fairness_gate_pass(kMaxFailureRatePct - 0.001, 0.0, 0.0);
         const bool just_above = fairness_gate_pass(kMaxFailureRatePct + 0.001, 0.0, 0.0);
         const bool starved_boundary_pass = fairness_gate_pass(0.0, 25.0, 0.5);
-        const bool starved_boundary_fail = !fairness_gate_pass(0.0, 25.001, 0.0);
-        if (!just_below || just_above || !starved_boundary_pass || !starved_boundary_fail) {
+        const bool same_npc_boundary_fail = !fairness_gate_pass(0.0, 25.001, 0.0);
+        const bool unique_npc_boundary_fail = !fairness_gate_pass(0.0, 0.0, 0.501);
+        if (!just_below || just_above || !starved_boundary_pass ||
+            !same_npc_boundary_fail || !unique_npc_boundary_fail) {
             std::cerr << "FAIL: fairness threshold boundary classification is inconsistent\\n";
             return 1;
         }
-        std::cout << "PASS: <=0.1% classifies PASS and >0.1% classifies FAIL\\n";
+        std::cout << "PASS: aggregate <=0.1%, same-NPC <=25%, unique-NPC <=0.5% boundaries verified\\n";
         return 0;
     }
     if (argc == 2 && std::string(argv[1]) == "--self-test-real-fail-gate") {
