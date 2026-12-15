@@ -388,7 +388,7 @@ class UniversalAgentBrain:
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
-                candidates.append((score, node.updated_tick, {
+                candidates.append((score, (node.updated_tick, node.updated_sequence), {
                     "kind": "knowledge", "id": node.node_id,
                     "confidence": node.confidence, "properties": node.properties,
                 }, payload))
@@ -415,7 +415,7 @@ class UniversalAgentBrain:
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
-                candidates.append((score, recorded_tick, {
+                candidates.append((score, (recorded_tick, int(event.get("recorded_sequence", 0))), {
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
