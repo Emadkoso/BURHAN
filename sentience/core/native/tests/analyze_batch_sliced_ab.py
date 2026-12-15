@@ -131,6 +131,7 @@ def main():
             "median_p99_brain_path_us_per_npc": f"{p99_brain:.6f}",
             "p99_samples_count_min_per_repetition": p99_samples,
             "p99_stability_range_pct_across_3_repetitions": f"{p99_stability:.3f}",
+            "function_level_acceptance_policy": "same as TU-level: median cost <=5%, p99 cost increase <=50%, and identical fairness gates; not run in this workflow",
             "p99_spread_formula": P99_SPREAD_FORMULA,
             "worst_npc_id": worst_row["worst_npc_id"],
             "worst_npc_id_semantics": "zero-based index in the original batch input array",
