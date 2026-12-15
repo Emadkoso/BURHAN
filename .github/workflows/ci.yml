@@ -202,3 +202,13 @@ jobs:
         run: |
           chmod +x scripts/run_offline_guarded.sh
           scripts/run_offline_guarded.sh "$(command -v python)" -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Run preregistered Liar Test under OS-level offline audit
+        run: |
+          scripts/run_offline_guarded.sh "$(command -v python)" -m benchmarks.head_to_head.liar_test --output "$RUNNER_TEMP/liar-test-results.json"
+      - name: Upload 27-cell Liar Test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: head-to-head-liar-test-results
+          path: ${{ runner.temp }}/liar-test-results.json
+          if-no-files-found: error
+          retention-days: 30
