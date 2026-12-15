@@ -1297,7 +1297,6 @@ class UniversalAgentBrain:
             raise ValueError("user_input must be a non-empty string")
         if len(user_input) > self.max_input_chars:
             raise ValueError("user_input exceeds max_input_chars")
-        self.memory.advance_tick()
         now = time.time()
         if self.max_requests_per_minute is not None:
             recent = [
@@ -1309,6 +1308,7 @@ class UniversalAgentBrain:
             recent.append(now)
             self.memory.working_memory["request_timestamps"] = recent
             self._persist()
+        self.memory.advance_tick()
         estimated_tokens = 0
         self._turn += 1
         self.memory.working_memory["agent_turn_sequence"] = self._turn
