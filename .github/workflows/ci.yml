@@ -1,4 +1,4 @@
-name: SENTIENCE CI
+name: SENTIENCE Offline CI
 
 on:
   push:
@@ -8,6 +8,9 @@ on:
 
 permissions:
   contents: read
+
+# Offline release gate: no API keys, external LLM providers, or live-model jobs.
+# Live Agent Brain evaluations run in agent-brain-live-eval.yml and never gate this workflow.
 
 jobs:
   shell-and-workflow-lint:
@@ -96,49 +99,6 @@ jobs:
       - name: Check documentation & version consistency
         run: |
           sh -n run_full_benchmark.sh
-
-  semantic-memory-holdout:
-    # Serialize this job across all PR updates because the provider trial key
-    # is shared. Queued runs wait rather than cancelling or overlapping.
-    concurrency:
-      group: ${{ github.repository }}-semantic-memory-live-verifier
-      cancel-in-progress: false
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-22.04
-    timeout-minutes: 45
-    env:
-      SENTIENCE_REQUIRE_PROVIDER_CHAIN: "1"
-      SENTIENCE_GROQ_API_KEY: ${{ secrets.SENTIENCE_GROQ_API_KEY }}
-      SENTIENCE_GROQ_MODEL: openai/gpt-oss-120b
-      SENTIENCE_CEREBRAS_API_KEY: ${{ secrets.SENTIENCE_CEREBRAS_API_KEY }}
-      SENTIENCE_CEREBRAS_MODEL: gpt-oss-120b
-      SENTIENCE_SAMBANOVA_API_KEY: ${{ secrets.SENTIENCE_SAMBANOVA_API_KEY }}
-      SENTIENCE_SAMBANOVA_MODEL: GLM-5.3
-      SENTIENCE_ANSWERABILITY_BASE_URL: https://openrouter.ai/api/v1
-      SENTIENCE_ANSWERABILITY_MODEL: nvidia/nemotron-3-ultra-550b-a55b:free
-      SENTIENCE_ANSWERABILITY_API_KEY: ${{ secrets.SENTIENCE_ANSWERABILITY_API_KEY }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install SENTIENCE with multilingual embedding and reranking support
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[semantic]"
-      - name: Run 100-question multilingual diagnostic with cross-encoder verification
-        run: |
-          python benchmarks/semantic_memory_holdout.py --output semantic-memory-holdout.json
-      - name: Upload semantic retrieval metrics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: semantic-memory-holdout-${{ github.sha }}
-          path: |
-            semantic-memory-holdout.json
-            semantic-memory-holdout.csv
-          if-no-files-found: warn
-          retention-days: 30
 
   python-distribution-build:
     runs-on: ubuntu-latest
