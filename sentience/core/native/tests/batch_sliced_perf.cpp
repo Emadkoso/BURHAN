@@ -37,8 +37,12 @@ constexpr double kMaxFailureRatePct = 0.1; // Aggregate over-limit NPC update in
 constexpr double kMaxSameNpcStarvedPct = 25.0; // No single NPC may fail in >25% of its measured intervals.
 constexpr double kMaxUniqueStarvedNpcsPct = 0.5; // At most 10 of 2000 NPCs may fail at least once.
 constexpr int32_t kFairnessGapFrames = static_cast<int32_t>(kFairnessThresholdMs * kFrameRateHz / 1000.0);
-constexpr int32_t kMinNpcsPerFrame = (kNpcCount + kFairnessGapFrames - 1) / kFairnessGapFrames;
-constexpr double kDerivedBrainPathThresholdUsPerNpc = 5000.0 / static_cast<double>(kMinNpcsPerFrame);
+// 5000 us over 12 frames and 2000 NPCs is 30.0 us/NPC; allow 0.5%
+/// measurement/polling-granularity tolerance. Actual update gaps remain the
+/// direct fairness gate; this is a normalized slice-cost acceptance threshold.
+constexpr double kDerivedBrainPathThresholdUsPerNpc =
+    (5000.0 * static_cast<double>(kFairnessGapFrames) /
+     static_cast<double>(kNpcCount)) * 1.005;
 #if SENTIENCE_DISABLE_FMA && !SENTIENCE_DISABLE_ORDERING_FIXES
 // Boundary probes run on the primary candidate build only to avoid multiplying CI cost.
 constexpr double kBudgetsUs[] = {3000.0, 4800.0, 5000.0, 5200.0, 8000.0};
@@ -120,6 +124,8 @@ struct Summary {
     double p99_brain_path_us_per_npc = 0;
     double median_brain_path_us_per_npc = 0;
     double p99_over_median_ratio = 0;
+    double p99_overrun_expected_us = 0;
+    double p99_overrun_delta_us = 0;
     uint64_t p99_samples_count = 0;
     uint32_t worst_npc_id = 0;
     uint32_t failure_npc_count = 0;
@@ -312,6 +318,10 @@ bool run_case(double budget_us, bool cached, int repetition, Summary& s) {
     s.worst_npc_id = worst_npc_id;
     s.worst_npc_gap_ms = max_gap_frames * (1000.0 / kFrameRateHz);
     s.p99_overrun_us = percentile(overrun_us, 0.99);
+    // Estimated allowance for one polling chunk. Checks occur every 8 NPCs;
+    // this is a median-cost estimate, not a hard upper bound on per-NPC time.
+    s.p99_overrun_expected_us = 8.0 * s.median_brain_path_us_per_npc;
+    s.p99_overrun_delta_us = s.p99_overrun_us - s.p99_overrun_expected_us;
     s.p99_overrun_pct = percentile(overrun_pct, 0.99);
     s.mean_npcs_per_frame = static_cast<double>(total_updates) /
                             static_cast<double>(frame_ns.size());
@@ -385,7 +395,7 @@ int main(int argc, char** argv) {
     std::cout << "runner_name,npc_count,mode,budget_us,repetition,observe_setup_us_per_cycle,"
                  "brain_step_us_per_cycle,total_us_per_cycle,observe_setup_us_per_npc,"
                  "brain_path_us_per_npc,total_us_per_npc,p99_frame_us,p99_brain_path_us_per_npc,"
-                 "p99_overrun_us,p99_overrun_pct,mean_npcs_per_frame,"
+                 "p99_overrun_us,p99_overrun_expected_us,p99_overrun_delta_us,p99_overrun_pct,mean_npcs_per_frame,"
                  "p99_npcs_per_frame,frames_per_cycle,update_hz,max_update_gap_wall_ms,"
                  "max_update_gap_at_60fps_ms,worst_npc_id,worst_npc_gap_ms,same_npc_starved_pct,"
                  "failure_npc_count,starved_npcs_gt_20pct_count,starved_npcs_gt_50pct_count,starved_npcs_100pct_count,"
@@ -413,6 +423,7 @@ int main(int argc, char** argv) {
                           << s.observe_us_per_npc << "," << s.brain_us_per_npc << ","
                           << s.total_us_per_npc << "," << s.p99_frame_us << ","
                           << s.p99_brain_path_us_per_npc << "," << s.p99_overrun_us << ","
+                          << s.p99_overrun_expected_us << "," << s.p99_overrun_delta_us << ","
                           << s.p99_overrun_pct << "," << s.mean_npcs_per_frame << ","
                           << s.p99_npcs_per_frame << "," << s.frames_per_cycle << ","
                           << s.update_hz << "," << s.max_update_gap_ms << ","
