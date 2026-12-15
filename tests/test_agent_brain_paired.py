@@ -62,6 +62,17 @@ def test_paired_comparison_excludes_provider_or_model_mismatch():
     assert result["tool_use"] == []
 
 
+def test_paired_comparison_excludes_missing_attribution():
+    rows = [
+        {"case": "tool_use", "repetition": 1,
+         "condition": "sentience_agent_brain", "success": True, "latency_seconds": 3.0},
+        {"case": "tool_use", "repetition": 1,
+         "condition": "raw_model_agent", "success": False, "latency_seconds": 5.0},
+    ]
+    result = paired_comparison(rows)
+    assert result["tool_use"] == []
+
+
 def test_sanitize_error_redacts_provider_credential():
     from benchmarks.agent_brain_paired import sanitize_error
 
