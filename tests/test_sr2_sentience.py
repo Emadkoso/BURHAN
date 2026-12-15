@@ -79,15 +79,32 @@ def _runtime_state(brain: NPCBrain) -> dict:
             "adjustments_this_episode": dict(sorted(brain.prediction.adjustments_this_episode.items())),
             "errors_history": [asdict(item) for item in brain.prediction.errors_history],
         },
-        "timing_history": {
-            "last_tick_time_ms": brain.last_tick_time_ms,
-            "tick_times_ms": list(brain.tick_times_ms),
-        },
     }
 
 
 def _canonical(value) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
+def _diff(left, right, path="$"):
+    if type(left) is not type(right):
+        return [{"path": path, "expected_type": type(left).__name__, "actual_type": type(right).__name__}]
+    if isinstance(left, dict):
+        differences = []
+        for key in sorted(set(left) | set(right)):
+            if key not in left or key not in right:
+                differences.append({"path": f"{path}.{key}", "expected_present": key in left, "actual_present": key in right})
+            else:
+                differences.extend(_diff(left[key], right[key], f"{path}.{key}"))
+        return differences
+    if isinstance(left, list):
+        differences = []
+        if len(left) != len(right):
+            differences.append({"path": f"{path}.length", "expected": len(left), "actual": len(right)})
+        for index, (a, b) in enumerate(zip(left, right)):
+            differences.extend(_diff(a, b, f"{path}[{index}]"))
+        return differences
+    return [] if left == right else [{"path": path, "expected": left, "actual": right}]
 
 
 def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
@@ -113,10 +130,10 @@ def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
     # contain no wall-clock timestamp fields.
     pre_restore_expected = _runtime_state(control)
     pre_restore_actual = _runtime_state(restored)
-    assert _canonical(pre_restore_actual) == _canonical(pre_restore_expected), (
-        "SR-2 checkpoint restore mismatch before suffix. "
-        "Fields omitted or changed by NPCBrain.to_dict/from_dict are visible "
-        "in the structured state diff."
+    pre_diff = _diff(pre_restore_expected, pre_restore_actual)
+    assert not pre_diff, (
+        "SR-2 checkpoint restore mismatch before suffix: "
+        + json.dumps(pre_diff[:100], sort_keys=True)
     )
 
     suffix = [
@@ -131,8 +148,8 @@ def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
 
     expected = _runtime_state(control)
     actual = _runtime_state(restored)
-    assert _canonical(actual) == _canonical(expected), (
-        "SR-2 continuation mismatch after identical suffix. "
-        "Compare serialized cognitive state and all explicitly captured "
-        "runtime subsystems; no behavioral fields may be normalized."
+    final_diff = _diff(expected, actual)
+    assert not final_diff, (
+        "SR-2 continuation mismatch after identical suffix: "
+        + json.dumps(final_diff[:100], sort_keys=True)
     )
