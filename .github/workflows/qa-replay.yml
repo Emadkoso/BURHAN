@@ -33,16 +33,25 @@ jobs:
       - name: Compile and execute 5000-tick record/replay
         shell: bash
         run: |
-          set -o pipefail
-          SENTIENCE_REPLAY_CSV="qa-replay-${{ matrix.name }}.csv" make -C sentience/core/native qa-replay | tee "qa-replay-${{ matrix.name }}.txt"
+          set -euo pipefail
+          csv_path="$GITHUB_WORKSPACE/qa-replay-${{ matrix.name }}.csv"
+          log_path="$GITHUB_WORKSPACE/qa-replay-${{ matrix.name }}.txt"
+          SENTIENCE_REPLAY_CSV="$csv_path" make -C sentience/core/native qa-replay | tee "$log_path"
+          test -s "$csv_path"
+          csv_bytes="$(wc -c < "$csv_path" | tr -d ' ')"
+          csv_lines="$(wc -l < "$csv_path" | tr -d ' ')"
+          echo "Replay CSV path: $csv_path"
+          echo "Replay CSV size: ${csv_bytes} bytes"
+          echo "Replay CSV lines (header included): $csv_lines"
+          test "$csv_lines" = "5001"
       - name: Upload per-tick replay diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qa-replay-${{ matrix.name }}
           path: |
-            qa-replay-${{ matrix.name }}.txt
-            qa-replay-${{ matrix.name }}.csv
+            ${{ github.workspace }}/qa-replay-${{ matrix.name }}.txt
+            ${{ github.workspace }}/qa-replay-${{ matrix.name }}.csv
           if-no-files-found: error
           retention-days: 30
 
@@ -51,41 +60,81 @@ jobs:
     needs: replay
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Download Linux diagnostics
+        uses: actions/download-artifact@v4
         with:
-          pattern: qa-replay-*
-          merge-multiple: true
+          name: qa-replay-linux-x86_64
+          path: artifacts/linux
+      - name: Download Apple Silicon diagnostics
+        uses: actions/download-artifact@v4
+        with:
+          name: qa-replay-macos-15-arm64
+          path: artifacts/apple-silicon
       - name: Report first per-tick CSV divergence
         shell: bash
         run: |
           python3 - <<'PY'
           import csv
-          from itertools import zip_longest
+          from pathlib import Path
 
-          paths = ("qa-replay-linux-x86_64.csv", "qa-replay-macos-15-arm64.csv")
-          with open(paths[0], newline="") as left_file, open(paths[1], newline="") as right_file:
-              left = csv.reader(left_file)
-              right = csv.reader(right_file)
-              for line_number, (a, b) in enumerate(zip_longest(left, right, fillvalue=None)):
-                  if a != b:
-                      tick = a[0] if a else (b[0] if b else "unknown")
-                      print(f"FIRST_CSV_DIVERGENCE line={line_number + 1} tick={tick}")
-                      print(f"LINUX: {a}")
-                      print(f"APPLE_SILICON: {b}")
-                      break
-              else:
-                  print("CSV_DECISIONS_IDENTICAL: all 5000 rows match")
+          files = {
+              "linux": Path("artifacts/linux/qa-replay-linux-x86_64.csv"),
+              "apple_silicon": Path("artifacts/apple-silicon/qa-replay-macos-15-arm64.csv"),
+          }
+
+          def load_rows(path):
+              with path.open(newline="", encoding="utf-8") as stream:
+                  reader = csv.DictReader(stream)
+                  if not reader.fieldnames:
+                      raise SystemExit(f"ERROR: CSV has no header: {path}")
+                  rows = list(reader)
+                  expected = list(range(1, 5001))
+                  actual = []
+                  for row_number, row in enumerate(rows, start=1):
+                      try:
+                          actual.append(int(row["tick"]))
+                      except (KeyError, TypeError, ValueError):
+                          raise SystemExit(f"ERROR: invalid/missing tick at CSV row {row_number + 1}: {path}")
+                  if actual != expected:
+                      raise SystemExit(
+                          f"ERROR: expected ticks 1..5000 in order; got {len(actual)} rows "
+                          f"for {path}; first unexpected position: "
+                          f"{next((i + 1 for i, pair in enumerate(zip(expected, actual)) if pair[0] != pair[1]), 'length mismatch')}"
+                      )
+                  return reader.fieldnames, rows
+
+          left_header, left_rows = load_rows(files["linux"])
+          right_header, right_rows = load_rows(files["apple_silicon"])
+          if left_header != right_header:
+              raise SystemExit(f"ERROR: CSV headers differ: Linux={left_header}; Apple={right_header}")
+
+          for left, right in zip(left_rows, right_rows):
+              tick = left["tick"]
+              for field in left_header:
+                  if left[field] != right[field]:
+                      print(f"FIRST_REPLAY_DIVERGENCE tick={tick} field={field}")
+                      print(f"LINUX={left[field]!r}")
+                      print(f"APPLE_SILICON={right[field]!r}")
+                      raise SystemExit(0)
+
+          print("CSV_DECISIONS_IDENTICAL: all 5000 ticks and all recorded decision fields match")
           PY
       - name: Require identical 5000-tick decision fingerprints
         shell: bash
         run: |
           set -euo pipefail
-          test "$(find . -maxdepth 1 -name 'qa-replay-*.txt' | wc -l | tr -d ' ')" = "2"
-          fingerprints="$(grep -h '^QA_REPLAY_FINGERPRINT=' qa-replay-*.txt | cut -d= -f2 | sort -u)"
-          test "$(printf '%s\n' "$fingerprints" | wc -l | tr -d ' ')" = "1" || {
+          linux_log="artifacts/linux/qa-replay-linux-x86_64.txt"
+          apple_log="artifacts/apple-silicon/qa-replay-macos-15-arm64.txt"
+          grep -q '^QA_REPLAY_TICKS=5000$' "$linux_log"
+          grep -q '^QA_REPLAY_TICKS=5000$' "$apple_log"
+          linux_fingerprint="$(grep '^QA_REPLAY_FINGERPRINT=' "$linux_log" | cut -d= -f2)"
+          apple_fingerprint="$(grep '^QA_REPLAY_FINGERPRINT=' "$apple_log" | cut -d= -f2)"
+          test -n "$linux_fingerprint"
+          test -n "$apple_fingerprint"
+          test "$linux_fingerprint" = "$apple_fingerprint" || {
             echo "Linux and Apple Silicon replay fingerprints differ:"
-            grep -h '^QA_REPLAY_FINGERPRINT=' qa-replay-*.txt
+            echo "Linux: $linux_fingerprint"
+            echo "Apple Silicon: $apple_fingerprint"
             exit 1
           }
-          grep -h '^QA_REPLAY_TICKS=5000$' qa-replay-*.txt
-          echo "Cross-platform QA replay fingerprints match: $fingerprints"
+          echo "Cross-platform QA replay fingerprints match: $linux_fingerprint"
