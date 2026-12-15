@@ -678,14 +678,19 @@ class TIIEngine:
                 raise ValueError
             engine.created_at = finite_float(data["created_at"], "created_at")
             engine.working_memory = dict(data.get("working_memory", {}))
+
+            def load_evidence(items: List[Dict[str, Any]]) -> List[Evidence]:
+                for item in items:
+                    if not all(key in item for key in (
+                        "observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"
+                    )):
+                        raise ValueError
+                return [Evidence(**item) for item in items]
             for record in data.get("knowledge_nodes", []):
                 for key in ("created_tick", "created_sequence", "updated_tick", "updated_sequence"):
                     if key not in record:
                         raise ValueError
-                for item in record.get("evidence", []):
-                    if not all(key in item for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence")):
-                        raise ValueError
-                evidence = [Evidence(**item) for item in record.get("evidence", [])]
+                evidence = load_evidence(record.get("evidence", []))
                 node = KnowledgeNode(
                     node_id=record["node_id"], node_type=record["node_type"],
                     properties=dict(record.get("properties", {})), evidence=evidence,
@@ -705,7 +710,7 @@ class TIIEngine:
                 engine.relationships[record["relationship_id"]] = Relationship(
                     relationship_id=record["relationship_id"], source_id=record["source_id"],
                     relation_type=record["relation_type"], target_id=record["target_id"],
-                    evidence=[Evidence(**item) for item in record.get("evidence", [])],
+                    evidence=load_evidence(record.get("evidence", [])),
                     confidence=float(record.get("confidence", 0.5)),
                     recorded_at=float(record.get("recorded_at", 0.0)),
                     recorded_tick=int(record["recorded_tick"]),
@@ -718,7 +723,7 @@ class TIIEngine:
                     raise ValueError
                 engine.predictions[record["prediction_id"]] = Prediction(**{
                     **record,
-                    "evidence_used": [Evidence(**item) for item in record.get("evidence_used", [])],
+                    "evidence_used": load_evidence(record.get("evidence_used", [])),
                 })
             for record in data.get("decisions", []):
                 if "created_tick" not in record or "created_sequence" not in record:
@@ -747,6 +752,23 @@ class TIIEngine:
                 if not all(key in record for key in ("created_tick", "created_sequence", "updated_tick", "updated_sequence")):
                     raise ValueError
                 engine.procedural_memory[name] = dict(record)
+            logical_sequences = [engine.current_sequence]
+            for node in engine.knowledge_nodes.values():
+                logical_sequences.extend((node.created_sequence, node.updated_sequence))
+            for item in engine.relationships.values():
+                logical_sequences.append(item.recorded_sequence)
+            for item in engine.evidence_memory.values():
+                logical_sequences.extend((item.observed_sequence, item.ingested_sequence))
+            for item in engine.predictions.values():
+                logical_sequences.append(item.created_sequence)
+            for item in engine.decisions.values():
+                logical_sequences.append(item.created_sequence)
+            for item in engine.procedural_memory.values():
+                logical_sequences.extend((int(item["created_sequence"]), int(item["updated_sequence"])))
+            for item in list(engine.events) + list(engine.episodic_memory) + list(engine.temporal_memory):
+                logical_sequences.append(int(item["recorded_sequence"]))
+            if any(sequence < 0 or sequence > engine.current_sequence for sequence in logical_sequences):
+                raise ValueError
             engine._enforce_limits()
             return engine
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
