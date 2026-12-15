@@ -308,7 +308,15 @@ def paired_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
             baseline = indexed.get((case, repetition, "raw_model_agent"))
             if baseline is None:
                 continue
-            if row.get("provider_used") != baseline.get("provider_used") or row.get("model_used") != baseline.get("model_used"):
+            # A pair is comparable only when both arms explicitly identify
+            # the same provider and model; two missing values are not proof.
+            provider = row.get("provider_used")
+            baseline_provider = baseline.get("provider_used")
+            model_name = row.get("model_used")
+            baseline_model = baseline.get("model_used")
+            if not provider or not model_name:
+                continue
+            if provider != baseline_provider or model_name != baseline_model:
                 continue
             pairs.append({
                 "repetition": repetition,
