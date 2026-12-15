@@ -168,7 +168,7 @@ def main():
             "p99_decision": "N/A",
             "fma_off_p99_ratio_vs_on_order_on": "N/A",
             "derived_threshold_us_per_npc": f"{threshold:.6f}",
-            "median_actual_to_threshold_ratio": f"{ratio:.6f}",
+            "max_p99_to_threshold_ratio": f"{max_p99_value / threshold if threshold else math.inf:.6f}",
             "headroom_pct": f"{headroom:.3f}",
             "headroom_warning": "LOW_HEADROOM" if headroom < 5.0 else "OK",
             "headroom_warning_threshold_pct": "5.000",
@@ -274,6 +274,8 @@ def main():
         if p99_stability > P99_STABILITY_WARN_PCT:
             print(f"WARN: {mode} p99 spread ((max-min)/median) is {p99_stability:.1f}% across 5 repetitions (>30%)")
         print(f"{mode}: candidate max p99 slice cost={candidate_p99_us:.3f} us/NPC (limit {candidate_p99_threshold_us:.3f}); p99/median_T_brain={candidate_tail_ratio:.3f} (limit {P99_OVER_MEDIAN_MAX_RATIO:.1f}); headroom={float(target_row['headroom_pct']):.2f}%")
+        if float(target_row["headroom_pct"]) < 5.0:
+            print(f"WARN: {mode} p99 headroom is below 5% (LOW_HEADROOM)")
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
         if p99_stability > P99_STABILITY_WARN_PCT:
