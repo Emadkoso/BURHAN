@@ -1,3 +1,9 @@
+## Unreleased — Enterprise evaluation packaging and rights audit
+- Add a preliminary IP/license inventory with explicit ownership, binary-provenance, dependency, historical-distribution, and legal-review release blockers.
+- Exclude the historical archive and generated result artifacts from the release-candidate package; include the commercial-license draft with its notices.
+- Add a five-minute local evaluator covering deception filtering, TII temporal history, and decision/execution audit records.
+- Add `make release-eval` to compile the native C++17 library and create a manifest-backed public evaluation bundle; explicitly classify the bundle as Python-source evaluation material, not a binary-only commercial SDK.
+
 ## Unreleased — Full-world adversarial NPC scenario gate
 - Add a deterministic mutable-world integration simulation covering conflicting witnesses, direct evidence correction, resource/cache priority, costly hazards, and a mid-episode navigation blockage.
 - Run four fixed seeds and require goal completion, cache collection, zero hazard damage/collisions, resolved claims, and reproducible semantic traces.
