@@ -9,10 +9,17 @@ from .schema import result_packet, validate_scenario
 
 def _stable_snapshot(brain) -> dict:
     packet = deepcopy(brain.to_dict())
-    # TII creation time is wall-clock metadata, not cognitive state or replay input.
-    if isinstance(packet.get("tii"), dict):
-        packet["tii"].pop("created_at", None)
-    return packet
+    # Wall-clock audit timestamps are not cognitive state or replay input.
+    volatile = {"created_at", "updated_at", "ingested_at", "recorded_at"}
+
+    def strip_wall_clock(value):
+        if isinstance(value, dict):
+            return {key: strip_wall_clock(item) for key, item in value.items() if key not in volatile}
+        if isinstance(value, list):
+            return [strip_wall_clock(item) for item in value]
+        return value
+
+    return strip_wall_clock(packet)
 
 
 class SentienceAdapter:
