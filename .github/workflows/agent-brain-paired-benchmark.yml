@@ -1,6 +1,9 @@
-name: Agent Brain Paired OpenRouter Benchmark
+name: Agent Brain Paired Live-Model Evaluation (Non-blocking)
 
 on:
+  schedule:
+    # Weekly paired evaluation; this workflow is not a pull-request status gate.
+    - cron: "37 2 * * 1"
   workflow_dispatch:
     inputs:
       model:
@@ -34,19 +37,19 @@ jobs:
       - name: Run paired OpenRouter benchmark
         env:
           OPENAI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENAI_MODEL: ${{ inputs.model }}
+          OPENAI_MODEL: ${{ inputs.model || vars.AGENT_BRAIN_WEEKLY_MODEL || 'nvidia/nemotron-3-ultra-550b-a55b:free' }}
           OPENAI_BASE_URL: "https://openrouter.ai/api/v1"
         run: |
           test -n "$OPENAI_API_KEY" || { echo "Repository Actions secret OPENROUTER_API_KEY is missing. Add it in Settings > Secrets and variables > Actions."; exit 1; }
           OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
           export OPENAI_API_KEY
           test -n "$OPENAI_API_KEY" || { echo "OPENROUTER_API_KEY is empty after whitespace normalization."; exit 1; }
-          python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions }}" --seed "${{ inputs.seed }}" --output agent-brain-openrouter-results.json
+          python benchmarks/agent_brain_paired.py --repetitions "${{ inputs.repetitions || '10' }}" --seed "${{ inputs.seed || '20261213' }}" --output agent-brain-openrouter-results.json
       - name: Upload benchmark report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sentience-agent-brain-openrouter-results
+          name: sentience-agent-brain-openrouter-results-${{ github.run_id }}
           path: agent-brain-openrouter-results.json
           if-no-files-found: warn
           retention-days: 30
