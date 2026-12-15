@@ -19,7 +19,7 @@ Based on that confirmation, the current `main` update aligns the Unity package's
 - `sentience/bridges/unity/SentienceCognitiveAI/LICENSE` — replaced the Apache-2.0 license text with a package-level proprietary notice.
 - `sentience/bridges/unity/SentienceCognitiveAI/package.json` — changed the package license field to `SEE LICENSE IN LICENSE`.
 - `sentience/bridges/unity/SentienceCognitiveAI/NOTICE` — now identifies the proprietary rights holder and preserves the historical-copy qualification.
-- All 19 C# source files in the Unity package — normalized to a proprietary copyright/license header.
+- All 20 C# source files in the reviewed Unity package tree — verified to carry the proprietary copyright/license header.
 
 The confirmation is a rights-holder representation recorded for project administration; it is not an independent chain-of-title investigation or legal opinion. Any copies previously received under Apache License 2.0 remain governed by the terms applicable to those copies. The new proprietary designation does not retroactively revoke previously granted rights.
 
