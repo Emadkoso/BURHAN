@@ -1,3 +1,9 @@
+## Unreleased — Thespis SR-2 restore-and-continue
+
+- Add an offline SR-2 test for Thespis 0.6.0: JSON checkpoint, fresh-session restore, identical continuation suffix, and exact full-state/decision comparison.
+- Distinguish `not_verifiable` from `fail` when a system lacks the logical-time, seed, or snapshot/restore primitives needed to run SR-2.
+- Document Thespis logical phase, seed persistence, snapshot/restore contract, and the boundary around monotonic diagnostic timing.
+
 ## Unreleased — TII Schema v3 logical time
 - Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
 - Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
