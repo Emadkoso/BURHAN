@@ -108,7 +108,7 @@ class SentienceAdapter:
         scenario = validate_scenario(canonical_scenario)
         native_input = self.translate(scenario)
         NPCBrain, CellPerception, SignClaim, TileType, WorldObservation = self._modules
-        brain = NPCBrain(seed=native_input["seed"], persist_trust=True)
+        brain = NPCBrain(seed=native_input["seed"], persist_trust=True, ticks_per_game_day=86400)
         snapshot_1 = _stable_snapshot(brain)
         x, y = native_input["x"], native_input["y"]
         claim = SignClaim(kind=native_input["reported_tile"], x=x, y=y)
