@@ -1,6 +1,6 @@
 # SENTIENCE — NPC & Agent Cognitive Runtime (v1.5.1-rc.1)
 
-> **Two specialized cognitive runtimes:** NPC Brain provides offline, deterministic game-NPC decisions without an LLM; Agent Brain is a model-agnostic runtime preview that wraps a model supplied by the application. The NPC path has no cloud inference cost; the Agent path inherits the provider, latency, and cost of the configured model.
+> **Two specialized cognitive runtimes:** NPC Brain provides offline game-NPC decisions without an LLM in its core path, with deterministic behavior as a design goal validated only within defined test conditions; Agent Brain is a model-agnostic runtime preview that wraps a model supplied by the application. The NPC path has no cloud inference cost; the Agent path inherits the provider, latency, and cost of the configured model.
 
 ## Quickstart (English)
 
@@ -26,7 +26,7 @@ Interactive demo: [`python -m sentience.demo`](sentience/demo.py).
 
 [![SENTIENCE CI](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Emadkoso/Npc-brain-/actions/workflows/ci.yml) [![Benchmark](https://img.shields.io/badge/benchmark-3360%20episodes-blue)](docs/PERFORMANCE_SCALABILITY_REPORT.md) [![License](https://img.shields.io/badge/license-Proprietary-blue)](LICENSE)
 
-SENTIENCE provides a small deterministic, offline-first NPC decision API. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
+SENTIENCE provides a small offline-first NPC decision API designed for reproducible behavior under defined conditions. Cross-platform bitwise determinism is not claimed universally. The quickstart uses local keyword rules; it does not use a cloud service or an LLM.
 
 ## Commercial productization
 
