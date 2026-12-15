@@ -73,6 +73,6 @@ The current repository is public and still contains the Python cognitive impleme
 
 ## Permitted external statement at this stage
 
-> SENTIENCE is being prepared for a proprietary commercial distribution model. The repository includes a qualified proprietary notice, but a complete file-level rights, dependency, binary-provenance and historical-distribution audit remains in progress. Commercial terms are a draft pending legal review.
+> SENTIENCE is being prepared for a proprietary commercial distribution model. The repository includes a qualified proprietary notice, but a complete file-level rights, dependency, binary-provenance and historical-distribution audit remains in progress. No customer-facing commercial agreement is included; any future agreement requires qualified legal review.
 
 Do not state “100% proprietary,” “all IP owned,” “AGPL-free,” “fully cleared,” or “legally ready for enterprise distribution” until the corresponding evidence is recorded and reviewed.
