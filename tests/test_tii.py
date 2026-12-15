@@ -262,7 +262,7 @@ def test_load_rejects_non_finite_timestamps(tmp_path):
         "temporal_memory": [],
         "procedural_memory": {},
     }), encoding="utf-8")
-    with pytest.raises(ValueError, match="created_at"):
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.load(str(path))
 
 
