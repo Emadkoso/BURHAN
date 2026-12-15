@@ -1,4 +1,4 @@
-## Unreleased — Native Homeostasis floating-point parity
+## Unreleased\n\n- Add ordered Groq, Cerebras, and SambaNova answerability-provider fallback, retaining OpenRouter as the final optional provider. Fallback is limited to transient rate-limit, server, and connection failures; authentication and invalid-request errors fail closed.\n\n## Unreleased — Native Homeostasis floating-point parity
 - Disable floating-point contraction across `sentience_core.cpp` using compiler-scoped Clang and GCC controls. Full-object inspection found FMA in `Navigator::cell_cost()` and `BeliefStore::consolidate()` in addition to the Homeostasis path, so a function-only pragma was insufficient.
 - Add a GCC/Clang compiler matrix for x86_64 and ARM64 Linux plus Apple Clang macOS; verify the entire native object contains no fused multiply-add instructions.
 - This change is a portability candidate pending cross-architecture parity regression results; it does not claim the 16/16 parity gate has passed in this branch.
