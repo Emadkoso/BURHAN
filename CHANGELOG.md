@@ -1,3 +1,10 @@
+## Unreleased — Head-to-head scope and offline audit hardening
+- Reclassify Ghost / GhoCentric CMI as an epistemic state layer, not a standalone NPC decision engine; host-score action selection is reported only as protocol-level replay.
+- Expand the comparison to eight measurement dimensions, with State Replay split into SR-1 sequence replay and SR-2 restore-and-continue, yielding nine separately reported results.
+- Add latency, memory footprint, scalability, and Unity integration-time definitions with explicit non-comparable and out-of-scope handling.
+- Extend offline guards to block subprocess creation and process replacement APIs; run CI under a Linux network namespace with strace auditing and a ctypes/libc syscall-detection self-test.
+- Keep competitor adapters and head-to-head experiments out of scope until the protocol and CI foundation are validated.
+
 ## Unreleased — Three-engine head-to-head foundation
 - Document a neutral field mapping and measurement-availability audit for SENTIENCE, Thespis, and GhoCentric CMI; explicitly mark non-equivalent fields out of scope.
 - Define separate Liar-behavior, state-replay, decision-replay, and cross-platform-parity report rows, with Ghost host-score action replay labelled separately from native NPC decision quality.
