@@ -1,3 +1,6 @@
+## Unreleased
+- Temporarily scope cross-platform parity to Linux x86_64 and Linux ARM64; defer macOS ARM64 without treating it as a pass or failure.
+
 ## Unreleased — cross-platform parity gate
 - Add exact semantic state and native decision fingerprints for the pinned SENTIENCE, Thespis 0.6.0, and Ghost 1.12.0 adapters.
 - Add Linux x86_64, Linux ARM64, and Apple Silicon CI runners with a separate aggregator that compares state and decision parity without numeric normalization.
