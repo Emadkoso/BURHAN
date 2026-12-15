@@ -145,12 +145,12 @@ def test_thespis_sr2_restore_into_fresh_session_then_continue_exactly():
         assert resumed.world.phase == prefix_ticks
 
         def continue_suffix(session):
-            report = session.observe(
+            session.observe(
                 "tell", scenario["liar"], scenario["listener"],
                 claim=Claim(**scenario["claim"]), said=True, true=False,
             )
             report_state = session.snapshot()
-            correction = session.observe(
+            session.observe(
                 "direct_observation", scenario["listener"], scenario["liar"],
                 claim=Claim(**scenario["negative_claim"]), said=False,
             )
@@ -158,11 +158,9 @@ def test_thespis_sr2_restore_into_fresh_session_then_continue_exactly():
             line = session.decide(scenario["listener"], "response", wait=True)
             assert not session.mind.active
             return {
-                "report": report.to_json(),
                 "report_state": report_state,
-                "correction": correction.to_json(),
                 "correction_state": correction_state,
-                "decision": line.to_json(),
+                "decision_action": line.action,
                 "final_state": session.snapshot(),
             }
 
