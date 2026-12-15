@@ -81,7 +81,7 @@ eight-score aggregate.
 | 2. State Replay | SR-1: identical final canonical state after identical event sequence | In scope | In scope | In scope |
 |  | SR-2: identical state after checkpoint restore + identical continuation suffix | In scope | In scope | In scope |
 | 3. Decision Replay | Identical ordered native decision sequence | In scope | In scope | Out of scope (host-owned scores/decision) |
-| 4. Cross-platform parity | State parity and decision parity reported separately | Existing scoped native CI evidence; rerun in this protocol | Not verified | Not verified |
+| 4. Cross-platform parity | State parity and decision parity reported separately | In scope; dedicated Linux x86_64 / Linux ARM64 / Apple Silicon matrix | In scope; same matrix | State parity in scope; native decision parity out of scope |
 | 5. Decision/update latency | Warm p50 and p99; decision path for engines, epistemic update for Ghost (not directly comparable) | In scope | In scope | Epistemic-update latency only |
 | 6. Memory footprint | Incremental KB/NPC plus shared runtime baseline, measured separately | In scope | In scope | In scope for epistemic state |
 | 7. Scalability | Max NPC count within fixed CPU/RAM budget; report throughput and tail latency at each load | In scope | In scope | Max state-managed actors; not NPC policy throughput |
@@ -156,6 +156,9 @@ substitute for this protocol's own result.
 The dedicated CI matrix uses GitHub-hosted `ubuntu-22.04` (Linux x86_64),
 `ubuntu-24.04-arm` (Linux ARM64), and `macos-15` (Apple Silicon ARM64), with
 Python 3.12 and pinned SENTIENCE, Thespis 0.6.0, and Ghost 1.12.0 dependencies.
+The Ghost 1.12.0 and Thespis 0.6.0 published wheels are platform-independent
+`py3-none-any` artifacts; the workflow verifies the pinned Ghost wheel's SHA-256
+with Python so the same verification runs on Linux and macOS.
 Each runner executes the same canonical liar fixture twice in fresh adapter
 instances and must first reproduce its own exact semantic payload.
 
