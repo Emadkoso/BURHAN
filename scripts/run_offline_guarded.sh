@@ -15,8 +15,24 @@ for tool in sudo unshare strace; do
 done
 
 trace_file="$(mktemp)"
-cleanup() { rm -f "$trace_file"; }
+probe_file="$(mktemp)"
+cleanup() { rm -f "$trace_file" "$probe_file"; }
 trap cleanup EXIT
+
+# Prove that the syscall auditor sees a raw libc socket() call made via ctypes.
+# This is expected to be detected, so this probe is deliberately not run through
+# the ordinary "no network attempt" acceptance path.
+set +e
+sudo unshare --net -- strace -f -qq -e trace=network -o "$probe_file" \
+  python -c 'import ctypes; libc=ctypes.CDLL(None); fd=libc.socket(2, 1, 0); libc.close(fd) if fd >= 0 else None'
+probe_status=$?
+set -e
+if ! grep -E 'socket\(AF_INET6?' "$probe_file" >/dev/null; then
+  echo "offline audit self-test failed: strace did not observe ctypes/libc socket()" >&2
+  cat "$probe_file" >&2 || true
+  exit 98
+fi
+echo "offline audit self-test passed: ctypes/libc socket syscall observed (status=$probe_status)"
 
 set +e
 sudo unshare --net -- strace -f -qq -e trace=network -o "$trace_file" "$@"
