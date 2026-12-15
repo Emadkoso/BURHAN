@@ -51,6 +51,8 @@ class NPCBrain:
 
     def __init__(
         self,
+        *,
+        ticks_per_game_day: int,
         seed: int = 42,
         max_energy: float = 100.0,
         budget: Optional[BudgetConfig] = None,
@@ -58,8 +60,6 @@ class NPCBrain:
         prediction_log_path: Optional[str] = None,
         persist_trust: bool = True,
         thread_safe: bool = False,
-        *,
-        ticks_per_game_day: int,
     ) -> None:
         self.rng = random.Random(seed)
         self.seed = seed
