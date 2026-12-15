@@ -146,7 +146,7 @@ class Decision:
 class TIIEngine:
     """Persistent, domain-independent cognitive state for TII 2.0."""
 
-    version = "2.0"
+    version = "3.0"
 
     def __init__(
         self,
