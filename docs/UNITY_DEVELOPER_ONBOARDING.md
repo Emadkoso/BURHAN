@@ -71,6 +71,7 @@ Do not ship a platform build until native-library loading, architecture compatib
 
 - [ ] Project opens in the declared Unity Editor version without compile errors.
 - [ ] Edit Mode tests pass.
+- [ ] The pending-decision registry tests pass: reject zero/duplicate IDs, preserve the accepted/cancel-requested lifecycle, require terminal feedback, ignore unknown IDs, return detached snapshots, and clear pending entries on shutdown.
 - [ ] Play Mode scene runs and produces stable NPC behavior.
 - [ ] Existing NPC retains its original controller and movement when SENTIENCE is disabled.
 - [ ] Observation mapping is correct for the game's coordinate system and collision layers.
@@ -83,7 +84,7 @@ Do not ship a platform build until native-library loading, architecture compatib
 
 ## 6. Known evidence gaps
 
-The repository's portable .NET Standard checks cover the portable managed/native ABI consumer; they do not compile Unity `MonoBehaviour` scripts, open the Unity project, load a plugin in Editor, or run a scene. The existing-NPC bridge and supplied NavMesh example remain source-level until the checklist above is executed in Unity. The current executor also represents only a small cardinal-movement example, not a production-ready adapter for arbitrary NPC controllers.
+The repository now includes six additional EditMode regression tests for the pending-decision lifecycle contract. They are test source, not executed evidence until run inside the declared Unity Editor. The repository's portable .NET Standard checks cover the portable managed/native ABI consumer; they do not compile Unity `MonoBehaviour` scripts, open the Unity project, load a plugin in Editor, or run a scene. The existing-NPC bridge and supplied NavMesh example remain source-level until the checklist above is executed in Unity. The current executor also represents only a small cardinal-movement example, not a production-ready adapter for arbitrary NPC controllers.
 
 ## العربية
 
