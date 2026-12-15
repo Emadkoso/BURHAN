@@ -1031,8 +1031,11 @@ class NPCBrain:
         hs.memory_pressure = float(h_raw.get("memory_pressure", 0.0))
         hs.goal_progress = float(h_raw.get("goal_progress", 0.0))
         tii_raw = data.get("tii")
-        if tii_raw:
-            brain.tii = TIIEngine.from_dict(tii_raw)
+        if not isinstance(tii_raw, dict):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if tii_raw.get("ticks_per_game_day") != data["ticks_per_game_day"]:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        brain.tii = TIIEngine.from_dict(tii_raw)
 
         for c_raw in data.get("cells", []):
             coord = (int(c_raw["coord"][0]), int(c_raw["coord"][1]))
