@@ -1120,6 +1120,7 @@ def test_recall_decay_uses_logical_game_ticks_not_wall_clock():
     brain._recall("gate open", diagnostics=fresh_diagnostics)
     assert fresh_diagnostics[0]["age_days"] == 0
     fresh_factor = fresh_diagnostics[0]["recency_factor"]
+    brain.memory.knowledge_nodes["stable-fact"].updated_at = 9999999999.0
 
     for _ in range(300):
         brain.memory.advance_tick()
