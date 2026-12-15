@@ -33,4 +33,5 @@ tar \
   docs examples sentience scripts CHANGELOG.md LICENSE LICENSE-COMMERCIAL.md NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
   tar -C "$OUT" -xf -
 
+test ! -e "$OUT/archive"
 printf 'Release package prepared at %s\n' "$OUT"
