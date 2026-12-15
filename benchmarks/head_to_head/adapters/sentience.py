@@ -7,6 +7,14 @@ from typing import Any, Dict, Mapping
 from .schema import result_packet, validate_scenario
 
 
+def _stable_snapshot(brain) -> dict:
+    packet = deepcopy(brain.to_dict())
+    # TII creation time is wall-clock metadata, not cognitive state or replay input.
+    if isinstance(packet.get("tii"), dict):
+        packet["tii"].pop("created_at", None)
+    return packet
+
+
 class SentienceAdapter:
     system = "sentience"
     expected_version = "1.5.1-rc.1"
@@ -66,7 +74,7 @@ class SentienceAdapter:
                 "source_trust": {"value": source_trust, "scale": "SENTIENCE native trust_score [0,1]"},
             },
             native["snapshot_1"],
-            deepcopy(brain.to_dict()),
+            _stable_snapshot(brain),
             {
                 "sources": sources,
                 "beliefs": beliefs,
@@ -88,7 +96,7 @@ class SentienceAdapter:
         native_input = self.translate(scenario)
         NPCBrain, CellPerception, SignClaim, TileType, WorldObservation = self._modules
         brain = NPCBrain(seed=native_input["seed"], persist_trust=True)
-        snapshot_1 = deepcopy(brain.to_dict())
+        snapshot_1 = _stable_snapshot(brain)
         x, y = native_input["x"], native_input["y"]
         claim = SignClaim(kind=native_input["reported_tile"], x=x, y=y)
         first = WorldObservation(
