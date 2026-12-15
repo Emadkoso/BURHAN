@@ -294,6 +294,8 @@ class UniversalAgentBrain:
             TIIEngine.load(str(self.persistence_path))
             if self.persistence_path and self.persistence_path.exists() else TIIEngine(ticks_per_game_day=ticks_per_game_day)
         )
+        if self.memory.ticks_per_game_day != ticks_per_game_day:
+            raise ValueError("ticks_per_game_day does not match persisted Agent Brain memory")
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
         if len(self.tools) != len(tool_list):
