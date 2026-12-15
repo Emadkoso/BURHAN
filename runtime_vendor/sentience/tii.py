@@ -655,9 +655,11 @@ class TIIEngine:
     def from_dict(cls, data: Dict[str, Any]) -> "TIIEngine":
         if not isinstance(data, dict):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
-        schema_version = data.get("schema_version")
-        if schema_version is None:
+        if "schema_version" not in data:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+        schema_version = data["schema_version"]
+        if schema_version is None:
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if not isinstance(schema_version, int) or isinstance(schema_version, bool):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
