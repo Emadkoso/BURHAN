@@ -23,9 +23,14 @@ tar \
   --exclude='*.pyc' \
   --exclude='*.pyo' \
   --exclude='*.tmp' \
+  --exclude='archive' \
+  --exclude='archive/*' \
+  --exclude='results' \
+  --exclude='results/*' \
+  --exclude='audit_tests.log' \
   -C "$ROOT" \
   -cf - \
-  archive docs examples sentience scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml release/manifest.json |
+  docs examples sentience scripts CHANGELOG.md LICENSE LICENSE-COMMERCIAL.md NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
   tar -C "$OUT" -xf -
 
 printf 'Release package prepared at %s\n' "$OUT"
