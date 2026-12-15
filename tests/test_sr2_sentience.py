@@ -30,11 +30,33 @@ def _observation(step: int, position=(0, 0), event="blocked", energy=100.0):
     )
 
 
+_WALL_CLOCK_DIAGNOSTIC_FIELDS = {
+    "created_at", "evaluated_at", "finished_at", "ingested_at",
+    "observed_at", "recorded_at", "started_at", "superseded_at",
+    "updated_at",
+}
+
+
+def _without_wall_clock_diagnostics(value):
+    """Schema v3 makes these timestamps diagnostic-only; logical fields stay exact."""
+    if isinstance(value, dict):
+        return {
+            key: _without_wall_clock_diagnostics(item)
+            for key, item in value.items()
+            if key not in _WALL_CLOCK_DIAGNOSTIC_FIELDS
+        }
+    if isinstance(value, list):
+        return [_without_wall_clock_diagnostics(item) for item in value]
+    if isinstance(value, tuple):
+        return tuple(_without_wall_clock_diagnostics(item) for item in value)
+    return value
+
+
 def _runtime_state(brain: NPCBrain) -> dict:
     anti = brain.anti_stuck
     nav = brain.navigator
     pending = brain.prediction.pending
-    return {
+    return _without_wall_clock_diagnostics({
         "serialized": brain.to_dict(),
         "rng_state": brain.rng.getstate(),
         "episode_false_trust": brain._episode_false_trust,
@@ -82,7 +104,7 @@ def _runtime_state(brain: NPCBrain) -> dict:
             "adjustments_this_episode": dict(sorted(brain.prediction.adjustments_this_episode.items())),
             "errors_history": [asdict(item) for item in brain.prediction.errors_history],
         },
-    }
+    })
 
 
 def _canonical(value) -> str:
@@ -129,8 +151,8 @@ def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
     restored = NPCBrain.from_dict(deepcopy(checkpoint))
 
     # Verify restore itself before continuation. Any omitted runtime state is
-    # a real mismatch; timestamps are not normalized because NPCBrain snapshots
-    # contain no wall-clock timestamp fields.
+    # a real mismatch. Schema v3 logical tick/sequence fields are compared exactly;
+    # only wall-clock diagnostic fields are excluded after removal from behavior.
     pre_restore_expected = _runtime_state(control)
     pre_restore_actual = _runtime_state(restored)
     pre_diff = _diff(pre_restore_expected, pre_restore_actual)
