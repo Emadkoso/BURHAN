@@ -10,7 +10,7 @@ class SentienceFullAgent:
     name = "sentience_full"
 
     def __init__(self, seed: int = 0, max_nodes: int = 200, max_energy: float = 100.0) -> None:
-        self.brain = NPCBrain(
+        self.brain = NPCBrain(ticks_per_game_day=86400, 
             seed=seed,
             max_energy=max_energy,
             budget=BudgetConfig(max_nodes_expanded_per_tick=max_nodes),
