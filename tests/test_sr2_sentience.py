@@ -1,9 +1,9 @@
 """SR-2 checkpoint restore test for SENTIENCE only.
 
 The test compares a live control brain with a fresh NPCBrain restored from a
-JSON checkpoint, then applies the exact same continuation suffix. Semantic state is compared strictly, including runtime state omitted from
-to_dict. Wall-clock *_at fields are diagnostic telemetry and are excluded:
-they are intentionally not part of SR-2 deterministic semantic state.
+JSON checkpoint, then applies the exact same continuation suffix. No state
+normalization is permitted: runtime state omitted from to_dict is compared
+explicitly so the test cannot pass by comparing only the serialized subset.
 """
 from __future__ import annotations
 
@@ -30,39 +30,11 @@ def _observation(step: int, position=(0, 0), event="blocked", energy=100.0):
     )
 
 
-_WALL_CLOCK_TELEMETRY_FIELDS = {
-    "created_at",
-    "evaluated_at",
-    "finished_at",
-    "ingested_at",
-    "observed_at",
-    "recorded_at",
-    "started_at",
-    "superseded_at",
-    "updated_at",
-}
-
-
-def _without_wall_clock_telemetry(value):
-    """Remove diagnostic wall-clock timestamps without normalizing semantics."""
-    if isinstance(value, dict):
-        return {
-            key: _without_wall_clock_telemetry(item)
-            for key, item in value.items()
-            if key not in _WALL_CLOCK_TELEMETRY_FIELDS
-        }
-    if isinstance(value, list):
-        return [_without_wall_clock_telemetry(item) for item in value]
-    if isinstance(value, tuple):
-        return tuple(_without_wall_clock_telemetry(item) for item in value)
-    return value
-
-
 def _runtime_state(brain: NPCBrain) -> dict:
     anti = brain.anti_stuck
     nav = brain.navigator
     pending = brain.prediction.pending
-    return _without_wall_clock_telemetry({
+    return {
         "serialized": brain.to_dict(),
         "rng_state": brain.rng.getstate(),
         "episode_false_trust": brain._episode_false_trust,
@@ -110,7 +82,7 @@ def _runtime_state(brain: NPCBrain) -> dict:
             "adjustments_this_episode": dict(sorted(brain.prediction.adjustments_this_episode.items())),
             "errors_history": [asdict(item) for item in brain.prediction.errors_history],
         },
-    })
+    }
 
 
 def _canonical(value) -> str:
@@ -157,8 +129,8 @@ def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
     restored = NPCBrain.from_dict(deepcopy(checkpoint))
 
     # Verify restore itself before continuation. Any omitted runtime state is
-    # a real mismatch. Diagnostic wall-clock timestamps are filtered by
-    # _runtime_state; all cognitive and operational state remains exact.
+    # a real mismatch; timestamps are not normalized because NPCBrain snapshots
+    # contain no wall-clock timestamp fields.
     pre_restore_expected = _runtime_state(control)
     pre_restore_actual = _runtime_state(restored)
     pre_diff = _diff(pre_restore_expected, pre_restore_actual)
