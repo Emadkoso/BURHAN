@@ -175,73 +175,140 @@ NEGATIVE_QUERIES = [
 
 
 
-class ProviderFallbackChatAdapter:
-    """Try configured OpenAI-compatible providers in order on transient failures.
 
-    Authentication, invalid-request, and other permanent 4xx errors fail closed
-    immediately. Only rate limits, server errors, and connection/time-out
-    failures advance to the next provider.
-    """
+class RunLevelProviderSelector:
+    """Select one provider before evaluation; never switch during a run."""
 
     def __init__(self, providers):
         if not providers:
             raise ValueError("at least one answerability provider is required")
         self.providers = providers
-        self.attempts = {item["name"]: 0 for item in providers}
-        self.successes = {item["name"]: 0 for item in providers}
-        self.failures = {item["name"]: 0 for item in providers}
-        self.last_provider = None
+        self.attempts = []
+        self.selected = None
 
     @staticmethod
-    def _is_transient(error):
-        message = str(error).lower()
-        if any(code in message for code in (
-            "http 408", "http 425", "http 429", "http 500",
-            "http 502", "http 503", "http 504",
-        )):
+    def _error_details(error):
+        message = str(error)
+        match = re.search(r"HTTP (\\d+):\\s*(.*)", message, flags=re.IGNORECASE | re.DOTALL)
+        status = int(match.group(1)) if match else None
+        detail = match.group(2) if match else message
+        payload = None
+        try:
+            payload = json.loads(detail)
+        except (TypeError, ValueError):
+            pass
+        fields = []
+
+        def collect(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key.lower() in ("code", "type", "message", "error"):
+                        if isinstance(item, (str, int, float)):
+                            fields.append(str(item))
+                    if isinstance(item, (dict, list)):
+                        collect(item)
+            elif isinstance(value, list):
+                for item in value:
+                    collect(item)
+
+        collect(payload)
+        text = (detail + " " + " ".join(fields)).lower()
+        return status, text
+
+    @classmethod
+    def _is_transient(cls, error):
+        status, detail = cls._error_details(error)
+        permanent_markers = (
+            "model_not_found", "model not found", "unknown model",
+            "unsupported model", "invalid model", "permission denied",
+            "unauthorized", "invalid api key", "invalid_api_key",
+            "insufficient permission",
+        )
+        if any(marker in detail for marker in permanent_markers):
+            return False
+        if status in (401, 402, 403, 422):
+            return False
+        if status == 429:
+            rate_markers = (
+                "rate_limit", "rate limit", "too_many_requests",
+                "too many requests", "quota", "credits exhausted",
+                "daily limit", "requests per minute", "tokens per minute",
+            )
+            return any(marker in detail for marker in rate_markers)
+        if status in (408, 425, 500, 502, 503, 504):
             return True
-        return any(term in message for term in (
+        return any(term in detail for term in (
             "connection failed", "timed out", "timeout",
             "temporarily unavailable", "remote end closed connection",
         ))
 
-    def __call__(self, messages):
-        transient_errors = []
+    def select(self):
+        failures = []
+        probe = [
+            {"role": "system", "content": "Reply with exactly READY."},
+            {"role": "user", "content": "Provider readiness check."},
+        ]
         for provider in self.providers:
             name = provider["name"]
-            self.attempts[name] += 1
+            attempt = {"provider": name, "model": provider["model"], "preflight": "started"}
+            self.attempts.append(attempt)
             try:
-                result = provider["adapter"](messages)
-            except (RuntimeError, OSError) as exc:
-                self.failures[name] += 1
+                response = provider["adapter"](probe)
+                if not isinstance(response, str) or not response.strip():
+                    raise RuntimeError("Provider readiness check returned an empty response")
+            except (RuntimeError, OSError, ValueError) as exc:
+                attempt["preflight"] = "failed"
+                attempt["error"] = str(exc)
                 if not self._is_transient(exc):
                     raise RuntimeError(
-                        "Answerability provider %s failed permanently: %s"
+                        "Answerability provider %s failed preflight permanently: %s"
                         % (name, exc)
                     ) from exc
-                transient_errors.append("%s: %s" % (name, exc))
+                failures.append("%s: %s" % (name, exc))
                 continue
-            self.successes[name] += 1
-            self.last_provider = name
-            return result
+            attempt["preflight"] = "passed"
+            self.selected = provider
+            return provider
         raise RuntimeError(
-            "All configured answerability providers had transient failures: "
-            + " | ".join(transient_errors)
+            "No answerability provider passed run-level preflight: "
+            + " | ".join(failures)
         )
 
     def metrics(self):
+        return {"preflight_attempts": self.attempts}
+
+
+class PinnedProviderChatAdapter:
+    """Pin all benchmark requests to one preflight-approved provider."""
+
+    def __init__(self, provider):
+        self.provider_name = provider["name"]
+        self.model_name = provider["model"]
+        self.adapter = provider["adapter"]
+        self.request_count = 0
+        self.failed_request_count = 0
+
+    def __call__(self, messages):
+        self.request_count += 1
+        try:
+            return self.adapter(messages)
+        except Exception:
+            self.failed_request_count += 1
+            # No provider switch is permitted after evaluation has begun.
+            raise
+
+    def metrics(self):
         return {
-            name: {
-                "attempts": self.attempts[name],
-                "successes": self.successes[name],
-                "transient_or_connection_failures": self.failures[name],
-            }
-            for name in self.attempts
+            "provider_used": self.provider_name,
+            "model_used": self.model_name,
+            "evaluation_requests": self.request_count,
+            "failed_evaluation_requests": self.failed_request_count,
+            "fallback_during_evaluation": False,
         }
 
 
-def build_answerability_provider_router(args):
-    """Build Groq -> Cerebras -> SambaNova -> optional OpenRouter fallback."""
+def build_answerability_provider_selector(args):
+    """Build the ordered preflight chain: Groq -> Cerebras -> SambaNova -> OpenRouter."""
     configs = [
         (
             "groq",
@@ -275,12 +342,10 @@ def build_answerability_provider_router(args):
         raise RuntimeError(
             "Required answerability provider secrets are missing: " + ", ".join(missing)
         )
-    openrouter_key = args.answerability_api_key
-    openrouter_base = args.answerability_base_url
-    openrouter_model = args.answerability_model
-    if openrouter_key and openrouter_base and openrouter_model:
+    if args.answerability_api_key and args.answerability_base_url and args.answerability_model:
         configs.append((
-            "openrouter", openrouter_key, openrouter_base, openrouter_model
+            "openrouter", args.answerability_api_key,
+            args.answerability_base_url, args.answerability_model
         ))
 
     providers = []
@@ -297,7 +362,24 @@ def build_answerability_provider_router(args):
                 min_request_interval_seconds=4.5,
             ),
         })
-    return ProviderFallbackChatAdapter(providers) if providers else None
+    return RunLevelProviderSelector(providers) if providers else None
+
+
+def write_answerability_csv(path, rows):
+    import csv
+    fields = [
+        "query_id", "query", "expected_id", "retrieved_ids", "accepted",
+        "provider_used", "model_used",
+    ]
+    with Path(path).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({
+                **row,
+                "retrieved_ids": json.dumps(row.get("retrieved_ids", []), ensure_ascii=False),
+            })
+
 
 def rss_mb() -> float:
     # Linux reports ru_maxrss in KiB.
@@ -341,7 +423,7 @@ def baseline_recall(brain: UniversalAgentBrain, query: str):
     return [item[2] for item in candidates[:brain.recall_limit]]
 
 
-def evaluate(brain, queries, recall_fn, diagnostics=None):
+def evaluate(brain, queries, recall_fn, diagnostics=None, query_results=None, provider_metadata=None):
     latencies = []
     expected_count = 0
     recalled = 0
@@ -349,7 +431,7 @@ def evaluate(brain, queries, recall_fn, diagnostics=None):
     negative_false_positives = 0
     retrieved_total = 0
     incorrect_total = 0
-    for query, expected_id in queries:
+    for query_index, (query, expected_id) in enumerate(queries):
         start = time.perf_counter()
         query_diagnostics = []
         hits = (recall_fn(brain, query, query_diagnostics)
@@ -362,6 +444,16 @@ def evaluate(brain, queries, recall_fn, diagnostics=None):
                 "candidate_scores": query_diagnostics,
             })
         ids = [hit.get("id") for hit in hits]
+        if query_results is not None:
+            query_results.append({
+                "query_id": query_index + 1,
+                "query": query,
+                "expected_id": expected_id or "",
+                "retrieved_ids": ids,
+                "accepted": bool(expected_id is not None and expected_id in ids),
+                "provider_used": (provider_metadata or {}).get("provider_used", ""),
+                "model_used": (provider_metadata or {}).get("model_used", ""),
+            })
         retrieved_total += len(ids)
         if expected_id is None:
             negative_count += 1
@@ -491,16 +583,31 @@ def main():
     answerability_semantic = None
     answerability_score_diagnostics = []
     answerability_queries = []
-    provider_router = build_answerability_provider_router(args)
-    if provider_router is not None:
-        answerability_verifier = build_semantic_answerability_policy(provider_router)
+    provider_selector = build_answerability_provider_selector(args)
+    pinned_provider = None
+    answerability_query_results = []
+    answerability_csv_path = str(Path(args.output).with_suffix(".csv"))
+    if provider_selector is not None:
+        selected_provider = provider_selector.select()
+        pinned_provider = PinnedProviderChatAdapter(selected_provider)
+        answerability_verifier = build_semantic_answerability_policy(pinned_provider)
         answerability_queries = select_answerability_diagnostic_queries(queries)
         brain.answerability_fn = answerability_verifier
-        answerability_semantic = evaluate(
-            brain, answerability_queries,
-            lambda agent, q, details: agent._recall(q, diagnostics=details),
-            diagnostics=answerability_score_diagnostics,
-        )
+        try:
+            answerability_semantic = evaluate(
+                brain, answerability_queries,
+                lambda agent, q, details: agent._recall(q, diagnostics=details),
+                diagnostics=answerability_score_diagnostics,
+                query_results=answerability_query_results,
+                provider_metadata={
+                    "provider_used": pinned_provider.provider_name,
+                    "model_used": pinned_provider.model_name,
+                },
+            )
+        except Exception:
+            write_answerability_csv(answerability_csv_path, answerability_query_results)
+            raise
+        write_answerability_csv(answerability_csv_path, answerability_query_results)
     final_rss = rss_mb()
     semantic_gate_passed = is_semantic_answerability_gate_passed(
         {
@@ -598,9 +705,12 @@ def main():
         },
         "retrieval_warning": brain._retrieval_warning,
         "answerability_policy_configured": brain.answerability_fn is not None,
-        "answerability_verifier_model": "provider-fallback-chain" if provider_router is not None else None,
-        "answerability_provider_order": list(provider_router.metrics()) if provider_router is not None else [],
-        "answerability_provider_metrics": provider_router.metrics() if provider_router is not None else {},
+        "answerability_verifier_model": pinned_provider.model_name if pinned_provider is not None else None,
+        "answerability_provider_used": pinned_provider.provider_name if pinned_provider is not None else None,
+        "answerability_provider_model": pinned_provider.model_name if pinned_provider is not None else None,
+        "answerability_provider_preflight": provider_selector.metrics() if provider_selector is not None else {},
+        "answerability_provider_metrics": pinned_provider.metrics() if pinned_provider is not None else {},
+        "answerability_csv": answerability_csv_path if pinned_provider is not None else None,
         "decision_layer_measured": (
             "host_llm_semantic_verifier_with_evidence_quote"
             if brain.answerability_fn is not None
