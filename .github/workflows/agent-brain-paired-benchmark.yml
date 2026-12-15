@@ -50,6 +50,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sentience-agent-brain-openrouter-results-${{ github.run_id }}
-          path: agent-brain-openrouter-results.json
+          path: |
+            agent-brain-openrouter-results.json
+            agent-brain-openrouter-results.csv
           if-no-files-found: warn
           retention-days: 30
