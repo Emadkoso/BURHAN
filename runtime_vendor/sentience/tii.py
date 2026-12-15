@@ -252,7 +252,7 @@ class TIIEngine:
         self._trim_mapping(self.decisions, lambda item: (item.created_tick, item.created_sequence))
         self._trim_mapping(
             self.procedural_memory,
-            lambda item: (int(item.get("updated_tick", 0)), int(item.get("updated_sequence", 0))),
+            lambda item: (int(item.get("updated_tick", item.get("created_tick", 0))), int(item.get("updated_sequence", item.get("created_sequence", 0))),),
         )
 
     def _id(self, prefix: str) -> str:
