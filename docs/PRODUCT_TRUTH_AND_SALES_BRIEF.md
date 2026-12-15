@@ -69,6 +69,8 @@ Sell a narrower, testable proposition:
 
 A Behavior Tree may remain the better choice for simple, stable, hand-authored behaviors. SENTIENCE earns adoption only where its decision/evidence/runtime model measurably reduces developer effort, improves a required behavior, or provides valuable control/diagnostics.
 
+Use the [NPC Brain Demo Evaluation Protocol](DEMO_EVALUATION_PROTOCOL.md) to run a fair, pre-registered comparison. It is a test plan, not a completed demo or performance result.
+
 ## 6. Recommended first offer
 
 **Unity NPC Brain Design-Partner Pilot** — a bounded technical evaluation, not a claim of a generally production-ready SDK.
