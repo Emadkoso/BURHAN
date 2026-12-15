@@ -74,6 +74,7 @@ def test_adapter_roundtrip(adapter_type):
         assert_model_calls_zero(adapter)
         assert set(result["metrics"]) == set(METRIC_KEYS)
         assert result["scenario_id"] == SCENARIO["scenario_id"]
+        assert "after_report" in result["belief_state"]
         assert set(result["decision_trace"]) >= {
             "tick", "action", "target", "confidence", "source_trust",
         }
