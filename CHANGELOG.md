@@ -1,3 +1,9 @@
+## Unreleased — V11 A* Belief-only diagnostic trace and metric quarantine
+- Add a seed-0 tick trace for A* Belief-only that records visible goal-sign claims in processing order, the last claim source, selected target, direct goal observations, and the explicit absence of source-trust state.
+- Run and retain the independent A* trace as a GitHub Actions artifact for each Python matrix version; instrumentation does not change agent or engine behavior.
+- Document the V11 result boundaries: SENTIENCE's 40-seed mean and seed-0 trace, A*'s 40-seed mean, and the order-sensitive last-sign-claim behavior.
+- Quarantine cross-agent false_trust_rate comparisons because the baseline and SENTIENCE values use asymmetric definitions; do not repair the metric in this change.
+
 ## Unreleased — V11 exploration-preference ablation
 - Add a paired 40-seed experiment comparing SENTIENCE Full with the uncertainty-triggered frontier-exploration preference disabled.
 - Preserve the Dynamic Facility scenario, seeds, energy budget, and core engine implementation; retain fallback frontier search and report action counts and blocked moves.
