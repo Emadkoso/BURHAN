@@ -1,3 +1,8 @@
+## Unreleased — Native Decision Replay comparator
+- Add strict ordered native decision-trace canonicalization, exact control-vs-restored comparison, SHA-256 fingerprints, and unit tests.
+- Specify fresh-instance checkpoint/restore continuation requirements for SENTIENCE and Thespis; keep Ghost native decision replay out of scope.
+- Keep the engine-level gate NOT_VERIFIED until native capture adapters and CI artifacts are implemented.
+
 ## Unreleased — TII Schema v3 logical time
 - Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
 - Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
