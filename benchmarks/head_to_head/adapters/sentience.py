@@ -10,7 +10,7 @@ from .schema import result_packet, validate_scenario
 def _stable_snapshot(brain) -> dict:
     packet = deepcopy(brain.to_dict())
     # Wall-clock audit timestamps are not cognitive state or replay input.
-    volatile = {"created_at", "updated_at", "ingested_at", "recorded_at"}
+    volatile = {"created_at", "updated_at", "ingested_at", "recorded_at", "superseded_at"}
 
     def strip_wall_clock(value):
         if isinstance(value, dict):
