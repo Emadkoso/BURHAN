@@ -174,6 +174,118 @@ NEGATIVE_QUERIES = [
 ]
 
 
+
+class ProviderFallbackChatAdapter:
+    """Try configured OpenAI-compatible providers in order on transient failures.
+
+    Authentication, invalid-request, and other permanent 4xx errors fail closed
+    immediately. Only rate limits, server errors, and connection/time-out
+    failures advance to the next provider.
+    """
+
+    def __init__(self, providers):
+        if not providers:
+            raise ValueError("at least one answerability provider is required")
+        self.providers = providers
+        self.attempts = {item["name"]: 0 for item in providers}
+        self.successes = {item["name"]: 0 for item in providers}
+        self.failures = {item["name"]: 0 for item in providers}
+        self.last_provider = None
+
+    @staticmethod
+    def _is_transient(error):
+        message = str(error).lower()
+        if any(code in message for code in (
+            "http 408", "http 425", "http 429", "http 500",
+            "http 502", "http 503", "http 504",
+        )):
+            return True
+        return any(term in message for term in (
+            "connection failed", "timed out", "timeout",
+            "temporarily unavailable", "remote end closed connection",
+        ))
+
+    def __call__(self, messages):
+        transient_errors = []
+        for provider in self.providers:
+            name = provider["name"]
+            self.attempts[name] += 1
+            try:
+                result = provider["adapter"](messages)
+            except (RuntimeError, OSError) as exc:
+                self.failures[name] += 1
+                if not self._is_transient(exc):
+                    raise RuntimeError(
+                        "Answerability provider %s failed permanently: %s"
+                        % (name, exc)
+                    ) from exc
+                transient_errors.append("%s: %s" % (name, exc))
+                continue
+            self.successes[name] += 1
+            self.last_provider = name
+            return result
+        raise RuntimeError(
+            "All configured answerability providers had transient failures: "
+            + " | ".join(transient_errors)
+        )
+
+    def metrics(self):
+        return {
+            name: {
+                "attempts": self.attempts[name],
+                "successes": self.successes[name],
+                "transient_or_connection_failures": self.failures[name],
+            }
+            for name in self.attempts
+        }
+
+
+def build_answerability_provider_router(args):
+    """Build Groq -> Cerebras -> SambaNova -> optional OpenRouter fallback."""
+    configs = [
+        (
+            "groq",
+            os.environ.get("SENTIENCE_GROQ_API_KEY"),
+            "https://api.groq.com/openai/v1",
+            os.environ.get("SENTIENCE_GROQ_MODEL", "openai/gpt-oss-120b"),
+        ),
+        (
+            "cerebras",
+            os.environ.get("SENTIENCE_CEREBRAS_API_KEY"),
+            "https://api.cerebras.ai/v1",
+            os.environ.get("SENTIENCE_CEREBRAS_MODEL", "gpt-oss-120b"),
+        ),
+        (
+            "sambanova",
+            os.environ.get("SENTIENCE_SAMBANOVA_API_KEY"),
+            "https://api.sambanova.ai/v1",
+            os.environ.get("SENTIENCE_SAMBANOVA_MODEL", "GLM-5.3"),
+        ),
+    ]
+    openrouter_key = args.answerability_api_key
+    openrouter_base = args.answerability_base_url
+    openrouter_model = args.answerability_model
+    if openrouter_key and openrouter_base and openrouter_model:
+        configs.append((
+            "openrouter", openrouter_key, openrouter_base, openrouter_model
+        ))
+
+    providers = []
+    for name, api_key, base_url, model in configs:
+        if not api_key:
+            continue
+        providers.append({
+            "name": name,
+            "model": model,
+            "adapter": OpenAICompatibleChatAdapter(
+                base_url=base_url,
+                model=model,
+                api_key=api_key,
+                min_request_interval_seconds=4.5,
+            ),
+        })
+    return ProviderFallbackChatAdapter(providers) if providers else None
+
 def rss_mb() -> float:
     # Linux reports ru_maxrss in KiB.
     return float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) / 1024.0
@@ -366,16 +478,9 @@ def main():
     answerability_semantic = None
     answerability_score_diagnostics = []
     answerability_queries = []
-    if args.answerability_base_url and args.answerability_model:
-        chat_adapter = OpenAICompatibleChatAdapter(
-            base_url=args.answerability_base_url,
-            model=args.answerability_model,
-            api_key=args.answerability_api_key,
-            # Stay below common provider rate limits and leave room for other
-            # usage on the same shared API key.
-            min_request_interval_seconds=4.5,
-        )
-        answerability_verifier = build_semantic_answerability_policy(chat_adapter)
+    provider_router = build_answerability_provider_router(args)
+    if provider_router is not None:
+        answerability_verifier = build_semantic_answerability_policy(provider_router)
         answerability_queries = select_answerability_diagnostic_queries(queries)
         brain.answerability_fn = answerability_verifier
         answerability_semantic = evaluate(
@@ -480,7 +585,9 @@ def main():
         },
         "retrieval_warning": brain._retrieval_warning,
         "answerability_policy_configured": brain.answerability_fn is not None,
-        "answerability_verifier_model": args.answerability_model,
+        "answerability_verifier_model": "provider-fallback-chain" if provider_router is not None else None,
+        "answerability_provider_order": (["groq", "cerebras", "sambanova", "openrouter"] if provider_router is not None else []),
+        "answerability_provider_metrics": provider_router.metrics() if provider_router is not None else {},
         "decision_layer_measured": (
             "host_llm_semantic_verifier_with_evidence_quote"
             if brain.answerability_fn is not None
