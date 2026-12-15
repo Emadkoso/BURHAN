@@ -208,6 +208,7 @@ def _run_tool_raw(model, tools: list[AgentTool], calls: dict[str, int]) -> dict[
 def run_case(
     model, case: str, persistence_path: str,
     condition_order: tuple[str, ...] = CONDITIONS,
+    provider_name: str = "", model_name: str = "",
 ) -> list[dict[str, Any]]:
     """Run both conditions independently; one failure never suppresses the other."""
     if case not in CASES:
@@ -228,10 +229,12 @@ def run_case(
                     if condition == "sentience_agent_brain"
                     else _run_tool_raw(model, tools, calls)
                 )
-            rows.append({"condition": condition, **result})
+            rows.append({"condition": condition, "provider_used": provider_name, "model_used": model_name, **result})
         except Exception as exc:
             rows.append({
                 "condition": condition,
+                "provider_used": provider_name,
+                "model_used": model_name,
                 "success": False,
                 "response": "",
                 "model_calls": 0,
@@ -361,7 +364,7 @@ def main() -> int:
                 condition_order = list(CONDITIONS)
                 rng.shuffle(condition_order)
                 path = str(Path(temp) / f"memory-{repetition}-{case}.json")
-                case_rows = run_case(model, case, path, tuple(condition_order))
+                case_rows = run_case(model, case, path, tuple(condition_order), provider_name=os.getenv("OPENAI_PROVIDER", "openrouter"), model_name=args.model)
                 for row in case_rows:
                     rows.append({
                         "case": case,
