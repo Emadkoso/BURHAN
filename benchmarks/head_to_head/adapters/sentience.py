@@ -77,6 +77,7 @@ class SentienceAdapter:
                 "expanded_nodes": int(command.nodes_expanded),
                 "native_tick_time_ms": float(command.tick_time_ms),
                 "trust_semantics": "native SENTIENCE trust_score [0,1]; not normalized from Thespis",
+                "report_confidence_mapping": "not consumed by native SignClaim; source trust uses native default and contradiction updates",
             },
         )
 
