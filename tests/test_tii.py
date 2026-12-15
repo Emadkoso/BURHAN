@@ -44,6 +44,8 @@ def test_tii_engine_records_knowledge_evidence_and_change():
     assert isinstance(node, KnowledgeNode)
     assert engine.knowledge_nodes["gate"].properties["open"] is True
     assert isinstance(relation, Relationship)
+    assert relation.recorded_tick == engine.current_tick
+    assert relation.recorded_sequence > 0
     assert len(engine.temporal_memory) == 1
 
 
@@ -307,6 +309,7 @@ def test_schema_v3_persists_logical_ticks_and_independent_sequences():
     restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
     assert restored.current_tick == 2
     assert restored.current_sequence == engine.current_sequence
+    assert restored.next_sequence() > engine.current_sequence
     assert restored.knowledge_nodes["fact"].updated_tick == 2
 
 
