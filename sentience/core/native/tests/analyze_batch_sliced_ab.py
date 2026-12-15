@@ -172,10 +172,16 @@ def main():
         ordering_cost = (fma_off / no_order - 1.0) * 100.0 if no_order else math.inf
 
         target_row = by_key[("off", "on", mode, BUDGET)]
-        p99_samples = int(target_row["p99_samples_count_min_per_repetition"])
-        p99_stability = float(target_row["p99_stability_range_pct_across_3_repetitions"])
+        baseline_row = by_key[("on", "on", mode, BUDGET)]
+        p99_samples = min(
+            int(target_row["p99_samples_count_min_per_repetition"]),
+            int(baseline_row["p99_samples_count_min_per_repetition"]),
+        )
+        target_p99_stability = float(target_row["p99_stability_range_pct_across_3_repetitions"])
+        baseline_p99_stability = float(baseline_row["p99_stability_range_pct_across_3_repetitions"])
+        p99_stability = max(target_p99_stability, baseline_p99_stability)
         baseline_p99 = float(
-            by_key[("on", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
+            baseline_row["median_p99_brain_path_us_per_npc"]
         )
         fma_off_p99 = float(
             by_key[("off", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
