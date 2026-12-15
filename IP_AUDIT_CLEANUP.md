@@ -48,7 +48,7 @@ The root `LICENSE` and `NOTICE` are deliberately qualified. Preserve those quali
 - The transient root `audit_tests.log` was removed from the working tree; generated benchmark evidence under `results/` is retained as historical evidence and excluded from release packaging.
 - The release-candidate packaging script no longer adds the historical `archive/` directory to the candidate package.
 - The script also explicitly excludes generated `results/` and root `audit_tests.log` from the candidate package input set.
-- The obsolete draft `LICENSE-COMMERCIAL.md` was removed from this branch and is no longer copied into release or evaluation packages. No customer-facing commercial agreement is included.
+- The obsolete customer-facing draft agreement was removed from this branch and is no longer copied into release or evaluation packages. No customer-facing commercial agreement is included.
 - The repository history is not rewritten or deleted. Historical material remains available in Git; it is simply not part of the current candidate archive.
 
 These changes reduce accidental distribution of stale sales copy. They do not resolve ownership or third-party license questions.
