@@ -63,7 +63,7 @@ def process_json_line(line: str, brains: Dict[str, NPCBrain]) -> str:
     if command == "reset":
         brain = brains.get(npc_id)
         if brain is None:
-            brain = NPCBrain(seed=int(data.get("seed", 0)), max_energy=float(data.get("max_energy", 100.0)))
+            brain = NPCBrain(ticks_per_game_day=86400, seed=int(data.get("seed", 0)), max_energy=float(data.get("max_energy", 100.0)))
             brains[npc_id] = brain
         else:
             brain.reset_episode(
@@ -102,7 +102,7 @@ def process_json_line(line: str, brains: Dict[str, NPCBrain]) -> str:
     max_energy = float(data.get("max_energy", 100.0))
     brain = brains.get(npc_id)
     if brain is None:
-        brain = NPCBrain(seed=int(data.get("seed", 0)), max_energy=max_energy)
+        brain = NPCBrain(ticks_per_game_day=86400, seed=int(data.get("seed", 0)), max_energy=max_energy)
         brains[npc_id] = brain
 
     try:
