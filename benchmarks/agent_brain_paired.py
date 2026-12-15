@@ -386,6 +386,14 @@ def main() -> int:
                         }, ensure_ascii=False), flush=True)
 
     summary = summarize(rows)
+    csv_path = str(Path(args.output).with_suffix(".csv"))
+    import csv
+    csv_fields = ["case", "repetition", "condition", "provider_used", "model_used", "success", "model_calls", "memory_hits", "tool_calls", "latency_seconds", "end_to_end_latency_seconds", "error"]
+    with Path(csv_path).open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=csv_fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: row.get(key, "") for key in csv_fields})
     errors = [
         {key: row[key] for key in ("case", "repetition", "condition", "error")}
         for row in rows if "error" in row
@@ -395,6 +403,10 @@ def main() -> int:
     report = {
         "benchmark": "SENTIENCE Agent Brain paired live-model evaluation v2",
         "model": args.model,
+        "provider": os.getenv("OPENAI_PROVIDER", "openrouter"),
+        "live_eval_status": "PASS" if not errors and not incomplete else "FAIL",
+        "live_eval_status_reason": "same pinned provider/model used for both conditions" if not errors and not incomplete else "trial errors or incomplete paired report",
+        "csv_report": csv_path,
         "base_url": args.base_url,
         "repetitions_per_case": args.repetitions,
         "seed": args.seed,
