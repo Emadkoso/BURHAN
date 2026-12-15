@@ -98,6 +98,8 @@ def test_thespis_native_trust_scale_is_not_normalized():
     }
     assert result["native_metadata"]["decision_reason_type"] == "string"
     assert result["belief_state"]["sources"]["liar"] == pytest.approx(0.9)
+    assert result["decision_trace"]["action"] == "challenge:liar"
+    assert "not hazard_at(liar,listener)@square:1" in result["belief_state"]["beliefs"]
 
 
 def test_ghost_decision_replay_is_out_of_scope():
