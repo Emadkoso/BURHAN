@@ -82,6 +82,8 @@ def test_tii_persistence_loads_existing_state(tmp_path):
     engine.observe("cache", {"charged": True}, source="sensor")
     engine.save(path)
 
+    with pytest.raises(ValueError, match="does not match persisted TII snapshot"):
+        TIIEngine(ticks_per_game_day=100, persistence_path=str(path))
     restored = TIIEngine(ticks_per_game_day=86400, seed=99, persistence_path=str(path))
     assert restored.knowledge_nodes["cache"].properties["charged"] is True
     assert restored.persistence_path == path
