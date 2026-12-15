@@ -219,6 +219,7 @@ def main():
             by_key[("off", "on", mode, BUDGET)]["median_p99_brain_path_us_per_npc"]
         )
         p99_ratio = fma_off_p99 / baseline_p99 if baseline_p99 else math.inf
+        candidate_tail_ratio = float(target_row["p99_over_median_ratio"])
 
         print(
             f"{mode}: FMA_OFF_MEDIAN_COST={fma_cost:.3f}% (limit {COST_LIMIT_PCT:.1f}%), "
@@ -243,7 +244,7 @@ def main():
         if p99_decision == "INVESTIGATE":
             print(f"NEXT: hold TU-level acceptance and investigate the {mode} p99 tail.")
         elif p99_decision == "REJECT_TU_LEVEL":
-            print(f"NEXT: reject TU-level FMA setting for {mode}; run isolated function-level FMA experiments (3 controlled repetitions per variant).")
+            print(f"NEXT: reject TU-level FMA setting for {mode}; run isolated function-level FMA experiments (5 controlled repetitions per variant).")
         # Any future function-level FMA variant must use these identical acceptance gates;
         # a smaller regression than TU-level is not sufficient if it exceeds either limit.
         function_level_policy = (
@@ -259,12 +260,13 @@ def main():
             failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
         if p99_stability > P99_STABILITY_WARN_PCT:
             print(f"WARN: {mode} p99 spread ((max-min)/median) is {p99_stability:.1f}% across 5 repetitions (>30%)")
+        print(f"{mode}: candidate p99/median slice-cost ratio={candidate_tail_ratio:.3f} (limit {P99_OVER_MEDIAN_MAX_RATIO:.1f})")
         if p99_samples < P99_MIN_SAMPLES:
             failures.append(f"{mode}: p99 sample count {p99_samples} < {P99_MIN_SAMPLES}")
         if p99_stability > P99_STABILITY_WARN_PCT:
             failures.append(f"{mode}: p99 spread ((max-min)/median) {p99_stability:.1f}% exceeds 30%")
-        if p99_over_median_ratio > P99_OVER_MEDIAN_MAX_RATIO:
-            failures.append(f"{mode}: p99/median slice-cost ratio {p99_over_median_ratio:.3f} exceeds {P99_OVER_MEDIAN_MAX_RATIO:.1f}; inspect tail and rely on measured update-gap gate")
+        if candidate_tail_ratio > P99_OVER_MEDIAN_MAX_RATIO:
+            failures.append(f"{mode}: candidate p99/median slice-cost ratio {candidate_tail_ratio:.3f} exceeds {P99_OVER_MEDIAN_MAX_RATIO:.1f}; inspect tail; actual per-NPC fairness remains determined by measured update gaps")
         if fma_cost > COST_LIMIT_PCT:
             failures.append(
                 f"{mode}: FMA-off median cost {fma_cost:.3f}% exceeds {COST_LIMIT_PCT:.1f}%"
