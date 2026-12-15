@@ -112,7 +112,7 @@ def _diff(left, right, path="$"):
 
 def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
     seed = 0x5E17
-    control = NPCBrain(seed=seed)
+    control = NPCBrain(ticks_per_game_day=86400, seed=seed)
 
     # Prefix deliberately exercises blocked/stuck recovery, navigation cache,
     # prediction bookkeeping, and meta-monitor counters before checkpointing.
