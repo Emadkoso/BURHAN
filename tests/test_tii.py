@@ -270,3 +270,78 @@ def test_superseding_observation_does_not_keep_old_confidence():
     corroborated = engine.observe("gate", {"open": True}, confidence=0.4)
     assert corroborated.confidence == 0.4
 
+
+
+
+def test_ticks_per_game_day_is_required_and_positive():
+    with pytest.raises(TypeError):
+        TIIEngine()
+    for invalid in (0, -1):
+        with pytest.raises(ValueError, match="positive"):
+            TIIEngine(ticks_per_game_day=invalid)
+    for invalid in (True, 1.5, "10"):
+        with pytest.raises(TypeError, match="integer"):
+            TIIEngine(ticks_per_game_day=invalid)
+
+
+def test_schema_v3_persists_logical_ticks_and_independent_sequences():
+    engine = TIIEngine(ticks_per_game_day=100)
+    engine.advance_tick()
+    first = engine.observe("fact", {"value": 1})
+    first_created_sequence = first.created_sequence
+    engine.advance_tick()
+    engine.observe("fact", {"value": 2})
+    assert first.created_tick == 1
+    assert first.updated_tick == 2
+    assert first.updated_sequence > first_created_sequence
+    snapshot = engine.to_dict()
+    assert snapshot["schema_version"] == 3
+    assert snapshot["current_tick"] == 2
+    restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
+    assert restored.current_tick == 2
+    assert restored.current_sequence == engine.current_sequence
+    assert restored.knowledge_nodes["fact"].updated_tick == 2
+
+
+def test_eviction_uses_logical_tick_and_sequence_not_wall_clock():
+    engine = TIIEngine(ticks_per_game_day=86400, memory_limit=1)
+    old = engine.observe("old", {"v": 1})
+    engine.advance_tick()
+    new = engine.observe("new", {"v": 2})
+    old.updated_at = 9999999999.0
+    new.updated_at = 1.0
+    engine._enforce_limits()
+    assert "old" not in engine.knowledge_nodes
+    assert "new" in engine.knowledge_nodes
+
+
+def test_schema_v2_tii_snapshot_is_rejected():
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_LEGACY_FORMAT"):
+        TIIEngine.from_dict({"schema_version": 2})
+
+
+def test_npcbrain_v2_snapshot_is_rejected_before_tii_restore():
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_LEGACY_FORMAT"):
+        NPCBrain.from_dict({"state_version": 2, "tii": {"schema_version": 3}})
+
+
+def test_finalize_episode_does_not_advance_logical_tick():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=1)
+    before = brain.tii.current_tick
+    brain.finalize_episode("logical-time", True, 3)
+    assert brain.tii.current_tick == before
+
+
+def test_step_and_cached_fallback_advance_exactly_one_logical_tick():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=2)
+    obs = WorldObservation(
+        step=1, position=(0, 0), energy=100, max_energy=100,
+        active_goal=(2, 2), visible_cells=[],
+    )
+    brain.step(obs)
+    assert brain.tii.current_tick == 1
+    brain.step_cached_fast(WorldObservation(
+        step=2, position=(0, 0), energy=100, max_energy=100,
+        active_goal=(2, 2), visible_cells=[],
+    ))
+    assert brain.tii.current_tick == 2
