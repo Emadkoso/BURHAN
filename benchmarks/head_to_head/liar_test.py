@@ -44,13 +44,13 @@ def _guarded_run(adapter, scenario):
     return validate_result(result)
 
 
+def _canonical_bytes(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
 def _same_replay(left: dict, right: dict) -> bool:
-    return (
-        left["state_snapshot_1"] == right["state_snapshot_1"]
-        and left["state_snapshot_2"] == right["state_snapshot_2"]
-        and left["belief_state"] == right["belief_state"]
-        and left["decision_trace"] == right["decision_trace"]
-    )
+    keys = ("state_snapshot_1", "state_snapshot_2", "belief_state", "decision_trace")
+    return all(_canonical_bytes(left[key]) == _canonical_bytes(right[key]) for key in keys)
 
 
 def _sentience_liar(result: dict) -> tuple[bool, dict]:
