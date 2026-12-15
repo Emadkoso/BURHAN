@@ -39,8 +39,6 @@ def _runtime_state(brain: NPCBrain) -> dict:
         "rng_state": brain.rng.getstate(),
         "episode_false_trust": brain._episode_false_trust,
         "last_evidence_assessment": deepcopy(brain._last_evidence_assessment),
-        "last_tick_time_ms": brain.last_tick_time_ms,
-        "tick_times_ms": list(brain.tick_times_ms),
         "anti_stuck": {
             "stall_threshold": anti.stall_threshold,
             "oscillation_window": anti.oscillation_window,
