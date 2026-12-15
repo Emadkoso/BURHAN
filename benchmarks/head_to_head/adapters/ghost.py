@@ -84,6 +84,8 @@ class GhostAdapter:
         scenario = validate_scenario(canonical_scenario)
         native_input = self.translate(scenario)
         api = self._api_type()
+        for _ in range(int(scenario["tick"])):
+            api.tick()
         snapshot_1 = deepcopy(api.snapshot())
         api.record_fact(**native_input["fact"])
         api.report(**native_input["report"])
