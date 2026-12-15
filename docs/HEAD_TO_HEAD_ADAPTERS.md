@@ -40,7 +40,7 @@ The smoke adapters set measurement results to not_verified. They do not claim to
 - Pinned API: thespis.api.Game, Session, and Claim; tested against package version 0.6.0.
 - Belief.conf is the projected probability (subjective-logic belief mass); the full opinion triple b/d/u is preserved.
 - Each Evidence record exposes source, conf, against, and event ID. Source evidence confidence is not the same as trust_in.
-- trust_in remains an integer on the native [-5,+5] scale. Thespis maps this to testimony credence internally; the adapter never normalizes the integer.
+- trust_in remains an integer on the native [-5,+5] scale. Thespis maps this to testimony credence internally; the adapter never normalizes the integer. The canonical tile proposition is translated to a native actor/place/time claim because Thespis Claim.a and Claim.b are actor identities, not arbitrary entity strings.
 - Decision.reason is a string; native Decision does not expose a numeric confidence field, so canonical confidence is null.
 
 ### Ghost
