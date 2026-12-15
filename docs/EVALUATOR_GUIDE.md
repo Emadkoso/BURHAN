@@ -43,4 +43,4 @@ The bundle includes `libsentience_core.so` built by `make -C sentience/core/nati
 - NPC Brain's core decision path is local and does not require a hosted LLM.
 - The host game remains responsible for validating and executing proposed actions.
 - Performance results must be read with their workload and environment in [the performance report](docs/PERFORMANCE_SCALABILITY_REPORT.md).
-- Commercial distribution remains blocked on the rights/provenance audit and legal review. See [IP Audit](IP_AUDIT_CLEANUP.md), [Rights Audit](docs/RIGHTS_AUDIT.md), and [LICENSE-COMMERCIAL.md).
+- Commercial distribution remains blocked on the rights/provenance audit and legal review. See [IP Audit](IP_AUDIT_CLEANUP.md) and [Rights Audit](docs/RIGHTS_AUDIT.md).
