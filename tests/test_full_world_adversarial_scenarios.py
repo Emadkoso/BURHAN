@@ -26,7 +26,7 @@ START = (1, 3)
 GOAL = (7, 3)
 CACHE = (2, 1)
 FALSE_REPORT_TARGET = (2, 3)
-DYNAMIC_WALL = (4, 2)
+DYNAMIC_WALL = (4, 1)
 
 
 def _world_cells(step: int, cache_collected: bool) -> list[CellPerception]:
