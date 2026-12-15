@@ -58,14 +58,17 @@ jobs:
   compare-platform-fingerprints:
     name: Compare Linux and Apple Silicon replay fingerprints
     needs: replay
+    if: always()
     runs-on: ubuntu-22.04
     steps:
       - name: Download Linux diagnostics
+        if: always()
         uses: actions/download-artifact@v4
         with:
           name: qa-replay-linux-x86_64
           path: artifacts/linux
       - name: Download Apple Silicon diagnostics
+        if: always()
         uses: actions/download-artifact@v4
         with:
           name: qa-replay-macos-15-arm64
@@ -83,10 +86,23 @@ jobs:
           }
 
           def load_rows(path):
+              if not path.is_file():
+                  raise SystemExit(f"ERROR: required replay CSV artifact is missing: {path}")
+              if path.stat().st_size == 0:
+                  raise SystemExit(f"ERROR: replay CSV artifact is empty: {path}")
               with path.open(newline="", encoding="utf-8") as stream:
                   reader = csv.DictReader(stream)
-                  if not reader.fieldnames:
-                      raise SystemExit(f"ERROR: CSV has no header: {path}")
+                  expected_fields = [
+                      "tick", "action", "algorithm_used", "is_escaping_stuck",
+                      "info_loss", "target_x", "target_y", "has_target",
+                      "cached_fast_hit", "confidence", "confidence_bits",
+                      "stress", "stress_bits", "uncertainty", "uncertainty_bits",
+                      "nodes_expanded",
+                  ]
+                  if reader.fieldnames != expected_fields:
+                      raise SystemExit(
+                          f"ERROR: unexpected CSV header in {path}: {reader.fieldnames}"
+                      )
                   rows = list(reader)
                   expected = list(range(1, 5001))
                   actual = []
