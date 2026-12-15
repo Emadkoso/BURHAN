@@ -1127,3 +1127,10 @@ def test_recall_decay_uses_logical_game_ticks_not_wall_clock():
     brain._recall("gate open", diagnostics=stale_diagnostics)
     assert stale_diagnostics[0]["age_days"] == 30
     assert stale_diagnostics[0]["recency_factor"] < fresh_factor
+
+
+
+def test_agent_brain_uses_documented_logical_tick_default():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    assert brain.ticks_per_game_day == 86400
+    assert brain.memory.ticks_per_game_day == 86400
