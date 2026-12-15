@@ -212,6 +212,10 @@ def main():
             f"{mode}: FMA-off p99 cost increase={p99_cost_pct:.3f}% -> {p99_decision} "
             f"(PASS <=50%; INVESTIGATE >50%..100%; REJECT >100%)"
         )
+        if p99_decision == "INVESTIGATE":
+            print(f"NEXT: hold TU-level acceptance and investigate the {mode} p99 tail.")
+        elif p99_decision == "REJECT_TU_LEVEL":
+            print(f"NEXT: reject TU-level FMA setting for {mode}; run isolated function-level FMA experiments (3 controlled repetitions per variant).")
         if p99_decision != "PASS":
             failures.append(f"{mode}: p99 policy decision is {p99_decision} ({p99_cost_pct:.3f}% increase)")
         if p99_stability > P99_STABILITY_WARN_PCT:
