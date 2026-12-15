@@ -1,3 +1,8 @@
+## Unreleased — V11 exploration-preference ablation
+- Add a paired 40-seed experiment comparing SENTIENCE Full with the uncertainty-triggered frontier-exploration preference disabled.
+- Preserve the Dynamic Facility scenario, seeds, energy budget, and core engine implementation; retain fallback frontier search and report action counts and blocked moves.
+- Explicitly distinguish this narrow ablation from a nonexistent `exploration_rate=0` setting; retain the JSON report as a CI artifact.
+
 ## Unreleased — Visible V11 real-game benchmark results
 - Replace the silent 40-seed V11 real-game comparison invocation with a visible JSON report and a retained GitHub Actions artifact for each Python matrix version.
 - Preserve the existing benchmark implementation and scalability smoke check; this change exposes results without altering agents, scenarios, seeds, or scoring.
