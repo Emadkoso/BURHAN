@@ -300,6 +300,16 @@ int main(int argc, char** argv) {
         std::cerr << "PASS: synthetic >0.1% population failure maps to CLI exit code 2\n";
         return 2; // CLI-only benchmark failure code; unrelated to SentienceStatus enum values.
     }
+    if (argc == 2 && std::string(argv[1]) == "--self-test-threshold-boundaries") {
+        const bool just_below = fairness_gate_pass(kMaxFailureRatePct - 0.001);
+        const bool just_above = fairness_gate_pass(kMaxFailureRatePct + 0.001);
+        if (!just_below || just_above) {
+            std::cerr << "FAIL: fairness threshold boundary classification is inconsistent\\n";
+            return 1;
+        }
+        std::cout << "PASS: <=0.1% classifies PASS and >0.1% classifies FAIL\\n";
+        return 0;
+    }
     if (argc == 2 && std::string(argv[1]) == "--self-test-real-fail-gate") {
         Summary real_case;
         if (!run_case(1.0, false, 0, real_case)) {
