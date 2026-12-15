@@ -2,7 +2,7 @@ name: SENTIENCE CI
 
 on:
   push:
-    branches: [ main, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability, benchmark/native-decision-replay ]
+    branches: [ main, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability, benchmark/native-decision-replay, benchmark/decision-replay-seed-matrix ]
   pull_request:
     branches: [ main, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
 
