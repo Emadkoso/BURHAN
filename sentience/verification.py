@@ -20,7 +20,7 @@ from sentience.al_mizan import (
 
 def _normalize_claim(claim: str) -> str:
     """Normalize whitespace and Unicode for exact-text claim binding only."""
-    return re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
 
 
 def verify(
