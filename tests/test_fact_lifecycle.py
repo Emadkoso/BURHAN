@@ -16,6 +16,19 @@ class ScriptedModel:
         return self.outputs.pop(0)
 
 
+def recall_diagnostic_message(brain):
+    diag = getattr(brain, "_last_recall_diagnostics", {})
+    checks = diag.get("candidate_id_checks", [])
+    lines = [
+        f"raw_candidates_count={diag.get('raw_candidates_count')}",
+        f"candidate_id_checks={checks}",
+        f"raw_candidates={diag.get('raw_candidates')}",
+        f"mizan_decision={diag.get('mizan_decision')}",
+        f"mizan_reason={diag.get('mizan_reason')}",
+    ]
+    return "\n".join(lines)
+
+
 def test_arabic_negation_is_not_a_correction():
     memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
@@ -45,7 +58,7 @@ def test_reverse_correction_response_is_latest_value():
     brain.run("اسم قطتي رعد")
     brain.run("لا، اسمها رعود")
     result = brain.run("ما اسم قطتي؟")
-    assert result["response"] == "رعود"
+    assert result["response"] == "رعود", recall_diagnostic_message(brain)
 
 
 def test_update_creates_new_tii_node_and_supersedes_old():
@@ -109,8 +122,8 @@ def test_fact_persists_and_is_recalled_after_restart(tmp_path):
         persistence_path=str(path), agent_id="fact-agent",
     )
     result = second.run("ما اسم قطتي؟")
-    assert result["memory_hits"] >= 1
-    assert "رعود" in json.dumps(result["memory_recall"], ensure_ascii=False)
+    assert result["memory_hits"] >= 1, recall_diagnostic_message(second)
+    assert "رعود" in json.dumps(result["memory_recall"], ensure_ascii=False), recall_diagnostic_message(second)
     assert second.memory.working_memory["fact_lifecycle_v1"]["pet_name"]["value"] == "رعود"
 
 
@@ -127,9 +140,9 @@ def test_recall_returns_only_latest_corrected_value():
     brain.run("لا، اسمها رعد")
     result = brain.run("ما اسم قطتي؟")
     recalled_json = json.dumps(result["memory_recall"], ensure_ascii=False)
-    assert "رعد" in result["response"]
-    assert "رعد" in recalled_json
-    assert "رعود" not in recalled_json
+    assert "رعد" in result["response"], recall_diagnostic_message(brain)
+    assert "رعد" in recalled_json, recall_diagnostic_message(brain)
+    assert "رعود" not in recalled_json, recall_diagnostic_message(brain)
 
 
 
@@ -146,9 +159,9 @@ def test_recall_after_correction_does_not_return_old_value():
     brain.run("لا، اسمها رعد")
 
     candidates = brain._recall("ما اسم قطتي")
-    assert len(candidates) >= 1
-    assert any("رعد" in str(c.get("properties", {}).get("value", "")) for c in candidates)
-    assert all("رعود" not in str(c.get("properties", {}).get("value", "")) for c in candidates)
+    assert len(candidates) >= 1, recall_diagnostic_message(brain)
+    assert any("رعد" in str(c.get("properties", {}).get("value", "")) for c in candidates), recall_diagnostic_message(brain)
+    assert all("رعود" not in str(c.get("properties", {}).get("value", "")) for c in candidates), recall_diagnostic_message(brain)
 
 
 def test_model_output_is_not_promoted_to_user_fact():
