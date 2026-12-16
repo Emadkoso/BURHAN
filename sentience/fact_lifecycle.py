@@ -101,6 +101,12 @@ class FactLifecycleManager:
         if previous == parsed["value"]:
             return {"status": "unchanged", "key": "pet_name", "value": previous}
         previous_node_id = existing.get("evidence_node_id") if existing else None
+        if existing and not previous_node_id:
+            # Backward compatibility for snapshots written before evidence nodes
+            # became versioned: preserve and supersede the legacy node if present.
+            legacy_id = "user_fact:pet_name"
+            if legacy_id in self.memory.knowledge_nodes:
+                previous_node_id = legacy_id
         if previous is not None:
             history.append({
                 "value": previous, "evidence_node_id": previous_node_id,
