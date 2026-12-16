@@ -459,7 +459,7 @@ class UniversalAgentBrain:
         # losing a structured fact when generic lexical ranking sees only a
         # short Arabic query, while retaining provenance and normal ranking.
         fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
-        canonical_fact_node_ids = set()
+        canonical_fact_evidence_node_ids = set()
         if isinstance(fact_state, dict):
             for fact_key, fact in fact_state.items():
                 if not isinstance(fact, dict):
@@ -467,10 +467,17 @@ class UniversalAgentBrain:
                 fact_text = str(fact.get("retrieval_text") or fact.get("text") or fact.get("value") or "")
                 if not fact_text:
                     continue
-                # The structured lifecycle record and its TII KnowledgeNode are
-                # two representations of one fact, not independent evidence.
+                # Deduplicate by exact evidence-node identity, never by text.
+                # The current record and its history own every fact evidence node.
+                current_evidence_id = fact.get("evidence_node_id")
+                if isinstance(current_evidence_id, str) and current_evidence_id:
+                    canonical_fact_evidence_node_ids.add(current_evidence_id)
+                for historical in fact.get("history", []):
+                    if isinstance(historical, dict):
+                        historical_id = historical.get("evidence_node_id")
+                        if isinstance(historical_id, str) and historical_id:
+                            canonical_fact_evidence_node_ids.add(historical_id)
                 candidate_id = "user_fact:%s" % fact_key
-                canonical_fact_node_ids.add(candidate_id)
                 score = rank(
                     fact_text, float(fact.get("confidence", 0.9)),
                     int(fact.get("updated_tick", 0)),
@@ -487,10 +494,10 @@ class UniversalAgentBrain:
                     }, fact_text))
 
         for node in self.memory.knowledge_nodes.values():
-            # Do not rank the TII evidence node a second time: AL-MIZAN must
-            # assess one canonical candidate rather than reject duplicate
-            # representations of the same user assertion as an ambiguous tie.
-            if node.node_id in canonical_fact_node_ids:
+            # FactLifecycle owns current-value recall. TII nodes referenced by
+            # the current record or history are evidence-only, including stale
+            # versions; exact node IDs prevent duplicate and stale-value recall.
+            if node.node_id in canonical_fact_evidence_node_ids:
                 continue
             if current_node_id and node.node_id == current_node_id:
                 continue
