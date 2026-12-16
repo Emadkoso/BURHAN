@@ -1,3 +1,8 @@
+## Unreleased — Claim verification MVP
+- Add a fail-closed `verify(claim, evidence)` API that rejects claims without current, independently host-verified evidence bound to the exact claim.
+- Preserve AL-MIZAN's existing evidence assessment API; add focused tests for missing/mismatched, unverified, superseded, low-confidence, and conflicting evidence.
+- Document the trust boundary: the gate does not independently retrieve sources, prove authenticity, or establish objective truth.
+
 ## Unreleased — Canonical fact authority and versioned TII evidence
 - Make FactLifecycle the sole authority for current fact values; retain each accepted version as a distinct TII evidence node.
 - Mark superseded evidence nodes with successor IDs while preserving their original values and provenance; exclude historical fact nodes from current recall by exact evidence-node identity.
