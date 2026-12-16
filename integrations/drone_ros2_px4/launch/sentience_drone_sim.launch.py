@@ -15,7 +15,7 @@ def generate_launch_description():
                 "cruise_altitude_m": 12.0,
                 "max_speed_mps": 15.0,
                 "battery_reserve_fraction": 0.30,
-                "auto_arm_sitl": True,
+                "auto_arm_sitl": False,
             }],
         )
     ])
