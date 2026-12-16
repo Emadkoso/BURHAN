@@ -55,6 +55,9 @@ def test_fact_persists_and_is_recalled_after_restart(tmp_path):
         ScriptedModel([encoded("تم.")]), persistence_path=str(path), agent_id="fact-agent"
     )
     first.run("اسم قطتي رعود")
+    assert path.exists()
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["working_memory"]["fact_lifecycle_v1"]["pet_name"]["value"] == "رعود"
     second = UniversalAgentBrain(
         ScriptedModel([encoded("اسم قطتك رعود.")]),
         persistence_path=str(path), agent_id="fact-agent",
