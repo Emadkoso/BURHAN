@@ -1,0 +1,28 @@
+name: SENTIENCE Drone Offline Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "sentience_drone/**"
+      - "tests/test_drone_autonomy.py"
+      - "integrations/drone_ros2_px4/**"
+      - ".github/workflows/drone-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-drone-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic offline drone tests
+        run: |
+          python -m pip install --upgrade pip pytest
+          python -m pytest tests/test_drone_autonomy.py -v
+      - name: Build and test native C++17 core
+        run: make test
