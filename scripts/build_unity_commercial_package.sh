@@ -5,14 +5,14 @@ VERSION=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' "$ROOT/pyproject.toml")
 test -n "$VERSION"
 
 # DLL must come from a real Unity 2021.3 Editor import/build of this exact revision.
-UNITY_RUNTIME_DLL=\${UNITY_RUNTIME_DLL:-"$ROOT/dist/unity-build/Sentience.CognitiveAI.Runtime.dll"}
-SBOM_FILE=\${SBOM_FILE:-"$ROOT/dist/unity-build/SBOM.json"}
-SOURCE_COMMIT=\${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)}
-case "$SOURCE_COMMIT" in
-  [0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;
-  *) echo "SOURCE_COMMIT must be the exact 40-character source commit SHA" >&2; exit 2 ;;
-esac
-test "\${#SOURCE_COMMIT}" -eq 40 || { echo "SOURCE_COMMIT must be 40 characters" >&2; exit 2; }
+UNITY_RUNTIME_DLL=${UNITY_RUNTIME_DLL:-"$ROOT/dist/unity-build/Sentience.CognitiveAI.Runtime.dll"}
+SBOM_FILE=${SBOM_FILE:-"$ROOT/dist/unity-build/SBOM.json"}
+SOURCE_COMMIT=${SOURCE_COMMIT:-$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || true)}
+python3 - "$SOURCE_COMMIT" <<'PY'
+import re, sys
+if not re.fullmatch(r"[0-9a-f]{40}", sys.argv[1]):
+    raise SystemExit("SOURCE_COMMIT must be the exact 40-character lowercase Git SHA")
+PY
 
 test -s "$UNITY_RUNTIME_DLL" || {
   echo "Missing compiled Unity runtime DLL: $UNITY_RUNTIME_DLL" >&2
