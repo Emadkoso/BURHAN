@@ -1,0 +1,223 @@
+name: SENTIENCE CI
+
+on:
+  push:
+    branches: [ main, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability ]
+  pull_request:
+    branches: [ main, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
+
+permissions:
+  contents: read
+
+jobs:
+  python-sdk-and-benchmarks:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Verify release version consistency
+        run: make check-version
+      - name: Require changelog updates for pull requests
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only "origin/${BASE_REF}...HEAD" | grep -Fxq 'CHANGELOG.md' || {
+            echo "Every pull request must update CHANGELOG.md."
+            exit 1
+          }
+      - name: Run tests and native adapter lifecycle with ASAN
+        run: make test
+      - name: Run five-minute evaluator demo
+        run: python -m sentience.evaluator_demo
+      - name: Run Python-level network guard tests including local HTTP positive test
+        run: python -m pytest tests/test_head_to_head_network_guard.py -q
+      - name: Install syscall audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace util-linux iproute2
+      - name: Run offline guard with loopback disabled, listener check, and strace
+        run: |
+          chmod +x scripts/run_offline_guarded.sh
+          scripts/run_offline_guarded.sh "$pythonLocation/bin/python" -m pytest tests/test_head_to_head_network_guard.py -q -k "not live_mock_ollama"
+      - name: Validate paired live-model benchmark CLI
+        run: python benchmarks/agent_brain_paired.py --help >/dev/null
+      - name: Run credential-free paired Agent Brain probe
+        run: python benchmarks/agent_brain_offline_probe.py
+      - name: Run 1,000-task deterministic Agent Brain runtime suite
+        run: python benchmarks/agent_brain_1000_offline.py --output agent-brain-1000-offline-results.json
+      - name: Upload 1,000-task offline evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-1000-offline-${{ matrix.python-version }}-${{ github.sha }}
+          path: agent-brain-1000-offline-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run verified-feedback transfer benchmark
+        run: python benchmarks/agent_brain_feedback_transfer.py --output agent-brain-feedback-transfer-results.json
+      - name: Upload verified-feedback transfer report
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-feedback-transfer-${{ matrix.python-version }}-${{ github.sha }}
+          path: agent-brain-feedback-transfer-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run Python examples
+        run: |
+          for f in examples/python/*.py; do PYTHONPATH="$PWD" python "$f"; done
+      - name: Validate real-game experiment & scalability smoke check
+        run: |
+          python -m benchmarks.v11_real_game_experiment >/dev/null
+          python -m benchmarks.run_all --benchmark scale_200npc --fps-mode real
+      - name: Check documentation & version consistency
+        run: |
+          sh -n run_full_benchmark.sh
+
+  python-distribution-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build --sdist --wheel --outdir dist
+          python -m twine check dist/*
+          sha256sum dist/* | tee dist/SHA256SUMS.txt
+      - name: Install wheel in an isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sentience-wheel-venv"
+          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -m pip install --no-deps dist/*.whl
+          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -c "from sentience import Brain; print('wheel import OK:', type(Brain()).__name__)"
+      - name: Upload verified distributions and checksums
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-python-distributions-${{ github.sha }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  release-archive-install-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build clean release archive
+        run: |
+          sh scripts/package_release_candidate.sh
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
+          test -n "$VERSION"
+          ARCHIVE="dist/sentience-$VERSION"
+          test -f "$ARCHIVE/pyproject.toml"
+          test -f "$ARCHIVE/LICENSE"
+          test -f "$ARCHIVE/NOTICE"
+          test -f "$ARCHIVE/sentience/__init__.py"
+      - name: Build public evaluation bundle
+        run: |
+          make release-eval
+          VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+          test -f "dist/sentience-eval-$VERSION.tar.gz"
+          test -f dist/eval/MANIFEST.txt
+          test ! -e dist/eval/archive
+      - name: Install archive in isolated environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sentience-archive-venv"
+          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --upgrade pip
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
+          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/sentience-$VERSION"
+          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -c "from sentience import Brain; b=Brain(); print('archive import OK:', type(b).__name__)"
+
+  portable-unity-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native adapter ABI
+        run: make -C sentience/core/native
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Build portable Unity runtime target
+        run: dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework netstandard2.1
+      - name: Build and test portable Unity core
+        run: |
+          LD_LIBRARY_PATH=sentience/core/native/build dotnet run --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0
+          env -u LD_LIBRARY_PATH dotnet run --no-build --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0 -- --verify-native-fallback
+  previous-testpypi-release-install-verification:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install published SENTIENCE from TestPyPI in a clean environment
+        run: |
+          python -m venv "$RUNNER_TEMP/sentience-testpypi-venv"
+          "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -m pip install --no-deps --index-url https://test.pypi.org/simple/ "sentience-npc==1.5.0"
+          "$RUNNER_TEMP/sentience-testpypi-venv/bin/python" -c "from importlib.metadata import version; from sentience import Brain; assert version('sentience-npc') == '1.5.0'; print('TestPyPI install OK:', version('sentience-npc'), type(Brain()).__name__)"
+
+  head-to-head-adapters:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.12 for pinned adapter SDKs
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE and pinned competitor SDKs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install -r requirements-dev.txt
+          pip install "thespis-sdk==0.6.0"
+          mkdir -p "$RUNNER_TEMP/ghost-wheel"
+          pip download --no-deps --only-binary=:all: --dest "$RUNNER_TEMP/ghost-wheel" "ghocentric-ghost-engine==1.12.0"
+          WHEEL="$(find "$RUNNER_TEMP/ghost-wheel" -maxdepth 1 -name '*.whl' -print -quit)"
+          test -n "$WHEEL"
+          echo "cf367638afdb1744e315b1f908ba88bf9d23e11a801b34f57c58a3d4be1af983  $WHEEL" | sha256sum --check
+          pip install --no-deps "$WHEEL"
+      - name: Verify adapter load and canonical round-trip
+        run: python -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Install syscall audit tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y strace util-linux iproute2
+      - name: Run adapter tests under OS-level offline audit
+        run: |
+          chmod +x scripts/run_offline_guarded.sh
+          scripts/run_offline_guarded.sh "$(command -v python)" -m pytest tests/test_head_to_head_adapters.py -q
+      - name: Run preregistered Liar Test under OS-level offline audit
+        run: |
+          scripts/run_offline_guarded.sh "$(command -v python)" -m benchmarks.head_to_head.liar_test --output "$RUNNER_TEMP/liar-test-results.json"
+      - name: Upload 27-cell Liar Test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: head-to-head-liar-test-results
+          path: ${{ runner.temp }}/liar-test-results.json
+          if-no-files-found: error
+          retention-days: 30

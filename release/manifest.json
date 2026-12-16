@@ -1,0 +1,27 @@
+{
+  "name": "SENTIENCE",
+  "version": "1.5.1-rc.1",
+  "branch": "release/sentience-1.5.1-rc.1",
+  "release_commit": null,
+  "abi_major": 1,
+  "abi_minor": 0,
+  "commit_created": false,
+  "publish_ready": false,
+  "engine_classifications": {
+    "unity": "OFFICIAL TARGET; UNITY EDITOR AND PLAY MODE VERIFICATION PENDING",
+    "unreal": "COMMUNITY-MAINTAINED, SOURCE-LEVEL ONLY, NO RUNTIME VERIFICATION",
+    "godot": "COMMUNITY-MAINTAINED, SOURCE-LEVEL ONLY, NO RUNTIME VERIFICATION",
+    "native_c": "RUNTIME TESTED; RELEASE QUALIFICATION MUST BE RECORDED SEPARATELY"
+  },
+  "excluded_artifacts": [
+    "build/",
+    "bin/",
+    "obj/",
+    "__pycache__/",
+    ".pytest_cache/"
+  ],
+  "release_status": "release_candidate_validation",
+  "license": "Proprietary (rights-cleared SENTIENCE-owned components only; third-party and historical notices remain applicable)",
+  "source_distribution": "private_repository_only",
+  "commercial_distribution": "compiled_deliverables_only_after_rights_audit"
+}
