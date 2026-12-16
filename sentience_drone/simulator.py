@@ -122,13 +122,13 @@ def run_mission(scenario:str="tunnel_collapse",seed:int=7,config:Optional[DroneC
     while ticks<18000:
         pos=sim.p
         # Mid-flight tunnel collapse: local observation invalidates the straight route.
-        if scenario=="tunnel_collapse" and not collapse_inserted and ticks>=350:
+        if scenario=="tunnel_collapse" and not collapse_inserted and ticks>=20:
             obstacle.extend([((47.,0.,c.cruise_altitude),4.0),((50.,-4.,c.cruise_altitude),3.0)])
             belief.observe((47.,0.,c.cruise_altitude),True); belief.observe((50.,-4.,c.cruise_altitude),True)
             route=[(36.,8.,c.cruise_altitude),(58.,8.,c.cruise_altitude),(72.,0.,c.cruise_altitude),target]
             waypoint=0; collapse_inserted=True
         if not returning and scenario=="low_battery" and sim.energy<=c.battery_wh*0.95:
-            returning=True; waypoint=0
+            returning=True; waypoint=0; route=[home]
         if not returning and not reached and norm(sub(target,pos))<2.0:
             reached=True; returning=True; waypoint=0
         if returning:
