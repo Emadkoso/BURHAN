@@ -1,3 +1,8 @@
+## Unreleased — Compiled Unity commercial package assembly
+- Add a fail-closed assembler for a compiled-only Unity package, requiring a Unity Editor-produced runtime DLL, an exact source commit, and a CycloneDX/SPDX JSON SBOM.
+- Rebuild the Linux x86_64 native library from source, generate file and archive SHA-256 checksums, and reject source/debug/object files from the customer package.
+- Explicitly classify the output as a candidate artifact; Unity Editor, Play Mode, player-build, rights, and customer acceptance are not implied by assembly.
+
 ## Unreleased — Enterprise evaluation packaging and rights audit
 - Add a preliminary IP/license inventory with explicit ownership, binary-provenance, dependency, historical-distribution, and legal-review release blockers.
 - Remove superseded archive pages, the transient audit log, and the obsolete draft commercial-license file from the working tree while preserving Git history; exclude historical/generated result artifacts from release packaging.
