@@ -80,6 +80,8 @@ class AlMizanGovernance:
             raise ValueError("quote must be non-empty")
         if not isinstance(item.verified, bool) or not isinstance(item.superseded, bool):
             raise TypeError("verified and superseded must be bool values")
+        if not isinstance(item.claim, str):
+            raise TypeError("claim must be a string")
         if isinstance(item.confidence, bool) or not isinstance(item.confidence, (int, float)):
             raise TypeError("confidence must be an int or float")
         AlMizanGovernance._unit_interval(item.confidence, "confidence")

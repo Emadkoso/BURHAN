@@ -56,6 +56,7 @@ __all__ = [
     "EvidenceAssessment",
     "EvidenceDecision",
     "EvidenceItem",
+    "verify",
     "TIIEngine",
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",
