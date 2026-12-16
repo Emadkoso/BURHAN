@@ -3,6 +3,8 @@
 - `Native core cross-platform builds` now also writes `SentienceCognitiveAI-<version>.unitypackage` next to the Package Manager tarball, checks that all three native libraries are inside it, and covers both files in `SHA256SUMS.txt`.
 - Add the `Unity asset` workflow: builds the Unity asset from a fresh Linux, Windows and macOS build on demand and on `v*` tags, and attaches the `.unitypackage`, the tarball and checksums to that tag's GitHub release (creating a draft release if none exists). The native workflow can now be called by other workflows.
 - Add time limits to the native, Unity and Godot jobs and to the C consumer test, so a hang fails with a clear message instead of running until cancelled, and let a newer push to the same pull request replace a run in progress.
+- Move the Godot GDExtension build into its own `Godot GDExtension builds` workflow that runs only when the extension, the native core or the workflow changes, so the native and Unity results no longer wait on godot-cpp, and the Unity asset release doesn't either.
+- Build with `--parallel 4` instead of `--parallel` with no number. With Make (Linux and macOS) an unbounded `--parallel` starts a compiler for every godot-cpp file at once, which can run the runner out of memory and stall the job; this is the likely reason the first native run on `main` was cancelled.
 - Add tests for the Unity package script (`tests/test_unity_package_script.py`).
 
 ## Unreleased — Windows and macOS native builds

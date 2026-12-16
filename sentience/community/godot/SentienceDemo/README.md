@@ -38,14 +38,14 @@ cmake -S sentience/community/godot/SentienceGDExtension \
   -B sentience/community/godot/SentienceGDExtension/build \
   -DGODOT_CPP_PATH=/path/to/godot-cpp \
   -DCMAKE_BUILD_TYPE=Release
-cmake --build sentience/community/godot/SentienceGDExtension/build --config Release
+cmake --build sentience/community/godot/SentienceGDExtension/build --config Release --parallel 4
 ```
 
 The same command works on Linux, Windows (Visual Studio) and macOS; the
 platform suffix in the library name follows the host. On macOS add
 `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` to build the universal library that
 `sentience_native.gdextension` names. CI builds all three in
-`.github/workflows/native-cross-platform.yml`.
+`.github/workflows/godot-gdextension.yml`.
 
 The build writes the extension library into `SentienceDemo/addons/sentience_ai/bin`; the `sentience_native.gdextension` manifest in the demo addon loads that library.
 

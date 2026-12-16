@@ -1,0 +1,83 @@
+name: Godot GDExtension builds
+
+# Builds the Godot 4.3 GDExtension (godot-cpp plus the SENTIENCE native core)
+# for Linux, Windows and macOS and checks each library matches the names in
+# sentience_native.gdextension. godot-cpp is large, so this runs only when the
+# extension, the native core or this workflow changes.
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "sentience/community/godot/**"
+      - "sentience/core/native/**"
+      - ".github/workflows/godot-gdextension.yml"
+  pull_request:
+    paths:
+      - "sentience/community/godot/**"
+      - "sentience/core/native/**"
+      - ".github/workflows/godot-gdextension.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: godot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  godot-gdextension:
+    name: godot gdextension (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            cmake_args: ""
+          - name: windows-x86_64
+            os: windows-2022
+            cmake_args: "-A x64"
+          - name: macos-universal
+            os: macos-14
+            cmake_args: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: "4.3"
+          path: godot-cpp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
+            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+      - name: Build
+        # A bounded job count: "--parallel" with no number runs make with no
+        # limit, which starts hundreds of compilers at once for godot-cpp and
+        # can run the runner out of memory until the job stalls.
+        run: cmake --build build-gdext --config Release --parallel 4
+      - name: Check the library matches sentience_native.gdextension
+        shell: bash
+        run: |
+          BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
+          ls -la "$BIN"
+          case "${{ runner.os }}" in
+            Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
+            Windows) test -f "$BIN/sentience_gdext.windows.release.x86_64.dll" ;;
+            macOS)   test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
+                     lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-gdextension-${{ matrix.name }}
+          path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          if-no-files-found: error
+          retention-days: 30
