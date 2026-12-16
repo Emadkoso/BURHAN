@@ -5,6 +5,7 @@ interpreted as a correction. This is intentionally a narrow first implementation
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import time
 from typing import Any, Dict, Optional
@@ -63,9 +64,19 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
 
 
 class FactLifecycleManager:
-    """Stores a single canonical pet-name fact with auditable change history."""
+    """Own current fact values; TII nodes are versioned, evidence-only records.
+
+    FactLifecycle is the sole read authority for the current value. Each accepted
+    version receives a distinct TII node. Superseded nodes remain as audit
+    evidence and are excluded from current-value recall by exact node identity.
+    """
 
     STORAGE_KEY = "fact_lifecycle_v1"
+
+    @staticmethod
+    def _node_id(turn_id: str) -> str:
+        digest = hashlib.sha256(str(turn_id).encode("utf-8")).hexdigest()[:20]
+        return "user_fact:pet_name:" + digest
 
     def __init__(self, memory: Any) -> None:
         self.memory = memory
@@ -89,28 +100,43 @@ class FactLifecycleManager:
         previous = existing.get("value") if existing else None
         if previous == parsed["value"]:
             return {"status": "unchanged", "key": "pet_name", "value": previous}
+        previous_node_id = existing.get("evidence_node_id") if existing else None
         if previous is not None:
             history.append({
-                "value": previous, "superseded_at": now,
-                "superseded_by_turn": turn_id,
+                "value": previous, "evidence_node_id": previous_node_id,
+                "superseded_at": now, "superseded_by_turn": turn_id,
             })
+        evidence_node_id = self._node_id(turn_id)
+        if previous_node_id:
+            # Preserve the old value and provenance; append explicit
+            # supersession metadata instead of replacing the old node.
+            self.memory.observe(
+                previous_node_id,
+                {"superseded": True, "superseded_by_node_id": evidence_node_id,
+                 "superseded_at": now},
+                source="fact_lifecycle_supersession",
+                evidence_level="user_reported", confidence=0.9,
+                node_type="UserFact",
+            )
         fact = {
             "key": "pet_name", "value": parsed["value"],
             "source": "user_input", "evidence_level": "user_reported",
             "confidence": 0.9, "created_at": existing.get("created_at", now) if existing else now,
             "updated_at": now, "turn_id": turn_id,
+            "evidence_node_id": evidence_node_id,
             "retrieval_text": "اسم قطتي هو %s (my cat's name is %s)" % (parsed["value"], parsed["value"]),
             "change_type": parsed["kind"], "history": history[-100:],
         }
         state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
         state["pet_name"] = fact
         self.memory.observe(
-            "user_fact:pet_name",
+            evidence_node_id,
             {
                 "fact_key": "pet_name", "value": fact["value"],
                 "text": "اسم قطتي هو %s (my cat's name is %s)" % (fact["value"], fact["value"]),
                 "source_turn_id": turn_id, "change_type": parsed["kind"],
-                "history": fact["history"],
+                "supersedes_node_id": previous_node_id,
+                "superseded": False,
             },
             source="user_input", evidence_level="user_reported",
             confidence=0.9, node_type="UserFact",
