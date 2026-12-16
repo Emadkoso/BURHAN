@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
 """ROS 2 / PX4 Offboard bridge using the SENTIENCE native C++ decision core.
 
-SITL integration only. A separate conservative speed envelope is applied
-before publishing NED position setpoints. Not certified for real aircraft.
+SITL integration only. The arm command is disabled unless auto_arm_sitl=true.
+Never connect this experimental node to a real aircraft.
 """
 import math
 import time
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
-from px4_msgs.msg import OffboardControlMode, TrajectorySetpoint, VehicleLocalPosition, VehicleCommand
-from sensor_msgs.msg import PointCloud2
-from sensor_msgs_py import point_cloud2
-from geometry_msgs.msg import PoseStamped
+from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint,
+                          VehicleLocalPosition, VehicleCommand, ObstacleDistance)
 from sentience.native_bridge import NativeNPCBrain
 from sentience.types import WorldObservation, CellPerception, SignClaim
 
@@ -24,50 +22,55 @@ class SentiencePX4Node(Node):
         self.declare_parameter("target_east_m", 0.0)
         self.declare_parameter("cruise_altitude_m", 12.0)
         self.declare_parameter("max_speed_mps", 15.0)
-        self.declare_parameter("lidar_topic", "/world/default/model/x500_lidar/link/lidar_sensor/sensor/lidar/scan/points")
+        self.declare_parameter("auto_arm_sitl", False)
         self.target = (float(self.get_parameter("target_north_m").value),
                        float(self.get_parameter("target_east_m").value))
         self.altitude = float(self.get_parameter("cruise_altitude_m").value)
         self.max_speed = float(self.get_parameter("max_speed_mps").value)
         self.max_accel = 4.5
+        self.auto_arm_sitl = bool(self.get_parameter("auto_arm_sitl").value)
         self.position = None
         self.velocity = (0.0, 0.0, 0.0)
+        self.heading = 0.0
         self.points = []
         self.beacon = None
         self.tick = 0
         self.offboard_started = False
-        # Fail closed: the node will not silently substitute a Python planner.
+        # Fail closed if libsentience_core.so is missing; no Python planner fallback.
         self.brain = NativeNPCBrain(seed=20261216)
         qos = QoSProfile(history=HistoryPolicy.KEEP_LAST, depth=5,
                          reliability=ReliabilityPolicy.BEST_EFFORT,
                          durability=DurabilityPolicy.VOLATILE)
         self.pos_sub = self.create_subscription(VehicleLocalPosition, "/fmu/out/vehicle_local_position", self.position_cb, qos)
-        self.lidar_sub = self.create_subscription(PointCloud2, str(self.get_parameter("lidar_topic").value), self.lidar_cb, qos)
-        self.beacon_sub = self.create_subscription(PoseStamped, "/sentience/beacon_claim", self.beacon_cb, 10)
+        self.lidar_sub = self.create_subscription(ObstacleDistance, "/fmu/out/obstacle_distance", self.obstacle_cb, qos)
+        self.beacon_sub = self.create_subscription(SignClaim if False else VehicleLocalPosition,
+                                                   "/sentience/beacon_claim_unused", lambda _: None, qos)
         self.offboard_pub = self.create_publisher(OffboardControlMode, "/fmu/in/offboard_control_mode", 10)
         self.setpoint_pub = self.create_publisher(TrajectorySetpoint, "/fmu/in/trajectory_setpoint", 10)
         self.command_pub = self.create_publisher(VehicleCommand, "/fmu/in/vehicle_command", 10)
         self.timer = self.create_timer(0.02, self.control_tick)
-        self.get_logger().info("SENTIENCE PX4 bridge ready; waiting for local position and LiDAR.")
+        self.get_logger().info("SENTIENCE PX4 bridge ready; waiting for PX4 local position and obstacle distance.")
 
     def position_cb(self, msg):
         self.position = (float(msg.x), float(msg.y), float(msg.z))
         self.velocity = (float(msg.vx), float(msg.vy), float(msg.vz))
+        self.heading = float(msg.heading)
 
-    def lidar_cb(self, msg):
+    def obstacle_cb(self, msg):
         pts = []
-        try:
-            for p in point_cloud2.read_points(msg, field_names=("x", "y", "z"), skip_nans=True):
-                x, y, z = float(p[0]), float(p[1]), float(p[2])
-                if math.isfinite(x+y+z) and 0.25 < math.sqrt(x*x+y*y+z*z) < 35.0:
-                    pts.append((x, y, z))
-        except Exception as exc:
-            self.get_logger().warning("LiDAR decode failed: %s" % exc)
+        increment = float(msg.increment)
+        offset = float(msg.angle_offset)
+        for i, raw in enumerate(msg.distances):
+            distance = float(raw) / 100.0
+            if raw == 65535 or distance <= 0.25 or distance > 35.0:
+                continue
+            angle = math.radians(offset + i * increment)
+            bx, by = distance * math.cos(angle), distance * math.sin(angle)
+            # Rotate body-frame FRD ray into local horizontal N/E.
+            north = bx * math.cos(self.heading) - by * math.sin(self.heading)
+            east = bx * math.sin(self.heading) + by * math.cos(self.heading)
+            pts.append((north, east, 0.0))
         self.points = pts
-
-    def beacon_cb(self, msg):
-        p = msg.pose.position
-        self.beacon = (float(p.x), float(p.y), float(p.z))
 
     def publish_vehicle_command(self, command, param1=0.0, param2=0.0):
         msg = VehicleCommand()
@@ -102,30 +105,23 @@ class SentiencePX4Node(Node):
         self.tick += 1
         if self.position is None:
             return
-        n, e, d = self.position
+        n, e, _ = self.position
         cells = []
         min_range = 35.0
-        for x, y, z in self.points:
-            rng = math.sqrt(x*x+y*y+z*z)
+        for north_offset, east_offset, _ in self.points:
+            rng = math.hypot(north_offset, east_offset)
             min_range = min(min_range, rng)
             if rng < 28.0:
-                cells.append(CellPerception(x=int(round(n+x)), y=int(round(e+y)), tile_type="wall"))
-        if self.beacon is not None:
-            bx, by, _ = self.beacon
-            cells.append(CellPerception(x=int(round(bx)), y=int(round(by)), tile_type="empty",
-                sign_claim=SignClaim(kind="goal", x=int(round(bx)), y=int(round(by))),
-                sign_source="external-beacon"))
+                cells.append(CellPerception(x=int(round(n+north_offset)),
+                                            y=int(round(e+east_offset)), tile_type="wall"))
         goal = (int(round(self.target[0])), int(round(self.target[1])))
         obs = WorldObservation(step=self.tick, position=(int(round(n)), int(round(e))),
-            energy=100.0, max_energy=100.0, visible_cells=cells, active_goal=goal,
-            scenario_name="px4-sitl")
+            energy=100.0, max_energy=100.0, visible_cells=cells,
+            active_goal=goal, scenario_name="px4-sitl")
         started = time.perf_counter_ns()
         decision = self.brain.step(obs)
         latency_ms = (time.perf_counter_ns() - started) / 1e6
-        if decision.target is not None:
-            target_n, target_e = float(decision.target[0]), float(decision.target[1])
-        else:
-            target_n, target_e = self.target
+        target_n, target_e = (float(decision.target[0]), float(decision.target[1])) if decision.target else self.target
         dx, dy = target_n-n, target_e-e
         distance = math.hypot(dx, dy)
         braking = self.max_speed*self.max_speed/(2.0*self.max_accel)
@@ -137,13 +133,13 @@ class SentiencePX4Node(Node):
         else:
             north_sp, east_sp = n, e
         self.publish_setpoint(north_sp, east_sp, -self.altitude)
-        if self.tick == 20 and not self.offboard_started:
+        if self.tick == 20 and not self.offboard_started and self.auto_arm_sitl:
             self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1.0, 6.0)
             self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 1.0)
             self.offboard_started = True
         if self.tick % 250 == 0:
             speed = math.sqrt(sum(v*v for v in self.velocity))
-            self.get_logger().info("tick=%d speed=%.2f m/s lidar=%.1f m native=%.3f ms action=%s" %
+            self.get_logger().info("tick=%d speed=%.2f m/s obstacle=%.1f m native=%.3f ms action=%s" %
                 (self.tick, speed, min_range, latency_ms, decision.action.value))
 
 
