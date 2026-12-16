@@ -474,7 +474,7 @@ class UniversalAgentBrain:
                 )
                 if score:
                     candidates.append((score, (int(fact.get("updated_tick", 0)), 0), {
-                        "kind": "user_fact", "id": "fact-lifecycle:%s" % fact_key,
+                        "kind": "user_fact", "id": "user_fact:%s" % fact_key,
                         "key": fact_key, "value": fact.get("value"),
                         "source": fact.get("source", "user_input"),
                         "evidence_level": fact.get("evidence_level", "user_reported"),
