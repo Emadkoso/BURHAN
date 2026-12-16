@@ -472,6 +472,11 @@ class UniversalAgentBrain:
                 current_evidence_id = fact.get("evidence_node_id")
                 if isinstance(current_evidence_id, str) and current_evidence_id:
                     canonical_fact_evidence_node_ids.add(current_evidence_id)
+                else:
+                    # Ignore the pre-versioning node ID when loading older snapshots.
+                    legacy_id = "user_fact:%s" % fact_key
+                    if legacy_id in self.memory.knowledge_nodes:
+                        canonical_fact_evidence_node_ids.add(legacy_id)
                 for historical in fact.get("history", []):
                     if isinstance(historical, dict):
                         historical_id = historical.get("evidence_node_id")
