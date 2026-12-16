@@ -12,7 +12,8 @@ def main():
     scenarios = ["tunnel_collapse", "spoof", "low_battery", "clear_corridor"]
     missions = {}
     for index, scenario in enumerate(scenarios):
-        result = run_mission(scenario, seed=700 + index,\n                             config=DroneConfig(battery_wh=2.0) if scenario == "low_battery" else None)
+        result = run_mission(scenario, seed=700 + index,
+            config=DroneConfig(battery_wh=2.0) if scenario == "low_battery" else None)
         missions[scenario] = {
             "reached_target": result.reached_target,
             "returned_home": result.returned_home,
