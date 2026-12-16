@@ -303,3 +303,7 @@
 - Documented native trust/provenance semantics and Ghost decision replay scope.
 
 - Added preregistered Liar Test thresholds and a 27-cell report; the test runs only after adapter load, round-trip and OS-level offline gates pass.
+
+## Unreleased — Experimental drone integration
+- Add an experimental deterministic 3D offline drone validation harness and an initial ROS 2/PX4 SITL integration scaffold under integrations/drone_ros2_px4/.
+- Add drone autonomy regression tests. These tests are not evidence of PX4/Gazebo flight or real-aircraft safety.
