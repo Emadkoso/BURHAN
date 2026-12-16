@@ -99,6 +99,7 @@ class FactLifecycleManager:
             "source": "user_input", "evidence_level": "user_reported",
             "confidence": 0.9, "created_at": existing.get("created_at", now) if existing else now,
             "updated_at": now, "turn_id": turn_id,
+            "retrieval_text": "اسم قطتي هو %s (my cat's name is %s)" % (parsed["value"], parsed["value"]),
             "change_type": parsed["kind"], "history": history[-100:],
         }
         state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
