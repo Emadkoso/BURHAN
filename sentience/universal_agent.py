@@ -376,7 +376,13 @@ class UniversalAgentBrain:
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
+        self._last_recall_diagnostics = {
+            "query": query, "raw_candidates_count": 0, "raw_candidates": [],
+            "mizan_decision": None, "mizan_reason": None,
+            "candidate_id_checks": [],
+        }
         if not terms and self.embedding_fn is None:
+            self._last_recall_diagnostics["early_return"] = "empty_query_terms"
             return []
         candidates = []
         query_vector = None
@@ -558,6 +564,22 @@ class UniversalAgentBrain:
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
+        # Snapshot candidates before reranking/answerability so diagnostics distinguish
+        # candidate construction from later policy abstention.
+        self._last_recall_diagnostics["raw_candidates_count"] = len(candidates)
+        self._last_recall_diagnostics["raw_candidates"] = [
+            dict(item[2]) for item in candidates
+        ]
+        self._last_recall_diagnostics["candidate_id_checks"] = [
+            {
+                "candidate_id": str(item[2].get("id")),
+                "candidate_id_in_knowledge_nodes": str(item[2].get("id")) in self.memory.knowledge_nodes,
+                "properties": dict(item[2].get("properties", {}))
+                    if isinstance(item[2].get("properties"), dict) else item[2].get("properties"),
+            }
+            for item in candidates if item[2].get("kind") == "user_fact"
+        ]
+
         if self.reranker_fn is not None and candidates:
             # Retrieve broadly with E5, then verify the shortlist in a single model batch.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
@@ -706,6 +728,12 @@ class UniversalAgentBrain:
                 # answerability callback may further restrict the result, but
                 # cannot override abstention, conflict, or select another item.
                 mizan_decision = self._assess_with_al_mizan(answerability_features)
+                self._last_recall_diagnostics["mizan_decision"] = repr(mizan_decision)
+                self._last_recall_diagnostics["mizan_reason"] = (
+                    mizan_decision.get("reason") if isinstance(mizan_decision, dict)
+                    else getattr(mizan_decision, "reason", None)
+                )
+                self._last_recall_diagnostics["answerability_features"] = answerability_features
                 # Run the host callback for diagnostics/policy inspection even
                 # when AL-MIZAN will abstain. Its result can never override that
                 # deterministic abstention or conflict.
@@ -769,6 +797,7 @@ class UniversalAgentBrain:
                     selected = [chosen]
             else:
                 decision = False
+            self._last_recall_diagnostics["final_decision"] = repr(decision)
             if decision is not True and not isinstance(decision, dict):
                 if diagnostics is not None:
                     for item in diagnostics:
