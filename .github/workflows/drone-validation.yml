@@ -29,7 +29,13 @@ jobs:
       - name: Build and test native C++17 core
         run: make test
       - name: Measure offline mission metrics and native C++ latency
-        run: python scripts/drone_validation_report.py | tee drone-validation-report.json
+        run: |
+          set -o pipefail
+          python scripts/drone_validation_report.py | tee drone-validation-report.json
+      - name: Syntax-check ROS 2 adapter and parse Gazebo SDF
+        run: |
+          python -m py_compile integrations/drone_ros2_px4/sentience_px4_node.py integrations/drone_ros2_px4/launch/sentience_drone_sim.launch.py
+          python -c 'import xml.etree.ElementTree as ET; ET.parse("integrations/drone_ros2_px4/gazebo_world/tunnel_collapse.sdf")'
       - name: Upload drone validation report
         uses: actions/upload-artifact@v4
         with:
