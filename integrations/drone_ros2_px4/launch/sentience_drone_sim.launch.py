@@ -14,6 +14,8 @@ def generate_launch_description():
                 "target_east_m": 0.0,
                 "cruise_altitude_m": 12.0,
                 "max_speed_mps": 15.0,
+                "battery_reserve_fraction": 0.30,
+                "auto_arm_sitl": True,
             }],
         )
     ])
