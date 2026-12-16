@@ -28,3 +28,12 @@ jobs:
           python -m pytest tests/test_drone_autonomy.py -v
       - name: Build and test native C++17 core
         run: make test
+      - name: Measure offline mission metrics and native C++ latency
+        run: python scripts/drone_validation_report.py | tee drone-validation-report.json
+      - name: Upload drone validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-drone-validation-report
+          path: drone-validation-report.json
+          if-no-files-found: error
+          retention-days: 30
