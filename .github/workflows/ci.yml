@@ -87,6 +87,13 @@ jobs:
       - name: Check documentation & version consistency
         run: |
           sh -n run_full_benchmark.sh
+          sh -n scripts/build_unity_commercial_package.sh
+          if sh scripts/build_unity_commercial_package.sh; then
+            echo "Commercial package builder unexpectedly passed without Unity DLL/SBOM inputs."
+            exit 1
+          else
+            test "$?" -eq 2
+          fi
 
   python-distribution-build:
     runs-on: ubuntu-latest
