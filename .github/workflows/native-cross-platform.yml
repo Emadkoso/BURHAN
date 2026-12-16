@@ -2,22 +2,32 @@ name: Native core cross-platform builds
 
 # Builds the C ABI library (libsentience_core) for Linux, Windows and macOS,
 # runs the C consumer test and the Python ctypes tests against each build, and
-# assembles an installable Unity package from the three CI-built libraries.
-# Also builds the Godot GDExtension on each platform.
+# assembles an installable Unity package from the three CI-built libraries:
+# a UPM tarball and a classic .unitypackage (the Asset Store / "Import
+# Package" format). Also builds the Godot GDExtension on each platform.
+# The "Unity asset" workflow calls this one on release tags.
 
 on:
   push:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
+
+# A newer push to the same pull request replaces the run in progress. Runs on
+# main and on tags are never cancelled this way.
+concurrency:
+  group: native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native-core:
     name: native core (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -45,7 +55,7 @@ jobs:
       - name: Build
         run: cmake --build sentience/core/native/build --config Release --parallel
       - name: Run C ABI consumer test
-        run: ctest --test-dir sentience/core/native/build -C Release --output-on-failure
+        run: ctest --test-dir sentience/core/native/build -C Release --output-on-failure --timeout 300
       - name: Check exported symbols (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -83,6 +93,7 @@ jobs:
   unity-package:
     needs: native-core
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -103,7 +114,21 @@ jobs:
             --windows native/sentience-core-windows-x86_64/sentience_core.dll \
             --macos native/sentience-core-macos-universal/libsentience_core.dylib \
             --tarball "dist/com.entity8.sentience-cognitive-ai-$VERSION.tgz"
-          (cd dist && sha256sum *.tgz | tee SHA256SUMS.txt)
+          python scripts/unity_package.py unitypackage --require-all \
+            --package unity-package/com.entity8.sentience-cognitive-ai \
+            --out "dist/SentienceCognitiveAI-$VERSION.unitypackage"
+          (cd dist && sha256sum *.tgz *.unitypackage | tee SHA256SUMS.txt)
+      - name: Check the .unitypackage layout
+        run: |
+          mkdir -p upk && tar -xzf dist/*.unitypackage -C upk
+          for dir in upk/*/; do
+            test -f "$dir/pathname" && test -f "$dir/asset.meta"
+          done
+          for f in upk/*/pathname; do head -n 1 "$f"; echo; done | sort > unitypackage-paths.txt
+          cat unitypackage-paths.txt
+          for lib in Plugins/x86_64/libsentience_core.so Plugins/Windows/x86_64/sentience_core.dll Plugins/macOS/libsentience_core.dylib; do
+            grep -Fxq "Assets/SentienceCognitiveAI/$lib" unitypackage-paths.txt
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: sentience-unity-package
@@ -114,6 +139,7 @@ jobs:
   godot-gdextension:
     name: godot gdextension (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

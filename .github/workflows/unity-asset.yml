@@ -1,0 +1,65 @@
+name: Unity asset
+
+# Builds the Unity asset for SENTIENCE Cognitive AI:
+#   SentienceCognitiveAI-<version>.unitypackage   Assets > Import Package / Asset Store
+#   com.entity8.sentience-cognitive-ai-<version>.tgz   Package Manager "Add package from tarball"
+# Both carry the Linux, Windows and macOS native libraries built by the
+# "Native core cross-platform builds" workflow, with per-platform import
+# settings. No Unity installation or licence is needed.
+#
+# On a v* tag the files are attached to the GitHub release for that tag. If
+# the release does not exist yet, a draft release is created so a maintainer
+# can review it before publishing. "Run workflow" builds the files as an
+# artifact only.
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-asset-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/native-cross-platform.yml
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sentience-unity-package
+          path: dist
+      - name: Check the tag matches the Unity package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="$(python3 -c 'import json; print(json.load(open("sentience/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
+          if [ "${RELEASE_TAG#v}" != "$VERSION" ]; then
+            echo "Tag $RELEASE_TAG does not match Unity package version $VERSION."
+            exit 1
+          fi
+          ls -la dist
+      - name: Attach the files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" dist/* --clobber
+          else
+            gh release create "$RELEASE_TAG" dist/* --draft --verify-tag \
+              --title "SENTIENCE $RELEASE_TAG" \
+              --notes "Unity asset (.unitypackage) and Unity Package Manager tarball with Linux, Windows and macOS native libraries. Checksums are in SHA256SUMS.txt."
+          fi

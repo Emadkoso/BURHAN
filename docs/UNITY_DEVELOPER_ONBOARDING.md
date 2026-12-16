@@ -81,6 +81,23 @@ On macOS add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal library.
 
 All three resolve from `DllImport("sentience_core")`. The repository tree itself carries only the Linux binary; the Windows and macOS `.meta` files live in `sentience/bridges/unity/native_plugin_metas/` and are added by `python scripts/unity_package.py assemble`. Run `python scripts/unity_package.py metas --check` after adding files to the package: Unity ignores files without a `.meta` when the package is installed from a git URL or tarball. Other target platforms (Android, iOS, consoles) need their own build of `libsentience_core` and their own validation. When the native adapter cannot be loaded, the bridge logs that the cognitive layer is unavailable; the existing NPC should remain under its original game systems.
 
+### Unity asset (.unitypackage)
+
+The same workflow also writes `SentienceCognitiveAI-<version>.unitypackage`, the classic format used by **Assets > Import Package > Custom Package** and by the Asset Store. It imports under `Assets/SentienceCognitiveAI`, keeps the GUIDs and platform import settings of the package's `.meta` files, and includes the samples under `Samples/` (untick them in the import dialog if you don't want them). Use either the `.unitypackage` or the Package Manager tarball in a project, not both: they share GUIDs and assembly names.
+
+The `Unity asset` workflow (`.github/workflows/unity-asset.yml`) builds both files from a fresh three-platform build. Run it from the Actions tab to get them as the `sentience-unity-package` artifact. On a `v*` tag it also attaches them, with `SHA256SUMS.txt`, to the GitHub release for that tag, creating a draft release if none exists. The tag must match the `version` in `package.json`.
+
+To build a `.unitypackage` locally from an assembled package (no Unity installation needed):
+
+```sh
+python scripts/unity_package.py assemble --out build/unity-package --linux path/to/libsentience_core.so \
+    --windows path/to/sentience_core.dll --macos path/to/libsentience_core.dylib
+python scripts/unity_package.py unitypackage --require-all --package build/unity-package \
+    --out dist/SentienceCognitiveAI.unitypackage
+```
+
+Leave out `--require-all` to build one with only the libraries you have; the command lists which platforms are missing.
+
 Do not ship a platform build until native-library loading, architecture compatibility, fallback, and shutdown behavior have been tested on that target.
 
 ## 5. Validation checklist

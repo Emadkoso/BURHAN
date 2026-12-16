@@ -1,3 +1,10 @@
+## Unreleased — Unity asset (.unitypackage) and native workflow hardening
+- Add `scripts/unity_package.py unitypackage`, which turns the assembled Unity package into a classic `.unitypackage` (Import Package / Asset Store format) without needing Unity: it imports under `Assets/SentienceCognitiveAI`, keeps every GUID and per-platform PluginImporter setting, includes the samples under `Samples/`, refuses packages with missing metas and produces byte-identical output for the same input.
+- `Native core cross-platform builds` now also writes `SentienceCognitiveAI-<version>.unitypackage` next to the Package Manager tarball, checks that all three native libraries are inside it, and covers both files in `SHA256SUMS.txt`.
+- Add the `Unity asset` workflow: builds the Unity asset from a fresh Linux, Windows and macOS build on demand and on `v*` tags, and attaches the `.unitypackage`, the tarball and checksums to that tag's GitHub release (creating a draft release if none exists). The native workflow can now be called by other workflows.
+- Add time limits to the native, Unity and Godot jobs and to the C consumer test, so a hang fails with a clear message instead of running until cancelled, and let a newer push to the same pull request replace a run in progress.
+- Add tests for the Unity package script (`tests/test_unity_package_script.py`).
+
 ## Unreleased — Windows and macOS native builds
 - Add a CMake build for the native core (`sentience/core/native/CMakeLists.txt`) producing `sentience_core.dll` (Windows, static MSVC runtime), `libsentience_core.dylib` (macOS, universal arm64 + x86_64) and `libsentience_core.so` (Linux), exporting only the 19 C ABI functions. The Makefile stays the Linux/GCC path for `make test`.
 - Make the C ABI consumer test portable to Windows (Win32 threads in place of pthreads) and include `<functional>`/`<cstdlib>` explicitly in the core for MSVC and libc++.

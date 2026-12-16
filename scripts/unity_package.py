@@ -20,12 +20,21 @@ assemble
     Copy the package, add the native libraries built by CI for Linux, Windows
     and macOS together with their platform .meta files, verify the result and
     optionally write an npm-style tarball for "Add package from tarball".
+unitypackage
+    Turn an assembled package into a classic ``.unitypackage`` (the format
+    used by "Assets > Import Package > Custom Package" and the Asset Store).
+    It imports under ``Assets/SentienceCognitiveAI`` and keeps every GUID
+    and PluginImporter setting from the package's ``.meta`` files. The
+    samples are included under ``Samples/`` so they can be unticked in the
+    import dialog. No Unity installation or licence is needed to build it.
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import io
 import shutil
 import sys
 import tarfile
@@ -185,6 +194,119 @@ def assemble(out: Path, libraries: Dict[str, Optional[Path]], tarball: Optional[
         print(f"{platform:8s} {PLUGIN_DESTINATIONS[platform]}: {state}")
 
 
+UNITYPACKAGE_ROOT = "Assets/SentienceCognitiveAI"
+# Files that only make sense for the Package Manager. A package.json under
+# Assets/ is not a package manifest and would only produce an import warning.
+UPM_ONLY = {"package.json"}
+SAMPLES_SOURCE = "Samples~"
+SAMPLES_TARGET = "Samples"
+
+
+def _sample_assets(package: Path) -> List[Path]:
+    samples = package / SAMPLES_SOURCE
+    if not samples.is_dir():
+        return []
+    found = []
+    for path in sorted(samples.rglob("*")):
+        rel = path.relative_to(samples)
+        if any(part.startswith(".") or part.endswith("~") for part in rel.parts):
+            continue
+        if path.suffix == ".meta":
+            continue
+        found.append(rel)
+    return found
+
+
+def _tar_add_bytes(tar: tarfile.TarFile, name: str, data: bytes) -> None:
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    info.mtime = 0
+    info.mode = 0o644
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    tar.addfile(info, io.BytesIO(data))
+
+
+def _tar_add_dir(tar: tarfile.TarFile, name: str) -> None:
+    info = tarfile.TarInfo(name)
+    info.type = tarfile.DIRTYPE
+    info.mtime = 0
+    info.mode = 0o755
+    info.uid = info.gid = 0
+    info.uname = info.gname = ""
+    tar.addfile(info)
+
+
+def build_unitypackage(package: Path, out: Path, root: str = UNITYPACKAGE_ROOT,
+                       include_samples: bool = True) -> List[str]:
+    """Write ``out`` as a .unitypackage built from an assembled UPM package.
+
+    Each asset becomes ``<guid>/asset``, ``<guid>/asset.meta`` and
+    ``<guid>/pathname`` inside a gzipped tar; folders carry only the meta and
+    pathname. The archive is deterministic (sorted entries, zero mtimes).
+    Returns the project paths written, in order.
+    """
+    problems = check_metas(package)
+    if problems:
+        raise SystemExit("package metas are invalid:\n  " + "\n  ".join(problems))
+
+    root = root.rstrip("/")
+    if not root.startswith("Assets/"):
+        raise ValueError("root must be under Assets/")
+
+    # (project path, source file or None for a folder, meta text)
+    entries: List[tuple] = []
+    entries.append((root, None, meta_text(Path("unitypackage-root") / root, True)))
+    for rel in _assets(package):
+        if rel.as_posix() in UPM_ONLY:
+            continue
+        src = package / rel
+        meta = (package / (rel.as_posix() + ".meta")).read_text(encoding="utf-8")
+        entries.append((f"{root}/{rel.as_posix()}", None if src.is_dir() else src, meta))
+
+    if include_samples:
+        samples = _sample_assets(package)
+        if samples:
+            target = Path(SAMPLES_TARGET)
+            entries.append((f"{root}/{SAMPLES_TARGET}", None, meta_text(target, True)))
+            for rel in samples:
+                src = package / SAMPLES_SOURCE / rel
+                existing = package / SAMPLES_SOURCE / (rel.as_posix() + ".meta")
+                meta = (existing.read_text(encoding="utf-8") if existing.exists()
+                        else meta_text(target / rel, src.is_dir()))
+                entries.append((f"{root}/{SAMPLES_TARGET}/{rel.as_posix()}",
+                                None if src.is_dir() else src, meta))
+
+    seen: Dict[str, str] = {}
+    for path, _, meta in entries:
+        guid = None
+        for line in meta.splitlines():
+            if line.startswith("guid:"):
+                guid = line.split(":", 1)[1].strip()
+                break
+        if not guid or len(guid) != 32:
+            raise SystemExit(f"no valid guid for {path}")
+        if guid in seen:
+            raise SystemExit(f"duplicate guid {guid}: {seen[guid]} and {path}")
+        seen[guid] = path
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w", format=tarfile.GNU_FORMAT) as tar:
+        by_path = {p: (s, m) for p, s, m in entries}
+        for guid, path in sorted(seen.items()):
+            source, meta = by_path[path]
+            _tar_add_dir(tar, guid)
+            if source is not None:
+                _tar_add_bytes(tar, f"{guid}/asset", source.read_bytes())
+            _tar_add_bytes(tar, f"{guid}/asset.meta", meta.encode("utf-8"))
+            _tar_add_bytes(tar, f"{guid}/pathname", path.encode("utf-8"))
+    with open(out, "wb") as fh:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=fh, mtime=0) as gz:
+            gz.write(raw.getvalue())
+    return [p for p, _, _ in entries]
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -204,6 +326,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     asm.add_argument("--require-all", action="store_true",
                      help="fail unless all three platform libraries are given")
 
+    upk = sub.add_parser("unitypackage", help="write a .unitypackage from an assembled package")
+    upk.add_argument("--package", type=Path, required=True,
+                     help="an assembled package directory (see 'assemble')")
+    upk.add_argument("--out", type=Path, required=True)
+    upk.add_argument("--root", default=UNITYPACKAGE_ROOT,
+                     help=f"import location in the project (default {UNITYPACKAGE_ROOT})")
+    upk.add_argument("--no-samples", action="store_true", help="leave the samples out")
+    upk.add_argument("--require-all", action="store_true",
+                     help="fail unless the Linux, Windows and macOS libraries are all present")
+
     args = parser.parse_args(argv)
     if args.command == "metas":
         if args.write:
@@ -215,6 +347,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         if not problems:
             print("Unity package metas OK")
         return 1 if problems else 0
+
+    if args.command == "unitypackage":
+        missing = [p for p, dest in PLUGIN_DESTINATIONS.items() if not (args.package / dest).is_file()]
+        if args.require_all and missing:
+            parser.error("missing native libraries: " + ", ".join(missing))
+        paths = build_unitypackage(args.package, args.out, args.root, not args.no_samples)
+        print(f"wrote {args.out} ({len(paths)} entries)")
+        for platform in PLUGIN_DESTINATIONS:
+            state = "missing" if platform in missing else "included"
+            print(f"{platform:8s} {args.root}/{PLUGIN_DESTINATIONS[platform]}: {state}")
+        return 0
 
     libraries = {"linux": args.linux, "windows": args.windows, "macos": args.macos}
     if args.require_all and any(v is None for v in libraries.values()):
