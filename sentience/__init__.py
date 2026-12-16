@@ -1,6 +1,7 @@
 """SENTIENCE — NPC and Agent Cognitive Runtime."""
 
 from sentience.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDecision, EvidenceItem
+from sentience.verification import verify
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, EvidenceTracker

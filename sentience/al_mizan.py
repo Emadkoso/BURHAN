@@ -31,6 +31,7 @@ class EvidenceItem:
     confidence: float
     verified: bool
     superseded: bool = False
+    claim: str = ""
 
 
 @dataclass(frozen=True)

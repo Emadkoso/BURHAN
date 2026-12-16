@@ -1,0 +1,71 @@
+"""Claim-level verification gate for evidence-backed model outputs.
+
+This module does not discover sources or prove objective truth. The host must
+supply evidence and independently attest whether each source was verified.
+AL-MIZAN fails closed when no current, verified, sufficiently confident
+evidence is bound to the exact claim being checked.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+from typing import Iterable, Optional
+
+from sentience.al_mizan import (
+    AlMizanGovernance,
+    EvidenceDecision,
+    EvidenceItem,
+)
+
+
+def _normalize_claim(claim: str) -> str:
+    """Normalize whitespace and Unicode for exact-text claim binding only."""
+    return re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
+
+
+def verify(
+    claim: str,
+    evidence: Iterable[EvidenceItem],
+    governance: Optional[AlMizanGovernance] = None,
+) -> dict:
+    """Return a fail-closed decision for one exact claim.
+
+    EvidenceItem.claim must match the supplied claim after conservative
+    Unicode/whitespace normalization. This is not semantic entailment: a
+    trusted host is responsible for binding a source excerpt to the claim and
+    setting EvidenceItem.verified only after independent source validation.
+    """
+    if not isinstance(claim, str) or not claim.strip():
+        raise ValueError("claim must be a non-empty string")
+    if evidence is None:
+        raise TypeError("evidence cannot be None")
+    items = list(evidence)
+    for item in items:
+        AlMizanGovernance._validate_item(item)
+
+    target = _normalize_claim(claim)
+    bound = [
+        item for item in items
+        if item.claim and _normalize_claim(item.claim) == target
+    ]
+    if not bound:
+        return {
+            "status": "rejected",
+            "source": None,
+            "rejection_reason": "no_evidence_bound_to_exact_claim",
+        }
+
+    policy = governance or AlMizanGovernance()
+    assessment = policy.assess(bound)
+    if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
+        return {
+            "status": "rejected",
+            "source": None,
+            "rejection_reason": assessment.reason,
+        }
+
+    return {
+        "status": "accepted",
+        "source": assessment.selected.source,
+        "rejection_reason": None,
+    }
