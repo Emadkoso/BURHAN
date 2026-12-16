@@ -10,7 +10,6 @@ import json
 import os
 import secrets
 import threading
-import uuid
 from http import cookies
 from pathlib import Path
 from typing import Optional, Tuple
@@ -122,6 +121,18 @@ def get_brain(session_id: str) -> UniversalAgentBrain:
 
 class Handler(http.server.BaseHTTPRequestHandler):
     server_version = "SENTIENCE-GPT/0.1"
+
+    def _session(self) -> Tuple[str, Optional[str]]:
+        jar = cookies.SimpleCookie()
+        jar.load(self.headers.get("Cookie", ""))
+        morsel = jar.get("sentience_session")
+        if morsel and len(morsel.value) == 64 and all(
+            char in "0123456789abcdef" for char in morsel.value
+        ):
+            return morsel.value, None
+        session_id = secrets.token_hex(32)
+        cookie_header = "sentience_session={}; HttpOnly; SameSite=Strict; Path=/".format(session_id)
+        return session_id, cookie_header
 
     def log_message(self, fmt, *args):
         # Do not log message bodies, cookies, or credentials.
