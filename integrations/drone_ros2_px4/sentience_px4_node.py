@@ -84,7 +84,7 @@ class SentiencePX4Node(Node):
             distance = float(raw) / 100.0
             if raw == 65535 or distance <= 0.25 or distance > 35.0:
                 continue
-            angle = math.radians(float(msg.angle_offset) + i * float(msg.increment))
+            angle = float(msg.angle_offset) + i * float(msg.increment)  # PX4 ObstacleDistance angles are radians
             bx, by = distance * math.cos(angle), distance * math.sin(angle)
             north = bx * math.cos(self.heading) - by * math.sin(self.heading)
             east = bx * math.sin(self.heading) + by * math.cos(self.heading)
