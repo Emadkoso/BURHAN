@@ -17,7 +17,7 @@ class ScriptedModel:
 
 
 def test_arabic_negation_is_not_a_correction():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine()
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     assert manager.observe_user_text("رعود ليس رعد", "a:2") is None
