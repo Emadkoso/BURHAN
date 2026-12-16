@@ -24,8 +24,12 @@ GameObject, assign components implementing `ISentienceObservationSource` and
 responsible for validation and movement. The bridge only publishes action
 requests and forwards actual feedback; it never changes the transform.
 
-The packaged native adapter binary currently covers Linux x86_64 only. Other
-platforms must package a matching build of `libsentience_core`; an absent
+The repository tree carries the Linux x86_64 native adapter binary. The
+`Native core cross-platform builds` workflow builds `libsentience_core` for
+Linux x86_64, Windows x86_64 and macOS (universal arm64 + x86_64) from source
+and publishes an installable package with all three as the
+`sentience-unity-package` artifact. Other platforms (Android, iOS, consoles)
+still need their own build of `libsentience_core`; an absent
 library or old library without adapter symbols is reported and leaves the
 existing NPC under its original systems. The Unity bridge preserves the existing NPC movement controller and forwards validated action requests and execution feedback.
 

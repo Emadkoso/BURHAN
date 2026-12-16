@@ -6,6 +6,7 @@ dist/
 build/
 sentience/bridges/unity/portable_build_check/bin/
 sentience/bridges/unity/portable_build_check/obj/
+sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
 
 # Local secrets and credentials (never commit real values)
 .env
