@@ -19,20 +19,6 @@ test -s "$UNITY_RUNTIME_DLL" || {
   echo "Build/import the package with the declared Unity Editor before packaging." >&2
   exit 2
 }
-test -s "$SBOM_FILE" || {
-  echo "Missing JSON SBOM: $SBOM_FILE" >&2
-  echo "Generate the SBOM for the exact deliverables before packaging." >&2
-  exit 2
-}
-
-python3 - "$SBOM_FILE" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as f:
-    sbom = json.load(f)
-if sbom.get("bomFormat") != "CycloneDX" and not str(sbom.get("spdxVersion", "")).startswith("SPDX-"):
-    raise SystemExit("SBOM must be CycloneDX JSON or SPDX JSON")
-PY
-
 # Rebuild native code; do not reuse the historical Unity-bundled .so.
 make -C "$ROOT/sentience/core/native"
 NATIVE_LIBRARY="$ROOT/sentience/core/native/build/libsentience_core.so"
@@ -40,6 +26,24 @@ test -s "$NATIVE_LIBRARY"
 command -v readelf >/dev/null 2>&1 || { echo "readelf is required" >&2; exit 2; }
 readelf -h "$NATIVE_LIBRARY" | grep -q 'Class:.*ELF64'
 readelf -h "$NATIVE_LIBRARY" | grep -q 'Machine:.*Advanced Micro Devices X86-64'
+
+test -s "$SBOM_FILE" || {
+  echo "Missing JSON SBOM: $SBOM_FILE" >&2
+  echo "Generate the SBOM after building the DLL and native library." >&2
+  exit 2
+}
+python3 - "$SBOM_FILE" "$UNITY_RUNTIME_DLL" "$NATIVE_LIBRARY" <<'PY'
+import hashlib, json, pathlib, sys
+sbom_path, dll_path, native_path = map(pathlib.Path, sys.argv[1:])
+sbom = json.loads(sbom_path.read_text(encoding="utf-8"))
+if sbom.get("bomFormat") != "CycloneDX" and not str(sbom.get("spdxVersion", "")).startswith("SPDX-"):
+    raise SystemExit("SBOM must be CycloneDX JSON or SPDX JSON")
+serialized = json.dumps(sbom, sort_keys=True)
+for artifact in (dll_path, native_path):
+    digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    if artifact.name not in serialized or digest not in serialized:
+        raise SystemExit(f"SBOM must include {artifact.name} and its exact SHA-256: {digest}")
+PY
 
 OUT="$ROOT/dist/commercial-unity"
 PACKAGE="$OUT/package"
