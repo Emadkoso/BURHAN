@@ -24,14 +24,20 @@ class SentiencePX4Node(Node):
         self.declare_parameter("cruise_altitude_m", 12.0)
         self.declare_parameter("max_speed_mps", 15.0)
         self.declare_parameter("battery_reserve_fraction", 0.30)
-        self.declare_parameter("auto_arm_sitl", False)
+        self.declare_parameter("enable_sitl_setpoints", False)
+        self.declare_parameter("telemetry_timeout_s", 0.5)
         self.target = (float(self.get_parameter("target_north_m").value),
                        float(self.get_parameter("target_east_m").value))
         self.altitude = float(self.get_parameter("cruise_altitude_m").value)
         self.max_speed = float(self.get_parameter("max_speed_mps").value)
         self.max_accel = 4.5
         self.reserve = float(self.get_parameter("battery_reserve_fraction").value)
-        self.auto_arm_sitl = bool(self.get_parameter("auto_arm_sitl").value)
+        self.enable_sitl_setpoints = bool(self.get_parameter("enable_sitl_setpoints").value)
+        self.telemetry_timeout_s = float(self.get_parameter("telemetry_timeout_s").value)
+        self.position_received_at = None
+        self.battery_received_at = None
+        self.obstacle_received_at = None
+        self.position_valid = False
         self.position = None
         self.home = None
         self.velocity = (0.0, 0.0, 0.0)
@@ -54,21 +60,25 @@ class SentiencePX4Node(Node):
         self.setpoint_pub = self.create_publisher(TrajectorySetpoint, "/fmu/in/trajectory_setpoint", 10)
         self.command_pub = self.create_publisher(VehicleCommand, "/fmu/in/vehicle_command", 10)
         self.timer = self.create_timer(0.02, self.control_tick)
-        self.get_logger().info("SENTIENCE PX4 bridge ready; arming=%s (SITL only)." % self.auto_arm_sitl)
+        self.get_logger().warning("SENTIENCE PX4 bridge is DISARMED; set enable_sitl_setpoints=true only in isolated SITL after checking failsafes. This node never arms.")
 
     def position_cb(self, msg):
         self.position = (float(msg.x), float(msg.y), float(msg.z))
+        self.position_valid = bool(msg.xy_valid and msg.z_valid)
+        self.position_received_at = time.monotonic()
         self.velocity = (float(msg.vx), float(msg.vy), float(msg.vz))
         self.heading = float(msg.heading)
         if self.home is None:
             self.home = (float(msg.x), float(msg.y))
 
     def battery_cb(self, msg):
+        self.battery_received_at = time.monotonic()
         value = float(msg.remaining)
         if math.isfinite(value) and 0.0 <= value <= 1.0:
             self.battery_remaining = value
 
     def obstacle_cb(self, msg):
+        self.obstacle_received_at = time.monotonic()
         pts = []
         for i, raw in enumerate(msg.distances):
             distance = float(raw) / 100.0
@@ -116,7 +126,18 @@ class SentiencePX4Node(Node):
 
     def control_tick(self):
         self.tick += 1
-        if self.position is None or self.home is None:
+        if not self.enable_sitl_setpoints:
+            return
+        now_mono = time.monotonic()
+        if (self.position is None or self.home is None or not self.position_valid or
+            self.position_received_at is None or now_mono-self.position_received_at > self.telemetry_timeout_s):
+            self.get_logger().error("No fresh valid local-position telemetry; withholding setpoints.")
+            return
+        if self.obstacle_received_at is None or now_mono-self.obstacle_received_at > self.telemetry_timeout_s:
+            self.get_logger().error("No fresh obstacle-distance telemetry; withholding setpoints.")
+            return
+        if self.battery_received_at is None or now_mono-self.battery_received_at > self.telemetry_timeout_s:
+            self.get_logger().error("No fresh battery telemetry; withholding setpoints.")
             return
         n, e, _ = self.position
         if self.battery_remaining <= self.reserve:
@@ -155,10 +176,6 @@ class SentiencePX4Node(Node):
             north_sp, east_sp = n, e
         down_sp = 0.0 if self.returning_home and distance < 1.5 else -self.altitude
         self.publish_setpoint(north_sp, east_sp, down_sp)
-        if self.tick == 20 and not self.offboard_started and self.auto_arm_sitl:
-            self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1.0, 6.0)
-            self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 1.0)
-            self.offboard_started = True
         if self.tick % 250 == 0:
             speed = math.sqrt(sum(v*v for v in self.velocity))
             self.get_logger().info("tick=%d speed=%.2f m/s obstacle=%.1f m battery=%.2f native=%.3f ms" %
