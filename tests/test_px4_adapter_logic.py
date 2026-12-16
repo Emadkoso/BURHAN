@@ -22,8 +22,11 @@ def test_px4_obstacle_sectors_use_centimetres_and_radians():
     pts = obstacle_distance_sectors_to_body_xy(
         [1000, 65535, 2000], angle_offset_rad=0.0, increment_rad=math.pi / 2
     )
+    # The 65535 sentinel (sector 1) is dropped, but later sectors keep their
+    # own angle: sector 2 is at 2 * 90 degrees, i.e. directly behind.
+    assert len(pts) == 2
     assert pts[0] == pytest.approx((10.0, 0.0))
-    assert pts[1] == pytest.approx((0.0, 20.0))
+    assert pts[1] == pytest.approx((-20.0, 0.0), abs=1e-9)
 
 
 def test_invalid_obstacle_values_are_discarded():

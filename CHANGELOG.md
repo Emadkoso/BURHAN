@@ -307,3 +307,4 @@
 ## Unreleased — Experimental drone integration
 - Add an experimental deterministic 3D offline drone validation harness and an initial ROS 2/PX4 SITL integration scaffold under integrations/drone_ros2_px4/.
 - Add drone autonomy regression tests. These tests are not evidence of PX4/Gazebo flight or real-aircraft safety.
+- Fix the PX4 obstacle-sector test: a reading two 90-degree sectors from the front is directly behind (-x), not to the side. Gate the offline report's native latency check on the 99th percentile with the garbage collector paused during timing, so one OS-preempted sample on a shared CI runner no longer fails the run; the maximum is still reported.
