@@ -1,6 +1,7 @@
 ## Unreleased — Canonical fact authority and versioned TII evidence
 - Make FactLifecycle the sole authority for current fact values; retain each accepted version as a distinct TII evidence node.
 - Mark superseded evidence nodes with successor IDs while preserving their original values and provenance; exclude historical fact nodes from current recall by exact evidence-node identity.
+- Bind canonical recall candidate IDs to their exact TII evidence-node IDs so AL-MIZAN can resolve provenance and evaluate the supporting evidence.
 - Add reverse-correction, old-node preservation, and latest-value-only recall regression tests.
 
 ## Unreleased — Conservative Agent Brain fact lifecycle
