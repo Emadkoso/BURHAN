@@ -33,6 +33,21 @@ def test_reverse_correction_updates_current_fact():
     assert manager.current("pet_name")["value"] == "رعود"
 
 
+def test_reverse_correction_response_is_latest_value():
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [item.get("value") for item in recalled if item.get("kind") == "user_fact"]
+            return encoded(values[0] if values else "لا أعلم")
+
+    brain = UniversalAgentBrain(RecallDrivenModel(), agent_id="reverse-correction-agent")
+    brain.run("اسم قطتي رعد")
+    brain.run("لا، اسمها رعود")
+    result = brain.run("ما اسم قطتي؟")
+    assert result["response"] == "رعود"
+
+
 def test_update_creates_new_tii_node_and_supersedes_old():
     memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
