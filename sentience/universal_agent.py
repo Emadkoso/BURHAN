@@ -495,13 +495,17 @@ class UniversalAgentBrain:
                     False, candidate_id,
                 )
                 if score:
-                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), {
+                    candidate = {
                         "kind": "user_fact", "id": candidate_id,
                         "key": fact_key, "value": fact.get("value"),
                         "source": fact.get("source", "user_input"),
                         "evidence_level": fact.get("evidence_level", "user_reported"),
                         "confidence": fact.get("confidence", 0.9),
-                    }, fact_text))
+                    }
+                    node = self.memory.knowledge_nodes.get(candidate_id)
+                    if node is not None and node.node_id == candidate_id:
+                        candidate["properties"] = dict(node.properties)
+                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), candidate, fact_text))
 
         for node in self.memory.knowledge_nodes.values():
             # FactLifecycle owns current-value recall. TII nodes referenced by

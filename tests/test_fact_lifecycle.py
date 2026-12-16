@@ -132,6 +132,25 @@ def test_recall_returns_only_latest_corrected_value():
     assert "رعود" not in recalled_json
 
 
+
+def test_recall_after_correction_does_not_return_old_value():
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [item.get("value") for item in recalled if item.get("kind") == "user_fact"]
+            return encoded(values[0] if values else "لا أعلم")
+
+    brain = UniversalAgentBrain(RecallDrivenModel(), agent_id="recall-correction-candidates")
+    brain.run("اسم قطتي رعود")
+    brain.run("لا، اسمها رعد")
+
+    candidates = brain._recall("ما اسم قطتي")
+    assert len(candidates) >= 1
+    assert any("رعد" in str(c.get("properties", {}).get("value", "")) for c in candidates)
+    assert all("رعود" not in str(c.get("properties", {}).get("value", "")) for c in candidates)
+
+
 def test_model_output_is_not_promoted_to_user_fact():
     brain = UniversalAgentBrain(ScriptedModel([encoded("اسم قطتك رعود.")]))
     brain.run("مرحبا")
