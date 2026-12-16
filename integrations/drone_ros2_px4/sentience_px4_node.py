@@ -11,8 +11,14 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
 from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint,
-                          VehicleLocalPosition, VehicleCommand, ObstacleDistance, BatteryStatus)
+                          VehicleLocalPosition, ObstacleDistance, BatteryStatus)
 from geometry_msgs.msg import PoseStamped
+from px4_adapter_logic import (
+    altitude_up_to_px4_down,
+    body_xy_to_ned_xy,
+    obstacle_distance_sectors_to_body_xy,
+    telemetry_is_fresh,
+)
 from sentience.native_bridge import NativeNPCBrain
 from sentience.types import WorldObservation, CellPerception, SignClaim
 
@@ -83,17 +89,10 @@ class SentiencePX4Node(Node):
 
     def obstacle_cb(self, msg):
         self.obstacle_received_at = time.monotonic()
-        pts = []
-        for i, raw in enumerate(msg.distances):
-            distance = float(raw) / 100.0
-            if raw == 65535 or distance <= 0.25 or distance > 35.0:
-                continue
-            angle = float(msg.angle_offset) + i * float(msg.increment)
-            bx, by = distance * math.cos(angle), distance * math.sin(angle)
-            north = bx * math.cos(self.heading) - by * math.sin(self.heading)
-            east = bx * math.sin(self.heading) + by * math.cos(self.heading)
-            pts.append((north, east))
-        self.points = pts
+        body_points = obstacle_distance_sectors_to_body_xy(
+            msg.distances, msg.angle_offset, msg.increment
+        )
+        self.points = [body_xy_to_ned_xy(x, y, self.heading) for x, y in body_points]
 
     def beacon_cb(self, msg):
         p = msg.pose.position
@@ -121,13 +120,13 @@ class SentiencePX4Node(Node):
             return
         now_mono = time.monotonic()
         if (self.position is None or self.home is None or not self.position_valid or
-            self.position_received_at is None or now_mono-self.position_received_at > self.telemetry_timeout_s):
+            not telemetry_is_fresh(self.position_received_at, now_mono, self.telemetry_timeout_s)):
             self.get_logger().error("No fresh valid local-position telemetry; withholding setpoints.")
             return
-        if self.obstacle_received_at is None or now_mono-self.obstacle_received_at > self.telemetry_timeout_s:
+        if not telemetry_is_fresh(self.obstacle_received_at, now_mono, self.telemetry_timeout_s):
             self.get_logger().error("No fresh obstacle-distance telemetry; withholding setpoints.")
             return
-        if self.battery_received_at is None or now_mono-self.battery_received_at > self.telemetry_timeout_s:
+        if not telemetry_is_fresh(self.battery_received_at, now_mono, self.telemetry_timeout_s):
             self.get_logger().error("No fresh battery telemetry; withholding setpoints.")
             return
         n, e, _ = self.position
@@ -140,8 +139,7 @@ class SentiencePX4Node(Node):
             rng = math.hypot(north_offset, east_offset)
             min_range = min(min_range, rng)
             if rng < 28.0:
-                # PROVISIONAL: one native grid cell is currently assumed to equal one metre.
-                # Do not enable output until this mapping is calibrated and validated in SITL.
+                # PROVISIONAL: one native grid cell is assumed to equal one metre.
                 cells.append(CellPerception(x=int(round(n+north_offset)),
                                             y=int(round(e+east_offset)), tile_type="wall"))
         if self.beacon is not None:
@@ -167,7 +165,7 @@ class SentiencePX4Node(Node):
             north_sp, east_sp = n+dx/distance*step, e+dy/distance*step
         else:
             north_sp, east_sp = n, e
-        down_sp = 0.0 if self.returning_home and distance < 1.5 else -self.altitude
+        down_sp = 0.0 if self.returning_home and distance < 1.5 else altitude_up_to_px4_down(self.altitude)
         self.publish_setpoint(north_sp, east_sp, down_sp)
         if self.tick % 250 == 0:
             speed = math.sqrt(sum(v*v for v in self.velocity))
