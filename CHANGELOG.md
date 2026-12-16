@@ -1,3 +1,8 @@
+## Unreleased — Canonical fact authority and versioned TII evidence
+- Make FactLifecycle the sole authority for current fact values; retain each accepted version as a distinct TII evidence node.
+- Mark superseded evidence nodes with successor IDs while preserving their original values and provenance; exclude historical fact nodes from current recall by exact evidence-node identity.
+- Add reverse-correction, old-node preservation, and latest-value-only recall regression tests.
+
 ## Unreleased — Conservative Agent Brain fact lifecycle
 - Add provenance-aware storage for explicit user-authored cat-name facts, including confidence, timestamps, correction type, and superseded-value history.
 - Integrate conservative Arabic/English extraction before memory recall; contrast/negation is not treated as a correction, and model output is never promoted to user facts.
