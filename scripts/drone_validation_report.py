@@ -3,7 +3,7 @@
 import json
 import statistics
 import time
-from sentience_drone.simulator import run_mission
+from sentience_drone.simulator import DroneConfig, run_mission
 from sentience.native_bridge import NativeNPCBrain
 from sentience.types import WorldObservation
 
@@ -12,7 +12,7 @@ def main():
     scenarios = ["tunnel_collapse", "spoof", "low_battery", "clear_corridor"]
     missions = {}
     for index, scenario in enumerate(scenarios):
-        result = run_mission(scenario, seed=700 + index)
+        result = run_mission(scenario, seed=700 + index,\n                             config=DroneConfig(battery_wh=2.0) if scenario == "low_battery" else None)
         missions[scenario] = {
             "reached_target": result.reached_target,
             "returned_home": result.returned_home,
