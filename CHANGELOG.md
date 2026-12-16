@@ -1,3 +1,9 @@
+## Unreleased — SENTIENCE for GPT local prototype
+- Add a local-only chat UI that wraps an OpenAI-compatible language model with the existing UniversalAgentBrain and persistent TII memory.
+- Add server-side provider selection for OpenRouter, Gemini's OpenAI-compatible endpoint, OpenAI, and a generic compatible endpoint; credentials remain in process environment and are never shipped to the browser.
+- Isolate persisted memory by random browser session ID, expose memory-retrieval diagnostics, disable agent tools in the first prototype, and bind the HTTP server to localhost only.
+- Add provider configuration tests and local run instructions. Live provider connectivity remains unverified until an API key is configured in the runtime environment.
+
 ## Unreleased — Windows and macOS native builds
 - Add a CMake build for the native core (`sentience/core/native/CMakeLists.txt`) producing `sentience_core.dll` (Windows, static MSVC runtime), `libsentience_core.dylib` (macOS, universal arm64 + x86_64) and `libsentience_core.so` (Linux), exporting only the 19 C ABI functions. The Makefile stays the Linux/GCC path for `make test`.
 - Make the C ABI consumer test portable to Windows (Win32 threads in place of pthreads) and include `<functional>`/`<cstdlib>` explicitly in the core for MSVC and libc++.
