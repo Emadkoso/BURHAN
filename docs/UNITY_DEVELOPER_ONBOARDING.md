@@ -63,7 +63,23 @@ Game-owned observations
 
 ## 4. Native library and fallback
 
-The demo documentation currently identifies a packaged native adapter binary for Linux x86_64 only. Other target platforms need a matching build of `libsentience_core` and their own validation. When the native adapter cannot be loaded, the bridge logs that the cognitive layer is unavailable; the existing NPC should remain under its original game systems.
+The native core builds with CMake on Linux, Windows and macOS:
+
+```sh
+cmake -S sentience/core/native -B sentience/core/native/build -DCMAKE_BUILD_TYPE=Release
+cmake --build sentience/core/native/build --config Release
+ctest --test-dir sentience/core/native/build -C Release --output-on-failure
+```
+
+On macOS add `-DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"` for a universal library. The `Native core cross-platform builds` workflow does this on all three platforms and uploads `sentience-unity-package`, a package tarball with the CI-built libraries in place (install with **Add package from tarball**):
+
+| Platform | Package path | Unity import settings |
+| --- | --- | --- |
+| Linux x86_64 | `Plugins/x86_64/libsentience_core.so` | Linux Editor, Linux 64 player |
+| Windows x86_64 | `Plugins/Windows/x86_64/sentience_core.dll` | Windows Editor (x86_64), Windows 64 player |
+| macOS arm64 + x86_64 | `Plugins/macOS/libsentience_core.dylib` | macOS Editor, macOS player |
+
+All three resolve from `DllImport("sentience_core")`. The repository tree itself carries only the Linux binary; the Windows and macOS `.meta` files live in `sentience/bridges/unity/native_plugin_metas/` and are added by `python scripts/unity_package.py assemble`. Run `python scripts/unity_package.py metas --check` after adding files to the package: Unity ignores files without a `.meta` when the package is installed from a git URL or tarball. Other target platforms (Android, iOS, consoles) need their own build of `libsentience_core` and their own validation. When the native adapter cannot be loaded, the bridge logs that the cognitive layer is unavailable; the existing NPC should remain under its original game systems.
 
 Do not ship a platform build until native-library loading, architecture compatibility, fallback, and shutdown behavior have been tested on that target.
 

@@ -1,0 +1,163 @@
+name: Native core cross-platform builds
+
+# Builds the C ABI library (libsentience_core) for Linux, Windows and macOS,
+# runs the C consumer test and the Python ctypes tests against each build, and
+# assembles an installable Unity package from the three CI-built libraries.
+# Also builds the Godot GDExtension on each platform.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-core:
+    name: native core (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04   # older glibc, so the .so loads on more distros
+            library: libsentience_core.so
+            cmake_args: ""
+          - name: windows-x86_64
+            os: windows-2022
+            library: sentience_core.dll
+            cmake_args: "-A x64"
+          - name: macos-universal
+            os: macos-14
+            library: libsentience_core.dylib
+            cmake_args: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure
+        shell: bash
+        run: cmake -S sentience/core/native -B sentience/core/native/build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+      - name: Build
+        run: cmake --build sentience/core/native/build --config Release --parallel
+      - name: Run C ABI consumer test
+        run: ctest --test-dir sentience/core/native/build -C Release --output-on-failure
+      - name: Check exported symbols (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          nm -D --defined-only sentience/core/native/build/libsentience_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
+          cat exports.txt
+          test "$(grep -c '^sentience_' exports.txt)" -eq 19
+          test "$(grep -vc '^sentience_' exports.txt)" -eq 0
+      - name: Check architectures and exported symbols (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          LIB=sentience/core/native/build/libsentience_core.dylib
+          lipo -archs "$LIB"
+          lipo "$LIB" -verify_arch arm64 x86_64
+          test "$(nm -gU -arch arm64 "$LIB" | grep -c ' T _sentience_')" -eq 19
+          test "$(nm -gU -arch x86_64 "$LIB" | grep -c ' T _sentience_')" -eq 19
+          otool -L "$LIB"
+          if arch -x86_64 /usr/bin/true 2>/dev/null; then
+            arch -x86_64 sentience/core/native/build/adapter_consumer
+          else
+            echo "Rosetta is not available on this runner; x86_64 slice not executed."
+          fi
+      - name: Run Python ctypes tests against this build
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+          python -m pytest tests/test_v12_native_core.py -q
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-core-${{ matrix.name }}
+          path: sentience/core/native/build/${{ matrix.library }}
+          if-no-files-found: error
+          retention-days: 30
+
+  unity-package:
+    needs: native-core
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check Unity .meta files in the repository
+        run: python scripts/unity_package.py metas --check
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sentience-core-*
+          path: native
+      - name: Assemble Unity package with Linux, Windows and macOS libraries
+        run: |
+          VERSION="$(python -c 'import json; print(json.load(open("sentience/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
+          python scripts/unity_package.py assemble --require-all \
+            --out unity-package/com.entity8.sentience-cognitive-ai \
+            --linux native/sentience-core-linux-x86_64/libsentience_core.so \
+            --windows native/sentience-core-windows-x86_64/sentience_core.dll \
+            --macos native/sentience-core-macos-universal/libsentience_core.dylib \
+            --tarball "dist/com.entity8.sentience-cognitive-ai-$VERSION.tgz"
+          (cd dist && sha256sum *.tgz | tee SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-unity-package
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+
+  godot-gdextension:
+    name: godot gdextension (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            cmake_args: ""
+          - name: windows-x86_64
+            os: windows-2022
+            cmake_args: "-A x64"
+          - name: macos-universal
+            os: macos-14
+            cmake_args: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: "4.3"
+          path: godot-cpp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
+            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+      - name: Build
+        run: cmake --build build-gdext --config Release --parallel
+      - name: Check the library matches sentience_native.gdextension
+        shell: bash
+        run: |
+          BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
+          ls -la "$BIN"
+          case "${{ runner.os }}" in
+            Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
+            Windows) test -f "$BIN/sentience_gdext.windows.release.x86_64.dll" ;;
+            macOS)   test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
+                     lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-gdextension-${{ matrix.name }}
+          path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          if-no-files-found: error
+          retention-days: 30

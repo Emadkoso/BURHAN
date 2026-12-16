@@ -4,7 +4,50 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(_WIN32)
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <process.h>
+typedef HANDLE sentience_test_thread;
+typedef struct SentienceTestThreadStart {
+    void *(*fn)(void *);
+    void *arg;
+} SentienceTestThreadStart;
+static unsigned __stdcall sentience_test_thread_trampoline(void *raw) {
+    SentienceTestThreadStart *start = (SentienceTestThreadStart *)raw;
+    start->fn(start->arg);
+    return 0;
+}
+/* Returns 0 on success, like pthread_create. */
+static int sentience_test_thread_create(sentience_test_thread *thread,
+                                        SentienceTestThreadStart *start) {
+    uintptr_t handle = _beginthreadex(NULL, 0, sentience_test_thread_trampoline, start, 0, NULL);
+    if (handle == 0) {
+        return 1;
+    }
+    *thread = (HANDLE)handle;
+    return 0;
+}
+static int sentience_test_thread_join(sentience_test_thread thread) {
+    DWORD wait = WaitForSingleObject(thread, INFINITE);
+    CloseHandle(thread);
+    return wait == WAIT_OBJECT_0 ? 0 : 1;
+}
+#else
 #include <pthread.h>
+typedef pthread_t sentience_test_thread;
+typedef struct SentienceTestThreadStart {
+    void *(*fn)(void *);
+    void *arg;
+} SentienceTestThreadStart;
+static int sentience_test_thread_create(sentience_test_thread *thread,
+                                        SentienceTestThreadStart *start) {
+    return pthread_create(thread, NULL, start->fn, start->arg);
+}
+static int sentience_test_thread_join(sentience_test_thread thread) {
+    return pthread_join(thread, NULL);
+}
+#endif
 
 #define CHECK(condition)                                                        \
     do {                                                                        \
@@ -449,15 +492,18 @@ static void *run_independent_handle(void *raw_args) {
 
 static int test_concurrent_handles_and_repeated_lifecycle(void) {
     enum { THREAD_COUNT = 4, LIFECYCLE_COUNT = 256 };
-    pthread_t threads[THREAD_COUNT];
+    sentience_test_thread threads[THREAD_COUNT];
+    SentienceTestThreadStart starts[THREAD_COUNT];
     ThreadArgs args[THREAD_COUNT];
     for (int i = 0; i < THREAD_COUNT; ++i) {
         args[i].seed = (uint64_t)(100 + i);
         args[i].failed = 0;
-        CHECK(pthread_create(&threads[i], NULL, run_independent_handle, &args[i]) == 0);
+        starts[i].fn = run_independent_handle;
+        starts[i].arg = &args[i];
+        CHECK(sentience_test_thread_create(&threads[i], &starts[i]) == 0);
     }
     for (int i = 0; i < THREAD_COUNT; ++i) {
-        CHECK(pthread_join(threads[i], NULL) == 0);
+        CHECK(sentience_test_thread_join(threads[i]) == 0);
         CHECK(args[i].failed == 0);
     }
 
