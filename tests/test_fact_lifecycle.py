@@ -25,7 +25,7 @@ def test_arabic_negation_is_not_a_correction():
 
 
 def test_explicit_arabic_correction_supersedes_previous_value():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine()
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     result = manager.observe_user_text("لا، اسمها رعد", "a:2")
@@ -42,7 +42,7 @@ def test_english_explicit_initial_fact_and_correction():
 
 
 def test_conflicting_assertion_does_not_silently_overwrite():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine()
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     assert manager.observe_user_text("اسم قطتي رعد", "a:2") is None
