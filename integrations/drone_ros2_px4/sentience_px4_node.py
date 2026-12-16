@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""ROS 2 / PX4 Offboard bridge using the SENTIENCE native C++ decision core.
+"""Experimental ROS 2 / PX4 Offboard adapter for isolated SITL only.
 
-SITL integration only. Arming is disabled unless auto_arm_sitl=true.
-Never connect this experimental node to a real aircraft.
+The adapter never arms. Setpoint output is disabled unless both explicit
+SITL opt-in parameters are true. The 2D-grid-to-metre mapping is provisional.
+Never connect this node to a real aircraft.
 """
 import math
 import time
@@ -25,6 +26,7 @@ class SentiencePX4Node(Node):
         self.declare_parameter("max_speed_mps", 15.0)
         self.declare_parameter("battery_reserve_fraction", 0.30)
         self.declare_parameter("enable_sitl_setpoints", False)
+        self.declare_parameter("confirm_experimental_grid_mapping", False)
         self.declare_parameter("telemetry_timeout_s", 0.5)
         self.target = (float(self.get_parameter("target_north_m").value),
                        float(self.get_parameter("target_east_m").value))
@@ -33,6 +35,7 @@ class SentiencePX4Node(Node):
         self.max_accel = 4.5
         self.reserve = float(self.get_parameter("battery_reserve_fraction").value)
         self.enable_sitl_setpoints = bool(self.get_parameter("enable_sitl_setpoints").value)
+        self.confirm_grid_mapping = bool(self.get_parameter("confirm_experimental_grid_mapping").value)
         self.telemetry_timeout_s = float(self.get_parameter("telemetry_timeout_s").value)
         self.position_received_at = None
         self.battery_received_at = None
@@ -47,8 +50,7 @@ class SentiencePX4Node(Node):
         self.battery_remaining = 1.0
         self.returning_home = False
         self.tick = 0
-        self.offboard_started = False
-        self.brain = NativeNPCBrain(seed=20261216)  # fail closed if native .so is missing
+        self.brain = NativeNPCBrain(seed=20261216)
         qos = QoSProfile(history=HistoryPolicy.KEEP_LAST, depth=5,
                          reliability=ReliabilityPolicy.BEST_EFFORT,
                          durability=DurabilityPolicy.VOLATILE)
@@ -58,9 +60,11 @@ class SentiencePX4Node(Node):
         self.beacon_sub = self.create_subscription(PoseStamped, "/sentience/beacon_claim", self.beacon_cb, 10)
         self.offboard_pub = self.create_publisher(OffboardControlMode, "/fmu/in/offboard_control_mode", 10)
         self.setpoint_pub = self.create_publisher(TrajectorySetpoint, "/fmu/in/trajectory_setpoint", 10)
-        self.command_pub = self.create_publisher(VehicleCommand, "/fmu/in/vehicle_command", 10)
-        self.timer = self.create_timer(0.02, self.control_tick)
-        self.get_logger().warning("SENTIENCE PX4 bridge is DISARMED; set enable_sitl_setpoints=true only in isolated SITL after checking failsafes. This node never arms.")
+        self.get_logger().warning(
+            "SITL ONLY: adapter never arms. Setpoint output requires "
+            "enable_sitl_setpoints=true AND confirm_experimental_grid_mapping=true. "
+            "The grid/metre mapping is not yet validated."
+        )
 
     def position_cb(self, msg):
         self.position = (float(msg.x), float(msg.y), float(msg.z))
@@ -84,7 +88,7 @@ class SentiencePX4Node(Node):
             distance = float(raw) / 100.0
             if raw == 65535 or distance <= 0.25 or distance > 35.0:
                 continue
-            angle = float(msg.angle_offset) + i * float(msg.increment)  # PX4 ObstacleDistance angles are radians
+            angle = float(msg.angle_offset) + i * float(msg.increment)
             bx, by = distance * math.cos(angle), distance * math.sin(angle)
             north = bx * math.cos(self.heading) - by * math.sin(self.heading)
             east = bx * math.sin(self.heading) + by * math.cos(self.heading)
@@ -94,19 +98,6 @@ class SentiencePX4Node(Node):
     def beacon_cb(self, msg):
         p = msg.pose.position
         self.beacon = (float(p.x), float(p.y))
-
-    def publish_vehicle_command(self, command, param1=0.0, param2=0.0):
-        msg = VehicleCommand()
-        msg.timestamp = int(self.get_clock().now().nanoseconds / 1000)
-        msg.command = command
-        msg.param1 = float(param1)
-        msg.param2 = float(param2)
-        msg.target_system = 1
-        msg.target_component = 1
-        msg.source_system = 1
-        msg.source_component = 1
-        msg.from_external = True
-        self.command_pub.publish(msg)
 
     def publish_setpoint(self, north, east, down):
         now = int(self.get_clock().now().nanoseconds / 1000)
@@ -126,7 +117,7 @@ class SentiencePX4Node(Node):
 
     def control_tick(self):
         self.tick += 1
-        if not self.enable_sitl_setpoints:
+        if not (self.enable_sitl_setpoints and self.confirm_grid_mapping):
             return
         now_mono = time.monotonic()
         if (self.position is None or self.home is None or not self.position_valid or
@@ -149,6 +140,8 @@ class SentiencePX4Node(Node):
             rng = math.hypot(north_offset, east_offset)
             min_range = min(min_range, rng)
             if rng < 28.0:
+                # PROVISIONAL: one native grid cell is currently assumed to equal one metre.
+                # Do not enable output until this mapping is calibrated and validated in SITL.
                 cells.append(CellPerception(x=int(round(n+north_offset)),
                                             y=int(round(e+east_offset)), tile_type="wall"))
         if self.beacon is not None:
