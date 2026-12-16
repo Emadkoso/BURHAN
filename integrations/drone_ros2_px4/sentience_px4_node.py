@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ROS 2 / PX4 Offboard bridge using the SENTIENCE native C++ decision core.
 
-SITL integration only. The arm command is disabled unless auto_arm_sitl=true.
+SITL integration only. Arming is disabled unless auto_arm_sitl=true.
 Never connect this experimental node to a real aircraft.
 """
 import math
@@ -11,6 +11,7 @@ from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
 from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint,
                           VehicleLocalPosition, VehicleCommand, ObstacleDistance)
+from geometry_msgs.msg import PoseStamped
 from sentience.native_bridge import NativeNPCBrain
 from sentience.types import WorldObservation, CellPerception, SignClaim
 
@@ -36,20 +37,18 @@ class SentiencePX4Node(Node):
         self.beacon = None
         self.tick = 0
         self.offboard_started = False
-        # Fail closed if libsentience_core.so is missing; no Python planner fallback.
-        self.brain = NativeNPCBrain(seed=20261216)
+        self.brain = NativeNPCBrain(seed=20261216)  # fail closed if native .so is missing
         qos = QoSProfile(history=HistoryPolicy.KEEP_LAST, depth=5,
                          reliability=ReliabilityPolicy.BEST_EFFORT,
                          durability=DurabilityPolicy.VOLATILE)
         self.pos_sub = self.create_subscription(VehicleLocalPosition, "/fmu/out/vehicle_local_position", self.position_cb, qos)
         self.lidar_sub = self.create_subscription(ObstacleDistance, "/fmu/out/obstacle_distance", self.obstacle_cb, qos)
-        self.beacon_sub = self.create_subscription(SignClaim if False else VehicleLocalPosition,
-                                                   "/sentience/beacon_claim_unused", lambda _: None, qos)
+        self.beacon_sub = self.create_subscription(PoseStamped, "/sentience/beacon_claim", self.beacon_cb, 10)
         self.offboard_pub = self.create_publisher(OffboardControlMode, "/fmu/in/offboard_control_mode", 10)
         self.setpoint_pub = self.create_publisher(TrajectorySetpoint, "/fmu/in/trajectory_setpoint", 10)
         self.command_pub = self.create_publisher(VehicleCommand, "/fmu/in/vehicle_command", 10)
         self.timer = self.create_timer(0.02, self.control_tick)
-        self.get_logger().info("SENTIENCE PX4 bridge ready; waiting for PX4 local position and obstacle distance.")
+        self.get_logger().info("SENTIENCE PX4 bridge ready; waiting for PX4 position and obstacle-distance topics.")
 
     def position_cb(self, msg):
         self.position = (float(msg.x), float(msg.y), float(msg.z))
@@ -58,19 +57,20 @@ class SentiencePX4Node(Node):
 
     def obstacle_cb(self, msg):
         pts = []
-        increment = float(msg.increment)
-        offset = float(msg.angle_offset)
         for i, raw in enumerate(msg.distances):
             distance = float(raw) / 100.0
             if raw == 65535 or distance <= 0.25 or distance > 35.0:
                 continue
-            angle = math.radians(offset + i * increment)
+            angle = math.radians(float(msg.angle_offset) + i * float(msg.increment))
             bx, by = distance * math.cos(angle), distance * math.sin(angle)
-            # Rotate body-frame FRD ray into local horizontal N/E.
             north = bx * math.cos(self.heading) - by * math.sin(self.heading)
             east = bx * math.sin(self.heading) + by * math.cos(self.heading)
-            pts.append((north, east, 0.0))
+            pts.append((north, east))
         self.points = pts
+
+    def beacon_cb(self, msg):
+        p = msg.pose.position
+        self.beacon = (float(p.x), float(p.y))
 
     def publish_vehicle_command(self, command, param1=0.0, param2=0.0):
         msg = VehicleCommand()
@@ -108,12 +108,17 @@ class SentiencePX4Node(Node):
         n, e, _ = self.position
         cells = []
         min_range = 35.0
-        for north_offset, east_offset, _ in self.points:
+        for north_offset, east_offset in self.points:
             rng = math.hypot(north_offset, east_offset)
             min_range = min(min_range, rng)
             if rng < 28.0:
                 cells.append(CellPerception(x=int(round(n+north_offset)),
                                             y=int(round(e+east_offset)), tile_type="wall"))
+        if self.beacon is not None:
+            bx, by = self.beacon
+            cells.append(CellPerception(x=int(round(bx)), y=int(round(by)), tile_type="empty",
+                sign_claim=SignClaim(kind="goal", x=int(round(bx)), y=int(round(by))),
+                sign_source="external-beacon"))
         goal = (int(round(self.target[0])), int(round(self.target[1])))
         obs = WorldObservation(step=self.tick, position=(int(round(n)), int(round(e))),
             energy=100.0, max_energy=100.0, visible_cells=cells,
