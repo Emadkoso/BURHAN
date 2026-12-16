@@ -8,12 +8,13 @@ SENTIENCE NPC Brain for Unity.
 1. `UNITY_RUNTIME_DLL`: `Sentience.CognitiveAI.Runtime.dll` produced by importing
    the package in the declared Unity 2021.3 LTS Editor from the exact source commit.
    The portable .NET build is not a substitute for Unity Editor compilation.
-2. `SBOM_FILE`: CycloneDX JSON or SPDX JSON generated for the exact deliverables.
+2. `SBOM_FILE`: CycloneDX JSON or SPDX JSON containing both binary filenames and their exact SHA-256 hashes. Build the native library first, then generate this SBOM for the compiled Unity DLL and rebuilt native library.
 3. `SOURCE_COMMIT`: exact 40-character Git commit SHA.
 
-The script rebuilds `libsentience_core.so` from the checked-out C++ source and
-checks that it is ELF64 Linux x86_64. It does not reuse the historical Unity-bundled
-native library.
+The script rebuilds `libsentience_core.so` from the checked-out C++ source,
+checks that it is ELF64 Linux x86_64, and verifies that the SBOM contains the exact
+SHA-256 hashes of both the Unity DLL and native library. It does not reuse the
+historical Unity-bundled native library.
 
 ## Build
 
