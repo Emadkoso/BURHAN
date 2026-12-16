@@ -392,32 +392,6 @@ class UniversalAgentBrain:
         seen = set()
         current_node_id = ("turn:%s:user" % exclude_turn_id) if exclude_turn_id else None
 
-        # Canonical user facts have a dedicated retrieval path. This avoids
-        # losing a structured fact when generic lexical ranking sees only a
-        # short Arabic query, while retaining provenance and normal ranking.
-        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
-        if isinstance(fact_state, dict):
-            for fact_key, fact in fact_state.items():
-                if not isinstance(fact, dict):
-                    continue
-                fact_text = str(fact.get("text") or fact.get("value") or "")
-                if not fact_text:
-                    continue
-                score = rank(
-                    fact_text, float(fact.get("confidence", 0.9)),
-                    int(fact.get("updated_tick", 0)),
-                    str(fact.get("source", "user_input")),
-                    False, "fact-lifecycle:%s" % fact_key,
-                )
-                if score:
-                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), {
-                        "kind": "user_fact", "id": "fact-lifecycle:%s" % fact_key,
-                        "key": fact_key, "value": fact.get("value"),
-                        "source": fact.get("source", "user_input"),
-                        "evidence_level": fact.get("evidence_level", "user_reported"),
-                        "confidence": fact.get("confidence", 0.9),
-                    }, fact_text))
-
         def rank(payload: str, confidence: float, updated_tick: int,
                  source: str = "", is_question: bool = False,
                  candidate_id: str = "") -> float:
@@ -480,6 +454,32 @@ class UniversalAgentBrain:
             if is_question:
                 provenance *= 0.72
             return relevance * recency * certainty * provenance
+
+        # Canonical user facts have a dedicated retrieval path. This avoids
+        # losing a structured fact when generic lexical ranking sees only a
+        # short Arabic query, while retaining provenance and normal ranking.
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        if isinstance(fact_state, dict):
+            for fact_key, fact in fact_state.items():
+                if not isinstance(fact, dict):
+                    continue
+                fact_text = str(fact.get("text") or fact.get("value") or "")
+                if not fact_text:
+                    continue
+                score = rank(
+                    fact_text, float(fact.get("confidence", 0.9)),
+                    int(fact.get("updated_tick", 0)),
+                    str(fact.get("source", "user_input")),
+                    False, "fact-lifecycle:%s" % fact_key,
+                )
+                if score:
+                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), {
+                        "kind": "user_fact", "id": "fact-lifecycle:%s" % fact_key,
+                        "key": fact_key, "value": fact.get("value"),
+                        "source": fact.get("source", "user_input"),
+                        "evidence_level": fact.get("evidence_level", "user_reported"),
+                        "confidence": fact.get("confidence", 0.9),
+                    }, fact_text))
 
         for node in self.memory.knowledge_nodes.values():
             if current_node_id and node.node_id == current_node_id:
