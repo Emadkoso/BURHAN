@@ -1,3 +1,15 @@
+## Unreleased — Canonical fact authority and versioned TII evidence
+- Make FactLifecycle the sole authority for current fact values; retain each accepted version as a distinct TII evidence node.
+- Mark superseded evidence nodes with successor IDs while preserving their original values and provenance; exclude historical fact nodes from current recall by exact evidence-node identity.
+- Bind canonical recall candidate IDs to their exact TII evidence-node IDs so AL-MIZAN can resolve provenance and evaluate the supporting evidence.
+- Add reverse-correction, old-node preservation, and latest-value-only recall regression tests.
+
+## Unreleased — Conservative Agent Brain fact lifecycle
+- Add provenance-aware storage for explicit user-authored cat-name facts, including confidence, timestamps, correction type, and superseded-value history.
+- Integrate conservative Arabic/English extraction before memory recall; contrast/negation is not treated as a correction, and model output is never promoted to user facts.
+- Add focused tests for Arabic negation, explicit corrections, conflicting assertions, persistence, recall, and instance isolation.
+- Scope this initial implementation to a narrow pet-name fact key; no embedding or general semantic-retrieval capability is claimed.
+
 ## Unreleased — Windows and macOS native builds
 - Add a CMake build for the native core (`sentience/core/native/CMakeLists.txt`) producing `sentience_core.dll` (Windows, static MSVC runtime), `libsentience_core.dylib` (macOS, universal arm64 + x86_64) and `libsentience_core.so` (Linux), exporting only the 19 C ABI functions. The Makefile stays the Linux/GCC path for `make test`.
 - Make the C ABI consumer test portable to Windows (Win32 threads in place of pthreads) and include `<functional>`/`<cstdlib>` explicitly in the core for MSVC and libc++.
