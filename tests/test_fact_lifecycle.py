@@ -164,6 +164,47 @@ def test_recall_after_correction_does_not_return_old_value():
     assert all("رعود" not in str(c.get("properties", {}).get("value", "")) for c in candidates), recall_diagnostic_message(brain)
 
 
+
+def test_fact_query_excludes_knowledge_nodes():
+    brain = UniversalAgentBrain(
+        ScriptedModel([encoded("تم.")]), agent_id="fact-query-isolation"
+    )
+    brain.run("اسم قطتي رعود")
+
+    recalled = brain._recall("ما اسم قطتي")
+    diag = brain._last_recall_diagnostics
+
+    assert diag["fact_query"] is True
+    assert diag["raw_candidates_count"] == 1
+    assert diag["raw_candidates"][0]["kind"] == "user_fact"
+    assert diag["mizan_decision"]["accept"] is True
+    assert len(recalled) == 1
+
+
+def test_mizan_never_returns_none_for_zero_one_or_two_candidates():
+    brain = UniversalAgentBrain(ScriptedModel([encoded("تم.")]))
+    cases = [
+        [],
+        [{
+            "id": "one",
+            "score": 0.9,
+            "evidence_eligible": False,
+            "candidate": {"properties": {"value": "رعود"}},
+            "evidence": [],
+            "confidence": 0.9,
+        }],
+        [
+            {"id": "one", "score": 0.9, "evidence_eligible": False},
+            {"id": "two", "score": 0.9, "evidence_eligible": False},
+        ],
+    ]
+    for features in cases:
+        decision = brain._assess_with_al_mizan(features)
+        assert isinstance(decision, dict)
+        assert decision.get("accept") is False
+        assert isinstance(decision.get("reason"), str) and decision["reason"]
+
+
 def test_model_output_is_not_promoted_to_user_fact():
     brain = UniversalAgentBrain(ScriptedModel([encoded("اسم قطتك رعود.")]))
     brain.run("مرحبا")

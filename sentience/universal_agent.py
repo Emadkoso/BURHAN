@@ -372,6 +372,25 @@ class UniversalAgentBrain:
         return {token[2:] if token.startswith("ال") and len(token) > 4 else token
                 for token in tokens}
 
+    @classmethod
+    def _is_canonical_fact_query(cls, query: str, fact_state: Any) -> bool:
+        """Recognize only the narrow pet-name fact currently owned by FactLifecycle."""
+        if not isinstance(fact_state, dict) or not isinstance(fact_state.get("pet_name"), dict):
+            return False
+        normalized = re.sub(r"[^\w\s']", " ", cls._normalize_retrieval_text(query))
+        normalized = " ".join(normalized.split())
+        arabic_patterns = (
+            "ما اسم قطتي", "اسم قطتي", "ما اسم قطتك", "اسم قطتك",
+            "ما اسم حيواني الاليف", "اسم حيواني الاليف",
+        )
+        english_patterns = (
+            "what is my cat name", "what's my cat name",
+            "what is my cat called", "what's my cat called",
+            "what is my pet name", "what's my pet name",
+            "what is the name of my cat", "what is the name of my pet",
+        )
+        return any(pattern in normalized for pattern in arabic_patterns + english_patterns)
+
     def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
@@ -564,6 +583,17 @@ class UniversalAgentBrain:
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
+        # Canonical fact queries are answered from FactLifecycle's current value
+        # only. Historical/generic knowledge and episode records remain available
+        # for other queries, but cannot compete with the canonical fact record.
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        fact_query = self._is_canonical_fact_query(query, fact_state)
+        if fact_query:
+            candidates = [
+                item for item in candidates if item[2].get("kind") == "user_fact"
+            ]
+        self._last_recall_diagnostics["fact_query"] = fact_query
+
         # Snapshot candidates before reranking/answerability so diagnostics distinguish
         # candidate construction from later policy abstention.
         self._last_recall_diagnostics["raw_candidates_count"] = len(candidates)
@@ -728,11 +758,8 @@ class UniversalAgentBrain:
                 # answerability callback may further restrict the result, but
                 # cannot override abstention, conflict, or select another item.
                 mizan_decision = self._assess_with_al_mizan(answerability_features)
-                self._last_recall_diagnostics["mizan_decision"] = repr(mizan_decision)
-                self._last_recall_diagnostics["mizan_reason"] = (
-                    mizan_decision.get("reason") if isinstance(mizan_decision, dict)
-                    else getattr(mizan_decision, "reason", None)
-                )
+                self._last_recall_diagnostics["mizan_decision"] = dict(mizan_decision)
+                self._last_recall_diagnostics["mizan_reason"] = mizan_decision.get("reason")
                 self._last_recall_diagnostics["answerability_features"] = answerability_features
                 # Run the host callback for diagnostics/policy inspection even
                 # when AL-MIZAN will abstain. Its result can never override that
@@ -741,8 +768,9 @@ class UniversalAgentBrain:
                     self.answerability_fn(query, answerability_features)
                     if self.answerability_fn is not None else None
                 )
-                if mizan_decision is None:
+                if mizan_decision.get("accept") is not True:
                     decision = False
+                    self._last_recall_diagnostics["mizan_rejection_reason"] = mizan_decision.get("reason")
                 elif self.answerability_fn is None:
                     decision = mizan_decision
                 elif host_decision is True:
@@ -821,25 +849,20 @@ class UniversalAgentBrain:
 
     def _assess_with_al_mizan(
         self, features: List[Dict[str, Any]]
-    ) -> Optional[Dict[str, str]]:
-        """Convert trusted memory provenance into an AL-MIZAN decision.
+    ) -> Dict[str, Any]:
+        """Return an explicit AL-MIZAN acceptance or reasoned abstention."""
+        def reject(reason: str) -> Dict[str, Any]:
+            return {"accept": False, "reason": reason}
 
-        The allowlist verifies provenance within this host's memory store; it
-        does not claim that a user-reported fact is objectively true. Generated
-        assistant/model output is never promoted to verified evidence here.
-        """
         trusted_sources = {
             "user_input", "user_saved_memory",
             "host_verified_feedback", "verified_tool",
         }
         if not features:
-            return None
+            return reject("no_candidates")
 
-        # Evidence confidence answers "how trustworthy is this record?";
-        # retrieval score answers "which record best matches this query?".
-        # Do not compare confidence values from several unrelated records and
-        # call equal provenance confidence a factual conflict. First require a
-        # decisive retrieval winner, then assess that candidate's evidence.
+        # Evidence confidence answers how trustworthy a record is; retrieval
+        # score answers which record best matches this query.
         ranked = sorted(
             features,
             key=lambda feature: float(feature.get("score", float("-inf"))),
@@ -853,16 +876,16 @@ class UniversalAgentBrain:
                 if len(ranked) > 1 else None
             )
         except (TypeError, ValueError, OverflowError):
-            return None
+            return reject("invalid_retrieval_score")
         if not math.isfinite(top_score):
-            return None
+            return reject("non_finite_top_score")
         if second_score is not None:
             if not math.isfinite(second_score):
-                return None
+                return reject("non_finite_second_score")
             if top_score - second_score < self.al_mizan_governance.min_margin:
-                return None
+                return reject("insufficient_retrieval_margin")
         if feature.get("evidence_eligible") is not True:
-            return None
+            return reject("evidence_not_eligible")
 
         candidate = feature.get("candidate", {})
         content = (
@@ -885,18 +908,21 @@ class UniversalAgentBrain:
                 continue
             if math.isfinite(score) and 0.0 <= score <= 1.0:
                 trusted.append((score, item))
-        if not trusted or not quote or quote == "{}":
-            return None
+        if not trusted:
+            return reject("no_trusted_evidence")
+        if not quote or quote == "{}":
+            return reject("empty_evidence_quote")
+
         best_score, best = max(trusted, key=lambda pair: pair[0])
         raw_candidate_confidence = feature.get("confidence", 0.0)
         if isinstance(raw_candidate_confidence, bool):
-            return None
+            return reject("invalid_candidate_confidence")
         try:
             candidate_confidence = float(raw_candidate_confidence)
         except (TypeError, ValueError, OverflowError):
-            return None
+            return reject("invalid_candidate_confidence")
         if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
-            return None
+            return reject("invalid_candidate_confidence")
         confidence = min(best_score, candidate_confidence)
         evidence_items = [EvidenceItem(
             evidence_id=str(feature.get("id", "")),
@@ -909,8 +935,12 @@ class UniversalAgentBrain:
 
         assessment = self.al_mizan_governance.assess(evidence_items)
         if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
-            return None
+            reason = getattr(assessment, "reason", None)
+            if not reason:
+                reason = str(getattr(assessment.decision, "value", assessment.decision))
+            return reject("governance_rejected:" + str(reason))
         return {
+            "accept": True,
             "id": assessment.selected.evidence_id,
             "quote": assessment.selected.quote,
         }
