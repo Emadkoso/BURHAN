@@ -459,6 +459,7 @@ class UniversalAgentBrain:
         # losing a structured fact when generic lexical ranking sees only a
         # short Arabic query, while retaining provenance and normal ranking.
         fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        canonical_fact_node_ids = set()
         if isinstance(fact_state, dict):
             for fact_key, fact in fact_state.items():
                 if not isinstance(fact, dict):
@@ -466,15 +467,19 @@ class UniversalAgentBrain:
                 fact_text = str(fact.get("retrieval_text") or fact.get("text") or fact.get("value") or "")
                 if not fact_text:
                     continue
+                # The structured lifecycle record and its TII KnowledgeNode are
+                # two representations of one fact, not independent evidence.
+                candidate_id = "user_fact:%s" % fact_key
+                canonical_fact_node_ids.add(candidate_id)
                 score = rank(
                     fact_text, float(fact.get("confidence", 0.9)),
                     int(fact.get("updated_tick", 0)),
                     str(fact.get("source", "user_input")),
-                    False, "fact-lifecycle:%s" % fact_key,
+                    False, candidate_id,
                 )
                 if score:
                     candidates.append((score, (int(fact.get("updated_tick", 0)), 0), {
-                        "kind": "user_fact", "id": "user_fact:%s" % fact_key,
+                        "kind": "user_fact", "id": candidate_id,
                         "key": fact_key, "value": fact.get("value"),
                         "source": fact.get("source", "user_input"),
                         "evidence_level": fact.get("evidence_level", "user_reported"),
@@ -482,6 +487,11 @@ class UniversalAgentBrain:
                     }, fact_text))
 
         for node in self.memory.knowledge_nodes.values():
+            # Do not rank the TII evidence node a second time: AL-MIZAN must
+            # assess one canonical candidate rather than reject duplicate
+            # representations of the same user assertion as an ambiguous tie.
+            if node.node_id in canonical_fact_node_ids:
+                continue
             if current_node_id and node.node_id == current_node_id:
                 continue
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
@@ -1344,7 +1354,11 @@ class UniversalAgentBrain:
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         # Extract only conservative, explicit facts from the user's own turn.
         # Assistant/model output is never promoted into user-authored facts.
-        FactLifecycleManager(self.memory).observe_user_text(user_input, turn_id)
+        fact_update = FactLifecycleManager(self.memory).observe_user_text(user_input, turn_id)
+        # Commit an explicit user fact before retrieval or any external model call.
+        # This preserves the fact even if a later stage of the turn raises.
+        if fact_update is not None:
+            self._persist()
         # Retrieve before recording the current query: a question must never
         # consume one of its own memory slots.
         recalled = self._recall(user_input, exclude_turn_id=turn_id)
