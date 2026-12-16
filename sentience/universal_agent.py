@@ -463,7 +463,7 @@ class UniversalAgentBrain:
             for fact_key, fact in fact_state.items():
                 if not isinstance(fact, dict):
                     continue
-                fact_text = str(fact.get("text") or fact.get("value") or "")
+                fact_text = str(fact.get("retrieval_text") or fact.get("text") or fact.get("value") or "")
                 if not fact_text:
                     continue
                 score = rank(
