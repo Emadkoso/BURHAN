@@ -1,6 +1,6 @@
 # SENTIENCE 3D Drone — Offline Harness and PX4 SITL Adapter
 
-**Status: experimental integration scaffold. SITL only. Not certified for real aircraft.** Do not connect this package to a real vehicle. The ROS node does not arm by default (auto_arm_sitl=false).
+**Status: experimental integration scaffold. SITL only. Not certified for real aircraft.** Do not connect this package to a real vehicle. The ROS node does not arm by default (enable_sitl_setpoints=false).
 
 ## Current contents and limitations
 
@@ -74,10 +74,10 @@ MicroXRCEAgent udp4 -p 8888
 source /opt/ros/${ROS_DISTRO}/setup.bash
 source ~/sentience_px4_ws/install/setup.bash
 export PYTHONPATH="/path/to/Npc-brain-:${PYTHONPATH}"
-ros2 run sentience_drone_px4 sentience_px4_node --ros-args -p auto_arm_sitl:=false
+ros2 run sentience_drone_px4 sentience_px4_node --ros-args -p enable_sitl_setpoints:=true
 ```
 
-The node publishes Offboard mode and setpoints, but does not arm by default. Validate topic compatibility, coordinate frames, obstacle sensor orientation, failsafe behavior, and setpoint tracking in SITL before any separate arming experiment. Do not set auto_arm_sitl=true until the complete SITL scenario, emergency stop, geofence, and failsafe have been independently reviewed.
+The node publishes no Offboard setpoints by default and never arms. Set enable_sitl_setpoints:=true only in an isolated SITL after verifying fresh position, obstacle and battery topics. Stale or invalid telemetry causes setpoints to be withheld. Validate topic compatibility, coordinate frames, obstacle sensor orientation, failsafe behavior, and setpoint tracking in SITL before any separate arming experiment. Do not set auto_arm_sitl=true until the complete SITL scenario, emergency stop, geofence, and failsafe have been independently reviewed.
 
 ### Important interface checks
 
