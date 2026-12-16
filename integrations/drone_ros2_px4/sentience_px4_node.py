@@ -10,7 +10,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import QoSProfile, ReliabilityPolicy, DurabilityPolicy, HistoryPolicy
 from px4_msgs.msg import (OffboardControlMode, TrajectorySetpoint,
-                          VehicleLocalPosition, VehicleCommand, ObstacleDistance)
+                          VehicleLocalPosition, VehicleCommand, ObstacleDistance, BatteryStatus)
 from geometry_msgs.msg import PoseStamped
 from sentience.native_bridge import NativeNPCBrain
 from sentience.types import WorldObservation, CellPerception, SignClaim
@@ -23,18 +23,23 @@ class SentiencePX4Node(Node):
         self.declare_parameter("target_east_m", 0.0)
         self.declare_parameter("cruise_altitude_m", 12.0)
         self.declare_parameter("max_speed_mps", 15.0)
+        self.declare_parameter("battery_reserve_fraction", 0.30)
         self.declare_parameter("auto_arm_sitl", False)
         self.target = (float(self.get_parameter("target_north_m").value),
                        float(self.get_parameter("target_east_m").value))
         self.altitude = float(self.get_parameter("cruise_altitude_m").value)
         self.max_speed = float(self.get_parameter("max_speed_mps").value)
         self.max_accel = 4.5
+        self.reserve = float(self.get_parameter("battery_reserve_fraction").value)
         self.auto_arm_sitl = bool(self.get_parameter("auto_arm_sitl").value)
         self.position = None
+        self.home = None
         self.velocity = (0.0, 0.0, 0.0)
         self.heading = 0.0
         self.points = []
         self.beacon = None
+        self.battery_remaining = 1.0
+        self.returning_home = False
         self.tick = 0
         self.offboard_started = False
         self.brain = NativeNPCBrain(seed=20261216)  # fail closed if native .so is missing
@@ -43,17 +48,25 @@ class SentiencePX4Node(Node):
                          durability=DurabilityPolicy.VOLATILE)
         self.pos_sub = self.create_subscription(VehicleLocalPosition, "/fmu/out/vehicle_local_position", self.position_cb, qos)
         self.lidar_sub = self.create_subscription(ObstacleDistance, "/fmu/out/obstacle_distance", self.obstacle_cb, qos)
+        self.battery_sub = self.create_subscription(BatteryStatus, "/fmu/out/battery_status", self.battery_cb, qos)
         self.beacon_sub = self.create_subscription(PoseStamped, "/sentience/beacon_claim", self.beacon_cb, 10)
         self.offboard_pub = self.create_publisher(OffboardControlMode, "/fmu/in/offboard_control_mode", 10)
         self.setpoint_pub = self.create_publisher(TrajectorySetpoint, "/fmu/in/trajectory_setpoint", 10)
         self.command_pub = self.create_publisher(VehicleCommand, "/fmu/in/vehicle_command", 10)
         self.timer = self.create_timer(0.02, self.control_tick)
-        self.get_logger().info("SENTIENCE PX4 bridge ready; waiting for PX4 position and obstacle-distance topics.")
+        self.get_logger().info("SENTIENCE PX4 bridge ready; arming=%s (SITL only)." % self.auto_arm_sitl)
 
     def position_cb(self, msg):
         self.position = (float(msg.x), float(msg.y), float(msg.z))
         self.velocity = (float(msg.vx), float(msg.vy), float(msg.vz))
         self.heading = float(msg.heading)
+        if self.home is None:
+            self.home = (float(msg.x), float(msg.y))
+
+    def battery_cb(self, msg):
+        value = float(msg.remaining)
+        if math.isfinite(value) and 0.0 <= value <= 1.0:
+            self.battery_remaining = value
 
     def obstacle_cb(self, msg):
         pts = []
@@ -103,9 +116,12 @@ class SentiencePX4Node(Node):
 
     def control_tick(self):
         self.tick += 1
-        if self.position is None:
+        if self.position is None or self.home is None:
             return
         n, e, _ = self.position
+        if self.battery_remaining <= self.reserve:
+            self.returning_home = True
+        active_target = self.home if self.returning_home else self.target
         cells = []
         min_range = 35.0
         for north_offset, east_offset in self.points:
@@ -119,14 +135,14 @@ class SentiencePX4Node(Node):
             cells.append(CellPerception(x=int(round(bx)), y=int(round(by)), tile_type="empty",
                 sign_claim=SignClaim(kind="goal", x=int(round(bx)), y=int(round(by))),
                 sign_source="external-beacon"))
-        goal = (int(round(self.target[0])), int(round(self.target[1])))
+        goal = (int(round(active_target[0])), int(round(active_target[1])))
         obs = WorldObservation(step=self.tick, position=(int(round(n)), int(round(e))),
-            energy=100.0, max_energy=100.0, visible_cells=cells,
+            energy=100.0*self.battery_remaining, max_energy=100.0, visible_cells=cells,
             active_goal=goal, scenario_name="px4-sitl")
         started = time.perf_counter_ns()
         decision = self.brain.step(obs)
         latency_ms = (time.perf_counter_ns() - started) / 1e6
-        target_n, target_e = (float(decision.target[0]), float(decision.target[1])) if decision.target else self.target
+        target_n, target_e = (float(decision.target[0]), float(decision.target[1])) if decision.target else active_target
         dx, dy = target_n-n, target_e-e
         distance = math.hypot(dx, dy)
         braking = self.max_speed*self.max_speed/(2.0*self.max_accel)
@@ -137,15 +153,16 @@ class SentiencePX4Node(Node):
             north_sp, east_sp = n+dx/distance*step, e+dy/distance*step
         else:
             north_sp, east_sp = n, e
-        self.publish_setpoint(north_sp, east_sp, -self.altitude)
+        down_sp = 0.0 if self.returning_home and distance < 1.5 else -self.altitude
+        self.publish_setpoint(north_sp, east_sp, down_sp)
         if self.tick == 20 and not self.offboard_started and self.auto_arm_sitl:
             self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_DO_SET_MODE, 1.0, 6.0)
             self.publish_vehicle_command(VehicleCommand.VEHICLE_CMD_COMPONENT_ARM_DISARM, 1.0)
             self.offboard_started = True
         if self.tick % 250 == 0:
             speed = math.sqrt(sum(v*v for v in self.velocity))
-            self.get_logger().info("tick=%d speed=%.2f m/s obstacle=%.1f m native=%.3f ms action=%s" %
-                (self.tick, speed, min_range, latency_ms, decision.action.value))
+            self.get_logger().info("tick=%d speed=%.2f m/s obstacle=%.1f m battery=%.2f native=%.3f ms" %
+                (self.tick, speed, min_range, self.battery_remaining, latency_ms))
 
 
 def main(args=None):
