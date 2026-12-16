@@ -13,6 +13,7 @@ import threading
 import uuid
 from http import cookies
 from pathlib import Path
+from typing import Optional, Tuple
 from urllib.parse import urlparse
 
 from sentience import OpenAICompatibleChatAdapter, UniversalAgentBrain
@@ -137,16 +138,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
-
-    def _session(self) -> tuple[str, str | None]:
-        jar = cookies.SimpleCookie()
-        jar.load(self.headers.get("Cookie", ""))
-        morsel = jar.get("sentience_session")
-        if morsel and len(morsel.value) == 64 and all(c in "0123456789abcdef" for c in morsel.value):
-            return morsel.value, None
-        return secrets.token_hex(32), "sentience_session={}; HttpOnly; SameSite=Strict; Path=/".format(
-            secrets.token_hex(32)
-        )
 
     def do_GET(self):
         path = urlparse(self.path).path
