@@ -24,6 +24,37 @@ def test_arabic_negation_is_not_a_correction():
     assert manager.current("pet_name")["value"] == "رعود"
 
 
+def test_reverse_correction_updates_current_fact():
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_user_text("اسم قطتي رعد", "a:1")
+    result = manager.observe_user_text("لا، اسمها رعود", "a:2")
+    assert result["value"] == "رعود"
+    assert manager.current("pet_name")["value"] == "رعود"
+
+
+def test_update_creates_new_tii_node_and_supersedes_old():
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_user_text("اسم قطتي رعود", "a:1")
+    old_id = manager.current("pet_name")["evidence_node_id"]
+    assert memory.knowledge_nodes[old_id].properties["value"] == "رعود"
+
+    manager.observe_user_text("لا، اسمها رعد", "a:2")
+    current = manager.current("pet_name")
+    new_id = current["evidence_node_id"]
+
+    assert new_id != old_id
+    assert old_id in memory.knowledge_nodes
+    assert new_id in memory.knowledge_nodes
+    assert memory.knowledge_nodes[old_id].properties["value"] == "رعود"
+    assert memory.knowledge_nodes[old_id].properties["superseded"] is True
+    assert memory.knowledge_nodes[old_id].properties["superseded_by_node_id"] == new_id
+    assert memory.knowledge_nodes[new_id].properties["value"] == "رعد"
+    assert memory.knowledge_nodes[new_id].properties["supersedes_node_id"] == old_id
+    assert current["history"][0]["evidence_node_id"] == old_id
+
+
 def test_explicit_arabic_correction_supersedes_previous_value():
     memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
@@ -66,6 +97,24 @@ def test_fact_persists_and_is_recalled_after_restart(tmp_path):
     assert result["memory_hits"] >= 1
     assert "رعود" in json.dumps(result["memory_recall"], ensure_ascii=False)
     assert second.memory.working_memory["fact_lifecycle_v1"]["pet_name"]["value"] == "رعود"
+
+
+def test_recall_returns_only_latest_corrected_value():
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [item.get("value") for item in recalled if item.get("kind") == "user_fact"]
+            return encoded(values[0] if values else "لا أعلم")
+
+    brain = UniversalAgentBrain(RecallDrivenModel(), agent_id="correction-agent")
+    brain.run("اسم قطتي رعود")
+    brain.run("لا، اسمها رعد")
+    result = brain.run("ما اسم قطتي؟")
+    recalled_json = json.dumps(result["memory_recall"], ensure_ascii=False)
+    assert "رعد" in result["response"]
+    assert "رعد" in recalled_json
+    assert "رعود" not in recalled_json
 
 
 def test_model_output_is_not_promoted_to_user_fact():
