@@ -3,7 +3,6 @@ name: Native core cross-platform builds
 # Builds the C ABI library (libsentience_core) for Linux, Windows and macOS,
 # runs the C consumer test and the Python ctypes tests against each build, and
 # assembles an installable Unity package from the three CI-built libraries.
-# Also builds the Godot GDExtension on each platform.
 
 on:
   push:
