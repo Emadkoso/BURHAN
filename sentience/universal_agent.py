@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from sentience.tii import TIIEngine
 from sentience.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from sentience.agent_storage import FileLock, namespaced_path
+from sentience.fact_lifecycle import FactLifecycleManager
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -1315,6 +1316,9 @@ class UniversalAgentBrain:
         self._turn += 1
         self.memory.working_memory["agent_turn_sequence"] = self._turn
         turn_id = "%s:%d" % (self.agent_id, self._turn)
+        # Extract only conservative, explicit facts from the user's own turn.
+        # Assistant/model output is never promoted into user-authored facts.
+        FactLifecycleManager(self.memory).observe_user_text(user_input, turn_id)
         # Retrieve before recording the current query: a question must never
         # consume one of its own memory slots.
         recalled = self._recall(user_input, exclude_turn_id=turn_id)
