@@ -1,6 +1,6 @@
 {
   "name": "SENTIENCE",
-  "version": "1.5.1-rc.1",
+  "version": "1.5.2",
   "branch": "release/sentience-1.5.1-rc.1",
   "release_commit": null,
   "abi_major": 1,
@@ -21,7 +21,7 @@
     ".pytest_cache/"
   ],
   "release_status": "release_candidate_validation",
-  "license": "Proprietary (rights-cleared SENTIENCE-owned components only; third-party and historical notices remain applicable)",
-  "source_distribution": "private_repository_only",
+  "license": "MIT for project-owned materials only; third-party and historical notices remain applicable",
+  "source_distribution": "validation_branch_preview; not yet published to PyPI",
   "commercial_distribution": "compiled_deliverables_only_after_rights_audit"
 }
