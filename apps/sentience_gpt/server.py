@@ -46,6 +46,13 @@ PROVIDERS = {
         "model_env": "OPENAI_MODEL",
         "default_model": "gpt-4o-mini",
     },
+    "cerebras": {
+        "key": "CEREBRAS_API_KEY",
+        "base": "https://api.cerebras.ai/v1",
+        "base_env": "CEREBRAS_BASE_URL",
+        "model_env": "CEREBRAS_MODEL",
+        "default_model": "gpt-oss-120b",
+    },
 }
 
 
@@ -53,7 +60,7 @@ def provider_config() -> dict:
     """Select an explicitly configured provider without ever returning its key."""
     preferred = os.getenv("SENTIENCE_LLM_PROVIDER", "").strip().lower()
     order = [preferred] if preferred in PROVIDERS else []
-    order += [name for name in ("openrouter", "gemini", "openai") if name not in order]
+    order += [name for name in ("cerebras", "openrouter", "gemini", "openai") if name not in order]
     for name in order:
         spec = PROVIDERS[name]
         key = os.getenv(spec["key"], "").strip()
@@ -77,7 +84,7 @@ def provider_config() -> dict:
         }
     raise RuntimeError(
         "No LLM provider is configured. Set one server-side key: "
-        "OPENROUTER_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY."
+        "CEREBRAS_API_KEY, OPENROUTER_API_KEY, GEMINI_API_KEY, or OPENAI_API_KEY."
     )
 
 
