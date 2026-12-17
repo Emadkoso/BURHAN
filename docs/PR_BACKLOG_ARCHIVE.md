@@ -1,6 +1,6 @@
 # Pull Request Backlog Archive
 
-This register records deferred or superseded pull requests closed during the backlog cleanup on 2026-12-18. Closing a PR is an administrative decision only: it does not merge, delete, or rewrite its head branch or commits. The branch and head SHA below are retained as recovery references. Reopening remains possible.
+This register records deferred, superseded, and subsequently resolved pull requests from the backlog cleanup on 2026-12-18. Closing a PR is an administrative decision only: it does not merge, delete, or rewrite its head branch or commits. Branches and head SHAs below are retained as recovery references. Reopening remains possible.
 
 ## Deferred research and engineering work
 
@@ -20,22 +20,27 @@ This register records deferred or superseded pull requests closed during the bac
 | #103 | End-to-end spy navigation win-rate benchmark | `research/spy-navigation-win-rate` | `d7d1586d267660b19e2b84d9543c24396447a894` | Deferred; draft explicitly requires broader environment families |
 | #104 | Experimental collective knowledge foundation | `experiment/collective-knowledge-foundation` | `5547d71acc9fe87ec4e6a9e600f15092934c0dba` | Deferred; experimental integration |
 
-## Superseded pull request
+## Closed without merge
 
 | PR | Topic | Head branch | Recorded head SHA | Disposition |
 |---:|---|---|---|---|
-| #75 | Experimental 3D drone autonomy and PX4 SITL scaffold | `feat/drone-3d-px4-validation` | `d0b089bd2a74f1e4324c420cdddc7f3c751b0769` | Superseded administratively by the newer #78 follow-up; compare both before any future merge. Branch retained. |
+| #75 | Experimental 3D drone autonomy and PX4 SITL scaffold | `feat/drone-3d-px4-validation` | `d0b089bd2a74f1e4324c420cdddc7f3c751b0769` | Superseded administratively; branch retained |
+| #77 | Unity asset package | `unity-asset-package` | `1985b11b7131acaa1776f1f4026751b91aa3e355` | Closed without merge; branch retained for selective future review |
+| #78 | Drone sector test and experimental PX4 SITL scaffold | `fix-drone-sector-test` | `863655baa72af861a93b91a3bd02245e3f0b4a07` | Closed without merge; offline tests passed, but no PX4/Gazebo flight validation; branch retained |
 
-## Still open after cleanup
+## Merged
 
-- #77 — Unity asset package; retained for separate review.
-- #78 — Fix drone sector test; retained as the current drone follow-up. This is not evidence of real-aircraft validation.
-- #115 — Commercial-readiness documentation and root-cause register; not merged.
-- #116 — Technical provenance and SBOM remediation; not merged.
+| PR | Topic | Head SHA | Merge commit | Disposition |
+|---:|---|---|---|---|
+| #116 | Native binary provenance guard, SBOM inventory, and cross-platform provenance workflow | `e5cf3d6f5609d80c8832d81c00a607e69248fb6b` | `c75d8eed1106b4f3d21e917bb8fdfd51a4879c10` | Squash-merged after its recorded CI checks passed |
+
+## Still open
+
+- #115 — Commercial-readiness documentation and root-cause register. Its recorded CI checks passed, but after #116 merged, GitHub marked it non-mergeable against the updated `main`. It requires branch synchronization/conflict resolution and fresh CI before merge. No license grant was changed by this PR.
 
 ## Rules for resuming deferred work
 
-1. Reopen or create a new PR from the retained branch only after rebasing or reconciling it with current `main`.
+1. Reopen or create a new PR from a retained branch only after reconciling it with current `main`.
 2. Re-run current CI; historical green checks are not current acceptance evidence.
 3. Consolidate overlapping work before opening replacement PRs.
 4. Do not claim platform, model, flight, legal, or commercial validation beyond the evidence actually recorded.
