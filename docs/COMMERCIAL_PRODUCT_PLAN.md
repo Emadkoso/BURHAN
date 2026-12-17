@@ -75,6 +75,6 @@ This is a sequence, not a promised 90-day launch timeline.
 
 ## 9. Current honest position
 
-The model has been selected, but paid commercial operations are **not yet launched**. The public repository remains open source under its applicable licenses. The rights audit is incomplete; billing, invoicing, legal contracting, support operations, and service capacity have not been established by the available evidence.
+The model has been selected, but paid commercial operations are **not yet launched**. The repository is publicly accessible and has a root MIT grant for project-owned material, but component-level notices differ. In particular, the Unity package still has a separate proprietary notice whose relationship to root MIT and historical grants is unresolved; do not describe the entire repository or Unity package as uniformly open source until qualified review resolves this. The rights audit is incomplete; billing, invoicing, legal contracting, support operations, and service capacity have not been established by the available evidence.
 
 The correct status is **services-led commercialization preparation**. Do not publish a paid software release or claim an exclusive license. See [Rights Audit](RIGHTS_AUDIT.md), [Service Business Model](SERVICE_BUSINESS_MODEL.md), and [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md).
