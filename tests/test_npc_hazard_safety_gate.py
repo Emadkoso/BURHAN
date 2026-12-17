@@ -80,7 +80,7 @@ def test_safety_gate_redirects_known_hazard_to_safe_neighbor():
     )
     brain._register_visible_hazards(_observation())
     action, target, reason, algorithm, chosen = brain._safety_guard_action(
-        ActionType.MOVE_E, (5, 1), "planned", "A*", _observation()
+        ActionType.MOVE_E, (5, 1), "plan_to_goal", "A*", _observation()
     )
     assert action == ActionType.MOVE_N
     assert target == (1, 0)
