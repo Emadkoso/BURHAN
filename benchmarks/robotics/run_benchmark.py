@@ -75,7 +75,7 @@ def episode(system,seed,scenario):
             elif system=="dstar_lite":
                 ds.move_start(pos); nxt=ds.next_step()
             else:
-                nxt,native_cmd=native_step(brain,pos,goal,blocked,tick)
+                nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick)
                 native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
             times.append(wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6)
             if nxt is None: failure="no_path"; break
