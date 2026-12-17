@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Re-run the unchanged hardest-world environment and retain four NPC decision traces.
+"""Forensic replay of all failures in the unchanged hardest-world benchmark.
 
-This is a diagnostic companion; it does not modify hardest_test.py or its rules.
+This companion instruments decision traces only. It does not modify
+hardest_test.py, its environment, seeds, budgets, or hazard thresholds.
 """
 import argparse
 import json
+import math
 import shutil
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from hardest_test import Env, HAZ_DMG, MAX_E
@@ -16,51 +19,117 @@ from sentience.types import ACTION_DELTAS, BudgetConfig, CellPerception, SignCla
 
 def observation_for(env):
     cells = []
-    for coord, tile in env.visible().items():
+    visible = env.visible()
+    for coord, tile in visible.items():
         kwargs = {}
         if tile == "sign":
             kind, target, source = env.signs[coord]
-            kwargs = {
-                "sign_claim": SignClaim(kind, target[0], target[1]),
-                "sign_source": source,
-            }
+            kwargs = {"sign_claim": SignClaim(kind, target[0], target[1]), "sign_source": source}
         if tile == "hazard" and coord == env.pos:
             kwargs["hazard_damage"] = HAZ_DMG
         cells.append(CellPerception(x=coord[0], y=coord[1], tile_type=tile, **kwargs))
     return WorldObservation(
-        step=env.step_i,
-        position=env.pos,
-        energy=env.energy,
-        max_energy=MAX_E,
-        visible_cells=cells,
-        last_action_event=env.last_event,
-        last_damage=env.last_damage,
-        active_goal=None,
-        has_key=env.has_key,
-        scenario_name="hardest_test_trace",
+        step=env.step_i, position=env.pos, energy=env.energy, max_energy=MAX_E,
+        visible_cells=cells, last_action_event=env.last_event, last_damage=env.last_damage,
+        active_goal=None, has_key=env.has_key, scenario_name="hardest_test_forensics",
     )
+
+
+def _classify(rows):
+    if not rows:
+        return "EXPLORE_EXHAUSTED"
+    last = rows[-1]
+    mode = str(last.get("mode") or last.get("strategy") or "").upper()
+    energy = float(last.get("forensic_energy_before", last.get("energy", 0.0)))
+    visible = last.get("forensic_visible_caches", [])
+    known_dist = last.get("safe_dist_to_nearest_cache")
+    visible_dist = min(
+        (abs(c[0] - last["forensic_position"][0]) + abs(c[1] - last["forensic_position"][1])
+         for c in visible), default=None
+    )
+    if mode == "DIGNITY" or str(last.get("reason", "")).startswith("dignity"):
+        return "DIGNITY"
+    if visible_dist is not None and energy >= visible_dist + 2:
+        delta = ACTION_DELTAS.get(last.get("forensic_action"))
+        pos = tuple(last["forensic_position"])
+        target_next = (pos[0] + delta[0], pos[1] + delta[1]) if delta else pos
+        next_dist = min(
+            (abs(c[0] - target_next[0]) + abs(c[1] - target_next[1]) for c in visible),
+            default=visible_dist,
+        )
+        if next_dist >= visible_dist:
+            return "CACHE_VISIBLE_IGNORED"
+    if known_dist is not None and float(known_dist) > max(0.0, energy - 1.0):
+        return "CACHE_TOO_FAR"
+    if mode == "GAMBLE" and known_dist is None and visible_dist is None:
+        return "GAMBLE_BLIND"
+    return "EXPLORE_EXHAUSTED"
+
+
+def _augment_trace(log_path, snapshots):
+    if not log_path.exists():
+        return []
+    rows = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    last_cache_step = None
+    last_map_version = None
+    last_new_cell_step = None
+    for i, row in enumerate(rows):
+        snap = snapshots[min(i, len(snapshots) - 1)] if snapshots else {}
+        row["forensic_position"] = snap.get("position")
+        row["forensic_energy_before"] = snap.get("energy_before")
+        row["forensic_visible_caches"] = snap.get("visible_caches", [])
+        row["forensic_action"] = snap.get("action")
+        count = row.get("caches_discovered")
+        if count is not None and (last_cache_step is None or count > rows[max(0, i-1)].get("caches_discovered", 0)):
+            last_cache_step = row.get("step", i)
+        version = row.get("map_version")
+        if version is not None and version != last_map_version:
+            last_new_cell_step = row.get("step", i)
+        last_map_version = version
+        row["steps_since_last_cache_discovery"] = (
+            (row.get("step", i) - last_cache_step) if last_cache_step is not None else None
+        )
+        row["ticks_since_last_new_cell_revealed"] = (
+            (row.get("step", i) - last_new_cell_step) if last_new_cell_step is not None else None
+        )
+    log_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+    return rows
 
 
 def run_seed(seed, max_nodes, log_path):
     env = Env(seed)
     brain = NPCBrain(
-        ticks_per_game_day=86400,
-        seed=seed,
-        max_energy=MAX_E,
+        ticks_per_game_day=86400, seed=seed, max_energy=MAX_E,
         budget=BudgetConfig(max_nodes_expanded_per_tick=max_nodes or 10**6),
         decision_log_path=str(log_path),
     )
+    snapshots = []
     while not env.done:
+        visible = env.visible()
         command = brain.step(observation_for(env))
+        snapshots.append({
+            "position": list(env.pos), "energy_before": env.energy,
+            "visible_caches": [list(c) for c, tile in visible.items() if tile == "cache"],
+            "action": command.action,
+        })
         env.act(ACTION_DELTAS[command.action])
+    rows = _augment_trace(log_path, snapshots)
+    death_class = _classify(rows) if env.dead else None
     return {
-        "seed": seed,
-        "success": env.reached,
-        "dead": env.dead,
-        "timeout": not env.reached and not env.dead,
-        "steps": env.step_i,
-        "hazard_hits": env.hazard_hits,
-        "remaining_energy": round(env.energy, 3),
+        "seed": seed, "success": env.reached, "dead": env.dead,
+        "timeout": not env.reached and not env.dead, "steps": env.step_i,
+        "hazard_hits": env.hazard_hits, "remaining_energy": round(env.energy, 3),
+        "death_classification": death_class,
+        "mode_at_death": (rows[-1].get("mode") or rows[-1].get("strategy")) if rows else None,
+        "energy_at_death": rows[-1].get("forensic_energy_before") if rows else None,
+        "dist_to_nearest_known_cache": rows[-1].get("safe_dist_to_nearest_cache") if rows else None,
+        "dist_to_nearest_visible_cache": min(
+            (abs(c[0] - rows[-1]["forensic_position"][0]) + abs(c[1] - rows[-1]["forensic_position"][1])
+             for c in rows[-1].get("forensic_visible_caches", [])), default=None
+        ) if rows else None,
+        "caches_discovered": rows[-1].get("caches_discovered") if rows else None,
+        "steps_since_last_cache_discovery": rows[-1].get("steps_since_last_cache_discovery") if rows else None,
+        "ticks_since_last_new_cell_revealed": rows[-1].get("ticks_since_last_new_cell_revealed") if rows else None,
         "trace_file": log_path.name,
     }
 
@@ -71,41 +140,35 @@ def main():
     parser.add_argument("--max-nodes", type=int, default=200)
     parser.add_argument("--output-dir", required=True)
     args = parser.parse_args()
-
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="sentience-hardest-traces-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="sentience-hardest-forensics-") as tmp:
         temp = Path(tmp)
-        results = []
-        for seed in range(args.seeds):
-            log_path = temp / f"seed-{seed:02d}.jsonl"
-            results.append(run_seed(seed, args.max_nodes, log_path))
-
+        results = [
+            run_seed(seed, args.max_nodes, temp / f"seed-{seed:02d}.jsonl")
+            for seed in range(args.seeds)
+        ]
         failures = [r for r in results if not r["success"]]
-        successes = [r for r in results if r["success"]]
-        selected = failures[:3] + successes[:1]
+        # Retain every failed episode, plus one successful control trace.
+        selected = failures + [r for r in results if r["success"]][:1]
         for result in selected:
-            source = temp / result["trace_file"]
-            destination = output / result["trace_file"]
-            shutil.copy2(source, destination)
-
+            shutil.copy2(temp / result["trace_file"], output / result["trace_file"])
+        counts = Counter(r["death_classification"] for r in failures)
         report = {
-            "seeds": args.seeds,
-            "max_nodes": args.max_nodes,
-            "selected_reason": "first three failing seeds and first successful seed",
-            "selected": selected,
+            "seeds": args.seeds, "max_nodes": args.max_nodes,
+            "selection": "all failed episodes plus first successful control",
+            "death_classification_counts": dict(sorted(counts.items())),
+            "failures": failures,
+            "successful_control": next((r for r in results if r["success"]), None),
             "overall": {
                 "success": sum(r["success"] for r in results),
                 "deaths": sum(r["dead"] for r in results),
                 "timeouts": sum(r["timeout"] for r in results),
-                "hazard_hits_mean": round(
-                    sum(r["hazard_hits"] for r in results) / max(1, len(results)), 3
-                ),
+                "hazard_hits_mean": round(sum(r["hazard_hits"] for r in results) / max(1, len(results)), 3),
             },
+            "classification_note": "Heuristic labels from logged decision mode, cache visibility, known-cache distance, and action direction; inspect per-tick traces before treating labels as causal proof.",
         }
-        (output / "trace-index.json").write_text(
-            json.dumps(report, indent=2), encoding="utf-8"
-        )
+        (output / "death-forensics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         print(json.dumps(report, indent=2))
 
 
