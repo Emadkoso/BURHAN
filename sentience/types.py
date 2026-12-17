@@ -134,6 +134,8 @@ class SourceTrust:
     n_obs: int = 0
     # claim_type -> [alpha, beta, n_obs], persisted with the source object.
     domain_evidence: Dict[str, Tuple[float, float, int]] = field(default_factory=dict)
+    # claim_type -> (consecutive contradictions, peak posterior, drift events).
+    domain_drift: Dict[str, Tuple[int, float, int]] = field(default_factory=dict)
 
 
 @dataclass
