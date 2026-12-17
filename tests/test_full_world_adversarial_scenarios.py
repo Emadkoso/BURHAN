@@ -194,7 +194,7 @@ def run_full_world_scenario(seed: int) -> dict:
 
 
 def test_full_world_adversarial_scenario_survives_and_reaches_goal_across_seeds():
-    reports = [run_full_world_scenario(seed) for seed in (7, 19, 41, 73)]
+    reports = [run_full_world_scenario(seed) for seed in (*range(64), 73)]
 
     assert all(report["goal_reached"] for report in reports), reports
     assert all(report["cache_collected"] for report in reports), reports
