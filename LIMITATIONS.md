@@ -3,8 +3,8 @@
 ## Meaning of decision states
 
 - `rejected`: a mandatory metadata or evidence-policy condition failed.
-- `uncertain`: reserved for a future explicit inconclusive semantic result;
-  the current claim-level API does not yet produce this state.
+- `uncertain`: returned when a configured semantic checker returns
+  INSUFFICIENT because the quote cannot decide the claim-evidence relation.
 - `capability_limited`: metadata checks passed, but the system lacks a
   semantic checker needed to assess whether the quote supports the claim.
 - `accepted`: must mean that the claim passed every verification stage
@@ -12,10 +12,11 @@
 
 ## Current implementation
 
-The claim-level `verify()` API currently performs exact claim binding and
-AL-MIZAN metadata assessment. It does not understand the semantic relationship
-between a quote and a claim. Therefore, metadata-eligible evidence returns
-`capability_limited`, not `accepted`.
+The claim-level `verify()` API performs exact claim binding and AL-MIZAN
+metadata assessment. Without a configured semantic checker, metadata-eligible
+evidence returns `capability_limited`. With a checker, only SUPPORTS returns
+`accepted`; CONTRADICTS and UNRELATED are rejected, and INSUFFICIENT returns
+`uncertain`. Checker errors or malformed verdicts fail closed.
 
 The lower-level `AlMizanGovernance.assess()` may return
 `EvidenceDecision.ACCEPT`; that means only that the supplied evidence metadata
