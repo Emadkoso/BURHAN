@@ -749,59 +749,85 @@ class NPCBrain:
         return "frontier", sorted(legal, key=lambda c: (-gain(c), c))[0], "dignity_last_step", False
 
     def _select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
-        """Select subgoal in priority: key -> cache -> goal -> frontier -> unknown (O(1) indexed)."""
+        """Minimal Safety + Seedling selection; no goal commitment or RVK controller."""
+        self._dignity_active = False
+        self._dignity_reason = None
+        self._dignity_final_win_attempt = False
+        if self._dignity_triggered(obs):
+            kind, target, reason, final_win = self._dignity_action(obs)
+            self._dignity_active = True
+            self._dignity_reason = reason
+            self._dignity_final_win_attempt = final_win
+            self._gamble_active = False
+            self._gamble_target = None
+            self._gamble_burst_remaining = 0
+            return kind, target
+
         special = self.beliefs.special_coords
         demoted = self.demoted_goals
         px, py = obs.position
 
         def nearest(coords_iter) -> Optional[Coord]:
-            best = None
-            best_d = 10**9
-            for c in coords_iter:
-                if c in demoted:
-                    continue
-                d = abs(c[0] - px) + abs(c[1] - py)
-                if d < best_d:
-                    best_d = d
-                    best = c
-            return best
+            ranked = [
+                (abs(c[0] - px) + abs(c[1] - py), c)
+                for c in coords_iter if c not in demoted
+            ]
+            return min(ranked)[1] if ranked else None
 
         caches_set = special[TileType.CACHE.value]
         keys_set = special[TileType.KEY.value] if not obs.has_key else ()
         goals_set = special[TileType.GOAL.value]
+        reachable_cache = self._seedling_reachable_cache(obs)
 
-        # If energy is low and cache is known, prioritize cache
-        if self.homeostasis.state.energy_ratio < 0.45 and caches_set:
-            c = nearest(caches_set)
-            if c is not None:
-                return "cache", c
+        if self._gamble_active:
+            if obs.last_action_event == "blocked":
+                self._gamble_target = None
+                self._gamble_burst_remaining = 0
+                self._gamble_exit_reason = "gamble_exit_blocked"
+            elif reachable_cache is not None:
+                self._gamble_active = False
+                self._gamble_target = None
+                self._gamble_burst_remaining = 0
+                self._gamble_exit_reason = "gamble_exit_cache"
+            elif (
+                self._gamble_target is not None
+                and self._gamble_burst_remaining > 0
+                and obs.position != self._gamble_target
+            ):
+                return "frontier", self._gamble_target
+            elif self._gamble_target == obs.position:
+                self._gamble_target = None
+                self._gamble_burst_remaining = 0
 
-        # If key needed and known
+        # A cache is preferred only if a safe route fits the remaining energy.
+        if self.homeostasis.state.energy_ratio < 0.45 and reachable_cache is not None:
+            self._gamble_active = False
+            return "cache", reachable_cache
+
         if not obs.has_key and keys_set:
             k = nearest(keys_set)
             if k is not None:
+                self._gamble_active = False
+                self._gamble_target = None
                 return "key", k
 
         has_known_goal = any(g not in demoted for g in goals_set) or (
             obs.active_goal is not None and obs.active_goal not in demoted
         )
 
-        # Once the key is acquired, route through a known door before searching
-        # for the still-hidden goal inside the sealed room.
         if obs.has_key and not has_known_goal:
             doors = (c for c, cell in self.beliefs.cells.items() if cell.tile_type == TileType.DOOR.value)
             door = nearest(doors)
             if door is not None:
+                self._gamble_active = False
+                self._gamble_target = None
                 return "door", door
 
-        # If uncertainty > 0.7 and no direct goal seen, prefer exploration
         if self.homeostasis.should_prefer_explore() and not has_known_goal:
-            return "frontier", None
-
-        if caches_set and self.homeostasis.state.energy_ratio < 0.7:
-            c = nearest(caches_set)
-            if c is not None:
-                return "cache", c
+            pass
+        elif reachable_cache is not None and self.homeostasis.state.energy_ratio < 0.7:
+            self._gamble_active = False
+            return "cache", reachable_cache
 
         if has_known_goal:
             candidates = [g for g in goals_set if g not in demoted]
@@ -809,6 +835,8 @@ class NPCBrain:
                 candidates.append(obs.active_goal)
             g = nearest(candidates)
             if g is not None:
+                self._gamble_active = False
+                self._gamble_target = None
                 return "goal", g
 
         relays_set = special[TileType.RELAY.value]
@@ -818,13 +846,32 @@ class NPCBrain:
                 if r not in demoted and (rc := self.beliefs.cells.get(r)) is not None and rc.relay_active is False
             ]
             if inactive_relays:
+                self._gamble_active = False
+                self._gamble_target = None
                 return "relay", nearest(inactive_relays)
 
-        # Check trusted sign claims (aging stale claims first)
         trusted = self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step)
         for pc in trusted:
             if pc.claimed_kind in ("goal", "key", "cache") and pc.coord not in demoted:
+                self._gamble_active = False
+                self._gamble_target = None
                 return f"trusted_claim_{pc.claimed_kind}", pc.coord
+
+        # Survival-Bet: when no safe cache is reachable, spend a bounded
+        # three-move burst to reveal new terrain, then re-evaluate.
+        gamble_candidates = self._gamble_frontier_candidates(obs, limit=5)
+        if (
+            obs.energy < 30.0
+            and reachable_cache is None
+            and len(caches_set) < 6
+            and gamble_candidates
+        ):
+            if not self._gamble_active or self._gamble_burst_remaining <= 0 or self._gamble_target is None:
+                self._gamble_active = True
+                self._gamble_burst_remaining = 3
+                self._gamble_target = gamble_candidates[0][2]
+                self._gamble_frontier_score = gamble_candidates[0][0]
+            return "frontier", self._gamble_target
 
         return "frontier", None
 
