@@ -2,7 +2,7 @@
 - Add a local-only chat UI that wraps an OpenAI-compatible language model with the existing UniversalAgentBrain and persistent TII memory.
 - Add server-side provider selection for OpenRouter, Gemini's OpenAI-compatible endpoint, OpenAI, and a generic compatible endpoint; credentials remain in process environment and are never shipped to the browser.
 - Isolate persisted memory by random browser session ID, expose memory-retrieval diagnostics, disable agent tools in the first prototype, and bind the HTTP server to localhost only.
-- Add provider configuration tests and local run instructions. Live provider connectivity remains unverified until an API key is configured in the runtime environment.
+- Add provider configuration tests, a four-case live acceptance harness, and a PR-specific OpenRouter acceptance gate for acknowledgement, restart persistence, session isolation, and Arabic-to-English recall.
 
 ## Unreleased — Isolated Godot GDExtension CI
 - Move Godot GDExtension builds into a dedicated workflow scheduled weekly and manually dispatchable, with pull-request runs limited to Godot/native-core changes.
