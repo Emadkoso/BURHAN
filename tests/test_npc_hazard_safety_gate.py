@@ -272,7 +272,8 @@ def test_resource_viability_rejects_unreachable_far_cache_at_low_energy():
     assert kind == "frontier"
     assert target != (4, 4)
     assert brain._cache_feasible is False
-    assert brain._resource_strategy == "EXPLORE"
+    assert brain._resource_strategy == "GAMBLE"
+    assert brain._gamble_active is True
 
 
 def test_resource_viability_prioritizes_reachable_cache_by_safe_distance():
