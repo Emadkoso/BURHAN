@@ -73,6 +73,17 @@ jobs:
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
         run: python benchmarks/agent_brain_offline_probe.py
+      - name: Run 60-seed hardest NPC benchmark
+        if: ${{ matrix.python-version == '3.12' }}
+        run: python benchmarks/hardest_test.py --seeds 60 --max-nodes 200 --json hardest-npc-60-seed.json
+      - name: Upload hardest NPC benchmark report
+        if: ${{ matrix.python-version == '3.12' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardest-npc-60-seed-${{ github.sha }}
+          path: hardest-npc-60-seed.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run 1,000-task deterministic Agent Brain runtime suite
         run: python benchmarks/agent_brain_1000_offline.py --output agent-brain-1000-offline-results.json
       - name: Upload 1,000-task offline evaluation report
