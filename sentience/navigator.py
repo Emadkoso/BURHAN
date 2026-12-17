@@ -118,8 +118,16 @@ class Navigator:
         max_x = max([start[0], target[0]] + [c[0] for c in coords])
         min_y = min([start[1], target[1]] + [c[1] for c in coords])
         max_y = max([start[1], target[1]] + [c[1] for c in coords])
-        # Do not route outside the observed envelope: doing so could bypass
-        # a known perimeter wall and manufacture a false feasible path.
+        # Allow one-cell detours around local obstacles, but never expand past
+        # a known wall boundary (which could otherwise be bypassed from outside).
+        if not any(c[0] == min_x and cells[c].tile_type in (_WALL_VAL, _PIT_VAL) for c in cells):
+            min_x -= 1
+        if not any(c[0] == max_x and cells[c].tile_type in (_WALL_VAL, _PIT_VAL) for c in cells):
+            max_x += 1
+        if not any(c[1] == min_y and cells[c].tile_type in (_WALL_VAL, _PIT_VAL) for c in cells):
+            min_y -= 1
+        if not any(c[1] == max_y and cells[c].tile_type in (_WALL_VAL, _PIT_VAL) for c in cells):
+            max_y += 1
 
         def passable(coord: Coord) -> bool:
             cell = cells.get(coord)
