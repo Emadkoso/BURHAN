@@ -98,7 +98,7 @@ def run(seeds: int = 60) -> Dict[str, object]:
 
         # Balance order effects: half the seeds end with the honest source.
         last_source = honest_id if seed % 2 == 0 else deceptive_id
-        last_source_counts[last_source] += 1
+        last_source_counts["honest_last" if last_source == honest_id else "deceptive_last"] += 1
         trusted = store.get_trusted_claims(min_trust=0.45, current_step=step)
         trusted_by_source = {
             source_id: [claim for claim in trusted if claim.source_id == source_id]
