@@ -1,0 +1,33 @@
+name: Spy Source Trust Benchmark
+
+on:
+  push:
+    branches:
+      - research/spy-source-trust-main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  spy-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package
+        run: python -m pip install -e . pytest
+      - name: Run benchmark regression test
+        run: python -m pytest -q tests/test_spy_benchmark.py tests/test_bayesian_source_trust.py
+      - name: Run 100-seed spy benchmark
+        run: python benchmarks/spy_benchmark.py --seeds 100 --json spy-benchmark-results.json
+      - name: Emit per-source Beta state traces
+        run: python benchmarks/spy_trust_state_traces.py --seeds 100 --json spy-trust-state-traces.json
+      - name: Upload benchmark results and Beta traces
+        uses: actions/upload-artifact@v4
+        with:
+          name: spy-benchmark-results
+          path: |
+            spy-benchmark-results.json
+            spy-trust-state-traces.json
