@@ -1,0 +1,39 @@
+name: Trust calibration diagnostic
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "benchmarks/trust_benchmark.py"
+      - "tests/test_trust_benchmark.py"
+      - "sentience/beliefs.py"
+      - "sentience/types.py"
+      - ".github/workflows/trust-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trust-calibration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Run trust calibration tests
+        run: python -m pytest tests/test_trust_benchmark.py -q
+      - name: Run 60-seed paired trust diagnostic
+        run: python benchmarks/trust_benchmark.py --seeds 60 --json trust-benchmark-results.json
+      - name: Upload trust diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trust-calibration-${{ github.sha }}
+          path: trust-benchmark-results.json
+          if-no-files-found: error
+          retention-days: 30
