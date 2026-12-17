@@ -32,7 +32,7 @@ def make_observation(env):
 def safe_dist(brain, obs, cell):
     return brain.navigator.safe_distance(
         obs.position, cell, brain.beliefs, has_key=obs.has_key,
-        max_cost=max(0.0, obs.energy),
+        max_cost=100000.0,
     )
 
 
