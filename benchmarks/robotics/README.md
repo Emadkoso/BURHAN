@@ -5,7 +5,7 @@ This directory defines a reproducible, offline warehouse-grid evaluation of the 
 ## Evidence status
 
 - **Design:** preregistered in [PROTOCOL.md](PROTOCOL.md).
-- **Implementation:** not yet qualified.
+- **Implementation:** paired warehouse-grid runner and reference planners are present; runtime qualification is pending CI/reproduction.
 - **Results:** none. No performance or superiority claim is made.
 - **Hardware:** must be recorded by the machine that runs the benchmark; repository-hosted source inspection cannot establish the user's CPU or runtime environment.
 
@@ -24,10 +24,10 @@ Do not interpret the current embodied adapter as a robot controller. The host ow
 
 ## Reproduction target
 
-The intended entry point is:
+Run from this directory on Linux with Python 3.9+ and pytest installed:
 
 ```sh
 make reproduce
 ```
 
-It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. Until this target is implemented and executed successfully, this directory is a protocol/design artifact only.
+It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. No results are claimed until the command completes successfully on a recorded Linux build environment.
