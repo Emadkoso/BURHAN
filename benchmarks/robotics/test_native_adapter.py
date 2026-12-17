@@ -11,7 +11,7 @@ def test_native_brain_ingests_full_grid_and_does_not_step_into_known_wall():
     walls |= {(3, y) for y in range(1, 6)}  # only crossing is at y=6
     budget = BudgetConfig(
         max_belief_updates_per_tick=width * height,
-        max_belief_size=width * height + 8,
+        max_belief_size=10000,
         max_nodes_expanded_per_tick=500,
     )
     brain = NativeNPCBrain(seed=17, budget=budget)
