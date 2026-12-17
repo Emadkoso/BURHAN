@@ -73,7 +73,7 @@ def test_strict_json_verdict_parser():
     assert parse_semantic_verdict('{"verdict":"SUPPORTS"}') is SemanticVerdict.SUPPORTS
     for invalid in (
         "SUPPORTS",
-        "fenced json response",
+        chr(96) * 3 + 'json\\n{"verdict":"SUPPORTS"}\\n' + chr(96) * 3,
         '{"verdict":"SUPPORTS","confidence":0.99}',
         '{"verdict":"ACCEPTED"}',
         "not json",
