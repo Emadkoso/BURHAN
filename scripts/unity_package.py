@@ -159,6 +159,16 @@ def _copy_plugin_metas(out: Path, platforms: Iterable[str]) -> None:
 
 
 def assemble(out: Path, libraries: Dict[str, Optional[Path]], tarball: Optional[Path]) -> None:
+    # Never silently carry a prebuilt native binary from the source tree into a
+    # distributable package. Existing binaries must be replaced by fresh,
+    # explicit build outputs for the corresponding platform.
+    for platform, library in libraries.items():
+        tracked_binary = PACKAGE_DIR / PLUGIN_DESTINATIONS[platform]
+        if library is None and tracked_binary.is_file():
+            raise ValueError(
+                f"refusing to package tracked {platform} native binary "
+                f"without a fresh build artifact: {tracked_binary}"
+            )
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(PACKAGE_DIR, out)
