@@ -29,7 +29,10 @@ def test_drift_noise_and_unknown_source_are_reported_separately():
     from benchmarks.trust_benchmark import run_stress_scenarios
 
     result = run_stress_scenarios()
+    assert result["drift"]["pattern"] == "6 verified true claims followed by 4 verified false claims"
     assert result["drift"]["below_default_selection_threshold"] is True
+    assert len(result["drift"]["trust_after_each_false_claim"]) == 4
+    assert result["drift"]["first_false_claim_below_threshold"] is not None
     assert result["unknown_source"]["below_default_selection_threshold"] is True
     # The current tracker leaves this 80%-accurate source barely above cutoff;
     # this records observed behavior, not a general noise-robustness guarantee.
