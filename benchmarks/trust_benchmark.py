@@ -182,6 +182,7 @@ def run_stress_scenarios() -> Dict[str, object]:
     source_drift = "source_7f3a"
     drift_store = BeliefStore(BudgetConfig(unbounded=True))
     step = 0
+    drift_trace = []
     for index in range(10):
         supported = index < 6  # honest for six observations, then deceptive for four
         actual = "key" if supported else "hazard"
@@ -190,6 +191,18 @@ def run_stress_scenarios() -> Dict[str, object]:
             "key", actual, source_drift
         )
         step += 2
+        if index >= 6:
+            drift_trace.append({
+                "false_claim_index": index - 5,
+                "trust_after_observation": round(
+                    drift_store.get_source_trust(source_drift).trust_score, 6
+                ),
+            })
+
+    first_below_threshold = next(
+        (item["false_claim_index"] for item in drift_trace
+         if item["trust_after_observation"] < 0.45), None
+    )
 
     source_noise = "source_b2e1"
     noise_store = BeliefStore(BudgetConfig(unbounded=True))
@@ -216,6 +229,8 @@ def run_stress_scenarios() -> Dict[str, object]:
             "pattern": "6 verified true claims followed by 4 verified false claims",
             "final_trust": round(drift_trust, 6),
             "below_default_selection_threshold": drift_trust < 0.45,
+            "trust_after_each_false_claim": drift_trace,
+            "first_false_claim_below_threshold": first_below_threshold,
         },
         "noise_20_percent": {
             "pattern": "8 verified true claims and 2 verified false claims",
