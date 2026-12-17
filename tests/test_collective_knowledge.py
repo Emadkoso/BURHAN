@@ -1,6 +1,6 @@
 from sentience.collective import KnowledgeCommons, evidence_independence
 from sentience.brain import NPCBrain
-from sentience.types import SignClaim, WorldObservation
+from sentience.types import CellPerception, SignClaim, WorldObservation
 
 def test_claim_identity_includes_scope_and_context():
     c = KnowledgeCommons()
@@ -213,3 +213,51 @@ def test_npc_brain_uses_commons_for_cold_start_claim_selection():
     control_subgoal, control_target = control._select_subgoal(obs)
     assert control_subgoal == "frontier"
     assert control_target is None
+
+
+def test_query_trust_uses_recent_evidence_to_detect_source_drift():
+    c = KnowledgeCommons()
+    for index in range(20):
+        claim_id = f"drift-old-{index}"
+        c.add_claim(claim_id, "historical claim", "goal")
+        c.add_evidence(f"drift-old-e-{index}", claim_id, "reporter", "drifting",
+                       observation_id=f"old-{index}", outcome="supports")
+    for index in range(20):
+        claim_id = f"drift-new-{index}"
+        c.add_claim(claim_id, "recent claim", "goal")
+        c.add_evidence(f"drift-new-e-{index}", claim_id, "reporter", "drifting",
+                       observation_id=f"new-{index}", outcome="contradicts")
+    result = c.query_trust("drifting", "goal")
+    assert result["sample_size"] == 40
+    assert result["recent_sample_size"] == 20
+    assert result["support_rate"] == 0.0
+    assert result["trust_score"] < 0.1
+
+
+def test_direct_local_contradiction_overrides_shared_historical_trust():
+    commons = KnowledgeCommons()
+    for index in range(10):
+        claim_id = f"prior-{index}"
+        commons.add_claim(claim_id, "historical goal sign", "goal")
+        commons.add_evidence(f"prior-e-{index}", claim_id, f"reporter-{index}",
+                             "historically-good", observation_id=f"prior-frame-{index}")
+    brain = NPCBrain(ticks_per_game_day=86400, knowledge_commons=commons)
+    brain.homeostasis.state.uncertainty = 0.0
+    brain.beliefs.evidence.register_claim(
+        SignClaim("goal", 8, 0), "historically-good", 0
+    )
+    obs = WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0)
+    assert brain._select_subgoal(obs) == ("trusted_claim_goal", (8, 0))
+
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=8, y=0, tile_type="empty")]
+    )
+    feedback_obs = WorldObservation(
+        step=1, position=(0, 0), energy=100.0, max_energy=100.0,
+        scenario_name="direct-feedback-test",
+    )
+    brain._publish_commons_evidence(feedback_obs)
+    assert len(commons.evidence) == 11
+    subgoal, target = brain._select_subgoal(feedback_obs)
+    assert subgoal == "frontier"
+    assert target is None
