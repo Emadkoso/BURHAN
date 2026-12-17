@@ -29,7 +29,7 @@ class SemanticVerdict(str, Enum):
 
 def _normalize_claim(claim: str) -> str:
     """Normalize whitespace and Unicode for exact-text claim binding only."""
-    return re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
 
 
 def parse_semantic_verdict(output: str) -> SemanticVerdict:
