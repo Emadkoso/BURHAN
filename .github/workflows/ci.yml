@@ -67,6 +67,8 @@ jobs:
         run: python -m pytest tests/test_embodied_sim.py -v
       - name: Run continuous ground robot simulation tests
         run: python -m pytest tests/test_ground_robot_sim.py -v
+      - name: Test Unity package assembly provenance guard
+        run: python -m pytest tests/test_unity_package.py -v
       - name: Run humanoid daily-life simulation tests
         if: ${{ hashFiles('tests/test_humanoid_daily_life_sim.py') != '' }}
         run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
