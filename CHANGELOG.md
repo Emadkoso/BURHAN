@@ -1,3 +1,10 @@
+## Unreleased — Survival-Bet Protocol
+- Replace the no-cache energy ratchet with a strategy-based reserve: reachable-cache hard reserve, five-unit exploration reserve, and one-unit bounded GAMBLE reserve.
+- Add deterministic top-five frontier scoring and three-move commitment when no known cache or win route is feasible at low energy.
+- Add cache/win/blocked/exhausted gamble exits and a final anti-freeze command-boundary fallback that only selects legal non-hazard moves.
+- Extend per-tick traces with gamble mode, reserve, burst, frontier score, wait streak, anti-freeze trigger, and exit reason.
+- Preserve the unchanged hardest benchmark, seed set, node budget, hazard-cost thresholds, Safety Gate, Goal Commitment, and native/Unity bridge. Acceptance remains pending.
+
 ## Unreleased — NPC goal commitment and hysteresis
 - Persist the active NPC subgoal and select a replacement only on goal completion, invalidation, explicit world-state events, newly observed goals, or the defined low-energy cache emergency.
 - Add category-priority hysteresis, a four-step same-category improvement requirement, and a 30-step lock after three goal switches within 20 steps.
