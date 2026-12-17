@@ -1,10 +1,10 @@
 # SENTIENCE Godot 4.3+ Demo Project (v1.5.1-rc.1)
 
-SENTIENCE is integrated and operational with Godot 4.3+ through its GDExtension and GDScript bridge.
+The repository includes a Godot GDExtension/GDScript demo. A runtime screenshot is recorded for Godot 4.8; this does not establish support for every Godot 4.3+ version, platform, or deployment configuration.
 
 ## ملخص بالعربية
 
-هذا مشروع تكامل SENTIENCE مع Godot 4.3+، ويشمل جسر GDExtension وGDScript.
+هذا مشروع مصدر لتكامل SENTIENCE مع Godot عبر GDExtension وGDScript، مع لقطة تشغيل مسجلة لـ Godot 4.8 فقط.
 
 ## Attach to an existing NPC (C ABI adapter)
 
