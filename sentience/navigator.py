@@ -67,7 +67,15 @@ class Navigator:
         hazard_multiplier: float,
         anti_stuck: Optional[AntiStuckMonitor],
         step: int,
+        block_hazards: bool = False,
+        blocked_cells: Optional[Set[Coord]] = None,
     ) -> float:
+        if blocked_cells and coord in blocked_cells:
+            return float("inf")
+        if block_hazards:
+            known = belief_store.cells.get(coord)
+            if known is not None and (known.tile_type == _HAZARD_VAL or known.overlay == "fire"):
+                return float("inf")
         if anti_stuck is not None and anti_stuck.blacklist and anti_stuck.is_blacklisted(coord, step):
             return 100.0
         cell = belief_store.cells.get(coord)
@@ -95,7 +103,12 @@ class Navigator:
         hazard_multiplier: float = 1.0,
         anti_stuck: Optional[AntiStuckMonitor] = None,
         force_replan: bool = False,
+        block_hazards: bool = False,
+        blocked_cells: Optional[Set[Coord]] = None,
     ) -> PlanResult:
+        # Safety-constrained plans must never reuse a path computed under weaker rules.
+        if block_hazards or blocked_cells:
+            force_replan = True
         # Check cache validity in O(1)
         if (
             not force_replan
@@ -172,10 +185,14 @@ class Navigator:
                 if nxt in closed:
                     continue
 
+                if blocked_cells and nxt in blocked_cells:
+                    continue
                 cell = cells.get(nxt)
                 if cell is not None:
                     t = cell.tile_type
                     if t == _WALL_VAL or t == _PIT_VAL:
+                        continue
+                    if block_hazards and (t == _HAZARD_VAL or cell.overlay == "fire"):
                         continue
                     if t == _DOOR_VAL and not has_key:
                         continue
