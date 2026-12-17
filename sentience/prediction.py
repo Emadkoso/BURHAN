@@ -29,7 +29,7 @@ class PredictionEngine:
         max_adjustments_per_cause_per_episode: int = 1,
     ) -> None:
         self.pending: Optional[PredictionRecord] = None
-        self.learned_hazard_cost: float = 5.0
+        self.learned_hazard_cost: float = 15.0
         self.learned_crack_cost: float = 3.0
         self.max_error_history = max_error_history
         self.max_adjustments_per_cause_per_episode = max_adjustments_per_cause_per_episode
