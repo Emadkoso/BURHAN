@@ -24,7 +24,7 @@ The local prototype can select OpenRouter, Gemini's OpenAI-compatible endpoint, 
 - No user sign-in, account recovery, or cross-device memory.
 - No controls UI for reviewing, exporting, or deleting memories yet.
 - The LLM output is model-generated content, not independently verified evidence.
-- Semantic embeddings are not configured by this app; retrieval mode follows the existing Agent Brain configuration (lexical unless an embedding callback is provided).
+- Lexical retrieval is the default. Optional semantic retrieval uses a pre-existing local sentence-transformers model directory configured by `SENTIENCE_EMBEDDING_MODEL_PATH`; loading is lazy and local-only, with no automatic model download. Missing packages, paths, or model failures fall back to lexical retrieval with a diagnostic. The live Cerebras integration tested to date used `gpt-oss-120b`; it does not validate other providers or prove multilingual semantic recall.
 
 ## Acceptance checklist
 
