@@ -14,8 +14,8 @@ permissions:
 
 jobs:
   godot-gdextension:
-    name: godot gdextension (\${{ matrix.name }})
-    runs-on: \${{ matrix.os }}
+    name: godot gdextension (${ matrix.name })
+    runs-on: ${ matrix.os }
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
-            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release \${{ matrix.cmake_args }}
+            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${ matrix.cmake_args }
       - name: Build
         timeout-minutes: 30
         run: cmake --build build-gdext --config Release --parallel 1
@@ -49,20 +49,20 @@ jobs:
         run: |
           BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
           ls -la "$BIN"
-          case "\${{ runner.os }}" in
+          case "${ runner.os }" in
             Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
             Windows) test -f "$BIN/sentience_gdext.windows.release.x86_64.dll" ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-gdextension-\${{ matrix.name }}
+          name: sentience-gdextension-${ matrix.name }
           path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
           if-no-files-found: error
           retention-days: 30
 
   godot-gdextension-macos:
     name: godot gdextension (macos-universal)
-    if: \${{ inputs.build_macos }}
+    if: ${ inputs.build_macos }
     runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
