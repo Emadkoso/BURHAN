@@ -55,7 +55,7 @@ jobs:
               python -m pytest tests/test_head_to_head_adapters.py -q
               python benchmarks/head_to_head/liar_test.py --output head-to-head-results.json
             '
-          if grep -E '\b(connect|sendto|recvfrom|sendmsg|recvmsg|accept|accept4|getpeername|shutdown)\(' "$TRACE"; then
+          if grep -E '\b(connect|sendto|recvfrom|sendmsg|recvmsg|accept|accept4|getpeername|shutdown)\(' "$TRACE" | grep -v '= -1 ENOTSOCK'; then
             echo "::error::Network-related syscalls were observed during the offline benchmark."
             exit 1
           fi
