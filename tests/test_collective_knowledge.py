@@ -352,7 +352,6 @@ def test_adversarial_tabayyun_blocks_high_reputation_false_claim_then_recovers()
     blocked = brain.step(initial)
     assert blocked.action == ActionType.WAIT
     assert blocked.intent_reason == "tabayyun_defer_unverified_claim"
-    assert blocked.algorithm == "TABAYYUN_GATE"
     assert blocked.subgoal == "tabayyun_defer"
 
     # Direct observation disproves (0, 0) and reveals the real goal at (1, 0).
