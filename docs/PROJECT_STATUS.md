@@ -1,9 +1,9 @@
 # SENTIENCE Project Status and Evidence Baseline
 
-**Status baseline:** 2026-12-17  
-**Main HEAD:** `f4a88f338222b75896f88c523aa60b43e2dbc2a9`  
-**Latest inspected main CI:** [Run #961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470) — overall success; eight executed jobs passed; live GPT acceptance was skipped.  
-**Repository visibility:** private.
+**Status baseline:** 2026-12-18  
+**Main HEAD:** `58472eb84d92f772373a1c30055d22475f56ab60`  
+**Latest main CI:** [Run #968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606) — attempt 2 completed successfully; all 8 executable jobs passed; live GPT acceptance was skipped.  
+**Repository visibility:** public.
 
 This is the canonical current status page. Older run numbers and benchmark reports elsewhere in the repository are historical evidence and must not be presented as the current validation baseline.
 
@@ -19,7 +19,7 @@ Do not merge these into a claim that SENTIENCE is one general-purpose AI model o
 
 ## 2. Latest main-branch CI evidence
 
-Run #961 was triggered by push to main commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`.
+Run #968 (attempt 2) completed successfully on main commit `58472eb84d92f772373a1c30055d22475f56ab60`.
 
 | Job | Result |
 |---|---|
@@ -54,7 +54,7 @@ The available job-log retrieval returned unavailable log objects, so the root ca
 
 ## 4. Validation of documentation PR #111
 
-PR [#111](https://github.com/Emadkoso/Npc-brain-/pull/111) is the documentation synchronization branch. Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps executed. A retry of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928), attempt 2, reproduced the same startup pattern: seven SENTIENCE CI jobs and the Spy benchmark failed with `runner_id=0` and zero executed steps; Python 3.9 remained queued at the last inspection; live GPT acceptance was skipped. No source-level test steps ran in the failed jobs. GitHub's public status page listed Actions as operational and reported no incident for 2026-12-17, so the precise cause remains unresolved and may be specific to runner assignment or this repository/workflow context. This is not evidence that the documentation changes caused a code failure. Keep PR #111 draft and unmerged until jobs can execute and the documentation is reviewed.
+PR [#111](https://github.com/Emadkoso/Npc-brain-/pull/111) is the documentation synchronization branch. Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps executed. A retry of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928), attempt 2, reproduced the same startup pattern: seven SENTIENCE CI jobs and the Spy benchmark failed with `runner_id=0` and zero executed steps; Python 3.9 remained queued at the last inspection; live GPT acceptance was skipped. No source-level test steps ran in the failed jobs. GitHub's public status page listed Actions as operational and reported no incident for 2026-12-18, so the precise cause remains unresolved and may be specific to runner assignment or this repository/workflow context. This is not evidence that the documentation changes caused a code failure. Those #964/#965 startup failures are historical and occurred before the documentation branch was synchronized with the latest main workflow. Main CI #968 subsequently executed all 8 non-live jobs successfully. This does not by itself prove the current PR #111 head is green; its latest-head checks must be inspected separately. Keep the PR draft until its current checks and documentation review are complete.
 
 ## 5. Component status and evidence boundaries
 
@@ -76,7 +76,7 @@ The current implementation provides TII-backed local persistence, lexical retrie
 
 The host application must authenticate principals and enforce authorization. Storage namespacing is not an authorization boundary. Local file locking is not a distributed transaction system, and arbitrary external side effects are not guaranteed exactly-once.
 
-Main CI #961 validates offline runtime contracts and deterministic suites. The live paired benchmark harness exists, but this run did not perform a live paired-model evaluation. A small exploratory live result, if separately reported, must remain explicitly preliminary and tied to its model, endpoint, task set, repetitions, and artifacts.
+Main CI #968 validates offline runtime contracts and deterministic suites. The live paired benchmark harness exists, but this run did not perform a live paired-model evaluation. A small exploratory live result, if separately reported, must remain explicitly preliminary and tied to its model, endpoint, task set, repetitions, and artifacts.
 
 ## 7. NPC Brain and AL-MIZAN boundaries
 
@@ -88,7 +88,7 @@ Main CI #961 validates offline runtime contracts and deterministic suites. The l
 
 ## 8. License, rights and distribution
 
-The repository is private. The root `LICENSE` and Python package metadata declare MIT for project-owned material, subject to third-party terms. The Unity package has a separate package-level proprietary notice. These signals must not be collapsed into a statement that the entire repository or Python distribution is proprietary.
+The repository is public. The root `LICENSE` and Python package metadata declare MIT for project-owned material, subject to third-party terms. The Unity package has a separate package-level proprietary notice. These signals must not be collapsed into a statement that the entire repository or Python distribution is proprietary.
 
 The intended future commercial model may use separately reviewed compiled deliverables and written commercial terms, but the current rights audit is incomplete. The bundled Linux x86_64 native library's provenance, complete chain of title, historical grants, third-party dependencies, and release-artifact SBOM remain open. See [Rights Audit](RIGHTS_AUDIT.md).
 
