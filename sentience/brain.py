@@ -104,6 +104,14 @@ class NPCBrain:
         self._last_local_astar_nodes: int = 0
         self._oscillation_blacklist_hits: int = 0
         self._last_oscillation_blacklist_used: bool = False
+        self._gamble_active: bool = False
+        self._gamble_target: Optional[Coord] = None
+        self._gamble_burst_remaining: int = 0
+        self._gamble_exit_reason: Optional[str] = None
+        self._gamble_frontier_score: Optional[float] = None
+        self._dignity_active: bool = False
+        self._dignity_reason: Optional[str] = None
+        self._dignity_final_win_attempt: bool = False
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -135,6 +143,14 @@ class NPCBrain:
         self._last_local_astar_nodes = 0
         self._oscillation_blacklist_hits = 0
         self._last_oscillation_blacklist_used = False
+        self._gamble_active = False
+        self._gamble_target = None
+        self._gamble_burst_remaining = 0
+        self._gamble_exit_reason = None
+        self._gamble_frontier_score = None
+        self._dignity_active = False
+        self._dignity_reason = None
+        self._dignity_final_win_attempt = False
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -562,6 +578,175 @@ class NPCBrain:
             t0=t0,
             obs=obs,
         )
+
+    def _seedling_distance(
+        self, start: Coord, target: Coord, has_key: bool, max_steps: Optional[int] = None
+    ) -> Optional[int]:
+        """Bounded safe BFS distance used by Seedling; not a reserve/viability policy."""
+        if start == target:
+            return 0
+        cells = self.beliefs.cells
+        coords = list(cells)
+        min_x = min([start[0], target[0]] + [c[0] for c in coords]) - 1
+        max_x = max([start[0], target[0]] + [c[0] for c in coords]) + 1
+        min_y = min([start[1], target[1]] + [c[1] for c in coords]) - 1
+        max_y = max([start[1], target[1]] + [c[1] for c in coords]) + 1
+        queue = deque([(start, 0)])
+        seen = {start}
+        while queue and len(seen) <= max(200, self.budget.max_nodes_expanded_per_tick * 20):
+            current, distance = queue.popleft()
+            if max_steps is not None and distance >= max_steps:
+                continue
+            for dx, dy in self.navigator.DIRS:
+                nxt = (current[0] + dx, current[1] + dy)
+                if nxt in seen or not (min_x <= nxt[0] <= max_x and min_y <= nxt[1] <= max_y):
+                    continue
+                cell = cells.get(nxt)
+                if cell is not None:
+                    if cell.tile_type in (
+                        TileType.WALL.value, TileType.PIT.value, TileType.HAZARD.value
+                    ) or cell.overlay == "fire":
+                        continue
+                    if cell.tile_type == TileType.DOOR.value and not has_key:
+                        continue
+                    if cell.tile_type == TileType.GATE.value and not cell.gate_open:
+                        continue
+                if nxt == target:
+                    return distance + 1
+                seen.add(nxt)
+                queue.append((nxt, distance + 1))
+        return None
+
+    def _seedling_reachable_cache(self, obs: WorldObservation) -> Optional[Coord]:
+        candidates = []
+        for cache in self.beliefs.special_coords[TileType.CACHE.value]:
+            distance = self._seedling_distance(
+                obs.position, cache, obs.has_key, max_steps=max(0, int(obs.energy - 1.0))
+            )
+            if distance is not None and distance <= obs.energy - 1.0:
+                candidates.append((distance, cache))
+        return min(candidates)[1] if candidates else None
+
+    def _gamble_frontier_candidates(
+        self, obs: WorldObservation, limit: int = 5
+    ) -> List[Tuple[float, int, Coord, List[Coord]]]:
+        max_steps = max(0, int(math.floor(obs.energy - 1.0)))
+        if max_steps < 1:
+            return []
+        cells = self.beliefs.cells
+        queue = deque([obs.position])
+        paths: Dict[Coord, List[Coord]] = {obs.position: [obs.position]}
+        candidates: Dict[Coord, List[Coord]] = {}
+        while queue and len(paths) <= self.budget.max_nodes_expanded_per_tick:
+            current = queue.popleft()
+            path = paths[current]
+            distance = len(path) - 1
+            if distance >= max_steps:
+                continue
+            for dx, dy in self.navigator.DIRS:
+                nxt = (current[0] + dx, current[1] + dy)
+                if nxt in paths or self.anti_stuck.is_blacklisted(nxt, obs.step):
+                    continue
+                cell = cells.get(nxt)
+                if cell is None:
+                    if any(
+                        (known := cells.get((nxt[0] + ax, nxt[1] + ay))) is not None
+                        and (known.tile_type == TileType.HAZARD.value or known.overlay == "fire")
+                        for ax, ay in self.navigator.DIRS
+                    ):
+                        continue
+                    candidates[nxt] = path + [nxt]
+                    continue
+                if (
+                    cell.tile_type in (
+                        TileType.WALL.value, TileType.PIT.value, TileType.HAZARD.value
+                    )
+                    or cell.overlay == "fire"
+                    or (cell.tile_type == TileType.DOOR.value and not obs.has_key)
+                    or (cell.tile_type == TileType.GATE.value and not cell.gate_open)
+                ):
+                    continue
+                paths[nxt] = path + [nxt]
+                queue.append(nxt)
+        ranked = []
+        for frontier, path in candidates.items():
+            x, y = frontier
+            revealed = sum(
+                1 for dx in range(-2, 3) for dy in range(-2, 3)
+                if (x + dx, y + dy) not in cells
+            )
+            path_len = len(path) - 1
+            score = float(1 + revealed) / float(path_len + 1)
+            ranked.append((score, path_len, frontier, path))
+        nearest = sorted(ranked, key=lambda item: (item[1], item[2]))[:limit]
+        return sorted(nearest, key=lambda item: (-item[0], item[1], item[2]))
+
+    def _dignity_triggered(self, obs: WorldObservation) -> bool:
+        if obs.energy <= 5.0:
+            return True
+        if obs.energy > 10.0:
+            return False
+        if len(self.beliefs.special_coords[TileType.CACHE.value]) >= 5:
+            return True
+        return not bool(self._gamble_frontier_candidates(obs, limit=1))
+
+    def _dignity_action(
+        self, obs: WorldObservation
+    ) -> Tuple[str, Optional[Coord], str, bool]:
+        keys = sorted(self.beliefs.special_coords[TileType.KEY.value])
+        goals = sorted(self.beliefs.special_coords[TileType.GOAL.value])
+        doors = sorted(
+            coord for coord, cell in self.beliefs.cells.items()
+            if cell.tile_type == TileType.DOOR.value
+        )
+        def nearest(candidates: List[Coord], has_key: bool) -> Optional[Coord]:
+            ranked = []
+            for coord in candidates:
+                distance = self._seedling_distance(obs.position, coord, has_key)
+                if distance is not None:
+                    ranked.append((distance, coord))
+            return min(ranked)[1] if ranked else (
+                min(candidates, key=lambda c: (
+                    abs(c[0] - obs.position[0]) + abs(c[1] - obs.position[1]), c
+                )) if candidates else None
+            )
+        key = nearest(keys, False)
+        door = nearest(doors, True)
+        goal = nearest(goals, True)
+        if key is not None and door is not None and goal is not None:
+            if obs.has_key:
+                d1 = self._seedling_distance(obs.position, door, True)
+                d2 = self._seedling_distance(door, goal, True)
+                total = d1 + d2 if d1 is not None and d2 is not None else None
+                target, kind = (goal, "goal") if (
+                    obs.position == door or obs.last_action_event.lower() in ("door_opened", "opened_door")
+                ) else (door, "door")
+            else:
+                d1 = self._seedling_distance(obs.position, key, False)
+                d2 = self._seedling_distance(key, door, True)
+                d3 = self._seedling_distance(door, goal, True)
+                total = d1 + d2 + d3 if all(d is not None for d in (d1, d2, d3)) else None
+                target, kind = key, "key"
+            if total is not None and obs.energy >= total - 2.0:
+                return kind, target, "final_win_attempt", True
+        if not obs.has_key and key is not None:
+            return "key", key, "dignity_toward_key", False
+        if obs.has_key and door is not None and obs.position != door and obs.last_action_event.lower() not in ("door_opened", "opened_door"):
+            return "door", door, "dignity_toward_door", False
+        if obs.has_key and goal is not None:
+            return "goal", goal, "dignity_toward_goal", False
+        frontiers = self._gamble_frontier_candidates(obs, limit=1)
+        if frontiers:
+            return "frontier", frontiers[0][2], "dignity_last_step", False
+        legal = self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
+        if not legal:
+            return "frontier", None, "dignity_no_safe_move", False
+        def gain(coord: Coord) -> int:
+            return sum(
+                1 for dx, dy in self.navigator.DIRS
+                if self.beliefs.get((coord[0] + dx, coord[1] + dy)) is None
+            )
+        return "frontier", sorted(legal, key=lambda c: (-gain(c), c))[0], "dignity_last_step", False
 
     def _select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
         """Select subgoal in priority: key -> cache -> goal -> frontier -> unknown (O(1) indexed)."""
