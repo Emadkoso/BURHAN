@@ -1,3 +1,7 @@
+## Unreleased — Consolidated humanoid simulation CI coverage
+- Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
+- Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
+
 ## Unreleased — Optional 3-D humanoid physics sandbox
 - Add an optional MuJoCo-backed 3-D articulated-body scene with gravity, floor contact geometry, and a bounded fixed-step simulation API.
 - Keep MuJoCo outside the dependency-free core through a dedicated `physics3d` extra; add finite-state, contact, bounded-step, and same-build replay checks.
