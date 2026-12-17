@@ -30,7 +30,6 @@ def main() -> int:
     checks = [
         ("pyproject.toml", r'^version = "([^"]+)"$'),
         ("README.md", r"^# SENTIENCE.*\(v([^)]+)\)$"),
-        ("CHANGELOG.md", r"^## ([0-9][^\s]*)"),
         ("docs/LIMITATIONS.md", r"^# .*\(v([^)]+)\)$"),
         ("sentience/__init__.py", r'^__version__ = "([^"]+)"$'),
         ("sentience/brain.py", r'^\s+"version": "([^"]+)",$'),
@@ -50,6 +49,9 @@ def main() -> int:
     )
 
     try:
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        if not re.search(r"^## Unreleased(?:\s|$)", changelog, re.MULTILINE):
+            raise ValueError("CHANGELOG.md: expected an Unreleased section")
         for path, pattern in checks:
             check(path, pattern)
         archive_script = (ROOT / "scripts/package_release_candidate.sh").read_text(encoding="utf-8")
