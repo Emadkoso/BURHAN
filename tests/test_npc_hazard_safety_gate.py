@@ -86,8 +86,8 @@ def test_safety_gate_redirects_known_hazard_to_safe_neighbor():
     assert action == ActionType.MOVE_N
     assert target == (1, 0)
     assert chosen == (1, 0)
-    assert "safety_redirect" in reason
-    assert "SAFETY" in algorithm
+    assert reason.endswith("safe_astar_redirect")
+    assert "SAFE_ASTAR" in algorithm
 
 
 def test_forced_hazard_crossing_is_logged_only_when_energy_and_progress_allow():
