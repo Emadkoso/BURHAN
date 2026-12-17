@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare SBOM output directory
+        run: mkdir -p sbom
       - name: Generate repository source SBOM (SPDX JSON)
         uses: anchore/sbom-action@v0
         with:
