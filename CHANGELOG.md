@@ -1,4 +1,4 @@
-## Unreleased — Bounded NPC semantic fact history
+## Unreleased — Domain-independent NPC fact lifecycle\n- Add an explicit structured-fact API to Python NPCBrain with source provenance, bounded history, unresolved conflicting candidates, and caller-confirmed supersession.\n- Preserve canonical NPC semantic facts across episode resets and checkpoint serialization without changing deterministic action selection or the native C ABI.\n\n## Unreleased — Bounded NPC semantic fact history
 - Preserve prior evidence and source provenance when stronger observations replace a different value or corroborate the same value; distinguish corroborating history from superseded claims, and record successor source and step for superseded claims.
 - Bound retained superseded history per entity/predicate while preserving the existing deterministic authority ordering and abstention on equal-authority independent conflicts.
 - Add Unity EditMode regression coverage plus a standalone .NET harness that compiles and exercises the production C# store in CI; keep the native C ABI and Agent Brain memory lifecycle unchanged.
