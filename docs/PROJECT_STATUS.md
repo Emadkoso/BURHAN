@@ -1,96 +1,101 @@
 # SENTIENCE Project Status and Evidence Baseline
 
-**Documentation baseline:** 2026-12-14  
-**Latest main code-validation commit:** `2a69e480dadeca09118672d020a689dda47c68d5`  
-**Latest completed main CI baseline:** [Run #342](https://github.com/Emadkoso/Npc-brain-/actions/runs/49298550484), 8 active jobs succeeded; semantic-memory-holdout was skipped. **Current main-head run:** [Run #352](https://github.com/Emadkoso/Npc-brain-/actions/runs/49298853720), queued.  
-**Latest PR #50 validation:** [Run #307](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274639830), current PR head `763fd93f93e65903b4f268f15464c68845b49073`, all 9 jobs succeeded.
+**Status baseline:** 2026-12-17  
+**Main HEAD:** `f4a88f338222b75896f88c523aa60b43e2dbc2a9`  
+**Latest inspected main CI:** [Run #961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470) — overall success; eight executed jobs passed; live GPT acceptance was skipped.  
+**Repository visibility:** private.
 
-## ملخص بالعربية
+This is the canonical current status page. Older run numbers and benchmark reports elsewhere in the repository are historical evidence and must not be presented as the current validation baseline.
 
-هذه الصفحة هي المرجع الموحد لحالة المشروع والتحقق. SENTIENCE متكامل ويعمل مع Unity وGodot. نجاح CI يعني نجاح الوظائف التي شغّلها ذلك المسار فقط؛ ولا يعني اعتمادًا إنتاجيًا أو تحسنًا مثبتًا في قدرات نموذج لغوي.
+## 1. Product definition
 
-## Product definition
+SENTIENCE contains distinct technical paths:
 
-SENTIENCE contains two distinct runtimes:
+1. **NPC Brain:** local game-NPC decision runtime. Python and native C++/C ABI paths consume structured observations and return decisions. The host game remains responsible for validation, physics, movement, animation, permissions, and execution.
+2. **Universal Agent Brain:** model-agnostic middleware around a chat model supplied by the host. It adds TII-backed persistence, retrieval, bounded tool orchestration, allowlisting, default approval requests, and audit records. It is not an LLM and does not train or replace one.
+3. **AL-MIZAN:** evidence-assessment functionality integrated into the Python NPCBrain path. It is not equivalent to a general factual verifier, and it is not an AL-MIZAN governance layer across every engine or Agent runtime.
 
-1. **NPC Brain:** local, deterministic game-NPC decision runtime. Its core decision path does not require an LLM.
-2. **Universal Agent Brain:** model-agnostic middleware around a model supplied by the host application. It adds memory, retrieval, bounded tool orchestration, approvals, audit records, and persistence. It is not itself an LLM. AL-MIZAN is a separate evidence-assessment component integrated into the Python NPCBrain path, not a general Agent Brain or Unity C# governance layer.
+Do not merge these into a claim that SENTIENCE is one general-purpose AI model or equivalent to GPT, Claude, or Gemini.
 
-Do not describe the two paths as one model or claim that Agent Brain is equivalent to GPT, Claude, Gemini, or another language model.
+## 2. Latest main-branch CI evidence
 
-## Current validation baseline
+Run #961 was triggered by push to main commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`.
 
-| Area | Current evidence | Classification |
+| Job | Result |
+|---|---|
+| Python SDK and benchmarks — Python 3.9 | PASS |
+| Python SDK and benchmarks — Python 3.10 | PASS |
+| Python SDK and benchmarks — Python 3.11 | PASS |
+| Python SDK and benchmarks — Python 3.12 | PASS |
+| Python distribution build | PASS |
+| Release archive install smoke | PASS |
+| NPC semantic-memory lifecycle (C#) | PASS |
+| Previous TestPyPI release install verification | PASS |
+| Live GPT acceptance | SKIPPED |
+
+The four Python jobs exercised the Agent Brain focused suite, Universal Embodied Adapter tests, deterministic simulator tests, the offline paired Agent Brain probe, the deterministic 1,000-task Agent Brain runtime suite, the verified-feedback transfer benchmark, and Python examples. The optional 3-D physics tests ran on Python 3.12. This is automated test evidence for the named jobs only.
+
+**Interpretation:** main's executed CI checks passed. The skipped live GPT acceptance is not a pass. This run does not establish live-model capability gains, Unity Editor/Play Mode acceptance, all-platform native release readiness, security certification, or commercial readiness.
+
+## 3. Open PR #110 — not part of main
+
+PR [#110](https://github.com/Emadkoso/Npc-brain-/pull/110), titled `CI: run native cross-platform build on main`, remains open and unmerged at the time of this baseline.
+
+Inspected validation outcomes for its head `7b16ff9ecb3994fb104187d55080aa51f007aa87`:
+
+- Spy benchmark job: **failed**.
+- Native core Windows x86_64: **failed**.
+- Native core Linux x86_64: **failed**.
+- Unity package job: **skipped**.
+- SENTIENCE CI jobs for Python, C#, package build and release archive: **failed**.
+- Live GPT acceptance: **skipped**.
+
+The available job-log retrieval returned unavailable log objects, so the root cause of these failures is **unresolved**. Do not attribute them to private-repository visibility, source changes, or any single cause without logs or a reproducible diagnosis. Do not merge PR #110 based only on its description.
+
+## 4. Component status and evidence boundaries
+
+| Component | Current status | What the evidence does not prove |
 |---|---|---|
-| Python SDK | Main CI #342 and PR #50 CI #307: Python 3.9, 3.10, 3.11 and 3.12 jobs succeeded | CI tested |
-| Python distribution | Package build and release-archive install smoke jobs succeeded in main CI #342 and PR #50 CI #307 | CI tested |
-| Native C++ core / C ABI | Native consumer and lifecycle checks are maintained; CI run #239 matrix does not replace a separate native release qualification | Native test process only |
-| Unity portable C# core | Portable C# core job succeeded in main CI #342 and PR #50 CI #307 | Portable build/test only |
-| Unity integration | SENTIENCE runtime integration with Unity | Runtime integrated and operational |
-| Godot integration | SENTIENCE runtime integration with Godot | Runtime integrated and operational |
-| Unreal integration | Community source materials; no engine runtime validation | Source only |
-| Agent Brain offline suite | CI includes deterministic offline contract checks; this does not test a live model | Offline runtime checks |
-| Agent Brain live-model utility | Current CI validates the paired benchmark CLI and runs an offline scripted probe; it does not execute a live paired-model comparison | Not established |
-| NPC C# semantic memory | Bounded in-process structured facts; no persistence contract in this store | Runtime state only |
-| Python NPC save/load | Python NPCBrain to_dict()/from_dict() API is documented | Implementation-specific persistence |
+| Python NPC Brain | Source, API, examples, tests and package build are present; main CI passed its named checks | Universal superiority, game-engine runtime certification, or hardware performance guarantees |
+| Native C++ core / C ABI | Source, adapter ABI, consumer test and native workflow definitions are present | The PR #110 Windows/Linux native builds passed; they did not |
+| Unity package | C# runtime, native interop, adapter and samples are present; C# semantic-memory lifecycle job passed | Unity Editor, Play Mode, clean-machine import, or all-platform package acceptance |
+| Godot | Community integration source and extension projects are present | Current release-specific engine/platform runtime qualification |
+| Unreal | Community source material is present | UnrealBuildTool/UHT or runtime validation |
+| Agent Brain | Middleware prototype, offline tests, deterministic 1,000-task suite and feedback-transfer benchmark are present | Live LLM quality, general capability improvement, production readiness |
+| AL-MIZAN | Python evidence-assessment component with explicit limitations | Independent source authenticity or objective truth verification |
 
-### Main CI #308 details
+The presence of source, an example project, or a portable build is not equivalent to an engine Editor/Play Mode test on a named engine version and target platform.
 
-The run completed with overall conclusion **success** on main commit `a4274113c888efc07cb2051e66060edf1db771fd`. Eight active jobs succeeded: portable-unity-core; Python SDK jobs for 3.9, 3.10, 3.11 and 3.12; Python distribution build; release archive install smoke; and previous TestPyPI release install verification.
+## 5. Agent Brain current behavior
 
-The semantic-memory-holdout job was **skipped** in this main-branch run. Do not count it as passed or cite CI #308 as a fresh holdout result.
+The current implementation provides TII-backed local persistence, lexical retrieval with optional host-supplied embedding ranking, bounded tool orchestration, an allowlisted tool registry, default human approval, expiring/version-bound approval requests, execution records, and storage namespacing hooks.
 
-### PR #50 CI #307 details
+The host application must authenticate principals and enforce authorization. Storage namespacing is not an authorization boundary. Local file locking is not a distributed transaction system, and arbitrary external side effects are not guaranteed exactly-once.
 
-PR #50's current head `763fd93f93e65903b4f268f15464c68845b49073` completed all nine jobs successfully, including the latest Wilcoxon fallback regression test and a semantic-memory diagnostic. The diagnostic reported `passed=true` and `semantic_answerability_gate_passed=true`, but `release_gate_passed=false`; its source explicitly labels the 100-query dataset previously inspected and not a blind holdout. The 40-request host-LLM verifier sample is bounded and is not a calibrated probability model. PR #50 remains open and unmerged.
+Main CI #961 validates offline runtime contracts and deterministic suites. The live paired benchmark harness exists, but this run did not perform a live paired-model evaluation. A small exploratory live result, if separately reported, must remain explicitly preliminary and tied to its model, endpoint, task set, repetitions, and artifacts.
 
-### Engine runtime status
+## 6. NPC Brain and AL-MIZAN boundaries
 
-SENTIENCE is fully integrated and operational with both Unity and Godot. The integrations are part of the project's supported runtime ecosystem.
+- The game/host is the action executor; SENTIENCE returns proposed decisions and consumes actual feedback.
+- Universal NPC Adapter ABI v1 accepts its documented grid and scalar observation fields; it is not general-purpose perception for arbitrary entities, dialogue, continuous geometry, or arbitrary action schemas.
+- Python NPCBrain persistence and Unity C# semantic-memory state are separate implementations. Do not transfer persistence claims from one to the other.
+- The Unity C# semantic-memory store is bounded in-process state; no process-restart persistence contract is established for that store.
+- AL-MIZAN's metadata assessment is not a semantic verdict. Without a configured semantic checker, claim verification can be capability-limited. Host-supplied verification flags and source labels do not prove source authenticity.
 
-PR #49 separately contains Unity interaction-handler lifecycle changes and EditMode test source. Its CI status is tracked independently from the overall Unity integration.
-## Proprietary licensing and rights audit
+## 7. License, rights and distribution
 
-The repository visibility is **public** at the project owner's request to enable development access. Public visibility makes the source readable and forkable; it does not by itself grant a permissive reuse license. The target model for new releases remains fully proprietary and closed-source for rights-cleared SENTIENCE-owned components: compiled customer deliverables only, under a signed commercial agreement. Do not treat the current public repository as confidential or as a trade secret. The root LICENSE states this policy for SENTIENCE-owned material for which the Licensor holds the necessary rights.
+The repository is private. The root `LICENSE` and Python package metadata declare MIT for project-owned material, subject to third-party terms. The Unity package has a separate package-level proprietary notice. These signals must not be collapsed into a statement that the entire repository or Python distribution is proprietary.
 
-The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity package rights belong to them in full and authorized proprietary designation for new distributions. Accordingly, the Unity package LICENSE, NOTICE, package metadata, and all 19 C# source headers have been aligned with the proprietary policy. This does not retroactively revoke any Apache-2.0 rights granted to prior recipients. See [Rights Audit](RIGHTS_AUDIT.md). A Package Manager sample for an existing grid-aligned NavMesh NPC now demonstrates observation capture, movement submission, cancellation, and terminal feedback. It is source-level only; no Unity Editor/Play Mode/player execution has been recorded. The sample is intentionally limited and is not a universal NPC controller. The package's bundled native binary provenance, complete repository ownership, dependencies, and release artifacts still require review. A targeted default-branch code search for common credential patterns returned no matches, but a complete Git-history secret scan has not been completed. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
+The intended future commercial model may use separately reviewed compiled deliverables and written commercial terms, but the current rights audit is incomplete. The bundled Linux x86_64 native library's provenance, complete chain of title, historical grants, third-party dependencies, and release-artifact SBOM remain open. See [Rights Audit](RIGHTS_AUDIT.md).
 
-## Repository review update — 2026-12-15
+## 8. Commercial status
 
-The following open changes were visible during this review and are **not merged into main**: PR #53 (cross-platform determinism and batch-sliced performance harness), PR #54 (5,000-tick record/replay), and PR #55 (per-tick CSV diagnostics). PR #53 describes a previously passed 16-case native parity matrix and x86/ARM migration fingerprint comparison, but its performance acceptance run is incomplete. PR #54 and PR #55 are diagnostic/test proposals; their existence does not prove a completed Linux/Apple Silicon replay match. Do not present these PRs as released functionality or claim cross-platform 5,000-tick parity until the relevant runs and raw artifacts are inspected.
+The internal target price ranges recorded in [Pricing Strategy](PRICING_STRATEGY.md) are planning assumptions, not validated market prices, active offers, or checkout configuration. Payment, invoicing, support operations, renewal, and automated license delivery are not implemented.
 
-Recent repository history also includes Unity interaction-handler lifecycle hardening, multi-agent TII persistence-isolation regression coverage, and Godot Windows extension binary routing. These commit subjects identify code changes; each still requires its corresponding build/runtime evidence before stronger compatibility claims are made.
+No paid production launch or general availability claim is supported by this evidence baseline.
 
-The previously documented CI run numbers in this page are historical baselines, not a statement that the latest main-head workflow is currently green. Recheck the exact current run, jobs, and skipped states before publishing a fresh CI claim. For consolidated customer-facing positioning and claim boundaries, see [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md).
+## 9. Historical evidence policy
 
-## Claims that are not established
+Keep historical experiment logs and reports intact so their provenance is preserved. Add a date, commit, environment, scenario, and evidence classification when reusing them. Never silently rewrite an old benchmark result to make it appear to have been measured on current main.
 
-- SENTIENCE is not a standalone language model and has not been shown to outperform general-purpose LLMs.
-- No broad paired live-LLM evaluation currently establishes that Agent Brain improves a model's reasoning or task success. The benchmark CLI is validated, but the live comparison itself has not been run in current CI.
-- A deterministic offline benchmark validates only the harness/runtime contracts it covers, not live provider behavior.
-- Historical benchmark figures are specific to their recorded code, scenarios, hardware, seeds, and methodology. They are not universal performance guarantees.
-- The current synthetic 200-NPC smoke benchmark measured approximately 23.25 group simulation ticks per second for 50 ticks; the output field name `fps_impact_at_200_npc` is misleading and this is not rendered Unity FPS.
-- Portable C# compilation is one of the automated checks for the Unity integration.
-- The Package Manager NavMesh sample has a narrower evidence status than the overall Unity integration; do not infer that every sample path has been run.
-- SENTIENCE is integrated and operational with Godot.
-- Source files for Unreal are not proof of a working engine integration.
-- A successful CI run is not a production-readiness certification.
-
-## Documentation authority
-
-Use these files as canonical references:
-
-- [Architecture](ARCHITECTURE.md) — system boundaries and component relationships.
-- [API Reference](API_REFERENCE.md) — public API contracts.
-- [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — Agent runtime behavior and host responsibilities.
-- [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
-- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and evidence classifications.
-- [Known Limitations](KNOWN_LIMITATIONS.md) — current limitations and unverified work.
-- [Performance and Scalability Report](PERFORMANCE_SCALABILITY_REPORT.md) — historical measurements and methodology.
-- [ABI and Lifecycle Reference](ABI_LIFECYCLE_REFERENCE.md) — native ABI and decision lifecycle.
-
-The root CHANGELOG.md is the canonical change history. docs/CHANGELOG.md is a historical summary and must not become a competing source of release truth.
-
-## Update policy
-
-When a validation claim changes, update this page and the relevant detailed reference in the same change set. Record the commit SHA, workflow run, job outcome, and whether a check was skipped. Keep historical measurements labeled as historical; do not silently promote them to current results.
+For the release gates, see [Release Checklist](../release/RELEASE_CHECKLIST.md). For architecture and constraints, see [Architecture](ARCHITECTURE.md) and [Known Limitations](KNOWN_LIMITATIONS.md).
