@@ -1,4 +1,9 @@
-- Add the 60-seed headless hardest-world benchmark with paired success/death comparison and exact sign-test reporting.
+## Unreleased — Hardest NPC benchmark resilience fixes
+- Align the NPC learned hazard cost with the benchmark's 15-point hazard damage.
+- Invalidate blocked paths immediately, blacklist the failed next cell for five steps, and force replanning after blocks or observed map-boundary changes.
+- Prefer a known door after key acquisition when the goal remains hidden.
+- Add focused policy tests and a reproducible 60-seed headless benchmark with paired exact sign-test output.
+
 ## Unreleased — Consolidated humanoid simulation CI coverage
 - Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
 - Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
