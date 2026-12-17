@@ -1,5 +1,5 @@
 ## Unreleased — Bounded NPC semantic fact history
-- Preserve the prior fact and its source provenance when stronger evidence replaces a different current value; mark the archived fact as superseded and record the successor source and step.
+- Preserve prior evidence and source provenance when stronger observations replace a different value or corroborate the same value; distinguish corroborating history from superseded claims, and record successor source and step for superseded claims.
 - Bound retained superseded history per entity/predicate while preserving the existing deterministic authority ordering and abstention on equal-authority independent conflicts.
 - Add Unity EditMode regression coverage plus a standalone .NET harness that compiles and exercises the production C# store in CI; keep the native C ABI and Agent Brain memory lifecycle unchanged.
 
