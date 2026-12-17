@@ -219,3 +219,44 @@ def test_fact_state_isolated_between_brain_instances(tmp_path):
     a.run("اسم قطتي رعود")
     assert FactLifecycleManager(a.memory).current("pet_name")["value"] == "رعود"
     assert FactLifecycleManager(b.memory).current("pet_name") is None
+
+
+def test_explicit_subject_bound_arabic_correction_phrases():
+    current = "رعود"
+    assert extract_pet_name("اسم قطتي ليس رعود بل رعد", current)["value"] == "رعد"
+    assert extract_pet_name("اسم قطتي مش رعود بل رعد", current)["value"] == "رعد"
+    assert extract_pet_name("اسم قطتي مو رعود بل رعد", current)["value"] == "رعد"
+    assert extract_pet_name("الاسم الصحيح لقطتي رعد", current)["value"] == "رعد"
+    assert extract_pet_name("اسم قطتي الصحيح هو رعد", current)["value"] == "رعد"
+
+
+def test_explicit_subject_bound_english_correction_phrases():
+    assert extract_pet_name(
+        "My cat's correct name is Luna", "Mishmish"
+    )["value"] == "Luna"
+    assert extract_pet_name(
+        "The correct name of my cat is Luna", "Mishmish"
+    )["value"] == "Luna"
+
+
+def test_ambiguous_correction_does_not_change_pet_name():
+    assert extract_pet_name("الصحيح رعد", "رعود") is None
+    assert extract_pet_name("Actually, the correct one is Luna", "Mishmish") is None
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_user_text("اسم قطتي رعود", "a:1")
+    assert manager.observe_user_text("الصحيح رعد", "a:2") is None
+    assert manager.current("pet_name")["value"] == "رعود"
+
+
+def test_explicit_subject_bound_correction_preserves_supersession_history():
+    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_user_text("اسم قطتي رعود", "a:1")
+    result = manager.observe_user_text("اسم قطتي ليس رعود بل رعد", "a:2")
+    assert result["change_type"] == "correction"
+    current = manager.current("pet_name")
+    assert current["value"] == "رعد"
+    assert current["history"][0]["value"] == "رعود"
+    old_id = current["history"][0]["evidence_node_id"]
+    assert memory.knowledge_nodes[old_id].properties["superseded"] is True
