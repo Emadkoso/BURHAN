@@ -1,3 +1,9 @@
+## Unreleased — Continuous Ground Robot Simulation v1
+- Add a deterministic fixed-step 2-D differential-drive host simulator with bounded wheel dynamics, circular footprint collision checks, moving obstacles, and ray-cast LiDAR.
+- Add explicit host safety gates for stale sensor frames, degraded LiDAR coverage, near obstacles, and battery reserve; expose observations through the Universal Embodied Adapter.
+- Add stable state digests, deterministic replay, and long-run regression coverage.
+- Explicitly classify the model as a simplified software simulator, not validated physical dynamics, real-world navigation, or safety certification.
+
 ## Unreleased — Universal Embodied Adapter v1
 - Add a transport-neutral, bounded Observe/Decide/Feedback contract for simulated embodied agents; keep host validation and all actuation outside SENTIENCE.
 - Add lifecycle, sequence, immediate stale-decision invalidation, immutable-payload, bounded-feedback, and payload-validation regression tests plus the adapter contract document.
