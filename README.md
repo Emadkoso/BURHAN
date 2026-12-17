@@ -187,6 +187,18 @@ This example demonstrates a structured decision record. It does not execute move
 4. **Host-controlled execution** — the application owns permissions, validation, and side effects.
 5. **Measured, not marketed by assumption** — compare against alternatives using the same workload, seeds, hardware, and acceptance criteria.
 
+## Experimental evidence: source-trust decision path
+
+The current research branch contains a controlled 60-seed integration diagnostic in which calibrated source trust is consumed by the real `NPCBrain.step()` decision path, including subgoal selection and movement.
+
+- Calibrated-source fixture: **60/60 reached** the goal; mean completion was 26 steps.
+- Same signs from previously unseen sources: **0/60 reached**.
+- No-sign control: **0/60 reached**.
+- The two control groups exhausted the 40-step episode budget: **0 deaths, 60 timeouts** in each group. They did not die from hazards or energy depletion; this fixture has neither.
+- Source IDs are randomized opaque identifiers. Separate component probes cover source drift, 20% observation noise, and an unseen source.
+
+This is evidence that calibrated trust can affect NPCBrain decisions and task completion in this specific open-grid fixture. It is **not** evidence of superiority on `hardest_test.py`, adversarial navigation, survival, or general real-world performance. The research changes are in [PR #100](https://github.com/Emadkoso/Npc-brain-/pull/100), which remains unmerged pending broader evaluation.
+
 ## Current status
 
 <sub>Package version: <code>1.5.1-rc.1</code> · Development status: Beta</sub>
