@@ -14,7 +14,7 @@ Revenue is intended to come from integration, custom adapters, engineering/custo
 
 ## 2. Verified licensing signals
 
-The following files were read from the repository's default branch during the audit:
+The following files were read from the repository's default branch during the audit. GitHub's repository metadata currently reports license `NOASSERTION`, which is consistent with the presence of materially different component-level notices and should not be represented as a single repository-wide SPDX license:
 - Root `LICENSE`: standard MIT grant for project-owned material, with third-party components remaining under their own terms.
 - Root `pyproject.toml`: declares MIT and the MIT license classifier.
 - Unity package `SentienceCognitiveAI/LICENSE`: separate proprietary notice for new Unity package distributions and preservation of Apache-2.0 rights previously granted to recipients.
