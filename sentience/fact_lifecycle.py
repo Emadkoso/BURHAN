@@ -32,9 +32,15 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
         match = re.match(pattern, raw, flags=re.IGNORECASE)
         if match:
             value = _clean_value(match.group(1))
-            if value and len(value) <= 80 and not any(
-                marker in value for marker in (" ليس ", " مش ", " isn't ", " is not ")
-            ):
+            # A negated statement is not an initial name assertion. Check
+            # from the beginning as well as within the phrase; otherwise
+            # "اسم قطتي ليس X بل Y" could be swallowed as one literal name.
+            negated = re.match(
+                r"^(?:ليس|مش|مو)\\b|^(?:isn't|is not)\\b",
+                value,
+                flags=re.IGNORECASE,
+            )
+            if value and len(value) <= 80 and not negated:
                 return {"key": "pet_name", "value": value, "kind": "assertion"}
 
     # Corrections require an explicit correction marker and an existing fact.
