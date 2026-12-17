@@ -1,0 +1,51 @@
+using Sentience.CognitiveAI;
+
+static void Require(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+var provenance = new SemanticMemoryStore();
+provenance.Observe("door:west", "state", "unknown", "witness_A",
+    SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+provenance.Observe("door:west", "state", "open", "world_sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+Require(provenance.TryGet("door:west", "state", out var current) && current.Value == "open",
+    "stronger direct observation must become current");
+Require(provenance.TryGetEntry("door:west", "state", out var entry), "entry must remain available");
+Require(entry.History.Count == 1, "previous fact must be retained");
+Require(entry.History[0].Value == "unknown" && entry.History[0].SourceId == "witness_A",
+    "historical value and source must be preserved");
+Require(entry.History[0].IsSuperseded &&
+        entry.History[0].SupersededBySourceId == "world_sensor" &&
+        entry.History[0].SupersededAtStep == 2,
+    "supersession metadata must identify the successor");
+
+var bounded = new SemanticMemoryStore(historyCapacityPerEntry: 2);
+bounded.Observe("door:west", "state", "closed", "sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 1);
+bounded.Observe("door:west", "state", "open", "sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+bounded.Observe("door:west", "state", "locked", "sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+bounded.Observe("door:west", "state", "ajar", "sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 4);
+Require(bounded.TryGetEntry("door:west", "state", out var boundedEntry), "bounded entry must exist");
+Require(boundedEntry.History.Count == 2 &&
+        boundedEntry.History[0].Value == "open" &&
+        boundedEntry.History[1].Value == "locked" &&
+        boundedEntry.Current.Value == "ajar",
+    "history must retain only the newest configured versions");
+
+var conflict = new SemanticMemoryStore();
+conflict.Observe("door:west", "state", "open", "sensor_A",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+conflict.Observe("door:west", "state", "closed", "sensor_B",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+Require(!conflict.TryGet("door:west", "state", out _), "equal-authority independent conflict must abstain");
+Require(conflict.TryGetEntry("door:west", "state", out var conflictEntry), "conflicted entry must remain inspectable");
+Require(conflictEntry.HasConflict && conflictEntry.History.Count == 0 &&
+        !conflictEntry.Current.IsSuperseded,
+    "unresolved conflict must not silently supersede current evidence");
+
+Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history, conflict abstention).");
