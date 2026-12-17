@@ -103,6 +103,7 @@ class NPCBrain:
         self._last_safe_astar_redirected: bool = False
         self._last_local_astar_nodes: int = 0
         self._oscillation_blacklist_hits: int = 0
+        self._last_oscillation_blacklist_used: bool = False
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -133,6 +134,7 @@ class NPCBrain:
         self._last_safe_astar_redirected = False
         self._last_local_astar_nodes = 0
         self._oscillation_blacklist_hits = 0
+        self._last_oscillation_blacklist_used = False
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -447,6 +449,7 @@ class NPCBrain:
                 has_key=obs.has_key,
                 anti_stuck=self.anti_stuck,
                 step=obs.step,
+                block_hazards=True,
             )
             if bfs_res.path is not None and len(bfs_res.path) >= 2:
                 self._active_subgoal = "frontier"
@@ -508,6 +511,7 @@ class NPCBrain:
             has_key=obs.has_key,
             anti_stuck=self.anti_stuck,
             step=obs.step,
+            block_hazards=True,
         )
         if bfs_res.path is not None and len(bfs_res.path) >= 2:
             self._active_subgoal = "frontier"
@@ -712,6 +716,7 @@ class NPCBrain:
     ) -> Tuple[ActionType, Optional[Coord], str, str, Coord]:
         self._last_safe_astar_redirected = False
         self._last_local_astar_nodes = 0
+        self._last_oscillation_blacklist_used = False
         dx, dy = ACTION_DELTAS[action]
         chosen = (obs.position[0] + dx, obs.position[1] + dy)
         if action in (ActionType.WAIT, ActionType.INTERACT):
@@ -740,9 +745,13 @@ class NPCBrain:
                         blocked_cells.add(neighbor)
             if self._last_tick_was_safety_redirect and len(self._position_history) >= 3:
                 two_ticks_ago = self._position_history[0]
-                if two_ticks_ago != obs.position and two_ticks_ago != chosen:
+                if two_ticks_ago != obs.position:
                     blocked_cells.add(two_ticks_ago)
+                    self.anti_stuck.blacklist[two_ticks_ago] = max(
+                        self.anti_stuck.blacklist.get(two_ticks_ago, 0), obs.step + 2
+                    )
                     self._oscillation_blacklist_hits += 1
+                    self._last_oscillation_blacklist_used = True
 
             local_result = self.navigator.plan(
                 start=obs.position,
@@ -910,7 +919,7 @@ class NPCBrain:
                             "redirected_by_safe_astar": self._last_safe_astar_redirected,
                             "local_astar_nodes": self._last_local_astar_nodes,
                             "oscillation_blacklist_hits": self._oscillation_blacklist_hits,
-                            "reason": "anti_oscillation_blacklist" if self._oscillation_blacklist_hits else cmd.intent_reason,
+                            "reason": "anti_oscillation_blacklist" if self._last_oscillation_blacklist_used else cmd.intent_reason,
                         }
                     )
                     + "\n"
