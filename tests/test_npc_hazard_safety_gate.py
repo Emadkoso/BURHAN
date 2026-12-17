@@ -173,3 +173,78 @@ def test_navigator_block_hazards_treats_known_hazard_as_impassable():
     )
     assert result.path is not None
     assert (2, 1) not in result.path
+
+
+
+def test_goal_commitment_does_not_reselect_between_world_events(monkeypatch):
+    brain = NPCBrain(ticks_per_game_day=86400, seed=11)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=8, y=8, tile_type=TileType.KEY.value)]
+    )
+    obs = _observation(step=1, position=(1, 1))
+    kind, cell = brain._update_active_goal(obs, {})
+    assert (kind, cell) == ("key", (8, 8))
+    committed = brain._active_goal
+
+    def unexpected_selection(_obs):
+        raise AssertionError("_select_subgoal must not run without a goal event")
+
+    monkeypatch.setattr(brain, "_select_subgoal", unexpected_selection)
+    next_kind, next_cell = brain._update_active_goal(
+        _observation(step=2, position=(2, 1)), {}
+    )
+    assert (next_kind, next_cell) == ("key", (8, 8))
+    assert brain._active_goal == committed
+    assert brain._goal_changed_this_tick is False
+
+
+def test_goal_hysteresis_rejects_same_priority_switch_under_four_steps():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=12)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=8, y=8, tile_type=TileType.KEY.value)]
+    )
+    brain._active_goal = type("Goal", (), {
+        "kind": "key", "cell": (9, 8), "priority": 4, "set_at_step": 1
+    })()
+    brain._active_destination = (9, 8)
+    brain._active_subgoal = "key"
+    kind, cell = brain._update_active_goal(
+        _observation(step=2, position=(1, 1), last_action_event="wall_shift"),
+        {"existing_map_changes": 1},
+    )
+    assert (kind, cell) == ("key", (9, 8))
+    assert brain._switch_rejected_reason == "hysteresis_insufficient_priority_or_cost_gain"
+
+
+def test_goal_thrash_lock_rejects_non_emergency_switch():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=13)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=8, y=8, tile_type=TileType.KEY.value)]
+    )
+    brain._active_goal = type("Goal", (), {
+        "kind": "frontier", "cell": (10, 10), "priority": 1, "set_at_step": 1
+    })()
+    brain._active_destination = (10, 10)
+    brain._active_subgoal = "frontier"
+    brain._goal_switch_steps.extend([1, 4, 7])
+    brain._goal_lock_until = 30
+    kind, cell = brain._update_active_goal(
+        _observation(step=10, position=(1, 1), last_action_event="wall_shift"),
+        {"existing_map_changes": 1},
+    )
+    assert (kind, cell) == ("frontier", (10, 10))
+    assert brain._switch_rejected_reason == "goal_thrash_lock"
+    assert brain._goal_thrash_lock_active is True
+
+
+def test_belief_map_version_changes_only_when_known_map_changes():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    first = [CellPerception(x=2, y=2, tile_type=TileType.EMPTY.value)]
+    brain.beliefs.update_from_observation(1, first)
+    version = brain.beliefs.map_version
+    brain.beliefs.update_from_observation(2, first)
+    assert brain.beliefs.map_version == version
+    brain.beliefs.update_from_observation(
+        3, [CellPerception(x=2, y=2, tile_type=TileType.WALL.value)]
+    )
+    assert brain.beliefs.map_version == version + 1
