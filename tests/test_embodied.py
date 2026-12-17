@@ -59,6 +59,8 @@ def test_new_observation_allows_new_decision_and_old_feedback_is_stale():
     adapter.observe(1, {"state": "a"})
     first = adapter.decide({"intent": "wait"})
     adapter.observe(2, {"state": "b"})
+    with pytest.raises(ValueError):
+        adapter.feedback(first.decision_id, "completed")
     second = adapter.decide({"intent": "wait"})
     assert first.decision_id != second.decision_id
     with pytest.raises(ValueError):
