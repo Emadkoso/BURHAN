@@ -1,3 +1,8 @@
+## Unreleased — Explicit bilingual fact-correction patterns
+- Recognize additional subject-bound Arabic and English corrections for the existing pet-name fact lifecycle, including negated-old-value/replacement forms and explicit correct-name forms.
+- Reject bare, subject-ambiguous correction phrases rather than silently changing the canonical value.
+- Add regressions proving corrected values supersede prior evidence while preserving the prior value in history.
+
 ## Unreleased — Optional local multilingual embeddings for SENTIENCE chat
 - Wire an optional sentence-transformers embedding callback into the local chat app using an existing local model directory.
 - Load the encoder lazily with local-only resolution; never download model weights or require the optional package for the default lexical path.
