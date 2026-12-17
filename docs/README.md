@@ -48,3 +48,8 @@ The target distribution model is proprietary and closed-source. Customer deliver
 
 ## العربية
 ابدأ من [حالة المشروع والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). نموذج التوزيع المستهدف مملوك ومغلق المصدر، مع بقاء التراخيص التاريخية وتراخيص الأطراف الثالثة واجبة الاحترام. توجد تكاملات تشغيلية مع Unity وGodot ضمن نطاقات موثقة؛ جسر Godot الحالي ثنائي الأبعاد، بينما Unreal مواد مجتمعية مصدرية دون تحقق وقت التشغيل.
+
+
+## Commercial planning
+
+- [SENTIENCE Pricing Strategy](PRICING_STRATEGY.md) — internal target ranges, license boundaries, and launch gates.
