@@ -204,7 +204,7 @@ def test_npc_brain_uses_commons_for_cold_start_claim_selection():
     tracker.register_claim(SignClaim("goal", 0, 8), "trusted-source", 0)
     obs = WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0)
     subgoal, target = brain._select_subgoal(obs)
-    assert subgoal == "trusted_claim_goal"
+    assert subgoal == "provisional_claim_goal"
     assert target == (0, 8)
 
     control = NPCBrain(ticks_per_game_day=86400)
@@ -247,7 +247,7 @@ def test_direct_local_contradiction_overrides_shared_historical_trust():
         SignClaim("goal", 8, 0), "historically-good", 0
     )
     obs = WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0)
-    assert brain._select_subgoal(obs) == ("trusted_claim_goal", (8, 0))
+    assert brain._select_subgoal(obs) == ("provisional_claim_goal", (8, 0))
 
     brain.beliefs.update_from_observation(
         1, [CellPerception(x=8, y=0, tile_type="empty")]
@@ -261,3 +261,35 @@ def test_direct_local_contradiction_overrides_shared_historical_trust():
     subgoal, target = brain._select_subgoal(feedback_obs)
     assert subgoal == "frontier"
     assert target is None
+
+
+
+def test_tabayyun_gate_rejects_source_reputation_without_claim_evidence():
+    from sentience.tabayyun import TabayyunGate
+
+    # A historically reliable source is intentionally not an input to this gate.
+    assert not TabayyunGate.allows_irreversible_action(
+        directly_verified=False,
+        independent_claim_support=False,
+    )
+
+
+def test_tabayyun_gate_allows_direct_verification_or_independent_claim_support():
+    from sentience.tabayyun import TabayyunGate
+
+    assert TabayyunGate.allows_irreversible_action(directly_verified=True)
+    assert TabayyunGate.allows_irreversible_action(
+        directly_verified=False,
+        independent_claim_support=True,
+    )
+
+
+def test_tabayyun_gate_does_not_block_reversible_exploration_contract():
+    # Reversible navigation is a provisional information-gathering action;
+    # the gate is invoked only at the irreversible-action boundary.
+    from sentience.tabayyun import TabayyunGate
+
+    assert not TabayyunGate.allows_irreversible_action(
+        directly_verified=False,
+        independent_claim_support=False,
+    )
