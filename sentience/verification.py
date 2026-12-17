@@ -120,7 +120,6 @@ def verify(
         return {
             "status": "rejected",
             "source": None,
-            "semantic_verdict": None,
             "rejection_reason": "no_evidence_bound_to_exact_claim",
         }
 
