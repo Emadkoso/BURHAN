@@ -814,7 +814,7 @@ class NPCBrain:
                             "subgoal": cmd.subgoal,
                             "energy": obs.energy,
                             "has_key": obs.has_key,
-                            "known_hazards": len(self.known_hazard_cells),
+                            "known_hazards": [list(coord) for coord in sorted(self.known_hazard_cells)],
                             "visible_hazards": sum(1 for c in obs.visible_cells if c.tile_type == TileType.HAZARD.value),
                             "action_source": cmd.algorithm_used,
                             "chosen_cell_is_hazard": self._is_known_hazard(expected_pos),
