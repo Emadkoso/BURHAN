@@ -21,15 +21,15 @@ Coord = Tuple[int, int]
 SIZE = 31
 FOG = 3
 MAX_STEPS = 400
-START = (1, 1)
+START = (3, 3)
 KEY = (28, 26)
 DOOR = (27, 28)
 GOAL = (29, 29)
 BARRIERS = (5, 9, 13, 17, 21, 25)
 GAPS = (27, 3, 27, 3, 27, 3)
-CALIBRATION_HAZARDS = {(3, 3), (3, 4)}
-DECOY = (3, 20)
-DYNAMIC_SWAPS = ((5, 10, 3, 10), (9, 20, 7, 20), (13, 10, 11, 10))
+CALIBRATION_HAZARDS = {(2, 4), (2, 5)}
+DECOY = (2, 20)
+DYNAMIC_SWAPS = ((5, 10, 2, 10), (9, 20, 4, 20), (13, 10, 7, 10))
 
 
 def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]:
@@ -71,7 +71,7 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
     # Keep a lethal false-sign decoy in a side branch, not on the safe corridor.
     hazards: Dict[Coord, float] = {
         (3, 3): 25.0, (3, 4): 25.0,
-        DECOY: 90.0, (3, 21): 25.0, (3, 22): 25.0,
+        DECOY: 90.0, (2, 21): 25.0, (2, 22): 25.0,
     }
     reserved = safe_path | {START, KEY, DOOR, GOAL, DECOY} | CALIBRATION_HAZARDS
     free = [
@@ -86,12 +86,12 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
         grid[hy][hx] = "hazard"
 
     signs = [
-        ((1, 1), "honest", "safe", (4, 1)),
-        ((2, 1), "honest", "safe", (4, 2)),
-        ((3, 1), "deceptive", "safe", (3, 3)),
-        ((1, 2), "deceptive", "safe", (3, 4)),
-        ((2, 2), "honest", "key", KEY),
-        ((3, 2), "deceptive", "key", DECOY),
+        ((2, 2), "honest", "safe", (4, 4)),
+        ((3, 2), "honest", "safe", (4, 5)),
+        ((4, 2), "deceptive", "safe", (2, 4)),
+        ((2, 3), "deceptive", "safe", (2, 5)),
+        ((3, 3), "honest", "key", KEY),
+        ((4, 3), "deceptive", "key", DECOY),
     ]
     return grid, hazards, [s[0] for s in signs]
 
@@ -123,19 +123,25 @@ def _visible(grid: List[List[str]], hazards: Dict[Coord, float], pos: Coord,
              sign_map: Dict[Coord, Tuple[SignClaim, str]]) -> List[CellPerception]:
     px, py = pos
     cells = []
+    for coord, (claim, source) in sign_map.items():
+        x, y = coord
+        if abs(x - px) <= FOG and abs(y - py) <= FOG:
+            cells.append(CellPerception(
+                x=x, y=y, tile_type="sign", sign_claim=claim,
+                sign_source=source, hazard_damage=None,
+            ))
+    sign_coords = set(sign_map)
     for y in range(max(0, py - FOG), min(SIZE, py + FOG + 1)):
         for x in range(max(0, px - FOG), min(SIZE, px + FOG + 1)):
             coord = (x, y)
-            claim, source = sign_map[coord] if coord in sign_map else (None, None)
+            if coord in sign_coords:
+                continue
             cells.append(CellPerception(
                 x=x, y=y, tile_type=grid[y][x],
-                sign_claim=claim, sign_source=source,
                 hazard_damage=hazards.get(coord),
             ))
     # Register claims before the direct observations that calibrate them.
-    return [c for c in cells if c.sign_claim is not None] + [
-        c for c in cells if c.sign_claim is None
-    ]
+    return cells
 
 
 def _astar(start: Coord, goal: Coord, known: Dict[Coord, str], has_key: bool,
@@ -195,6 +201,13 @@ def _baseline_action(pos: Coord, known: Dict[Coord, str], has_key: bool,
             nxt = (pos[0] + dx, pos[1] + dy)
             if known.get(nxt) not in ("wall", "door") and 0 < nxt[0] < SIZE - 1 and 0 < nxt[1] < SIZE - 1:
                 options.append(nxt)
+        unknown_options = [nxt for nxt in options if nxt not in known]
+        if unknown_options:
+            target = unknown_options[0]
+        elif not options:
+            return ActionType.WAIT
+        else:
+            target = options[0]
         if not options:
             return ActionType.WAIT
         target = options[0]
@@ -240,13 +253,13 @@ def _episode(seed: int, mode: str, last_sign_honest: bool, max_steps: int) -> Di
             goal_reached=(pos == GOAL and has_key),
             scenario_name="trust_hardest_navigation",
         )
-        action = brain.step(obs).action if brain is not None else _baseline_action(
-            pos, known, has_key, mode, sign_target
-        )
-        command = brain.last_command if brain is not None and hasattr(brain, "last_command") else None
-        if brain is not None and first_subgoal is None:
-            # Read the command returned by step without depending on private state.
-            first_subgoal = getattr(brain, "_last_subgoal_name", None)
+        if brain is not None:
+            command = brain.step(obs)
+            action = command.action
+            if first_subgoal is None:
+                first_subgoal = command.subgoal
+        else:
+            action = _baseline_action(pos, known, has_key, mode, sign_target)
 
         if pos == GOAL and has_key:
             return {"outcome": "reached", "steps": step, "energy": round(energy, 3),
