@@ -92,7 +92,7 @@ def _augment_trace(log_path, snapshots):
         row["ticks_since_last_new_cell_revealed"] = (
             (row.get("step", i) - last_new_cell_step) if last_new_cell_step is not None else None
         )
-    log_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+    log_path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
     return rows
 
 
