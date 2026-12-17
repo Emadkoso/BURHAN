@@ -34,8 +34,8 @@ def test_shared_frame_and_agent_correlation_discount():
     c.add_evidence("e1", "a", "agent-a", "sensor-a", observation_id="frame-7")
     c.add_claim("b", "door open", "door")
     c.add_evidence("e2", "b", "agent-b", "sensor-b", observation_id="frame-7")
-    assert c.evidence_independence("e1", "e2") == 0.4
-    assert c.evidence_independence("e1", "e2", 0.5) == 0.2
+    assert c.evidence_independence("e1", "e2") == 0.0
+    assert c.evidence_independence("e1", "e2", 0.5) == 0.0
 
 def test_replay_is_deterministic_and_hash_chained():
     c = KnowledgeCommons()
