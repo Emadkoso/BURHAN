@@ -978,8 +978,17 @@ class NPCBrain:
             and gamble_candidates
         ):
             score, _, target, _ = gamble_candidates[0]
+            was_gambling = self._gamble_active
             self._gamble_active = True
-            self._gamble_burst_remaining = 3
+            # Reaching a nearby frontier may require a new cell target, but it
+            # must not restart the three-move burst. Restart only after the
+            # burst is spent or a blocked path forces a fresh seed.
+            if (
+                not was_gambling
+                or self._gamble_burst_remaining <= 0
+                or self._gamble_exit_reason == "gamble_exit_blocked"
+            ):
+                self._gamble_burst_remaining = 3
             self._gamble_frontier_score = score
             self._resource_reserve = 1.0
             self._safe_dist_to_nearest_cache = None
