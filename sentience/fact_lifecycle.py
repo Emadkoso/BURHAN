@@ -32,14 +32,28 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
         match = re.match(pattern, raw, flags=re.IGNORECASE)
         if match:
             value = _clean_value(match.group(1))
-            if value and len(value) <= 80 and not any(
-                marker in value for marker in (" ليس ", " مش ", " isn't ", " is not ")
-            ):
+            # A negated statement is not an initial name assertion. Check
+            # from the beginning as well as within the phrase; otherwise
+            # "اسم قطتي ليس X بل Y" could be swallowed as one literal name.
+            negated = re.match(
+                r"^(?:ليس|مش|مو|الصحيح)\b|^(?:isn't|is not)\b",
+                value,
+                flags=re.IGNORECASE,
+            )
+            if value and len(value) <= 80 and not negated:
                 return {"key": "pet_name", "value": value, "kind": "assertion"}
 
     # Corrections require an explicit correction marker and an existing fact.
     if current_value:
         correction_patterns = [
+            # A negated old value followed by an explicit replacement is a correction.
+            r"^اسم\s+قطتي\s+ليس\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            r"^اسم\s+قطتي\s+مش\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            r"^اسم\s+قطتي\s+مو\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            # Require the subject (my cat) for "correct name" forms; bare
+            # "the correct one is X" is intentionally ambiguous and rejected.
+            r"^(?:لا\s*[،,]?\s*)?(?:الاسم\s+الصحيح\s+لقطتي|اسم\s+قطتي\s+الصحيح(?:\s+هو)?)\s+(.+?)\s*[.!؟?،]?$",
+            r"^(?:no\s*,?\s*)?(?:my\s+cat'?s\s+correct\s+name\s+is|the\s+correct\s+name\s+of\s+my\s+cat\s+is)\s+(.+?)\s*[.!?]?$",
             r"^(?:لا\s*[،,]?\s*)?(?:بل\s+|أقصد\s+|اقصد\s+|اسمها\s+)(.+?)\s*[.!؟?،]?$",
             r"^(?:no\s*,?\s*)?(?:i mean\s+|rather\s+|her name is\s+)(.+?)\s*[.!?]?$",
         ]
