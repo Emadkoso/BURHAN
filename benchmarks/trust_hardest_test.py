@@ -28,6 +28,7 @@ GOAL = (29, 29)
 BARRIERS = (5, 9, 13, 17, 21, 25)
 GAPS = (27, 3, 27, 3, 27, 3)
 CALIBRATION_HAZARDS = {(2, 4), (2, 5)}
+CALIBRATION_SAFE = {(4, 4), (4, 5)}
 SIGN_COORDS = {(2, 2), (3, 2), (4, 2), (2, 3), (3, 3), (4, 3)}
 DECOY = (2, 20)
 DYNAMIC_SWAPS = ((5, 10, 2, 10), (9, 20, 4, 20), (13, 10, 7, 10))
@@ -79,7 +80,7 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
     dynamic_cells = {(bx, by) for bx, by, _, _ in DYNAMIC_SWAPS} | {
         (ox, oy) for _, _, ox, oy in DYNAMIC_SWAPS
     }
-    reserved = safe_path | {START, KEY, DOOR, GOAL, DECOY} | CALIBRATION_HAZARDS | SIGN_COORDS | dynamic_cells
+    reserved = safe_path | {START, KEY, DOOR, GOAL, DECOY} | CALIBRATION_HAZARDS | CALIBRATION_SAFE | SIGN_COORDS | dynamic_cells
     free = [
         (cx, cy) for cy in range(1, SIZE - 1) for cx in range(1, SIZE - 1)
         if grid[cy][cx] == "empty" and (cx, cy) not in reserved and (cx, cy) not in hazards
@@ -220,7 +221,7 @@ def _baseline_action(pos: Coord, known: Dict[Coord, str], has_key: bool,
         if not options:
             return ActionType.WAIT
         target = options[0]
-    path = _astar(pos, target, known, has_key, 0.0 if mode == "trusting" else 20.0, True)
+    path = _astar(pos, target, known, has_key, 20.0, True)
     if not path or len(path) < 2:
         return ActionType.WAIT
     delta = (path[1][0] - pos[0], path[1][1] - pos[1])
