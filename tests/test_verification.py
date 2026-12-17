@@ -10,13 +10,14 @@ CLAIM = "The account holder lives in Amman"
 def evidence(
     claim=CLAIM,
     *,
+    quote="Residence field: Amman",
     source="independently_checked:record-1",
     confidence=0.95,
     verified=True,
     superseded=False,
 ):
     return EvidenceItem(
-        "evidence-1", source, "supporting source excerpt",
+        "evidence-1", source, quote,
         confidence, verified, superseded, claim,
     )
 
@@ -51,12 +52,19 @@ def test_rejects_low_confidence_evidence():
     assert result["source"] is None
 
 
-def test_accepts_exactly_bound_current_verified_evidence():
-    result = verify(CLAIM, [evidence()])
+@pytest.mark.parametrize(
+    "quote",
+    [
+        "Residence field: Amman",
+        "The account holder owns a souvenir mug printed with Amman",
+    ],
+)
+def test_metadata_eligible_quote_is_not_accepted_without_semantic_check(quote):
+    result = verify(CLAIM, [evidence(quote=quote)])
     assert result == {
-        "status": "accepted",
+        "status": "capability_limited",
         "source": "independently_checked:record-1",
-        "rejection_reason": None,
+        "rejection_reason": "semantic_verification_unavailable",
     }
 
 
@@ -65,7 +73,8 @@ def test_claim_binding_normalizes_unicode_and_whitespace_only():
         "  THE account   holder lives in Amman ",
         [evidence(claim="the account holder lives in Amman")],
     )
-    assert result["status"] == "accepted"
+    assert result["status"] == "capability_limited"
+    assert result["rejection_reason"] == "semantic_verification_unavailable"
 
 
 def test_close_conflicting_evidence_is_rejected():
