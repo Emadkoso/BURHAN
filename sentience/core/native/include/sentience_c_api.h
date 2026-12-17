@@ -136,7 +136,7 @@ typedef struct SentienceBudgetConfig {
     int32_t re_plan_interval;            /* default 5 */
     int32_t local_uncertainty_radius;    /* default 5 */
     uint8_t lite_mode;                   /* 1 = skip prediction/meta/source trust for background NPCs */
-    uint8_t reserved[3];
+    uint8_t reserved[3]; /* [0]=disable temporal memory, [1]=disable source trust; [2]=reserved */
 } SentienceBudgetConfig;
 
 /* Diagnostic / Debug snapshot */
