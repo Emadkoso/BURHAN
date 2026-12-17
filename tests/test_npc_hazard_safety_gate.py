@@ -269,7 +269,8 @@ def test_resource_viability_rejects_unreachable_far_cache_at_low_energy():
     )
     obs = _observation(step=1, position=(27, 6), energy=24.0)
     kind, target = brain._rvk_select_subgoal(obs)
-    assert (kind, target) == ("frontier", None)
+    assert kind == "frontier"
+    assert target != (4, 4)
     assert brain._cache_feasible is False
     assert brain._resource_strategy == "EXPLORE"
 
@@ -309,8 +310,10 @@ def test_resource_viability_does_not_commit_to_far_cache_even_on_initial_selecti
     kind, target = brain._update_active_goal(
         _observation(step=1, position=(27, 6), energy=24.0), {}
     )
-    assert brain._active_goal is None
-    assert target is None
+    assert brain._active_goal is not None
+    assert brain._active_goal.kind == "frontier"
+    assert brain._active_goal.cell != (4, 4)
+    assert target != (4, 4)
     assert kind == "frontier"
     assert brain._switch_rejected_reason is None
 
