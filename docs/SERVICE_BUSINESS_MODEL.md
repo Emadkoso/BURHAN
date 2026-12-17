@@ -5,7 +5,7 @@
 
 ## 1. Core model
 
-SENTIENCE is developed as an open-source project. The root project and Python package currently declare MIT for project-owned material. Third-party components, bundled binaries, assets, and files with separate notices remain governed by their own terms. The MIT grant permits commercial use and redistribution subject to its conditions; it does not create exclusivity over MIT-covered code.
+SENTIENCE is developed as an open-source project. The repository-root LICENSE and Python package metadata declare MIT for project-owned material. Third-party components, bundled binaries, assets, and files with separate notices remain governed by their own terms. The Unity package currently contains a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions is unresolved. The repository is therefore not yet confirmed to be uniformly open source at every component boundary. The MIT grant permits commercial use and redistribution subject to its conditions; it does not create exclusivity over MIT-covered code.
 
 Revenue is earned by providing professional services around the project—not by charging for access to MIT-covered source code or claiming exclusive ownership of it.
 
@@ -65,7 +65,7 @@ No paid proprietary software release, exclusive license, or closed-source packag
 
 ## 7. Launch status and no-go rules
 
-**Current status: services model selected; commercial operations and rights review are not yet complete.**
+**Current status: services model selected; commercial operations and rights review are not yet complete. The Unity package license boundary is unresolved, so do not claim that the entire repository or Unity package is uniformly open source until reviewed.**
 
 Permitted preparation includes documentation, public project maintenance, customer discovery without commitments, service-scope drafting, and non-confidential technical demonstrations using rights-cleared materials.
 
