@@ -60,12 +60,15 @@ class NPCBrain:
         prediction_log_path: Optional[str] = None,
         persist_trust: bool = True,
         thread_safe: bool = False,
+        knowledge_commons: Optional[Any] = None,
     ) -> None:
         self.rng = random.Random(seed)
         self.seed = seed
         self.budget = budget or BudgetConfig()
         self.persist_trust = persist_trust
         self.thread_safe = thread_safe
+        # Optional read-only collective knowledge source; no implicit writes.
+        self.knowledge_commons = knowledge_commons
         self._lock = threading.RLock() if thread_safe else nullcontext()
 
         self.beliefs = BeliefStore(self.budget)
@@ -583,8 +586,16 @@ class NPCBrain:
         # Check trusted sign claims (aging stale claims first)
         trusted = self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step)
         for pc in trusted:
-            if pc.claimed_kind in ("goal", "key", "cache") and pc.coord not in demoted:
-                return f"trusted_claim_{pc.claimed_kind}", pc.coord
+            if pc.claimed_kind not in ("goal", "key", "cache") or pc.coord in demoted:
+                continue
+            if self.knowledge_commons is not None:
+                summary = self.knowledge_commons.query_trust(pc.source_id, pc.claimed_kind)
+                # Commons is a read-only veto only when it has actual matching evidence.
+                # Unknown sources retain the existing local EvidenceTracker policy.
+                shared_score = summary.get("trust_score")
+                if shared_score is not None and shared_score < 0.45:
+                    continue
+            return f"trusted_claim_{pc.claimed_kind}", pc.coord
 
         return "frontier", None
 
