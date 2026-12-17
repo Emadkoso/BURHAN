@@ -168,6 +168,91 @@ namespace Sentience.Demo.Tests
         }
 
         [Test]
+        public void SemanticMemoryRetainsSupersededFactProvenance()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("door:west", "state", "unknown", "witness_A",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+            memory.Observe("door:west", "state", "open", "world_sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+
+            Assert.IsTrue(memory.TryGet("door:west", "state", out var current));
+            Assert.AreEqual("open", current.Value);
+            Assert.IsTrue(memory.TryGetEntry("door:west", "state", out var entry));
+            Assert.AreEqual(1, entry.History.Count);
+            Assert.AreEqual("unknown", entry.History[0].Value);
+            Assert.AreEqual("witness_A", entry.History[0].SourceId);
+            Assert.IsTrue(entry.History[0].IsSuperseded);
+            Assert.AreEqual("world_sensor", entry.History[0].SupersededBySourceId);
+            Assert.AreEqual(2, entry.History[0].SupersededAtStep);
+        }
+
+        [Test]
+        public void SemanticMemoryHistoryRemainsBoundedPerFact()
+        {
+            var memory = new SemanticMemoryStore(historyCapacityPerEntry: 2);
+            memory.Observe("door:west", "state", "closed", "sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 1);
+            memory.Observe("door:west", "state", "open", "sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 2);
+            memory.Observe("door:west", "state", "locked", "sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+            memory.Observe("door:west", "state", "ajar", "sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 4);
+
+            Assert.IsTrue(memory.TryGetEntry("door:west", "state", out var entry));
+            Assert.AreEqual(2, entry.History.Count);
+            Assert.AreEqual("open", entry.History[0].Value);
+            Assert.AreEqual("locked", entry.History[1].Value);
+            Assert.AreEqual("ajar", entry.Current.Value);
+        }
+
+        [Test]
+        public void SemanticMemoryKeepsEqualAuthorityConflictUnresolvedWithoutSuperseding()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("door:west", "state", "open", "sensor_A",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+            memory.Observe("door:west", "state", "closed", "sensor_B",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 5);
+
+            Assert.IsFalse(memory.TryGet("door:west", "state", out _));
+            Assert.IsTrue(memory.TryGetEntry("door:west", "state", out var entry));
+            Assert.AreEqual(0, entry.History.Count);
+            Assert.IsFalse(entry.Current.IsSuperseded);
+            Assert.IsTrue(entry.HasConflict);
+        }
+
+
+        [Test]
+        public void SemanticMemoryPreservesCompetingEvidenceWhenStrongerFactResolvesConflict()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("door:east", "state", "open", "witness_A",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+            memory.Observe("door:east", "state", "closed", "witness_B",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 2);
+
+            Assert.IsTrue(memory.TryGetEntry("door:east", "state", out var before));
+            Assert.IsTrue(before.HasConflict);
+
+            memory.Observe("door:east", "state", "open", "world_sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+
+            Assert.IsTrue(memory.TryGet("door:east", "state", out var current));
+            Assert.AreEqual("open", current.Value);
+            Assert.IsTrue(memory.TryGetEntry("door:east", "state", out var after));
+            Assert.IsFalse(after.HasConflict);
+            Assert.AreEqual(2, after.History.Count);
+            Assert.AreEqual("witness_A", after.History[0].SourceId);
+            Assert.AreEqual("witness_B", after.History[1].SourceId);
+            Assert.IsFalse(after.History[0].IsSuperseded);
+            Assert.IsTrue(after.History[1].IsSuperseded);
+            Assert.IsNull(after.History[0].SupersededBySourceId);
+            Assert.AreEqual("world_sensor", after.History[1].SupersededBySourceId);
+        }
+
+        [Test]
         public void SemanticMemoryCapacityRemainsBounded()
         {
             var memory = new SemanticMemoryStore(2);

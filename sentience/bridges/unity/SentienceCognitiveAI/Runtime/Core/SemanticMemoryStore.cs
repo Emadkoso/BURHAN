@@ -24,14 +24,42 @@ namespace Sentience.CognitiveAI
         public float Confidence { get; internal set; }
         public int FirstSeenStep { get; internal set; }
         public int LastSeenStep { get; internal set; }
+        public bool IsSuperseded { get; internal set; }
+        public string SupersededBySourceId { get; internal set; }
+        public int? SupersededAtStep { get; internal set; }
     }
 
     public sealed class SemanticMemoryEntry
     {
+        private readonly List<SemanticFact> _history = new List<SemanticFact>();
+
         public SemanticFact Current { get; internal set; }
         public bool HasConflict { get; internal set; }
         public int ConflictCount { get; internal set; }
+        public IReadOnlyList<SemanticFact> History => _history.AsReadOnly();
         internal readonly List<SemanticFact> CompetingFacts = new List<SemanticFact>();
+
+        internal void ArchiveCurrent(int historyCapacity, string successorSourceId, int step)
+        {
+            ArchiveFact(Current, historyCapacity, successorSourceId, step);
+        }
+
+        internal void ArchiveEvidence(SemanticFact fact, int historyCapacity)
+        {
+            if (fact == null || historyCapacity <= 0) return;
+            _history.Add(fact);
+            while (_history.Count > historyCapacity)
+                _history.RemoveAt(0);
+        }
+
+        internal void ArchiveFact(SemanticFact fact, int historyCapacity, string successorSourceId, int step)
+        {
+            if (fact == null || historyCapacity <= 0) return;
+            fact.IsSuperseded = true;
+            fact.SupersededBySourceId = successorSourceId;
+            fact.SupersededAtStep = step;
+            ArchiveEvidence(fact, historyCapacity);
+        }
     }
 
     /// <summary>
@@ -44,6 +72,7 @@ namespace Sentience.CognitiveAI
             new Dictionary<string, SemanticMemoryEntry>(StringComparer.Ordinal);
 
         public int Capacity { get; }
+        public int HistoryCapacityPerEntry { get; }
         public int Count => _entries.Count;
         public int ConflictCount
         {
@@ -56,9 +85,10 @@ namespace Sentience.CognitiveAI
             }
         }
 
-        public SemanticMemoryStore(int capacity = 10000)
+        public SemanticMemoryStore(int capacity = 10000, int historyCapacityPerEntry = 8)
         {
             Capacity = Math.Max(1, capacity);
+            HistoryCapacityPerEntry = Math.Max(0, historyCapacityPerEntry);
         }
 
         public void Observe(
@@ -108,6 +138,9 @@ namespace Sentience.CognitiveAI
                 if (CompareAuthority(incoming, entry.Current) >= 0)
                 {
                     incoming.FirstSeenStep = entry.Current.FirstSeenStep;
+                    // The value is corroborated, not superseded. Retain the prior
+                    // evidence record without marking the still-valid value obsolete.
+                    entry.ArchiveEvidence(entry.Current, HistoryCapacityPerEntry);
                     entry.Current = incoming;
                 }
                 else
@@ -128,6 +161,8 @@ namespace Sentience.CognitiveAI
                 }
                 if (strongerThanAll)
                 {
+                    foreach (var competing in entry.CompetingFacts)
+                        entry.ArchiveFact(competing, HistoryCapacityPerEntry, incoming.SourceId, step);
                     entry.CompetingFacts.Clear();
                     entry.HasConflict = false;
                 }
@@ -138,6 +173,9 @@ namespace Sentience.CognitiveAI
             if (comparison > 0)
             {
                 incoming.FirstSeenStep = entry.Current.FirstSeenStep;
+                entry.ArchiveCurrent(HistoryCapacityPerEntry, incoming.SourceId, step);
+                foreach (var competing in entry.CompetingFacts)
+                    entry.ArchiveFact(competing, HistoryCapacityPerEntry, incoming.SourceId, step);
                 entry.Current = incoming;
                 entry.CompetingFacts.Clear();
                 entry.HasConflict = false;
