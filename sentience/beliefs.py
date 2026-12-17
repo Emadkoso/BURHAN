@@ -129,17 +129,67 @@ class EvidenceTracker:
         self.stale_claims_expired += expired
         return expired
 
-    def contradict_source(self, source_id: str) -> None:
+    @staticmethod
+    def _domain_key(claim_type: Optional[str]) -> Optional[str]:
+        if claim_type is None:
+            return None
+        key = str(claim_type).lower()
+        return key if key in {"hazard", "goal", "key", "door"} else "other"
+
+    @staticmethod
+    def _effective_trust(alpha: float, beta: float, n_obs: int) -> float:
+        posterior = alpha / (alpha + beta)
+        confidence = n_obs / float(n_obs + 5)
+        return posterior * confidence + EvidenceTracker.DEFAULT_TRUST * (1.0 - confidence)
+
+    @staticmethod
+    def _decayed_update(alpha: float, beta: float, n_obs: int, supported: bool) -> Tuple[float, float, int]:
+        # Per-observation exponential decay follows the proposed temporal model.
+        alpha *= 0.85
+        beta *= 0.85
+        if supported:
+            alpha += 1.0
+        else:
+            beta += 1.0
+        return alpha, beta, n_obs + 1
+
+    def get_trust(self, source_id: str, claim_type: Optional[str] = None) -> float:
+        """Return confidence-adjusted trust globally or for one claim domain."""
+        src = self.sources.get(source_id)
+        if src is None:
+            return self.DEFAULT_TRUST
+        domain = self._domain_key(claim_type)
+        if domain is None:
+            return self._effective_trust(src.alpha, src.beta, src.n_obs)
+        state = src.domain_evidence.get(domain)
+        if state is None:
+            return self.DEFAULT_TRUST
+        alpha, beta, n_obs = state
+        return self._effective_trust(alpha, beta, n_obs)
+
+    def _record_outcome(self, source_id: str, supported: bool, claim_type: Optional[str]) -> None:
+        src = self.get_source(source_id)
+        src.alpha, src.beta, src.n_obs = self._decayed_update(
+            src.alpha, src.beta, src.n_obs, supported
+        )
+        domain = self._domain_key(claim_type)
+        if domain is not None:
+            alpha, beta, n_obs = src.domain_evidence.get(domain, (1.0, 2.86, 0))
+            src.domain_evidence[domain] = self._decayed_update(
+                alpha, beta, n_obs, supported
+            )
+        src.trust_score = self._effective_trust(src.alpha, src.beta, src.n_obs)
+
+    def contradict_source(self, source_id: str, claim_type: Optional[str] = None) -> None:
         src = self.get_source(source_id)
         src.claims_contradicted += 1
-        # Sharp trust decay on contradiction, never forgotten
-        src.trust_score = max(0.02, src.trust_score * 0.4 - 0.05)
+        self._record_outcome(source_id, False, claim_type)
         self.deceptions_detected += 1
 
-    def support_source(self, source_id: str) -> None:
+    def support_source(self, source_id: str, claim_type: Optional[str] = None) -> None:
         src = self.get_source(source_id)
         src.claims_supported += 1
-        src.trust_score = min(0.98, src.trust_score + 0.15 * (1.0 - src.trust_score))
+        self._record_outcome(source_id, True, claim_type)
 
     def verify_against_observation(
         self,
@@ -169,10 +219,10 @@ class EvidenceTracker:
                 continue
             supported = self._claim_matches_cell(pc.claimed_kind, cell)
             if supported:
-                self.support_source(pc.source_id)
+                self.support_source(pc.source_id, pc.claimed_kind)
             else:
                 self.deceptions_encountered += 1
-                self.contradict_source(pc.source_id)
+                self.contradict_source(pc.source_id, pc.claimed_kind)
             results.append((pc.source_id, supported))
         return results
 
@@ -230,6 +280,10 @@ class BeliefStore:
 
     def get_source_trust(self, source_id: str) -> SourceTrust:
         return self.evidence.get_source(source_id)
+
+    def get_trust(self, source_id: str, claim_type: Optional[str] = None) -> float:
+        """Backward-compatible global or domain-specific effective trust."""
+        return self.evidence.get_trust(source_id, claim_type)
 
     def has_pending_claim(self, coord: Coord) -> bool:
         return coord in self.evidence.pending_claims and len(self.evidence.pending_claims[coord]) > 0
@@ -399,6 +453,6 @@ class BeliefStore:
         trusted: List[PendingClaim] = []
         for claims in self.evidence.pending_claims.values():
             for pc in claims:
-                if self.evidence.get_source(pc.source_id).trust_score >= min_trust:
+                if self.evidence.get_trust(pc.source_id, pc.claimed_kind) >= min_trust:
                     trusted.append(pc)
         return trusted
