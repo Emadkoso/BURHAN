@@ -1,8 +1,7 @@
 name: Native core cross-platform builds
 
-# Builds the C ABI library (libsentience_core) for Linux, Windows and macOS,
-# runs the C consumer test and the Python ctypes tests against each build, and
-# assembles an installable Unity package from the three CI-built libraries.
+# Builds Linux and Windows now; macOS is intentionally deferred.
+# The Unity package is assembled from the available supported platform libraries.
 
 on:
   workflow_dispatch:
@@ -22,17 +21,13 @@ jobs:
       matrix:
         include:
           - name: linux-x86_64
-            os: ubuntu-22.04   # older glibc, so the .so loads on more distros
+            os: ubuntu-22.04
             library: libsentience_core.so
             cmake_args: ""
           - name: windows-x86_64
             os: windows-2022
             library: sentience_core.dll
             cmake_args: "-A x64"
-          - name: macos-universal
-            os: macos-15
-            library: libsentience_core.dylib
-            cmake_args: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,20 +47,6 @@ jobs:
           cat exports.txt
           test "$(grep -c '^sentience_' exports.txt)" -eq 19
           test "$(grep -vc '^sentience_' exports.txt)" -eq 0
-      - name: Check architectures and exported symbols (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          LIB=sentience/core/native/build/libsentience_core.dylib
-          lipo -archs "$LIB"
-          lipo "$LIB" -verify_arch arm64 x86_64
-          test "$(nm -gU -arch arm64 "$LIB" | grep -c ' T _sentience_')" -eq 19
-          test "$(nm -gU -arch x86_64 "$LIB" | grep -c ' T _sentience_')" -eq 19
-          otool -L "$LIB"
-          if arch -x86_64 /usr/bin/true 2>/dev/null; then
-            arch -x86_64 sentience/core/native/build/adapter_consumer
-          else
-            echo "Rosetta is not available on this runner; x86_64 slice not executed."
-          fi
       - name: Run Python ctypes tests against this build
         shell: bash
         run: |
@@ -93,14 +74,13 @@ jobs:
         with:
           pattern: sentience-core-*
           path: native
-      - name: Assemble Unity package with Linux, Windows and macOS libraries
+      - name: Assemble Unity package (Linux + Windows; macOS deferred)
         run: |
           VERSION="$(python -c 'import json; print(json.load(open("sentience/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
-          python scripts/unity_package.py assemble --require-all \
+          python scripts/unity_package.py assemble \
             --out unity-package/com.entity8.sentience-cognitive-ai \
             --linux native/sentience-core-linux-x86_64/libsentience_core.so \
             --windows native/sentience-core-windows-x86_64/sentience_core.dll \
-            --macos native/sentience-core-macos-universal/libsentience_core.dylib \
             --tarball "dist/com.entity8.sentience-cognitive-ai-$VERSION.tgz"
           (cd dist && sha256sum *.tgz | tee SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
