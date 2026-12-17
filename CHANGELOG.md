@@ -1,3 +1,9 @@
+## Unreleased — Commercial rights audit clarification
+- Correct the rights audit to reflect the current root MIT license and Python package metadata, separately from the Unity package's proprietary notice.
+- Document compiled-only Unity distribution constraints and the outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
+- No product code, license grant, source header, or commercial release artifact is changed by this documentation update.
+- Do not describe the entire public repository or Python distribution as closed-source, and do not treat this change as authorization for paid commercial distribution.
+
 ## Unreleased — first-user quickstart and package validation
 - Add a dependency-free three-check local quickstart for deception feedback, temporal memory, and decision auditing.
 - Add a Git-installable Python package preview and align release metadata to v1.5.2.
