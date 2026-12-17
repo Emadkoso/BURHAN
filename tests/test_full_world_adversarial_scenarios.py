@@ -34,6 +34,11 @@ def _world_cells(step: int, cache_collected: bool) -> list[CellPerception]:
     for y in range(HEIGHT):
         for x in range(WIDTH):
             coord = (x, y)
+            # Keep the disputed tile hidden until tick 3. Otherwise the test
+            # accidentally gives the NPC direct truth in the same observation
+            # as the witness reports and never tests delayed correction.
+            if coord == FALSE_REPORT_TARGET and step < 3:
+                continue
             if x in (0, WIDTH - 1) or y in (0, HEIGHT - 1):
                 tile = TileType.WALL.value
             elif coord == GOAL:
@@ -83,6 +88,7 @@ def run_full_world_scenario(seed: int) -> dict:
     max_ticks = 48
     last_action_event = "none"
     last_damage = 0.0
+    initial_false_claim_pending = False
 
     for step in range(1, max_ticks + 1):
         visible = _world_cells(step, cache_collected)
@@ -121,6 +127,12 @@ def run_full_world_scenario(seed: int) -> dict:
             scenario_name="full-world-adversarial-v1",
         )
         command = brain.step(observation)
+        if step == 1:
+            initial_false_claim_pending = any(
+                claim.source_id == "hostile-witness"
+                for claims in brain.beliefs.evidence.pending_claims.values()
+                for claim in claims
+            )
         assert math.isfinite(command.confidence)
         assert math.isfinite(command.stress)
         assert command.target is not None
@@ -190,6 +202,7 @@ def run_full_world_scenario(seed: int) -> dict:
             true_source.claims_supported if true_source else 0
         ),
         "pending_claims": pending,
+        "initial_false_claim_pending": initial_false_claim_pending,
     }
 
 
@@ -200,6 +213,7 @@ def test_full_world_adversarial_scenario_survives_and_reaches_goal_across_seeds(
     assert all(report["cache_collected"] for report in reports), reports
     assert all(report["collisions"] == 0 for report in reports), reports
     assert all(report["damage_taken"] == 0.0 for report in reports), reports
+    assert all(report["initial_false_claim_pending"] for report in reports)
     assert all(report["false_witness_contradictions"] == 1 for report in reports)
     assert all(report["reliable_witness_supports"] == 1 for report in reports)
     assert all(report["false_witness_trust"] < report["reliable_witness_trust"] for report in reports)
