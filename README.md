@@ -5,10 +5,10 @@ SENTIENCE adds evidence-aware state, source-trust tracking, temporal memory, pla
 
 ## Install
 
-Requires Python 3.9+. This is a first-user preview installed directly from the validation branch; it is not yet a PyPI release.
+Requires Python 3.9+. This first-user preview installs directly from GitHub main; it is not yet published to PyPI.
 
 ```bash
-python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@release/v1.5.2-public-quickstart"
+python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@main"
 ```
 
 ## Run in seconds
