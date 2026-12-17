@@ -2,7 +2,7 @@ PYTHON ?= python3
 
 .PHONY: test test-agent test-python test-native test-npc-all check-version release-eval
 
-# Default developer/CI path: validate Agent Brain only.
+# Default developer/CI path: validate Agent Brain only (NPC checks are opt-in).
 test: test-agent
 
 test-agent:
