@@ -412,7 +412,14 @@ class HumanoidDailyLifeSimulator:
         while self.state.step < self.config.max_steps and self._task_index < len(self.tasks):
             self.step()
             # A persistent fail-closed stop is recorded and terminates this run.
-            if self._stops and (self._stops[-1] in {"stale_perception", "energy_reserve", "balance_margin_low"} or self._stops[-1].startswith("furniture_clearance:")):
+            if self._stops and (
+                self._stops[-1] in {
+                    "stale_perception", "energy_reserve", "balance_margin_low",
+                    "furniture_obstacle", "room_boundary", "human_proximity",
+                }
+                or self._stops[-1].startswith("furniture_clearance:")
+                or self._stops[-1].startswith("personal_space_intrusion:")
+            ):
                 break
         digest = self.digest()
         return DailyLifeReport(
