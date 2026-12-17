@@ -5,12 +5,12 @@
 - Preserve earlier `runner_id=0` failures as historical infrastructure-startup observations; do not describe them as source-code test failures.
 - Documentation-only update; no runtime source, license grant, or release artifact changed.
 
-## Unreleased — PR #111 CI retry evidence (2026-12-18)
+## Unreleased — PR #111 CI retry evidence (2026-12-17)
 - Retry attempt 2 of SENTIENCE CI run #965 reproduced runner startup failures: seven jobs and the Spy benchmark failed with `runner_id=0` and zero executed steps; Python 3.9 remained queued at last inspection; live GPT acceptance was skipped.
-- GitHub's public status page listed Actions as operational and reported no incident for 2026-12-18. The exact runner assignment/startup cause remains unresolved; do not label this a confirmed GitHub-wide outage or a source-code failure.
+- GitHub's public status page listed Actions as operational and reported no incident for 2026-12-17. The exact runner assignment/startup cause remains unresolved; do not label this a confirmed GitHub-wide outage or a source-code failure.
 - Keep PR #111 draft and unmerged until CI executes successfully; no runtime code or release artifact changed.
 
-## Unreleased — synchronize project documentation with main evidence baseline (2026-12-18)
+## Unreleased — synchronize project documentation with main evidence baseline (2026-12-17)
 - Refresh the root README, Agent Brain overview, project status, known limitations, commercial plan, rights audit, and release checklist against main commit `58472eb84d92f772373a1c30055d22475f56ab60`.
 - Record main CI run #968 accurately: eight executed jobs passed; live GPT acceptance was skipped.
 - Record open PR #110 as unmerged with failed inspected validation jobs and unresolved root cause; do not attribute failures to repository privacy without evidence.
