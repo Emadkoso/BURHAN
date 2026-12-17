@@ -1,0 +1,50 @@
+name: Commercial SBOM inventory
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "sentience/**"
+      - "scripts/**"
+      - ".github/workflows/commercial-sbom.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commercial-sbom-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate repository source SBOM (SPDX JSON)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom/sentience-source.spdx.json
+          upload-artifact: false
+      - name: Generate Unity package SBOM (SPDX JSON)
+        uses: anchore/sbom-action@v0
+        with:
+          path: sentience/bridges/unity/SentienceCognitiveAI
+          format: spdx-json
+          output-file: sbom/sentience-unity-package.spdx.json
+          upload-artifact: false
+      - name: Check and hash SBOM outputs
+        run: |
+          test -s sbom/sentience-source.spdx.json
+          test -s sbom/sentience-unity-package.spdx.json
+          sha256sum sbom/*.spdx.json | tee sbom/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-sbom-${{ github.sha }}
+          path: sbom/
+          if-no-files-found: error
+          retention-days: 90
