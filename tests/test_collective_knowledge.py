@@ -306,3 +306,66 @@ def test_npc_brain_blocks_interaction_at_an_unverified_provisional_claim():
     assert command.action == ActionType.WAIT
     assert command.intent_reason == "tabayyun_defer_unverified_claim"
     assert command.subgoal == "tabayyun_defer"
+
+
+def test_adversarial_tabayyun_blocks_high_reputation_false_claim_then_recovers():
+    """A ~0.68-reputation source points at a false target; direct evidence wins."""
+    from sentience.types import ActionType
+
+    commons = KnowledgeCommons()
+    # Beta(1,1)-smoothed recent score: (14 + 1) / (20 + 2) = 0.6818.
+    for index in range(20):
+        claim_id = f"adversarial-history-{index}"
+        commons.add_claim(claim_id, "historical goal report", "goal")
+        commons.add_evidence(
+            f"adversarial-evidence-{index}", claim_id,
+            reporter_id=f"historical-agent-{index}",
+            source_id="high-reputation-source",
+            observation_id=f"historical-frame-{index}",
+            outcome="supports" if index < 14 else "contradicts",
+        )
+    assert abs(commons.query_trust("high-reputation-source", "goal")["trust_score"] - 0.6818) < 0.001
+
+    brain = NPCBrain(ticks_per_game_day=86400, knowledge_commons=commons, seed=7)
+    brain.homeostasis.state.uncertainty = 0.0
+    # False report: goal is alleged to be at the agent's current position (0, 0).
+    brain.beliefs.evidence.register_claim(
+        SignClaim("goal", 0, 0), "high-reputation-source", 0
+    )
+    initial = WorldObservation(
+        step=0, position=(0, 0), energy=100.0, max_energy=100.0,
+        visible_cells=[],
+        scenario_name="adversarial_tabayyun_high_reputation_false_claim",
+    )
+    assert brain._select_subgoal(initial) == ("provisional_claim_goal", (0, 0))
+
+    # The agent reaches the alleged target and requests the irreversible interaction.
+    blocked = brain.step(initial)
+    assert blocked.action == ActionType.WAIT
+    assert blocked.intent_reason == "tabayyun_defer_unverified_claim"
+    assert blocked.algorithm == "TABAYYUN_GATE"
+    assert blocked.subgoal == "tabayyun_defer"
+
+    # Direct observation disproves (0, 0) and reveals the real goal at (1, 0).
+    verified_path = WorldObservation(
+        step=1, position=(0, 0), energy=100.0, max_energy=100.0,
+        visible_cells=[
+            CellPerception(x=0, y=0, tile_type="empty"),
+            CellPerception(x=1, y=0, tile_type="goal"),
+        ],
+        last_action_event="none",
+        scenario_name="adversarial_tabayyun_high_reputation_false_claim",
+    )
+    move = brain.step(verified_path)
+    assert move.action == ActionType.MOVE_E
+
+    at_true_goal = WorldObservation(
+        step=2, position=(1, 0), energy=100.0, max_energy=100.0,
+        visible_cells=[CellPerception(x=1, y=0, tile_type="goal")],
+        last_action_event="moved",
+        scenario_name="adversarial_tabayyun_high_reputation_false_claim",
+    )
+    final = brain.step(at_true_goal)
+    assert final.action == ActionType.INTERACT
+    assert final.target == (1, 0)
+    assert final.subgoal == "goal"
