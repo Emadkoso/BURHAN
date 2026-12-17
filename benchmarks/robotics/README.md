@@ -5,7 +5,7 @@ This directory defines a reproducible, offline warehouse-grid evaluation of the 
 ## Evidence status
 
 - **Design:** preregistered in [PROTOCOL.md](PROTOCOL.md).
-- **Implementation:** paired warehouse-grid runner and reference planners are present. GitHub Actions successfully rebuilt the native library, passed the benchmark tests, and reproduced 360 episode records on the recorded Linux runner (commit `66414bf`).
+- **Implementation:** paired warehouse-grid runner and reference planners are present. GitHub Actions successfully rebuilt the native library, passed the benchmark tests, and reproduced 360 episode records on the recorded Linux runner (PR head `185e9b6`; merge-test commit `af408ba`).
 - **Initial v1 result:** 30/30 task successes for all four systems in each of the three included scenarios; all completed paths matched the Oracle path cost; SENTIENCE recorded zero blocked moves after correcting the benchmark memory capacity. This is parity on this limited grid task set, not superiority.
 - **Hardware:** must be recorded by the machine that runs the benchmark; repository-hosted source inspection cannot establish the user's CPU or runtime environment.
 
@@ -30,4 +30,4 @@ Run from this directory on Linux with Python 3.9+ and pytest installed:
 make reproduce
 ```
 
-It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. The current recorded run is a GitHub-hosted Linux x86-64 / Python 3.12.16 / GCC 13.3.0 environment, not the user's machine. SENTIENCE's C++ tick time averaged about 0.0038–0.0039 ms in this sample; its Python-to-ctypes call averaged about 0.369–0.397 ms. The wrapper measurement is not directly comparable to the Python-only planner-call measurements. No superiority claim is made.
+It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. The current recorded run is a GitHub-hosted Linux x86-64 / Python 3.12.16 / GCC 13.3.0 environment, not the user's machine. SENTIENCE's C++ tick time averaged about 0.0048–0.0051 ms; its Python-to-ctypes call averaged about 0.481–0.485 ms. A* Python planner-call time averaged about 0.045–0.047 ms, while D* Lite averaged about 0.050–0.055 ms after charging initialization and map updates. The wrapper measurement is not directly comparable to the Python-only planner-call measurements; hosted-runner load also affects timings. No superiority claim is made.
