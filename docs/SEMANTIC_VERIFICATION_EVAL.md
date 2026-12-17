@@ -35,3 +35,14 @@ Metadata checks run before semantic checking. Only SUPPORTS can produce accepted
 ## Required reporting
 
 Report the confusion matrix and per-class precision/recall/F1, macro-F1, SUPPORTS false-accept rate, CONTRADICTS false-accept rate, abstention/INSUFFICIENT rate, provider/model, prompt version, and exact dataset checksum. Separate reviewed-set development results from blind-holdout results. A passing semantic relation score is not source verification or factual truth certification.
+
+## Running the reviewed evaluation
+
+The runner is scripts/run_semantic_verification_eval.py. It refuses to run unless all 100 records have review_status set to human_verified and each record has reviewed_by and reviewed_at fields. Configure the semantic judge separately from the answer-generation model with these server-side environment variables:
+
+- SENTIENCE_SEMANTIC_API_KEY
+- SENTIENCE_SEMANTIC_BASE_URL
+- SENTIENCE_SEMANTIC_MODEL
+- Optional SENTIENCE_SEMANTIC_PROVIDER label for the report
+
+The runner writes a JSON report containing the dataset SHA-256, provider/model identity, confusion matrix, per-class precision/recall/F1, macro-F1, and false SUPPORTS rate on non-supporting cases. It does not run against the current pending-review draft. Provider failures stop the evaluation rather than being converted into guessed labels.
