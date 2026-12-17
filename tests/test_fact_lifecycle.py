@@ -260,3 +260,88 @@ def test_explicit_subject_bound_correction_preserves_supersession_history():
     assert current["history"][0]["value"] == "رعود"
     old_id = current["history"][0]["evidence_node_id"]
     assert memory.knowledge_nodes[old_id].properties["superseded"] is True
+
+
+
+def test_npc_structured_fact_lifecycle_requires_explicit_supersession():
+    from sentience import NPCBrain
+
+    brain = NPCBrain(ticks_per_game_day=24)
+    first = brain.observe_semantic_fact(
+        "npc:guard-1", "home_location", [4, 7],
+        source_id="world-sensor-a", evidence_level="verified_fact",
+        confidence=0.95, step=10,
+    )
+    assert first["status"] == "recorded"
+    old_node_id = first["fact"]["evidence_node_id"]
+
+    conflict = brain.observe_semantic_fact(
+        "npc:guard-1", "home_location", [9, 2],
+        source_id="world-sensor-b", evidence_level="source_reported",
+        confidence=0.8, step=11,
+    )
+    assert conflict["status"] == "conflict_unresolved"
+    assert brain.get_semantic_fact("npc:guard-1", "home_location")["value"] == [4, 7]
+    assert brain.tii.knowledge_nodes[old_node_id].properties["superseded"] is False
+
+
+def test_npc_structured_fact_explicit_supersession_preserves_provenance():
+    from sentience import NPCBrain
+
+    brain = NPCBrain(ticks_per_game_day=24)
+    first = brain.observe_semantic_fact(
+        "npc:guard-1", "home_location", [4, 7],
+        source_id="world-sensor-a", evidence_level="verified_fact",
+        confidence=0.95, step=10,
+    )
+    old_node_id = first["fact"]["evidence_node_id"]
+
+    updated = brain.observe_semantic_fact(
+        "npc:guard-1", "home_location", [9, 2],
+        source_id="authorized-world-state", evidence_level="verified_fact",
+        confidence=1.0, step=12, supersede=True,
+    )
+    current = brain.get_semantic_fact("npc:guard-1", "home_location")
+    new_node_id = current["evidence_node_id"]
+
+    assert updated["status"] == "superseded"
+    assert current["value"] == [9, 2]
+    assert current["history"][0]["value"] == [4, 7]
+    assert current["history"][0]["source_id"] == "world-sensor-a"
+    assert new_node_id != old_node_id
+    assert brain.tii.knowledge_nodes[old_node_id].properties["superseded"] is True
+    assert brain.tii.knowledge_nodes[old_node_id].properties["superseded_by_node_id"] == new_node_id
+    assert brain.tii.knowledge_nodes[new_node_id].properties["supersedes_node_id"] == old_node_id
+
+
+def test_npc_structured_facts_survive_episode_reset_and_checkpoint_round_trip():
+    from sentience import NPCBrain
+
+    brain = NPCBrain(ticks_per_game_day=24)
+    brain.observe_semantic_fact(
+        "npc:merchant-2", "preferred_trade", "grain",
+        source_id="dialogue-confirmation", evidence_level="user_reported",
+        confidence=0.9, step=3,
+    )
+    brain.reset_episode()
+
+    assert brain.get_semantic_fact("npc:merchant-2", "preferred_trade")["value"] == "grain"
+    restored = NPCBrain.from_dict(brain.to_dict())
+    current = restored.get_semantic_fact("npc:merchant-2", "preferred_trade")
+    assert current is not None
+    assert current["value"] == "grain"
+    assert current["source_id"] == "dialogue-confirmation"
+
+
+def test_npc_structured_fact_state_isolated_per_brain_instance():
+    from sentience import NPCBrain
+
+    first = NPCBrain(ticks_per_game_day=24)
+    second = NPCBrain(ticks_per_game_day=24)
+    first.observe_semantic_fact(
+        "npc:scout-1", "known_route", "north_gate",
+        source_id="direct_observation", confidence=0.9, step=1,
+    )
+
+    assert first.get_semantic_fact("npc:scout-1", "known_route")["value"] == "north_gate"
+    assert second.get_semantic_fact("npc:scout-1", "known_route") is None
