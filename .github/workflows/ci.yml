@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/universal-embodied-adapter-v1, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability ]
   pull_request:
-    branches: [ main, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
+    branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
 
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
       - name: Run deterministic embodied simulator tests
         run: python -m pytest tests/test_embodied_sim.py -v
       - name: Run continuous ground robot simulation tests
-        run: python -m pytest tests/test_ground_robot_sim.py -v
+        run: python -m pytest tests/test_ground_robot_sim.py -v\n      - name: Run humanoid daily-life simulation tests\n        run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
