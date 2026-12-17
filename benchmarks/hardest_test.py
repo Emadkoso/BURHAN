@@ -299,9 +299,12 @@ def main():
         print(n, summary[n])
     print()
     if "sentience_py" in res:
+        paired_tests = {}
         for other in ("plain_astar", "trusting_astar"):
             w, l, p = sign_test([r["ok"] for r in res["sentience_py"]], [r["ok"] for r in res[other]])
+            paired_tests[other] = {"sentience_only_wins": w, "sentience_only_losses": l, "exact_sign_test_p": p}
             print(f"sentience vs {other}: sentience-only wins={w} losses={l} exact sign-test p={p:.3f}")
+        summary["paired_sign_tests"] = paired_tests
     if a.json:
         with open(a.json, "w", encoding="utf-8") as f:
             json.dump(summary, f, indent=1, ensure_ascii=False)
