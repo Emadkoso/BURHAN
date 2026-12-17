@@ -52,7 +52,11 @@ Inspected validation outcomes for its head `7b16ff9ecb3994fb104187d55080aa51f007
 
 The available job-log retrieval returned unavailable log objects, so the root cause of these failures is **unresolved**. Do not attribute them to private-repository visibility, source changes, or any single cause without logs or a reproducible diagnosis. Do not merge PR #110 based only on its description.
 
-## 4. Component status and evidence boundaries
+## 4. Validation of documentation PR #111
+
+PR [#111](https://github.com/Emadkoso/Npc-brain-/pull/111) is the documentation synchronization branch. Its initial main CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) concluded failure, but every failed job had `runner_id=0` and zero executed steps. The run therefore records a runner-startup/infrastructure failure, not a source-level test result. The live GPT job was skipped. Re-run CI when runner availability is restored; do not count this run as a pass or as evidence that the documentation edits caused a code failure.
+
+## 5. Component status and evidence boundaries
 
 | Component | Current status | What the evidence does not prove |
 |---|---|---|
@@ -66,7 +70,7 @@ The available job-log retrieval returned unavailable log objects, so the root ca
 
 The presence of source, an example project, or a portable build is not equivalent to an engine Editor/Play Mode test on a named engine version and target platform.
 
-## 5. Agent Brain current behavior
+## 6. Agent Brain current behavior
 
 The current implementation provides TII-backed local persistence, lexical retrieval with optional host-supplied embedding ranking, bounded tool orchestration, an allowlisted tool registry, default human approval, expiring/version-bound approval requests, execution records, and storage namespacing hooks.
 
@@ -74,7 +78,7 @@ The host application must authenticate principals and enforce authorization. Sto
 
 Main CI #961 validates offline runtime contracts and deterministic suites. The live paired benchmark harness exists, but this run did not perform a live paired-model evaluation. A small exploratory live result, if separately reported, must remain explicitly preliminary and tied to its model, endpoint, task set, repetitions, and artifacts.
 
-## 6. NPC Brain and AL-MIZAN boundaries
+## 7. NPC Brain and AL-MIZAN boundaries
 
 - The game/host is the action executor; SENTIENCE returns proposed decisions and consumes actual feedback.
 - Universal NPC Adapter ABI v1 accepts its documented grid and scalar observation fields; it is not general-purpose perception for arbitrary entities, dialogue, continuous geometry, or arbitrary action schemas.
@@ -82,19 +86,19 @@ Main CI #961 validates offline runtime contracts and deterministic suites. The l
 - The Unity C# semantic-memory store is bounded in-process state; no process-restart persistence contract is established for that store.
 - AL-MIZAN's metadata assessment is not a semantic verdict. Without a configured semantic checker, claim verification can be capability-limited. Host-supplied verification flags and source labels do not prove source authenticity.
 
-## 7. License, rights and distribution
+## 8. License, rights and distribution
 
 The repository is private. The root `LICENSE` and Python package metadata declare MIT for project-owned material, subject to third-party terms. The Unity package has a separate package-level proprietary notice. These signals must not be collapsed into a statement that the entire repository or Python distribution is proprietary.
 
 The intended future commercial model may use separately reviewed compiled deliverables and written commercial terms, but the current rights audit is incomplete. The bundled Linux x86_64 native library's provenance, complete chain of title, historical grants, third-party dependencies, and release-artifact SBOM remain open. See [Rights Audit](RIGHTS_AUDIT.md).
 
-## 8. Commercial status
+## 9. Commercial status
 
 The internal target price ranges recorded in [Pricing Strategy](PRICING_STRATEGY.md) are planning assumptions, not validated market prices, active offers, or checkout configuration. Payment, invoicing, support operations, renewal, and automated license delivery are not implemented.
 
 No paid production launch or general availability claim is supported by this evidence baseline.
 
-## 9. Historical evidence policy
+## 10. Historical evidence policy
 
 Keep historical experiment logs and reports intact so their provenance is preserved. Add a date, commit, environment, scenario, and evidence classification when reusing them. Never silently rewrite an old benchmark result to make it appear to have been measured on current main.
 
