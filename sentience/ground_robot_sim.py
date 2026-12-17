@@ -72,6 +72,8 @@ class RobotConfig:
             raise ValueError("lidar_rays must be an integer >= 8")
         if isinstance(self.max_substeps, bool) or not isinstance(self.max_substeps, int) or self.max_substeps < 1:
             raise ValueError("max_substeps must be a positive integer")
+        _finite(self.idle_power_w, "idle_power_w")
+        _finite(self.motion_power_w, "motion_power_w")
         if self.idle_power_w < 0 or self.motion_power_w < 0:
             raise ValueError("power coefficients cannot be negative")
 
@@ -301,9 +303,17 @@ class ContinuousGroundRobotSimulator:
         battery_fraction = (self.state.battery_wh or 0.0) / self.config.battery_capacity_wh
         if battery_fraction <= self.policy.min_battery_fraction:
             reasons.append("battery_reserve_reached")
+        obstacle_speed = max(
+            (math.hypot(item.vx, item.vy) for item in self.obstacles),
+            default=0.0,
+        )
+        maximum_speed = max(
+            abs(requested[0]), abs(requested[1]),
+            abs(self.state.left_speed), abs(self.state.right_speed),
+            obstacle_speed,
+        )
         required_substeps = math.ceil(
-            max(abs(requested[0]), abs(requested[1])) * self.config.fixed_dt
-            / (self.config.radius * 0.25)
+            maximum_speed * self.config.fixed_dt / (self.config.radius * 0.25)
         )
         if required_substeps > self.config.max_substeps:
             reasons.append("integration_resolution_exceeded")
@@ -336,7 +346,13 @@ class ContinuousGroundRobotSimulator:
         v = (state.left_speed + state.right_speed) * 0.5
         omega = (state.right_speed - state.left_speed) / cfg.wheel_base
         max_substep_distance = cfg.radius * 0.25
-        substeps = max(1, int(math.ceil(abs(v) * dt / max(max_substep_distance, _EPS))))
+        obstacle_speed = max(
+            (math.hypot(item.vx, item.vy) for item in self.obstacles),
+            default=0.0,
+        )
+        substeps = max(1, int(math.ceil(
+            max(abs(v), obstacle_speed) * dt / max(max_substep_distance, _EPS)
+        )))
         if substeps > cfg.max_substeps:
             raise RuntimeError("integration resolution limit exceeded after host safety gate")
         sub_dt = dt / substeps
