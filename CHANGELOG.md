@@ -1,3 +1,8 @@
+## Unreleased — End-to-end Spy navigation win-rate diagnostic
+- Add a partially observed navigation benchmark that runs the production NPCBrain and production source-trust calibration against two transparent per-seed baselines.
+- Measure task-completion win rate, Wilson 95% confidence intervals, and exact paired sign-test comparisons over 100 seeded episodes.
+- Preserve the distinction between source-calibration diagnostics and end-to-end navigation outcomes; document fixture limits and predeclared acceptance targets.
+
 ## Unreleased — source-trust drift detection and Spy diagnostic
 - Add a domain-local consecutive-contradiction detector to the existing Beta source-trust model.
 - After five consecutive verified contradictions following a posterior peak above 0.60, reset only that claim domain to alpha=0.1 and beta=5.0 while retaining cumulative observation count.
