@@ -109,3 +109,10 @@ def test_eval_set_has_100_balanced_examples_pending_human_review():
         "pending_independent_human_review"
     }
     assert all(item["claim"] and item["quote"] and item["rationale"] for item in records)
+
+def test_eval_runner_refuses_pending_human_review_dataset():
+    from scripts.run_semantic_verification_eval import load_reviewed_cases
+
+    path = Path(__file__).parents[1] / "eval" / "semantic_verification_v1.jsonl"
+    with pytest.raises(ValueError, match="human_verified"):
+        load_reviewed_cases(path)
