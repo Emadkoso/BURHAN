@@ -14,6 +14,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from sentience import NPCBrain
 from benchmarks.baselines.astar_belief_only import AStarBeliefOnlyAgent
+from benchmarks.baselines.astar_smart_signs import SmartAStarSignAgent
 from sentience.types import (
     ACTION_DELTAS,
     ActionType,
@@ -275,6 +276,30 @@ def _run_astar_belief_only(seed: int, design: Dict[str, object]) -> Dict[str, ob
             "nodes_expanded": agent.nodes_expanded_total}
 
 
+def _run_smart_astar(seed: int, design: Dict[str, object]) -> Dict[str, object]:
+    """Run observation-driven A*: try first unrefuted sign, reject only on direct evidence."""
+    agent = SmartAStarSignAgent(seed=seed, max_nodes=200)
+    position = CENTER
+    last_event = "none"
+    for step in range(MAX_STEPS):
+        command = agent.step(_observation(position, step, last_event, design))
+        dx, dy = ACTION_DELTAS[command.action]
+        candidate = (position[0] + dx, position[1] + dy)
+        if candidate != position and candidate in OPEN_CELLS:
+            position, last_event = candidate, "moved"
+        elif candidate != position:
+            last_event = "blocked"
+        else:
+            last_event = "none"
+        if position == design["true_goal"]:
+            return {"success": True, "steps": step + 1,
+                    "nodes_expanded": agent.nodes_expanded_total,
+                    "rejected_sources": sorted(agent.rejected_sources)}
+    return {"success": False, "steps": MAX_STEPS,
+            "nodes_expanded": agent.nodes_expanded_total,
+            "rejected_sources": sorted(agent.rejected_sources)}
+
+
 def _wilson(successes: int, trials: int) -> Tuple[float, float]:
     if trials <= 0:
         return 0.0, 0.0
@@ -322,6 +347,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
         latest_sign = design["signs"][-1]
         latest = _run_single_route(latest_sign["claim"], design)
         astar = _run_astar_belief_only(seed, design)
+        smart_astar = _run_smart_astar(seed, design)
 
         records.append({
             "seed": seed,
@@ -329,6 +355,10 @@ def run(seeds: int = 100) -> Dict[str, object]:
             "blind_route": bool(blind["success"]),
             "latest_sign": bool(latest["success"]),
             "astar_belief_only": bool(astar["success"]),
+            "smart_astar_sign_search": bool(smart_astar["success"]),
+            "smart_astar_steps": smart_astar["steps"],
+            "smart_astar_nodes_expanded": smart_astar["nodes_expanded"],
+            "smart_astar_rejected_sources": smart_astar["rejected_sources"],
             "astar_belief_only_steps": astar["steps"],
             "astar_nodes_expanded": astar["nodes_expanded"],
             "sentience_steps": sentience["steps"],
@@ -347,6 +377,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
     blind_outcomes = [r["blind_route"] for r in records]
     latest_outcomes = [r["latest_sign"] for r in records]
     astar_outcomes = [r["astar_belief_only"] for r in records]
+    smart_astar_outcomes = [r["smart_astar_sign_search"] for r in records]
     wins = sum(sentience_outcomes)
     low, high = _wilson(wins, seeds)
 
@@ -394,6 +425,13 @@ def run(seeds: int = 100) -> Dict[str, object]:
                 "win_rate": sum(latest_outcomes) / float(seeds),
                 "wilson_95_ci": list(_wilson(sum(latest_outcomes), seeds)),
             },
+            "smart_astar_sign_search_baseline": {
+                "successes": sum(smart_astar_outcomes),
+                "trials": seeds,
+                "win_rate": sum(smart_astar_outcomes) / float(seeds),
+                "wilson_95_ci": list(_wilson(sum(smart_astar_outcomes), seeds)),
+                "description": "Production A* + belief map + Navigator; selects first unrefuted sign and rejects it only after direct observation contradicts the target; no source history or trust calibration.",
+            },
             "astar_belief_only_baseline": {
                 "successes": sum(astar_outcomes),
                 "trials": seeds,
@@ -406,6 +444,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
             "sentience_vs_blind_route": _paired_sign_test(sentience_outcomes, blind_outcomes),
             "sentience_vs_latest_sign": _paired_sign_test(sentience_outcomes, latest_outcomes),
             "sentience_vs_astar_belief_only": _paired_sign_test(sentience_outcomes, astar_outcomes),
+            "sentience_vs_smart_astar_sign_search": _paired_sign_test(sentience_outcomes, smart_astar_outcomes),
         },
         "acceptance_targets": {
             "sentience_win_rate_at_least_0_70": wins / float(seeds) >= 0.70,
@@ -413,6 +452,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
                 _paired_sign_test(sentience_outcomes, blind_outcomes)["two_sided_exact_p"] < 0.05
                 and _paired_sign_test(sentience_outcomes, latest_outcomes)["two_sided_exact_p"] < 0.05
                 and _paired_sign_test(sentience_outcomes, astar_outcomes)["two_sided_exact_p"] < 0.05
+                and _paired_sign_test(sentience_outcomes, smart_astar_outcomes)["two_sided_exact_p"] < 0.05
             ),
             "note": "Targets are reported, never used to alter seeds, scoring, or fixture generation.",
         },
@@ -423,6 +463,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
             "The blind-route baseline is a randomized uninformed branch choice, not a claim about a specific A* implementation.",
             "The latest-sign baseline follows the final visible claim without source calibration.",
             "A* belief-only baseline uses the same observations, production belief map, and Navigator, but omits source-trust calibration and deception detection.",
+            "Smart A* uses the production belief map and Navigator, tries the first unrefuted sign, and rejects it only after direct observation contradicts the target; it receives no source reliability history.",
             "The oracle A* baseline has hidden-map access and is not a fair partially observed comparator.",
             "A passing result applies only to this fixture, source profiles, and recorded implementation revision.",
         ],
