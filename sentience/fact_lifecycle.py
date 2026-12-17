@@ -36,7 +36,7 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
             # from the beginning as well as within the phrase; otherwise
             # "اسم قطتي ليس X بل Y" could be swallowed as one literal name.
             negated = re.match(
-                r"^(?:ليس|مش|مو)\\b|^(?:isn't|is not)\\b",
+                r"^(?:ليس|مش|مو)\b|^(?:isn't|is not)\b",
                 value,
                 flags=re.IGNORECASE,
             )
