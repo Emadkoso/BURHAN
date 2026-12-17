@@ -42,4 +42,4 @@ def test_simulator_requires_valid_world_geometry():
     with pytest.raises(ValueError):
         DeterministicGridWorld(width=0, height=2)
     with pytest.raises(ValueError):
-        DeterministicGridWorld(width=2, height=2, start=(2, 0))
+        DeterministicGridWorld(width=2, height=2, position=(2, 0))
