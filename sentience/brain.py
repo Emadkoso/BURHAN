@@ -94,6 +94,8 @@ class NPCBrain:
         self.tick_times_ms: Deque[float] = deque(maxlen=tick_cap)
         self.total_ticks: int = 0
         self._episode_false_trust: int = 0
+        self.known_hazard_cells: Set[Coord] = set()
+        self._safety_blocked_hits: int = 0
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -115,6 +117,8 @@ class NPCBrain:
         self.last_energy = max_energy
         self.last_target = None
         self._episode_false_trust = 0
+        self.known_hazard_cells.clear()
+        self._safety_blocked_hits = 0
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -176,6 +180,7 @@ class NPCBrain:
             self.tii.advance_tick()
             obs = self._sanitize_observation(obs)
             t0 = time.perf_counter()
+            self._register_visible_hazards(obs)
             critical_event = (
                 obs.goal_reached
                 or obs.last_action_event not in ("none", "moved")
@@ -290,7 +295,8 @@ class NPCBrain:
                 self._episode_false_trust += 1
                 source_err_signal = True
 
-        # 3. BELIEVE: Update BeliefStore from visible_cells only (never hidden map)
+        # 3. BELIEVE: register hazards before any planner or fallback can run.
+        self._register_visible_hazards(obs)
         b_stats = self.beliefs.update_from_observation(obs.step, obs.visible_cells)
         has_contradiction = b_stats["contradictions"] > 0
         has_source_contradiction = source_err_signal or (b_stats.get("source_contradictions", 0) > 0)
@@ -611,6 +617,122 @@ class NPCBrain:
                 out.append(nxt)
         return out
 
+    def _register_visible_hazards(self, obs: WorldObservation) -> None:
+        """Persist directly observed hazards before planning; impact feedback survives fog."""
+        observed = [
+            (cell.x, cell.y, float(cell.hazard_damage or 0.0))
+            for cell in obs.visible_cells
+            if cell.tile_type == TileType.HAZARD.value
+        ]
+        if obs.last_damage > 0.0 and obs.last_action_event == "hazard":
+            observed.append((obs.position[0], obs.position[1], float(obs.last_damage)))
+
+        for coord_x, coord_y, damage in observed:
+            coord = (coord_x, coord_y)
+            self.known_hazard_cells.add(coord)
+            cell = self.beliefs.get(coord)
+            if cell is None:
+                cell = BeliefCell(
+                    coord=coord,
+                    tile_type=TileType.HAZARD.value,
+                    first_seen_step=obs.step,
+                    last_seen_step=obs.step,
+                    observed_damage=damage,
+                )
+                self.beliefs.cells[coord] = cell
+                self.beliefs._update_special_index(coord, None, TileType.HAZARD.value)
+            else:
+                old_type = cell.tile_type
+                cell.tile_type = TileType.HAZARD.value
+                cell.last_seen_step = obs.step
+                cell.confidence = 1.0
+                cell.source_type = "direct"
+                cell.observed_damage = max(cell.observed_damage, damage)
+                self.beliefs._update_special_index(coord, old_type, TileType.HAZARD.value)
+
+    def _is_known_hazard(self, coord: Coord) -> bool:
+        cell = self.beliefs.get(coord)
+        return coord in self.known_hazard_cells or (
+            cell is not None and cell.tile_type == TileType.HAZARD.value
+        )
+
+    def _legal_nonhazard_neighbors(self, pos: Coord, has_key: bool, step: int) -> List[Coord]:
+        px, py = pos
+        out: List[Coord] = []
+        for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+            nxt = (px + dx, py + dy)
+            if (
+                self.beliefs.is_passable(nxt, has_key=has_key)
+                and not self._is_known_hazard(nxt)
+                and not self.anti_stuck.is_blacklisted(nxt, step)
+            ):
+                out.append(nxt)
+        return out
+
+    def safety_blocked(self, cell: Coord, has_key: bool, energy: float) -> bool:
+        """Single invariant used at the final action boundary: known hazards are blocked."""
+        del has_key, energy  # retained in the contract for future terrain/energy policies
+        return self._is_known_hazard(cell)
+
+    def _safety_guard_action(
+        self, action: ActionType, target: Optional[Coord], intent_reason: str,
+        algorithm: str, obs: WorldObservation,
+    ) -> Tuple[ActionType, Optional[Coord], str, str, Coord]:
+        dx, dy = ACTION_DELTAS[action]
+        chosen = (obs.position[0] + dx, obs.position[1] + dy)
+        if action in (ActionType.WAIT, ActionType.INTERACT):
+            return action, target, intent_reason, algorithm, chosen
+
+        known_hazard = self.safety_blocked(chosen, obs.has_key, obs.energy)
+        unknown_adjacent_hazard = (
+            self.beliefs.get(chosen) is None
+            and any(self._is_known_hazard((chosen[0] + ax, chosen[1] + ay))
+                    for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)))
+        )
+        if not known_hazard and not unknown_adjacent_hazard:
+            return action, target, intent_reason, algorithm, chosen
+
+        self._safety_blocked_hits += 1
+        alternatives = self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
+        # Do not step blindly beside a known hazard when a non-hazard alternative exists.
+        alternatives = [
+            p for p in alternatives
+            if not (
+                self.beliefs.get(p) is None
+                and any(self._is_known_hazard((p[0] + ax, p[1] + ay))
+                        for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)))
+            )
+        ]
+        if alternatives:
+            chosen_safe = min(
+                alternatives,
+                key=lambda p: (
+                    abs(p[0] - target[0]) + abs(p[1] - target[1]) if target else 0,
+                    p[0], p[1],
+                ),
+            )
+            safe_action = DELTA_TO_ACTION[(chosen_safe[0] - obs.position[0], chosen_safe[1] - obs.position[1])]
+            return safe_action, chosen_safe, intent_reason + ":safety_redirect", algorithm + "_SAFETY", chosen_safe
+
+        # Auditable exception: all non-hazard alternatives are exhausted, crossing
+        # makes strict progress toward the selected objective, and energy remains
+        # above the hazard cost plus a fixed safety reserve after the crossing.
+        hazard_cell = self.beliefs.get(chosen)
+        hazard_cost = max(
+            self.prediction.learned_hazard_cost,
+            hazard_cell.observed_damage if hazard_cell is not None else 0.0,
+        )
+        projected_energy = obs.energy - 1.0 - hazard_cost
+        strictly_closer = bool(
+            target is not None
+            and abs(chosen[0] - target[0]) + abs(chosen[1] - target[1])
+            < abs(obs.position[0] - target[0]) + abs(obs.position[1] - target[1])
+        )
+        if known_hazard and projected_energy >= hazard_cost + 20.0 and strictly_closer:
+            return action, target, "forced_hazard_crossing", algorithm + "_AUDITED_ESCAPE", chosen
+
+        return ActionType.WAIT, obs.position, "safety_hold_no_safe_escape", algorithm + "_SAFETY_HOLD", obs.position
+
     def _build_command(
         self,
         action: ActionType,
@@ -624,8 +746,10 @@ class NPCBrain:
         t0: float,
         obs: WorldObservation,
     ) -> NPCCommand:
+        action, target, intent_reason, algorithm, expected_pos = self._safety_guard_action(
+            action, target, intent_reason, algorithm, obs
+        )
         dx, dy = ACTION_DELTAS[action]
-        expected_pos = (obs.position[0] + dx, obs.position[1] + dy)
         expected_cell = self.beliefs.get(expected_pos)
         expected_dmg = expected_cell.observed_damage if expected_cell else 0.0
         used_source = expected_cell.sign_source if expected_cell else None
@@ -678,6 +802,16 @@ class NPCBrain:
                             "nodes_expanded": cmd.nodes_expanded,
                             "tick_time_ms": cmd.tick_time_ms,
                             "subgoal": cmd.subgoal,
+                            "energy": obs.energy,
+                            "has_key": obs.has_key,
+                            "known_hazards": len(self.known_hazard_cells),
+                            "visible_hazards": sum(1 for c in obs.visible_cells if c.tile_type == TileType.HAZARD.value),
+                            "action_source": cmd.algorithm_used,
+                            "chosen_cell_is_hazard": self._is_known_hazard(expected_pos),
+                            "chosen_cell_cost": (self.prediction.learned_hazard_cost if self._is_known_hazard(expected_pos) else 1.0),
+                            "fallback_used": ("ESCAPE" in cmd.algorithm_used or "SAFETY" in cmd.algorithm_used),
+                            "event": obs.last_action_event,
+                            "safety_blocked_hits": self._safety_blocked_hits,
                         }
                     )
                     + "\n"
