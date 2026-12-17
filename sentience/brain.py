@@ -133,6 +133,12 @@ class NPCBrain:
         self._viability_lost_reason: Optional[str] = None
         self._infeasible_rejections_count: int = 0
         self._last_viability_check_step: int = -1
+        self._gamble_active: bool = False
+        self._gamble_burst_remaining: int = 0
+        self._gamble_frontier_score: Optional[float] = None
+        self._gamble_exit_reason: Optional[str] = None
+        self._consecutive_wait_count: int = 0
+        self._anti_freeze_triggered: bool = False
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -184,6 +190,12 @@ class NPCBrain:
         self._viability_lost_reason = None
         self._infeasible_rejections_count = 0
         self._last_viability_check_step = -1
+        self._gamble_active = False
+        self._gamble_burst_remaining = 0
+        self._gamble_frontier_score = None
+        self._gamble_exit_reason = None
+        self._consecutive_wait_count = 0
+        self._anti_freeze_triggered = False
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -370,10 +382,15 @@ class NPCBrain:
         self._last_plan_len = 0
         # 3. BELIEVE: register hazards before any planner or fallback can run.
         known_goals_before = set(self.beliefs.special_coords[TileType.GOAL.value])
+        known_caches_before = set(self.beliefs.special_coords[TileType.CACHE.value])
         self._register_visible_hazards(obs)
         b_stats = self.beliefs.update_from_observation(obs.step, obs.visible_cells)
         b_stats["new_goal_observed"] = int(any(
             c.tile_type == TileType.GOAL.value and (c.x, c.y) not in known_goals_before
+            for c in obs.visible_cells
+        ))
+        b_stats["new_cache_observed"] = int(any(
+            c.tile_type == TileType.CACHE.value and (c.x, c.y) not in known_caches_before
             for c in obs.visible_cells
         ))
         has_contradiction = b_stats["contradictions"] > 0
@@ -768,8 +785,65 @@ class NPCBrain:
         self.navigator.cached_path = None
         self.navigator._cached_index.clear()
 
+    def _gamble_frontier_candidates(
+        self, obs: WorldObservation, limit: int = 5
+    ) -> List[Tuple[float, int, Coord, List[Coord]]]:
+        """Return the top nearby safe unknown frontiers, bounded by remaining energy."""
+        start = obs.position
+        max_steps = max(0, int(math.floor(obs.energy - 1.0)))
+        if max_steps < 1:
+            return []
+        cells = self.beliefs.cells
+        queue = deque([start])
+        paths: Dict[Coord, List[Coord]] = {start: [start]}
+        candidates: Dict[Coord, List[Coord]] = {}
+        dirs = self.navigator.DIRS
+        while queue and len(paths) <= self.budget.max_nodes_expanded_per_tick:
+            current = queue.popleft()
+            path = paths[current]
+            distance = len(path) - 1
+            if distance >= max_steps:
+                continue
+            for dx, dy in dirs:
+                nxt = (current[0] + dx, current[1] + dy)
+                if nxt in paths:
+                    continue
+                cell = cells.get(nxt)
+                if cell is None:
+                    if any(
+                        (known := cells.get((nxt[0] + ax, nxt[1] + ay))) is not None
+                        and (known.tile_type == TileType.HAZARD.value or known.overlay == "fire")
+                        for ax, ay in dirs
+                    ):
+                        continue
+                    candidates[nxt] = path + [nxt]
+                    continue
+                if (
+                    cell.tile_type in (TileType.WALL.value, TileType.PIT.value, TileType.HAZARD.value)
+                    or cell.overlay == "fire"
+                    or (cell.tile_type == TileType.DOOR.value and not obs.has_key)
+                    or (cell.tile_type == TileType.GATE.value and not cell.gate_open)
+                ):
+                    continue
+                paths[nxt] = path + [nxt]
+                queue.append(nxt)
+
+        ranked = []
+        for frontier, path in candidates.items():
+            x, y = frontier
+            revealed = sum(
+                1 for dx in range(-2, 3) for dy in range(-2, 3)
+                if (x + dx, y + dy) not in cells
+            )
+            path_len = len(path) - 1
+            score = float(1 + revealed) / float(path_len + 1)
+            ranked.append((score, path_len, frontier, path))
+        # Select from the five nearest first, then maximize information per move.
+        nearest = sorted(ranked, key=lambda item: (item[1], item[2]))[:limit]
+        return sorted(nearest, key=lambda item: (-item[0], item[1], item[2]))
+
     def _rvk_metrics(self, obs: WorldObservation) -> Tuple[float, float, List[Tuple[int, Coord]]]:
-        """Compute safe distances and the dynamic reserve for this decision event."""
+        """Compute strategy reserve: hard reserve for a reachable cache, soft otherwise."""
         caches = []
         cache_targets = set(self.beliefs.special_coords[TileType.CACHE.value])
         for claim in self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step):
@@ -784,10 +858,9 @@ class NPCBrain:
                 caches.append((distance, cache))
         caches.sort(key=lambda item: (item[0], item[1]))
         nearest_cache = caches[0][0] if caches else None
-        # A cache is the reserve destination itself: reaching it requires a five-unit
-        # arrival buffer. For non-cache objectives, preserve the distance to the
-        # nearest reachable cache plus five units, with a 20-unit floor.
-        reserve = max(20.0, float(nearest_cache + 5)) if nearest_cache is not None else max(15.0, obs.energy - 15.0)
+        # HARD_RESERVE preserves a route to a known feasible cache. Without one,
+        # EXPLORE uses SOFT_RESERVE=5; GAMBLE can lower this to one at selection.
+        reserve = float(nearest_cache + 5) if nearest_cache is not None else 5.0
         self._resource_reserve = reserve
         self._safe_dist_to_nearest_cache = nearest_cache
         self._cache_feasible = bool(caches)
@@ -802,6 +875,8 @@ class NPCBrain:
         if kind == "cache":
             # The cache is itself the recovery destination, not an additional reserve.
             return distance is not None and distance <= obs.energy - 5.0, distance
+        if kind == "frontier" and self._gamble_active:
+            return distance is not None and distance <= obs.energy - 1.0, distance
         return distance is not None and distance <= available, distance
 
     def _rvk_select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
@@ -830,6 +905,10 @@ class NPCBrain:
                 self._safe_dist_to_goal = d
                 self._win_feasible = True
                 self._resource_strategy = "WIN"
+                if self._gamble_active:
+                    self._gamble_active = False
+                    self._gamble_burst_remaining = 0
+                    self._gamble_exit_reason = "gamble_exit_win"
                 return "goal", target
 
         if not obs.has_key and keys and doors and goals:
@@ -858,6 +937,10 @@ class NPCBrain:
         if caches:
             distance, target = caches[0]
             self._resource_strategy = "SURVIVE_CACHE"
+            if self._gamble_active:
+                self._gamble_active = False
+                self._gamble_burst_remaining = 0
+                self._gamble_exit_reason = "gamble_exit_cache"
             return "cache", target
 
         # If a key is known but the complete key-door-goal chain is not yet
@@ -894,9 +977,35 @@ class NPCBrain:
             )
             if feasible and progresses:
                 self._resource_strategy = "EXPLORE" if obs.energy > 10.0 else "EMERGENCY"
+                self._gamble_active = False
+                self._gamble_burst_remaining = 0
                 return "frontier", target
             self._infeasible_rejections_count += 1
-        self._resource_strategy = "EMERGENCY" if obs.energy <= 10.0 else "EXPLORE"
+
+        # Survival-Bet: when no cache/win path is feasible, permit a bounded
+        # exploration bet with one energy unit reserved and no hazard traversal.
+        gamble_candidates = self._gamble_frontier_candidates(obs, limit=5)
+        caches_discovered = len(self.beliefs.special_coords[TileType.CACHE.value])
+        if (
+            not caches
+            and obs.energy < 30.0
+            and caches_discovered < 6
+            and gamble_candidates
+        ):
+            score, _, target, _ = gamble_candidates[0]
+            self._gamble_active = True
+            self._gamble_burst_remaining = 3
+            self._gamble_frontier_score = score
+            self._resource_reserve = 1.0
+            self._safe_dist_to_nearest_cache = None
+            self._resource_strategy = "GAMBLE"
+            return "frontier", target
+
+        if self._gamble_active:
+            self._gamble_active = False
+            self._gamble_burst_remaining = 0
+            self._gamble_exit_reason = "gamble_exit_exhausted"
+        self._resource_strategy = "GRACEFUL_FAIL" if caches_discovered >= 6 else ("EMERGENCY" if obs.energy <= 10.0 else "EXPLORE")
         return "frontier", None
 
     def _update_active_goal(self, obs: WorldObservation, belief_stats: Dict[str, int]) -> Tuple[str, Optional[Coord]]:
@@ -923,14 +1032,30 @@ class NPCBrain:
             and bool(self.beliefs.special_coords[TileType.CACHE.value])
             and (current is None or current.kind != "cache")
         )
-        selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency
+        gamble_reselect = self._gamble_active and self._gamble_burst_remaining <= 0
+        cache_visible = bool(belief_stats.get("new_cache_observed", 0))
+        selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency or cache_visible or gamble_reselect
         self._goal_thrash_lock_active = obs.step < self._goal_lock_until
         if not selection_event:
-            if current is None:
+            if self._gamble_active and current is not None and current.kind == "frontier":
+                distance = self.navigator.safe_distance(
+                    obs.position, current.cell, self.beliefs, has_key=obs.has_key,
+                    max_cost=max(0.0, obs.energy - 1.0),
+                )
+                if distance is None:
+                    self._goal_invalidated_pending = True
+                    self._gamble_exit_reason = "gamble_exit_blocked"
+                    selection_event = True
+                else:
+                    self._active_destination = current.cell
+                    self._active_subgoal = current.kind
+                    return current.kind, current.cell
+            if not selection_event and current is None:
                 return "frontier", None
-            self._active_destination = current.cell
-            self._active_subgoal = current.kind
-            return current.kind, current.cell
+            if not selection_event:
+                self._active_destination = current.cell
+                self._active_subgoal = current.kind
+                return current.kind, current.cell
 
         candidate_kind, candidate_cell = self._rvk_select_subgoal(obs)
         if candidate_kind == "frontier" and candidate_cell is None:
@@ -1207,6 +1332,34 @@ class NPCBrain:
             action, target, intent_reason, algorithm, obs,
             final_destination=self._active_destination,
         )
+        self._anti_freeze_triggered = False
+        if action == ActionType.WAIT:
+            legal = [
+                cell for cell in self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
+                if not (
+                    self.beliefs.get(cell) is None
+                    and any(self._is_known_hazard((cell[0] + ax, cell[1] + ay))
+                            for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)))
+                )
+            ]
+            if legal:
+                frontier = self.navigator.find_frontier_bfs(
+                    start=obs.position, belief_store=self.beliefs, has_key=obs.has_key,
+                    anti_stuck=self.anti_stuck, step=obs.step, block_hazards=True,
+                )
+                next_pos = frontier.path[1] if frontier.path and len(frontier.path) >= 2 and frontier.path[1] in legal else sorted(legal)[0]
+                action = DELTA_TO_ACTION[(next_pos[0] - obs.position[0], next_pos[1] - obs.position[1])]
+                target = next_pos
+                expected_pos = next_pos
+                intent_reason = "anti_freeze_forced_move"
+                algorithm = algorithm + "_ANTI_FREEZE"
+                self._anti_freeze_triggered = True
+        if action == ActionType.WAIT:
+            self._consecutive_wait_count += 1
+        else:
+            self._consecutive_wait_count = 0
+        if self._gamble_active and action not in (ActionType.WAIT, ActionType.INTERACT):
+            self._gamble_burst_remaining = max(0, self._gamble_burst_remaining - 1)
         self._last_tick_was_safety_redirect = "safety_redirect" in intent_reason
         dx, dy = ACTION_DELTAS[action]
         expected_cell = self.beliefs.get(expected_pos)
@@ -1293,6 +1446,14 @@ class NPCBrain:
                             "cache_feasible": self._cache_feasible,
                             "viability_lost_reason": self._viability_lost_reason,
                             "infeasible_rejections_count": self._infeasible_rejections_count,
+                            "mode": "TRAPPED" if cmd.action == ActionType.WAIT else ("GAMBLE" if self._gamble_active else self._resource_strategy),
+                            "reserve_used": self._resource_reserve,
+                            "gamble_burst_remaining": self._gamble_burst_remaining,
+                            "caches_discovered": len(self.beliefs.special_coords[TileType.CACHE.value]),
+                            "frontier_score_top": self._gamble_frontier_score,
+                            "consecutive_wait_count": self._consecutive_wait_count,
+                            "anti_freeze_triggered": self._anti_freeze_triggered,
+                            "gamble_exit_reason": self._gamble_exit_reason,
                         }
                     )
                     + "\n"
