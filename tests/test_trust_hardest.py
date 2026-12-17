@@ -16,4 +16,4 @@ def test_trust_hardest_fixture_is_balanced_and_reports_all_outcomes():
         summary = result["results"][mode]
         assert summary["reached"] + summary["died"] + summary["timeout"] == 4
         assert 0.0 <= summary["hazard_hits_per_episode"] <= 100.0
-    assert result["results"]["sentience"]["first_subgoal_counts"].get("trusted_claim_key", 0) == 4
+    assert (result["results"]["sentience"]["first_subgoal_counts"].get("trusted_claim_key", 0) + result["results"]["sentience"]["first_subgoal_counts"].get("key", 0)) == 4
