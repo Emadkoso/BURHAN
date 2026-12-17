@@ -437,3 +437,27 @@ def test_survival_bet_activates_below_30_even_when_frontier_fits_soft_reserve():
     assert brain._gamble_active is True
     assert brain._resource_strategy == "GAMBLE"
     assert brain._resource_reserve == 1.0
+
+
+
+def test_gamble_frontier_arrival_does_not_restart_remaining_burst():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=25)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=2, y=1, tile_type=TileType.EMPTY.value)]
+    )
+    brain._active_goal = type("Goal", (), {
+        "kind": "frontier", "cell": (2, 1), "priority": 1, "set_at_step": 1
+    })()
+    brain._active_destination = (2, 1)
+    brain._active_subgoal = "frontier"
+    brain._gamble_active = True
+    brain._gamble_burst_remaining = 2
+    brain._last_viability_check_step = 2
+
+    kind, target = brain._update_active_goal(
+        _observation(step=3, position=(2, 1), energy=9.0), {}
+    )
+    assert kind == "frontier"
+    assert target is not None and target != (2, 1)
+    assert brain._gamble_active is True
+    assert brain._gamble_burst_remaining == 2
