@@ -138,3 +138,25 @@ def test_long_fixed_step_run_remains_finite_and_reproducible():
     for record in first:
         assert all(math.isfinite(float(v)) for v in record["state"].values()
                    if isinstance(v, (int, float)))
+
+
+def test_host_safety_stop_is_immediate_even_after_motion():
+    sim = ContinuousGroundRobotSimulator(10, 8, start=(2, 2, 0))
+    moving = sim.step(0.6, 0.6)
+    assert moving.state["left_speed"] > 0
+    sim.obstacles.append(CircularObstacle("inserted-nearby", 2.65, 2, 0.2))
+    stopped = sim.step(0.6, 0.6)
+    assert "obstacle_within_stop_distance" in stopped.safety_reasons
+    assert stopped.state["left_speed"] == 0.0
+    assert stopped.state["right_speed"] == 0.0
+
+
+def test_insufficient_integration_resolution_fails_closed():
+    sim = ContinuousGroundRobotSimulator(
+        8, 8, start=(2, 2, 0),
+        config=RobotConfig(max_wheel_speed=3.0, max_substeps=1),
+    )
+    result = sim.step(3.0, 3.0)
+    assert result.applied_wheel_speeds == (0.0, 0.0)
+    assert "integration_resolution_exceeded" in result.safety_reasons
+    assert result.state["left_speed"] == 0.0
