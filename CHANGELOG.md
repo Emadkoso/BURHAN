@@ -1,5 +1,10 @@
 ## Unreleased
 
+- Refuse Unity package assembly when a tracked native plug-in is not replaced by an explicit fresh build artifact; add regression coverage for stale-binary rejection.
+- Generate SPDX JSON inventory artifacts for the repository source tree and Unity package; document that optional transitive dependencies and license clearance remain separate review gates.
+- Attach future Linux/Windows native build provenance (source commit, toolchain metadata, SHA-256, and ELF build ID where available) to CI artifacts; the historical checked-in Linux binary remains unprovenanced.
+- Correct the commercial technical audit to distinguish the historical checked-in Linux binary from newly built CI package artifacts and record unresolved dependency, licensing, and release-channel evidence.
+
 - Adopt the open-source + paid-services model; clarify the MIT/non-exclusive code boundary and prohibit paid proprietary software releases under the current decision.
 - Align the commercial plan, rights audit, NPC Brain services offer, README, package description, and release manifest with the adopted model.
 - Record Unity Editor/Play Mode completion as project-owner-reported, not independently audited CI evidence; built-player/platform qualification remains separate.
