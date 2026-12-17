@@ -90,7 +90,7 @@ class Navigator:
         belief_store: BeliefStore,
         step: int,
         has_key: bool = False,
-        hazard_cost: float = 5.0,
+        hazard_cost: float = 15.0,
         crack_cost: float = 3.0,
         hazard_multiplier: float = 1.0,
         anti_stuck: Optional[AntiStuckMonitor] = None,
