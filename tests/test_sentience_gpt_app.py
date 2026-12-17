@@ -29,6 +29,29 @@ class ProviderConfigTests(unittest.TestCase):
         self.assertEqual(cfg["provider"], "gemini")
         self.assertEqual(cfg["model"], "gemini-test-model")
 
+    def test_cerebras_provider_configuration(self):
+        env = {
+            "CEREBRAS_API_KEY": "cerebras-secret",
+            "CEREBRAS_MODEL": "gpt-oss-120b",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            cfg = provider_config()
+        self.assertEqual(cfg["provider"], "cerebras")
+        self.assertEqual(cfg["api_key"], "cerebras-secret")
+        self.assertEqual(cfg["base_url"], "https://api.cerebras.ai/v1")
+        self.assertEqual(cfg["model"], "gpt-oss-120b")
+
+    def test_explicit_cerebras_provider_selection(self):
+        env = {
+            "SENTIENCE_LLM_PROVIDER": "cerebras",
+            "CEREBRAS_API_KEY": "cerebras-secret",
+            "CEREBRAS_MODEL": "cerebras-test-model",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            cfg = provider_config()
+        self.assertEqual(cfg["provider"], "cerebras")
+        self.assertEqual(cfg["model"], "cerebras-test-model")
+
     def test_custom_openai_compatible_endpoint(self):
         env = {
             "SENTIENCE_LLM_API_KEY": "custom-secret",
