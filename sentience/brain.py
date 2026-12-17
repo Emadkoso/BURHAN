@@ -1523,11 +1523,25 @@ class NPCBrain:
                     anti_stuck=self.anti_stuck, step=obs.step, block_hazards=True,
                 )
                 next_pos = frontier.path[1] if frontier.path and len(frontier.path) >= 2 and frontier.path[1] in legal else sorted(legal)[0]
+                if self._dignity_active and self._active_destination is not None:
+                    dignity_routes = []
+                    for neighbor in legal:
+                        distance = self.navigator.safe_distance(
+                            neighbor, self._active_destination, self.beliefs,
+                            has_key=obs.has_key,
+                        )
+                        if distance is not None:
+                            dignity_routes.append((distance, neighbor))
+                    if dignity_routes:
+                        next_pos = min(dignity_routes)[1]
                 action = DELTA_TO_ACTION[(next_pos[0] - obs.position[0], next_pos[1] - obs.position[1])]
                 target = next_pos
                 expected_pos = next_pos
-                intent_reason = "anti_freeze_forced_move"
-                algorithm = algorithm + "_ANTI_FREEZE"
+                intent_reason = (
+                    self._dignity_reason or "dignity_last_step"
+                    if self._dignity_active else "anti_freeze_forced_move"
+                )
+                algorithm = algorithm + ("_DIGNITY" if self._dignity_active else "_ANTI_FREEZE")
                 self._anti_freeze_triggered = True
         if action == ActionType.WAIT:
             self._consecutive_wait_count += 1
