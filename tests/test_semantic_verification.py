@@ -42,7 +42,7 @@ def test_verify_maps_all_semantic_verdicts_fail_closed(verdict, status, reason):
 def test_no_semantic_checker_never_accepts_metadata_only():
     result = verify(CLAIM, [evidence()])
     assert result["status"] == "capability_limited"
-    assert result["semantic_verdict"] is None
+    assert "semantic_verdict" not in result
     assert result["rejection_reason"] == "semantic_verification_unavailable"
 
 
