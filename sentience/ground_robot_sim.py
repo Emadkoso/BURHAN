@@ -86,8 +86,10 @@ class SafetyPolicy:
     min_valid_lidar_fraction: float = 0.75
 
     def __post_init__(self) -> None:
-        if isinstance(self.max_sensor_age_steps, bool) or self.max_sensor_age_steps < 0:
-            raise ValueError("max_sensor_age_steps must be non-negative")
+        if (isinstance(self.max_sensor_age_steps, bool)
+                or not isinstance(self.max_sensor_age_steps, int)
+                or self.max_sensor_age_steps < 0):
+            raise ValueError("max_sensor_age_steps must be a non-negative integer")
         if not 0.0 <= self.min_battery_fraction < 1.0:
             raise ValueError("min_battery_fraction must be in [0, 1)")
         if self.stop_distance < 0 or not math.isfinite(self.stop_distance):
