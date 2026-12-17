@@ -350,8 +350,13 @@ def test_rvk_uses_soft_reserve_when_no_reachable_cache_exists():
 
 def test_survival_bet_activates_when_frontier_is_outside_soft_reserve():
     brain = NPCBrain(ticks_per_game_day=86400, seed=21)
-    # A known corridor ends at an unknown frontier 12 steps away.
+    # A walled known corridor ends at an unknown frontier 13 steps away.
     cells = [CellPerception(x=x, y=1, tile_type=TileType.EMPTY.value) for x in range(2, 14)]
+    cells.extend(
+        CellPerception(x=x, y=y, tile_type=TileType.WALL.value)
+        for x in range(0, 15) for y in (0, 2)
+    )
+    cells.append(CellPerception(x=0, y=1, tile_type=TileType.WALL.value))
     brain.beliefs.update_from_observation(1, cells)
     kind, target = brain._rvk_select_subgoal(
         _observation(step=1, position=(1, 1), energy=15.0)
