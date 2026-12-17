@@ -330,5 +330,6 @@ def test_viability_loss_invalidates_commitment_even_during_goal_lock():
     brain._update_active_goal(
         _observation(step=5, position=(27, 6), energy=24.0), {}
     )
-    assert brain._active_goal is None
+    assert brain._active_goal is not None
+    assert brain._active_goal.kind == "frontier"
     assert brain._viability_lost_reason == "viability_lost"
