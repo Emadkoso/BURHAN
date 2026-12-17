@@ -8,7 +8,7 @@ on:
       - "tests/test_trust_hardest.py"
       - ".github/workflows/trust-hardest-benchmark.yml"
   pull_request:
-    branches: [main]
+    branches: [main, experiment/npc-complete-seedling-dignity]
     paths:
       - "benchmarks/trust_hardest_test.py"
       - "tests/test_trust_hardest.py"
