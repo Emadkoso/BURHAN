@@ -29,6 +29,7 @@ from sentience.navigator import Navigator
 from sentience.prediction import PredictionEngine
 from sentience.self_model import ScenarioStats, SelfModel
 from sentience.tii import TIIEngine
+from sentience.tabayyun import TabayyunGate
 from sentience.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -345,6 +346,23 @@ class NPCBrain:
         plan_res = None
         if target_coord is not None:
             if target_coord == obs.position:
+                directly_verified = not subgoal_name.startswith("provisional_claim_")
+                if not TabayyunGate.allows_irreversible_action(
+                    directly_verified=directly_verified,
+                    independent_claim_support=False,
+                ):
+                    return self._build_command(
+                        action=ActionType.WAIT,
+                        target=obs.position,
+                        intent_reason="tabayyun_defer_unverified_claim",
+                        is_escaping=False,
+                        algorithm="TABAYYUN_GATE",
+                        nodes_expanded=0,
+                        subgoal="tabayyun_defer",
+                        info_loss=False,
+                        t0=t0,
+                        obs=obs,
+                    )
                 return self._build_command(
                     action=ActionType.INTERACT,
                     target=target_coord,
@@ -614,9 +632,10 @@ class NPCBrain:
             if inactive_relays:
                 return "relay", nearest(inactive_relays)
 
-        # Check trusted sign claims (aging stale claims first)
-        # With a Commons attached, inspect pending claims even when local trust is
-        # still at its cold-start prior. Shared evidence may admit or veto the claim.
+        # Reported claims remain provisional hypotheses. Historical source reliability
+        # may prioritize which hypothesis to inspect, but never verifies this claim.
+        # Direct observations remove/resolve pending claims in BeliefStore before
+        # this selector runs; no source score is promoted to claim-level proof.
         min_local_trust = 0.0 if self.knowledge_commons is not None else 0.45
         trusted = self.beliefs.get_trusted_claims(min_trust=min_local_trust, current_step=obs.step)
         eligible = []
@@ -652,7 +671,7 @@ class NPCBrain:
                 -item[0], item[1], item[2].source_id, item[2].coord
             ))
             chosen = eligible[0][2]
-            return f"trusted_claim_{chosen.claimed_kind}", chosen.coord
+            return f"provisional_claim_{chosen.claimed_kind}", chosen.coord
 
         return "frontier", None
 
