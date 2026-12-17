@@ -1,14 +1,14 @@
 # Known Limitations and Compatibility Boundaries
 
-**Current baseline:** 2026-12-17. See [Project Status](PROJECT_STATUS.md) for the current CI and PR evidence.
+**Current baseline:** 2026-12-18. See [Project Status](PROJECT_STATUS.md) for the current CI and PR evidence.
 
 ## 1. Integration classification
 
 | Integration | Source present | Automated evidence inspected | Runtime/release qualification |
 |---|---:|---|---|
-| Python NPC Brain | Yes | Main CI #961 Python matrix passed | Application-specific integration still required |
+| Python NPC Brain | Yes | Main CI #968 Python matrix passed | Application-specific integration still required |
 | Native C++ / C ABI | Yes | Consumer/lifecycle test sources exist; PR #110 Linux and Windows jobs failed | Native release qualification not passed by PR #110 |
-| Unity | Yes | C# semantic-memory lifecycle job passed in main CI #961 | Unity Editor, Play Mode, clean import, and release-target tests not established by that CI run |
+| Unity | Yes | C# semantic-memory lifecycle job passed in main CI #968 | Unity Editor, Play Mode, clean import, and release-target tests not established by that CI run |
 | Godot | Yes | Community bridge and extension source present | Current release-specific platform/runtime qualification not established here |
 | Unreal Engine 5 | Yes | Community source files | No UnrealBuildTool/UHT or runtime validation |
 
@@ -32,8 +32,8 @@ A source tree, portable build, or automated unit test is not a substitute for te
 - Storage namespacing does not authenticate users or authorize access. The host must derive tenant/user identities from authenticated principals and enforce authorization.
 - A tool allowlist and approval workflow do not make an unsafe handler safe. The host owns handler design, identity, approval UI, credentials, and external side effects.
 - Interrupted external side effects may be indeterminate; the wrapper cannot guarantee exactly-once execution for arbitrary tools.
-- The deterministic offline 1,000-task suite is not a live-model evaluation. No broad held-out paired live-model capability result is established by main CI #961.
-- The live GPT acceptance job was skipped in main CI #961.
+- The deterministic offline 1,000-task suite is not a live-model evaluation. No broad held-out paired live-model capability result is established by main CI #968.
+- The live GPT acceptance job was skipped in main CI #968.
 
 ## 4. AL-MIZAN and evidence limits
 
@@ -46,7 +46,7 @@ A source tree, portable build, or automated unit test is not a substitute for te
 
 ## 5. CI interpretation
 
-Main CI [#961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470) passed eight executed jobs; live GPT acceptance was skipped.
+Main CI [#968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606) passed eight executed jobs; live GPT acceptance was skipped.
 
 PR [#110](https://github.com/Emadkoso/Npc-brain-/pull/110) is not merged. Its inspected Spy benchmark, native Windows/Linux, and SENTIENCE CI jobs failed; the Unity package and live GPT jobs were skipped. The root cause is unresolved because the relevant logs were unavailable during inspection.
 
