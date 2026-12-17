@@ -8,7 +8,7 @@
 
 The project owner selected an open-source + paid-services model on 2026-12-18. This decision supersedes earlier internal plans that described a fully proprietary, closed-source SDK as the target model.
 
-The current public repository and Python package declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. Third-party components, bundled binaries, assets, and files carrying separate notices remain governed by their own terms.
+The repository-root LICENSE and Python package metadata declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. However, the root NOTICE still contained proprietary wording on main, and the Unity package has its own proprietary LICENSE/NOTICE. This PR updates the root NOTICE to remove the whole-project proprietary claim, but it does not change the Unity package license. The Unity package's relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved; do not claim the entire repository or Unity package is uniformly open source until qualified review resolves it. Third-party components, bundled binaries, assets, and separately noticed files retain their own terms.
 
 Revenue is intended to come from integration, custom adapters, engineering/customization, maintenance/support, training, and consulting—not from restricting access to MIT-covered source.
 
@@ -23,7 +23,22 @@ The following files were read from the repository's default branch during the au
 
 These are distinct licensing signals. Do not assume the Unity package notice overrides root MIT grants, historical file-level licenses, or rights already granted to recipients. Do not remove or rewrite existing license notices as a shortcut.
 
-## 3. Rights and provenance work still required
+## 3. Declared dependency inventory (not a complete SBOM)
+
+The current main-branch metadata declares these direct Python dependencies:
+
+| Scope | Declared packages |
+|---|---|
+| Runtime | `fastapi>=0.115,<1.0` |
+| Development | `pytest>=7.0`, `numpy>=1.24`, `scipy>=1.10`, `matplotlib>=3.7`, `httpx>=0.24` |
+| Optional semantic | `sentence-transformers>=2.6` |
+| Optional physics3d | `mujoco>=3.1` |
+| Optional head-to-head | `thespis-sdk==0.6.0` (Python >=3.12), `ghocentric-ghost-engine==1.12.0` |
+| Build | `hatchling>=1.18.0` |
+
+This is only a transcription of declared direct dependencies, not a resolved dependency graph, license scan, or SBOM. Transitive dependencies, platform-specific native components, and the licenses of optional packages still require automated resolution and review. The Unity package's `package.json` identifies Unity 2021.3 but does not itself provide a complete Unity dependency/license inventory.
+
+## 4. Rights and provenance work still required
 
 - Confirm authorship, assignment, and ownership for every source file, asset, document, benchmark, and historical contribution included in a specific customer deliverable.
 - Review all historical MIT, Apache-2.0, AGPL-3.0, and other file-level notices individually.
@@ -34,7 +49,7 @@ These are distinct licensing signals. Do not assume the Unity package notice ove
 - Review repository history, prior release assets, package registry uploads, and historical distribution records.
 - Obtain qualified legal review of the customer service agreement and IP clauses before any paid engagement that transfers code or other project materials.
 
-## 4. Customer-service IP boundary
+## 5. Customer-service IP boundary
 
 A service contract must distinguish:
 - Pre-existing SENTIENCE code and materials, which remain under their existing licenses.
@@ -44,7 +59,7 @@ A service contract must distinguish:
 
 Do not promise exclusive rights to MIT-covered code. Do not silently change the license of contributions or customer deliverables. Any separately licensed component requires a documented rights basis and a separate, explicit project decision.
 
-## 5. Technical distribution constraints
+## 6. Technical distribution constraints
 
 - A Unity package containing C# source files is source distribution, not compiled-only distribution.
 - A compiled package requires a verified build pipeline for managed assemblies and native binaries for each declared target platform.
@@ -52,7 +67,7 @@ Do not promise exclusive rights to MIT-covered code. Do not silently change the 
 - Do not include secrets, development-only files, tests, unapproved assets, or unrelated Agent Brain preview material in customer deliverables.
 - Record checksums, SBOM, supported versions/platforms, known limitations, and reproducible acceptance evidence for each package.
 
-## 6. Release and engagement rule
+## 7. Release and engagement rule
 
 No paid proprietary software release, exclusive license, or closed-source package is authorized under the adopted model.
 
@@ -60,7 +75,7 @@ Before a paid service engagement transfers source, binaries, assets, or other pr
 
 The project owner is a minor. Customer contracts, payment collection, invoicing, tax obligations, and legal commitments must be handled by an adult legally authorized to act for the project. Do not create or sign binding agreements on the user's behalf.
 
-## 7. Prior audit and CI observations
+## 8. Prior audit and CI observations
 
 Earlier audit records and workflow observations are historical. A CI success does not establish chain-of-title, dependency compliance, binary provenance, or legal clearance. Likewise, runner startup failures with no executed steps are not source-code test failures. Recheck the exact current workflow before making a fresh validation claim.
 
