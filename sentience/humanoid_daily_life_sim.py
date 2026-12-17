@@ -357,6 +357,7 @@ class HumanoidDailyLifeSimulator:
             if self._task_phase == "start":
                 try:
                     self._wait_remaining = max(1, int(task.target))
+                    self._task_phase = "interact"
                 except ValueError:
                     self._failed.append("wait:" + task.target)
                     self._task_index += 1
