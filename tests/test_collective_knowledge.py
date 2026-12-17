@@ -1,4 +1,6 @@
 from sentience.collective import KnowledgeCommons, evidence_independence
+from sentience.brain import NPCBrain
+from sentience.types import SignClaim, WorldObservation
 
 def test_claim_identity_includes_scope_and_context():
     c = KnowledgeCommons()
@@ -182,3 +184,32 @@ def test_query_trust_returns_auditable_source_domain_summary():
     unknown = c.query_trust("unseen", "goal")
     assert unknown["trust_score"] is None
     assert unknown["sample_size"] == 0
+
+
+def test_npc_brain_uses_commons_for_cold_start_claim_selection():
+    commons = KnowledgeCommons()
+    for index in range(10):
+        for source, outcome in (("trusted-source", "supports"), ("untrusted-source", "contradicts")):
+            claim_id = f"history-{source}-{index}"
+            commons.add_claim(claim_id, "historical goal sign", "goal")
+            commons.add_evidence(
+                f"evidence-{source}-{index}", claim_id, f"reporter-{index}",
+                source, observation_id=f"frame-{source}-{index}", outcome=outcome,
+            )
+
+    brain = NPCBrain(ticks_per_game_day=86400, knowledge_commons=commons)
+    brain.homeostasis.state.uncertainty = 0.0
+    tracker = brain.beliefs.evidence
+    tracker.register_claim(SignClaim("goal", 8, 0), "untrusted-source", 0)
+    tracker.register_claim(SignClaim("goal", 0, 8), "trusted-source", 0)
+    obs = WorldObservation(step=0, position=(0, 0), energy=100.0, max_energy=100.0)
+    subgoal, target = brain._select_subgoal(obs)
+    assert subgoal == "trusted_claim_goal"
+    assert target == (0, 8)
+
+    control = NPCBrain(ticks_per_game_day=86400)
+    control.homeostasis.state.uncertainty = 0.0
+    control.beliefs.evidence.register_claim(SignClaim("goal", 0, 8), "trusted-source", 0)
+    control_subgoal, control_target = control._select_subgoal(obs)
+    assert control_subgoal == "frontier"
+    assert control_target is None
