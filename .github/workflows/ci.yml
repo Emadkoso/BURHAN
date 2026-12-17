@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/universal-embodied-adapter-v1, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability ]
   pull_request:
-    branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
+    branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, fix/npc-hardest-benchmark-survival-replanning ]
 
 permissions:
   contents: read
@@ -55,7 +55,7 @@ jobs:
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run NPC planning and hardest-benchmark regression tests
-        run: python -m pytest tests/test_navigator.py tests/test_prediction.py tests/test_hardest_benchmark_policy.py -v
+        run: python -m pytest tests/test_navigator.py tests/test_prediction.py tests/test_hardest_benchmark_policy.py tests/test_npc_hazard_safety_gate.py -v
       - name: Run Universal Embodied Adapter contract tests
         run: python -m pytest tests/test_embodied.py -v
       - name: Run deterministic embodied simulator tests
