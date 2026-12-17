@@ -4,8 +4,9 @@ A local chat UI that wraps a host-provided LLM with SENTIENCE UniversalAgentBrai
 
 ## Provider configuration
 
-Set exactly one server-side API key. The prototype supports these OpenAI-compatible endpoints and auto-selects in this order: OpenRouter, Gemini, OpenAI. Override with `SENTIENCE_LLM_PROVIDER=openrouter|gemini|openai`.
+Set exactly one server-side API key. The prototype supports these OpenAI-compatible endpoints and auto-selects in this order: Cerebras, OpenRouter, Gemini, OpenAI. Override with `SENTIENCE_LLM_PROVIDER=cerebras|openrouter|gemini|openai`.
 
+- Cerebras: `CEREBRAS_API_KEY`, optional `CEREBRAS_MODEL` (default `gpt-oss-120b`), `CEREBRAS_BASE_URL` (default `https://api.cerebras.ai/v1`)
 - OpenRouter: `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`, `OPENROUTER_BASE_URL`
 - Gemini OpenAI-compatible endpoint: `GEMINI_API_KEY`, optional `GEMINI_MODEL`, `GEMINI_BASE_URL`
 - OpenAI: `OPENAI_API_KEY`, optional `OPENAI_MODEL`, `OPENAI_BASE_URL`
@@ -19,16 +20,18 @@ From the repository root:
 
 ```sh
 # Linux/macOS
-export OPENROUTER_API_KEY="your-key"
-export OPENROUTER_MODEL="openai/gpt-4o-mini"
+export CEREBRAS_API_KEY="your-key"
+export CEREBRAS_MODEL="gpt-oss-120b"
+export SENTIENCE_LLM_PROVIDER="cerebras"
 python -m apps.sentience_gpt.server
 ```
 
 PowerShell:
 
 ```powershell
-$env:OPENROUTER_API_KEY="your-key"
-$env:OPENROUTER_MODEL="openai/gpt-4o-mini"
+$env:CEREBRAS_API_KEY="your-key"
+$env:CEREBRAS_MODEL="gpt-oss-120b"
+$env:SENTIENCE_LLM_PROVIDER="cerebras"
 python -m apps.sentience_gpt.server
 ```
 
