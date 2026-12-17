@@ -73,7 +73,9 @@ def episode(system,seed,scenario):
                 p=shortest_path(pos,goal,blocked,W,H,False); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             elif system=="dstar_lite":
                 ds.move_start(pos); nxt=ds.next_step()
-            else:\n                nxt,native_cmd=native_step(brain,pos,goal,blocked,tick)\n                native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
+            else:
+                nxt,native_cmd=native_step(brain,pos,goal,blocked,tick)
+                native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
             times.append((time.perf_counter_ns()-t)/1e6)
             if nxt is None: failure="no_path"; break
             if nxt==pos: stalls+=1
@@ -127,5 +129,7 @@ def main():
         lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
     lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- No isolated memory-only or Beta-Trust-only ablation; lite_mode disables multiple subsystems.","- Misleading-beacon scenario is excluded until information-equivalent baselines and isolated trust controls exist.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
     env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())\n    (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\\n",encoding="utf-8")\n    (OUT/"RESULTS.md").write_text("\\n".join(lines),encoding="utf-8")
-    print(f"Wrote {len(rows)} episodes to {OUT}")
+    env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
+    (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\n",encoding="utf-8")
+    (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
 if __name__=="__main__": main()
