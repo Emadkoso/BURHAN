@@ -103,7 +103,7 @@ def test_forced_hazard_crossing_is_logged_only_when_energy_and_progress_allow():
     brain._register_visible_hazards(_observation())
     obs = _observation()
     action, target, reason, algorithm, chosen = brain._safety_guard_action(
-        ActionType.MOVE_E, (5, 1), "planned", "A*", obs
+        ActionType.MOVE_E, (5, 1), "plan_to_goal", "A*", obs
     )
     assert action == ActionType.MOVE_E
     assert reason == "forced_hazard_crossing"
@@ -125,7 +125,7 @@ def test_forced_hazard_crossing_is_denied_without_energy_reserve():
     brain._register_visible_hazards(_observation())
     obs = _observation(energy=40.0)
     action, target, reason, algorithm, chosen = brain._safety_guard_action(
-        ActionType.MOVE_E, (5, 1), "planned", "A*", obs
+        ActionType.MOVE_E, (5, 1), "plan_to_goal", "A*", obs
     )
     assert action == ActionType.WAIT
     assert reason == "safety_hold_no_safe_escape"
