@@ -23,6 +23,8 @@ DATA = Path(os.getenv("SENTIENCE_GPT_DATA_DIR", ROOT / "data")).resolve()
 MAX_BODY = 16_000
 SESSIONS: dict[str, UniversalAgentBrain] = {}
 SESSION_LOCK = threading.RLock()
+EMBEDDING_MODELS = {}
+EMBEDDING_MODEL_LOCK = threading.RLock()
 
 PROVIDERS = {
     "openrouter": {
