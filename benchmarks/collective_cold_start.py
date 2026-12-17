@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import random
-from statistics import mean
 from typing import Dict, List, Tuple
 
 from sentience import NPCBrain
@@ -180,8 +179,8 @@ def run(agents: int = 20) -> Dict[str, object]:
     commons = build_shared_commons(designs)
     control = [run_agent(int(d["seed"]), d) for d in designs]
     treatment = [run_agent(int(d["seed"]), d, commons) for d in designs]
-    control_steps = mean(x["steps"] for x in control)
-    treatment_steps = mean(x["steps"] for x in treatment)
+    control_steps = sum(x["steps"] for x in control) / float(len(control))
+    treatment_steps = sum(x["steps"] for x in treatment) / float(len(treatment))
     control_success = sum(bool(x["success"]) for x in control)
     treatment_success = sum(bool(x["success"]) for x in treatment)
     treatment_selected = sum(x["shared_selections"] for x in treatment)
