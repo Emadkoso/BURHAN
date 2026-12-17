@@ -29,3 +29,10 @@ passed its configured policy. It is not a semantic or factual verdict.
 - Self-critique by the same LLM is not independent verification.
 - Prompt-injection pattern matching, when added, will be a warning signal and
   not a complete security boundary.
+
+## Semantic claim-evidence assessment
+
+- The optional LLM semantic checker classifies only the relationship between a supplied claim and quote. It does not validate source authenticity or establish objective truth.
+- Only SUPPORTS can produce accepted. CONTRADICTS and UNRELATED are rejected; INSUFFICIENT returns uncertain. Missing, malformed, or failing checker output returns capability_limited.
+- The 100-case bilingual evaluation file is a candidate draft with 25 examples per verdict. It is not a human-verified gold set; all records remain pending independent review. No accuracy claim may be made from it until review and a separate blind holdout are complete.
+- The model used to generate a claim must not be treated as an independent source verifier. Host-side source validation and exact claim binding remain mandatory.
