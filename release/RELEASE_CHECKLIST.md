@@ -1,70 +1,84 @@
-# SENTIENCE 1.5.1-rc.1 Release Candidate Checklist
+# SENTIENCE Release and Distribution Checklist
 
-A checked item must have reproducible evidence tied to the exact commit being released. A source file or a successful portable build is not engine runtime validation.
+A checked item must have reproducible evidence tied to the exact commit and artifact being released. A source file, portable build, or successful CI workflow is not engine runtime validation or commercial rights clearance.
 
-## Current CI evidence baseline
+## Current baseline
 
-- Latest main-branch evidence: [Run #308](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274804975), on commit `a4274113c888efc07cb2051e66060edf1db771fd`, completed with overall conclusion **success** and 8 active jobs.
-- Latest PR #50 evidence: [Run #307](https://github.com/Emadkoso/Npc-brain-/actions/runs/49274639830), on current head `763fd93f93e65903b4f268f15464c68845b49073`, completed with all 9 jobs successful, including the Wilcoxon fallback regression test.
-- The semantic-memory diagnostic in PR #50 run #307 reported `passed=true` and `semantic_answerability_gate_passed=true`, but `release_gate_passed=false`; the dataset is explicitly previously inspected, not a blind holdout. The semantic-memory job was skipped in main run #308.
-- SENTIENCE is integrated and operational with both Unity and Godot. PR #49's automated EditMode source tests are tracked separately.
-- PR #49's current head has no GitHub Actions run recorded in this review.
+- Main HEAD reviewed for this checklist: `58472eb84d92f772373a1c30055d22475f56ab60`.
+- Main CI [#968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606) completed with eight executable jobs successful; live GPT acceptance was skipped.
+- The adopted business model is **open source + paid services**. This checklist does not authorize a proprietary software-license sale or exclusive rights over MIT-covered code.
+- Root MIT and Python package metadata do not establish uniform licensing for every repository component. The Unity package carries a separate proprietary notice; see [Rights Audit](../docs/RIGHTS_AUDIT.md).
+- Current release manifest has `publish_ready: false`.
 
 ## Evidence classifications
 
-| Area | Current classification | Release interpretation |
+| Area | Current evidence | Release interpretation |
 |---|---|---|
-| Python SDK and package build | Main CI #308 and PR #50 CI #307 | Does not prove current candidate was published |
-| Native C++ core / C ABI | Separate native test process exists | Attach exact release-commit logs and sanitizer results |
-| Portable C# core | Main CI #308 and PR #50 CI #307 | Not Unity Editor or Play Mode verification |
-| Unity integration | Runtime integrated and operational | Release-target qualification remains required |
-| Godot integration | Runtime integrated and operational | Release-target qualification remains required |
-| Unreal | Community source-only; not runtime-verified | Do not claim runtime support |
-| Agent Brain | Development preview | External model required; not production-certified |
-| Live-model evaluation | CLI validation and scripted offline probe; no current live paired run | Not evidence of improvement or superiority |
-| Commercial rights provenance | Unity package source metadata aligned after rights-holder confirmation; full repo/binary/dependency audit pending | Blocking for a fully cleared closed-source distribution |
+| Python SDK and package | Python 3.9–3.12 matrix, distribution build and isolated install checks in main CI #968 | CI-tested for named checks; not every environment |
+| Native C++ core / C ABI | Native consumer and lifecycle tests | Attach exact target-platform build/test evidence |
+| Portable C# core | C# semantic-memory lifecycle job in main CI #968 | Not Unity Editor or Play Mode acceptance |
+| Unity integration | Runtime bridge exists; owner reports Editor/Play Mode issues resolved | Independent logs/artifacts and built-player target qualification are not recorded in the current release evidence |
+| Godot integration | Community 2D bridge and extension source exist | Release-specific version/platform runtime evidence required |
+| Unreal | Community source only | Do not claim runtime support |
+| Agent Brain | Offline runtime contracts and benchmark tooling | Development preview; no broad held-out live-model uplift established |
+| Live-model evaluation | Live GPT CI acceptance was skipped | Not evidence of live-model improvement |
+| Rights and provenance | Root MIT/Python MIT; separate Unity proprietary notice; incomplete full audit | Distribution boundary remains unresolved for Unity package and bundled binary |
 
-## Release-candidate gates
+## Gate A — source and license consistency
 
-### Distribution and metadata
-- [ ] Rebuild wheel and compiled SDK packages from the exact release candidate commit.
-- [ ] Inspect archive contents; exclude generated build/cache artifacts and SENTIENCE source files.
-- [ ] Generate SHA-256 checksums and a software bill of materials.
-- [ ] Verify package metadata, root LICENSE, NOTICE, manifest, README, and release notes agree.
-- [ ] Test compiled deliverables in a clean environment.
-- [ ] Create a tag and release only after all blocking gates pass.
+- [ ] Confirm the exact source commit, version, and release tag.
+- [ ] Verify root README, NOTICE, package metadata, release manifest, rights audit, and release notes describe the same business model.
+- [ ] Preserve all existing license grants and third-party notices.
+- [ ] Complete file-level authorship, contributor, and chain-of-title review for the exact distributed files.
+- [ ] Resolve the Unity package's separate proprietary notice against root MIT and historical grants with qualified legal review.
+- [ ] Verify provenance and third-party contents of the bundled Unity native binary.
+- [ ] Produce an SBOM/dependency inventory for each actual distribution.
+- [ ] Inspect exact archive contents and checksums.
+- [ ] Scan current files and repository history for accidentally committed credentials; a default-branch scan alone is not a history audit.
 
-### Proprietary licensing and provenance
-- [ ] Complete file-by-file copyright, contributor, and license-header review, including historical Apache-2.0, AGPL-3.0, and legacy notices.
-- [x] Record the rights holder's explicit confirmation of ownership/control of ENTITY 8 / SENTIENCE Research and authority to designate new Unity package distributions as proprietary; align package LICENSE, NOTICE, package.json, and all 19 C# source headers. Prior Apache-2.0 grants, if any, remain unaffected.
-- [ ] Verify provenance and third-party contents of the bundled Unity native binary (`Plugins/x86_64/libsentience_core.so`) before including it in a proprietary release.
-- [ ] Review every dependency and third-party notice in the exact distribution archive.
-- [ ] Confirm every component in the closed-source build is owned by the Licensor or can lawfully be distributed in compiled form under its applicable license.
-- [ ] Exclude, replace, or separately comply with any component that cannot be included in the proprietary distribution.
-- [ ] Obtain qualified legal review of the proprietary customer agreement and customer-facing license workflow.
-- [ ] Verify that the release archive contains no SENTIENCE source files unless a separately signed source-access agreement authorizes them.
+## Gate B — technical release qualification
 
-### Unity and Godot integration
-- [x] Unity and Godot runtime integrations are operational.
-- [ ] Run release-candidate-specific regression checks for the declared Unity and Godot targets.
-- [ ] Run release-candidate-specific regression checks for the declared Unity and Godot targets. PR #49 contains Unity lifecycle regression test source, but its current head has no recorded GitHub Actions run in this review.
-- [ ] Pass Edit Mode and Play Mode tests with attached logs.
-- [ ] Validate an existing NPC, action execution feedback, cancellation, duplicate/late feedback, shutdown, missing native library, and fallback to the original controller.
-- [ ] Record reproducible latency, memory, and workload measurements in the real engine. The current synthetic 200-NPC smoke check reports about 23.25 group simulation ticks/second; it is not rendered Unity FPS.
+- [ ] Run the full required CI suite on the exact release candidate.
+- [ ] Record each job as passed, failed, or skipped; do not count skipped jobs as passes.
+- [ ] Build and test the exact native targets and architectures being advertised.
+- [ ] Run the Unity project in the declared Editor version and retain Editor, Edit Mode, and Play Mode logs.
+- [ ] Test the exact Unity package in a clean project and a built player for every advertised platform.
+- [ ] Run Godot tests only for the exact versions/platforms being claimed.
+- [ ] Do not advertise Unreal runtime support without UBT/UHT and runtime evidence.
+- [ ] Record performance with workload, hardware, engine version, seeds, and methodology.
 
-### Agent Brain
-- [ ] Run a preregistered held-out paired evaluation against the same base model without middleware. The current paired benchmark utility requires `OPENAI_API_KEY` and a configured model/provider endpoint; CI currently validates its CLI but does not run the live comparison.
-- [ ] Report task categories, sample size, repetitions, failure cases, latency, token/cost overhead, and uncertainty.
-- [ ] Validate tool allowlists, human approvals, persistence recovery, budgets, audit records, and provider failure handling.
-- [ ] Keep the component labeled development preview until the acceptance criteria are met.
+## Gate C — public open-source release
 
-## Release truth
+- [ ] Verify all project-owned files in the release have a documented license basis.
+- [ ] Include applicable license and third-party notices.
+- [ ] Build source and binary artifacts reproducibly where applicable.
+- [ ] Generate SHA-256 checksums and release notes.
+- [ ] Verify installation from the exact published artifact in a clean environment.
+- [ ] Ensure the release does not imply exclusive ownership of MIT-covered code.
+- [ ] Publish only after the release owner approves the evidence.
 
-- Candidate version: **1.5.1-rc.1**.
-- Project-level policy: **proprietary / closed-source for rights-cleared SENTIENCE-owned components**, subject to file-level rights and third-party audit.
-- Release status: **candidate validation; not a stable published release**.
-- `publish_ready`: **false**.
-- Unity and Godot: fully integrated and operational runtime targets.
-- Agent Brain: development preview; external model required; not production-certified.
-- Unreal: community source-only; no runtime verification.
-- No claim of commercial production readiness is supported until the applicable gates above are evidenced.
+## Gate D — paid services readiness
+
+- [ ] Define each service's scope, deliverables, exclusions, acceptance criteria, and support boundary.
+- [ ] Confirm a legally authorized adult/business operator is responsible for contracting, invoicing, taxes, and customer obligations.
+- [ ] Obtain qualified legal review of the service agreement, IP clauses, confidentiality, liability, and payment terms.
+- [ ] Verify the rights basis for every customer-specific deliverable and third-party component.
+- [ ] Establish support capacity, response expectations, and an operational process before offering an SLA.
+- [ ] Validate demand and pricing through customer discovery; internal planning ranges are not public prices.
+- [ ] Do not claim services are available, accept payment, or promise delivery until the business and legal gates are actually met.
+
+## Existing releases
+
+- `v1.5.2` is published as a GitHub release without attached binary assets.
+- `v1.0.1` has a historical ZIP asset. Its existence is not proof that its contents, provenance, or rights are cleared under the current model.
+- Preserve historical artifacts and applicable recipient rights. Do not silently relabel or delete previously distributed artifacts as a substitute for rights review.
+
+## Current decision
+
+- Release manifest: `publish_ready: false`.
+- Full rights/provenance audit: incomplete.
+- Unity package licensing boundary: unresolved.
+- Paid services operation: not established.
+- No proprietary software sale or paid production distribution is authorized by this checklist.
+
+A release may be marked ready only after the applicable gates above are supported by evidence for the exact artifact and reviewed by the responsible, legally authorized operator.

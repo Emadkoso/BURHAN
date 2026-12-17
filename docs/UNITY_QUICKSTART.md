@@ -1,6 +1,6 @@
 # Unity Quickstart, Performance & Troubleshooting Guide
 
-SENTIENCE is fully integrated and operational with Unity and Godot.
+Unity package and runtime bridge source are present. The project owner reports Unity Editor/Play Mode issues resolved; independent Editor/Play Mode artifacts and built-player qualification are not attached to this guide.
 
 ## 1. Python Quickstart (30 Seconds)
 ```python
@@ -24,7 +24,7 @@ print(cmd.action, cmd.target, cmd.subgoal)
 1. Open `examples/unity/SentienceDemo/` in Unity Hub (references `sentience/bridges/unity/SentienceCognitiveAI/` via UPM).
 2. Open `Assets/Scenes/SentienceDemo.unity` and press **Play**.
 3. For custom scenes, add `SentienceAgent` to any GameObject and assign a `SentienceConfig` ScriptableObject.
-4. SENTIENCE is integrated and operational with Unity.
+4. The Unity integration source is present; owner-reported Editor/Play Mode completion is not a substitute for release-specific validation.
 5. To compile-check the portable C# core and native ABI bindings without Unity, run `dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj`.
 6. To run C# regression checks for low-energy cache diversion and hazard-triggered replanning, run `dotnet run --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0`.
 
@@ -40,4 +40,4 @@ print(cmd.action, cmd.target, cmd.subgoal)
 
 ## العربية
 
-تشرح هذه الصفحة إعداد تكامل Unity، وإرشادات الأداء واستكشاف الأخطاء. SENTIENCE متكامل ويعمل مع Unity.
+تشرح هذه الصفحة إعداد مشروع Unity التجريبي وإرشادات الأداء واستكشاف الأخطاء. وجود الجسر في المصدر وإبلاغ المالك عن حل مشكلات Editor/Play Mode لا يعني اعتماد كل منصة أو إصدار أو بناء نهائي.

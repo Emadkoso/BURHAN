@@ -1,8 +1,9 @@
 # SENTIENCE — Buyer Technical Evidence Report
 
 **Evidence date:** 2026-12-14  
+**Status:** HISTORICAL SNAPSHOT — this report is not the current project status and its CI run numbers, PR states, and release conclusions must not be presented as current. See [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), and [Known Limitations](KNOWN_LIMITATIONS.md) for the current baseline.  
 **Repository:** https://github.com/Emadkoso/Npc-brain-  
-**Purpose:** Separate verified engineering evidence from claims that still require independent validation.
+**Purpose:** Preserve the evidence and limitations recorded on 2026-12-14; distinguish them from later validation.
 
 ## Executive assessment
 

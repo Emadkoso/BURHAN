@@ -2,17 +2,17 @@
 
 ## ملخص بالعربية
 
-يوضح الدليل دمج SENTIENCE مع NPC موجود مع إبقاء التحقق من الأفعال وتنفيذها داخل اللعبة. SENTIENCE متكامل ويعمل مع Unity وGodot.
+يوضح الدليل حدود دمج SENTIENCE مع NPC موجود مع إبقاء التحقق من الأفعال وتنفيذها داخل اللعبة. راجع مصفوفة التوافق وحالة المشروع لتصنيف الأدلة الحالية.
 
 ## Status
 
-SENTIENCE is fully integrated and operational with both Unity and Godot. Unreal remains community-maintained source material without runtime verification.
+Unity runtime bridge and package source are present; the project owner reports Editor/Play Mode issues resolved, but independent Editor/Play Mode artifacts and built-player qualification are not recorded here. Godot 2D bridge and extension source are present; per-version/platform runtime qualification remains required. Unreal remains community-maintained source material without runtime verification.
 
 | Integration | Current evidence | Classification |
 |---|---|---|
 | Native C ABI | External C consumer, lifecycle tests, ASan/LSan command | RUNTIME TESTED |
-| Unity engine integration | SENTIENCE runtime integration with Unity | RUNTIME INTEGRATION |
-| Godot engine integration | SENTIENCE runtime integration with Godot | RUNTIME INTEGRATION |
+| Unity engine integration | Runtime bridge/package source; Editor/Play Mode completion is owner-reported | Owner-reported; independent release evidence pending |
+| Godot engine integration | 2D bridge and extension source are present | Source present; target-specific runtime qualification required |
 | Unreal component (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
 
 These are evidence classifications, not claims about intended capability.
@@ -50,7 +50,7 @@ threats, or arbitrary action sets. Keep unmapped fields in game code.
    library absence before enabling the adapter in a production build.
 6. Disable or remove SENTIENCE and confirm the original NPC still operates.
 
-SENTIENCE is integrated and operational with Unity and Godot. Individual examples and deployment configurations retain their documented technical requirements.
+Unity Editor/Play Mode completion is owner-reported; independent evidence and built-player qualification remain separate checks. Godot bridge source does not establish every engine version, platform, or 3D path.
 See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
 [Unreal](community/UNREAL_EXISTING_NPC_TUTORIAL.md), and
 [Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) implementation notes.
@@ -100,6 +100,6 @@ NPC behavior require their actual engine toolchains.
 
 ## Release gate
 
-SENTIENCE is integrated and operational with Unity and Godot. Production release qualification continues to cover packaging, rights, reliability, and performance for the selected release targets.
+Unity and Godot source integrations exist, but production release qualification remains target-specific and must be supported by exact Editor/runtime, packaging, rights, reliability, and performance evidence.
 Current performance data is intentionally marked unmeasured in the
 [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md).

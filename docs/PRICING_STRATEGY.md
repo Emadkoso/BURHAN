@@ -1,81 +1,72 @@
-# SENTIENCE — Commercial Pricing Policy
+# SENTIENCE — Service Pricing Policy
 
-**Document type:** internal commercial strategy  
-**Status:** adopted target price ranges; not a public offer or checkout configuration  
-**Currency:** USD  
-**Ownership policy:** retain SENTIENCE intellectual property; license use rather than sell the complete project
+**Document type:** internal services-pricing framework  
+**Status:** no public prices, service rates, checkout, or purchasable offer are established.  
+**Business model:** open source + paid services, selected 2026-12-18.
 
 ## 1. Decision
 
-SENTIENCE will be commercialized through limited-use and commercial licenses. The current strategy explicitly excludes an outright sale of the complete project, source-code transfer, or assignment of the underlying intellectual property.
+SENTIENCE revenue is intended to come from professional services around the open-source project, not from charging for access to MIT-covered source code or claiming exclusive ownership of it.
 
-The following ranges are the adopted pricing targets for planning and customer discovery:
+The earlier internal software-license price targets in this document are superseded by the project owner's adoption of the open-source + paid-services model. They must not be reused or presented as prices for services.
 
-| Offer | Target price | Intended channel / buyer |
-|---|---:|---|
-| Unity / Fab developer asset | **$149–$249** | Individual Unity developers and small teams |
-| Cognitive Engine license | **$299–$399** | Developers or teams licensing the broader cognitive runtime |
-| Studio Commercial License | **$999–$2,999** | A studio licensing defined use in its own commercial projects |
+No service price is set by this policy. Do not publish a price list or accept payment until the exact service scope, legal/business operator, billing process, and customer terms are ready.
 
-These are target ranges, not verified market-clearing prices, confirmed sales, or currently purchasable offers. The competitor prices supplied during the pricing discussion have not been independently audited in this repository. Validate comparable products, current listing prices, actual sales evidence where available, marketplace fees, and customer willingness to pay before publishing a final price.
+## 2. Service categories
 
-## 2. Offer boundaries
+Potential services include:
+- Unity/game integration and onboarding.
+- Custom observation/action adapters.
+- Agreed engineering, debugging, profiling, and customization.
+- Maintenance and compatibility support.
+- Technical consulting and developer training.
+- Agent Brain provider/tool integration consulting, accurately described as middleware integration rather than foundation-model development.
 
-### Unity / Fab developer asset — $149–$249
+These are proposed categories, not confirmation that a staffed service operation or support SLA exists.
 
-A narrowly scoped developer-facing Unity package, limited to the platforms and Unity versions that pass release-specific validation. The exact included features, seat count, project count, update entitlement, support period, and redistribution rights must be defined before launch.
+## 3. Estimate method
 
-### Cognitive Engine license — $299–$399
+A future estimate should be based on:
+1. Technical intake and project qualification.
+2. Exact engine version, target platform, and reproducible test environment.
+3. Scope, deliverables, exclusions, milestones, and acceptance criteria.
+4. Engineering effort and risk allowance.
+5. Customer-provided inputs and dependencies.
+6. Support period and response expectations, if any.
+7. Rights review for the exact materials that may be modified or transferred.
+8. Business, tax, invoicing, and legal costs applicable to the authorized operator.
 
-A broader license for the SENTIENCE cognitive runtime. This label does not imply that Agent Brain is a standalone foundation model or that it is production-certified. The SKU must specify exactly which components are included, permitted deployment contexts, model/provider responsibilities, and whether Unity tooling is included.
+Do not quote a fixed price before the scope and acceptance conditions are defined. Do not promise fixed delivery dates or service levels without demonstrated capacity.
 
-### Studio Commercial License — $999–$2,999
+## 4. Rights and delivery boundaries
 
-A negotiated studio-use license. Scope must define the legal customer entity, authorized projects and personnel, compiled redistribution in the studio's own titles, deployment platforms, support boundaries, term, and renewal. Enterprise, OEM, hosted-service, sublicensing, and source-access rights are not automatically included and require separate written terms.
+- MIT-covered code remains available under its applicable MIT terms; paid services do not grant exclusive control over it.
+- Existing Apache-2.0 and other historical grants remain intact.
+- Third-party dependencies and assets remain under their own licenses.
+- The Unity package currently has a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical grants, and public distribution is unresolved. Do not transfer or sublicense it until qualified review resolves the rights position.
+- Customer-owned code and materials remain subject to the customer's rights.
+- New contributions require an explicit, valid ownership/license arrangement before work begins.
 
-## 3. Product and evidence discipline
+A paid service must not be used to disguise an exclusive software license, source-exclusion promise, or automatic relicensing of pre-existing material.
 
-- NPC Brain remains the first commercial product focus: a local decision runtime that proposes inspectable actions while the game retains authority over validation and execution.
-- Agent Brain remains a separately labeled middleware preview until its live-model evaluation and operational release gates are satisfied.
-- Do not market SENTIENCE as a GPT/Claude/Gemini replacement, a foundation model, or as universally superior to Behavior Trees, GOAP, or other NPC systems.
-- Do not claim that deception detection, truth verification, or trust scoring is infallible. Describe only implemented behavior supported by reproducible evaluation, and disclose limitations.
-- A successful native CI build or package assembly does not establish Unity Editor, Play Mode, or customer-project acceptance.
-- Do not claim that a license, checkout, billing, automated key delivery, or support SLA is available until those systems and processes exist.
+## 5. Operational gates
 
-## 4. Intellectual-property and distribution policy
+Before any paid service engagement:
+- An adult legally authorized operator must be responsible for contracts, payment collection, invoicing, taxes, and customer obligations.
+- Qualified counsel must review the customer agreement, IP terms, confidentiality, liability, data handling, and termination provisions.
+- The exact deliverables must have a documented rights basis and third-party notices.
+- Service capacity, milestones, acceptance criteria, and support boundaries must be realistic and documented.
+- A secure process must exist for customer access, code, assets, and confidential information.
 
-1. Retain ownership of SENTIENCE and its project-level intellectual property.
-2. Grant only the specific usage rights stated in the applicable license.
-3. Do not offer an outright sale of the complete project or assignment of its IP under this pricing policy.
-4. Source-code access is excluded by default; any exception requires a separate, explicit decision and rights review.
-5. Do not distribute a closed-source compiled package until the file-by-file rights, contributor, dependency, binary-provenance, and SBOM reviews clear the exact release artifact.
-6. Existing copies distributed under earlier open-source or third-party licenses remain governed by their applicable terms; this policy does not retroactively change them.
+## 6. Current status
 
-## 5. Launch and price-selection gates
+- Model: open source + paid services selected.
+- Service catalogue and planning templates: drafted.
+- Public service prices: none.
+- Checkout/payment collection/invoicing: not established.
+- Authorized contracting operator: not established in the project evidence.
+- Service capacity/support SLA: not established.
+- Complete rights and provenance audit: incomplete.
+- Paid proprietary software release: not authorized.
 
-Before publishing a final price or accepting payment:
-
-- Complete Unity Editor and Play Mode acceptance on each advertised target.
-- Build and inspect the exact compiled release archive; verify platform support and source exclusion.
-- Complete the rights/provenance audit and dependency/SBOM inventory.
-- Validate the offer through developer interviews and bounded design-partner pilots.
-- Define license terms, support scope, update policy, refund handling, taxes, invoicing, and renewal/cancellation processes.
-- Review customer-facing license terms with a qualified legal professional.
-- Choose one launch price inside the applicable range based on measured willingness to pay, support burden, product scope, and marketplace economics.
-
-Until these gates are met, use the ranges for internal planning and discovery only. Do not represent the product as generally available or production-certified.
-
-## 6. Explicit exclusions
-
-This policy does not authorize or price:
-- Sale of the complete repository, source code, or SENTIENCE IP.
-- Exclusive ownership transfer or assignment.
-- OEM, white-label, sublicensing, redistribution as a standalone SDK, or hosted/SaaS rights.
-- Unlimited support, custom development, or guaranteed performance.
-- Any unsupported engine or platform.
-
-Those items require separate evaluation and written approval; they are not implied by any price range above.
-
-## 7. Review cadence
-
-Revisit the ranges after the first qualified design-partner pilots, after the first validated commercial package, and when material competitor or marketplace pricing changes occur. Record the evidence and rationale for any change.
+See [Service Business Model](SERVICE_BUSINESS_MODEL.md), [Service Intake Checklist](SERVICE_INTAKE_CHECKLIST.md), [Service Scope Template](SERVICE_SCOPE_TEMPLATE.md), and [Rights Audit](RIGHTS_AUDIT.md).

@@ -2,11 +2,11 @@
 
 ## ملخص بالعربية
 
-SENTIENCE متكامل ويعمل مع Godot. يوضح هذا الدليل مسار GDExtension وGDScript المتاح.
+يوضح هذا الدليل مسار GDExtension وGDScript المتاح لـ Godot، وحدود التحقق لكل إصدار ومنصة.
 
-## Runtime integration: operational
+## Runtime evidence boundary
 
-SENTIENCE is integrated and operational with Godot.
+A Godot 4.8 demo runtime screenshot is recorded in the repository. This is evidence for that demo run only; it does not establish every Godot version, platform, deployment configuration, or 3D integration path.
 
 ## Current source entry points
 
