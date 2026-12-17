@@ -24,7 +24,7 @@ jobs:
       - name: Upload all death traces and classification report
         uses: actions/upload-artifact@v4
         with:
-          name: sentience-death-forensics-\${{ github.sha }}
+          name: sentience-death-forensics
           path: artifacts/death-forensics/
           if-no-files-found: error
           retention-days: 30
