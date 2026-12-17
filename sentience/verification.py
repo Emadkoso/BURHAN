@@ -129,7 +129,6 @@ def verify(
         return {
             "status": "rejected",
             "source": None,
-            "semantic_verdict": None,
             "rejection_reason": assessment.reason,
         }
 
@@ -138,7 +137,6 @@ def verify(
         return {
             "status": "capability_limited",
             "source": selected.source,
-            "semantic_verdict": None,
             "rejection_reason": "semantic_verification_unavailable",
         }
 
