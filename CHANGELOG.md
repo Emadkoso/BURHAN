@@ -1,3 +1,25 @@
+## Unreleased — Survival-Bet Protocol
+- Replace the no-cache energy ratchet with a strategy-based reserve: reachable-cache hard reserve, five-unit exploration reserve, and one-unit bounded GAMBLE reserve.
+- Add deterministic top-five frontier scoring and three-move commitment when no known cache or win route is feasible at low energy.
+- Add cache/win/blocked/exhausted gamble exits and a final anti-freeze command-boundary fallback that only selects legal non-hazard moves.
+- Extend per-tick traces with gamble mode, reserve, burst, frontier score, wait streak, anti-freeze trigger, and exit reason.
+- Preserve the unchanged hardest benchmark, seed set, node budget, hazard-cost thresholds, Safety Gate, Goal Commitment, and native/Unity bridge. Acceptance remains pending.
+
+## Unreleased — NPC goal commitment and hysteresis
+- Persist the active NPC subgoal and select a replacement only on goal completion, invalidation, explicit world-state events, newly observed goals, or the defined low-energy cache emergency.
+- Add category-priority hysteresis, a four-step same-category improvement requirement, and a 30-step lock after three goal switches within 20 steps.
+- Version observed map changes and bind cached paths to both destination and map version; reuse a valid committed path until a replanning event.
+- Extend decision traces with active-goal, switch-rejection, thrash-lock, map-version, path-reuse, and plan-length diagnostics.
+- Add deterministic regression tests for goal commitment, hysteresis, thrash lock, and map-version invalidation. Benchmark acceptance remains pending.
+
+## Unreleased — Unified NPC hazard safety gate
+- Register directly observed hazards before planning and retain confirmed hazard locations for the episode, including damage feedback under fog.
+- Enforce one final command-boundary safety gate across planned, cached, fallback, escape, and exploration movement.
+- Redirect away from known hazards where a legal non-hazard move exists; restrict blind moves adjacent to known hazards.
+- Add an auditable forced-crossing exception requiring no non-hazard legal neighbor, sufficient post-crossing energy reserve, and strict progress toward a goal, key, or door.
+- Extend per-tick decision JSONL diagnostics and add safety-gate regression tests.
+- Add a separate diagnostic runner that preserves traces for three failing seeds and one successful seed without changing the benchmark itself. Benchmark acceptance remains pending.
+
 ## Unreleased — Hardest NPC benchmark resilience fixes
 - Align the NPC learned hazard cost with the benchmark's 15-point hazard damage.
 - Invalidate blocked paths immediately, blacklist the failed next cell for five steps, and force replanning after blocks or observed map-boundary changes.
@@ -137,3 +159,10 @@
 - Make the default `make test` target run the Agent Brain-focused suite only.
 - Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
 - Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
+
+## Unreleased — NPC resource viability kernel
+- Add bounded safe-distance search over known terrain, treating unknown cells as one energy unit and known hazards, walls, pits, closed doors, and closed gates as impassable.
+- Apply resource-aware win, key-door-goal sequence, reachable-cache, and frontier-exploration selection at goal-selection events.
+- Revalidate committed goals every five ticks and invalidate commitments when energy or newly observed map state makes them infeasible, bypassing the goal-thrash lock only for viability loss.
+- Apply feasibility checks to escape and fallback exploration targets; add per-tick strategy, distance, reserve, feasibility, and rejection diagnostics.
+- Add deterministic regression coverage for safe distance, distant cache rejection, reachable-cache priority, win-first selection, and viability-loss recovery. Benchmark acceptance remains pending.
