@@ -36,20 +36,33 @@ def safe_dist(brain, obs, cell):
     )
 
 
-def classify(row):
-    if row["mode"] == "DIGNITY":
-        return "DIGNITY"
-    if row["nearest_visible_cache_distance"] is not None and row["nearest_visible_cache_distance"] <= row["energy"] - 2 and row["selected_goal_kind"] != "cache":
-        return "CACHE_VISIBLE_IGNORED"
+def classify(trace):
+    row = trace[-1]
+    meaningful_modes = {"GAMBLE", "EXPLORE", "WIN", "SEED", "DIGNITY", "SURVIVE_CACHE"}
+    mode_at_death = next((r["mode"] for r in reversed(trace) if r["mode"] in meaningful_modes), row["mode"])
+    for candidate in reversed(trace[-8:]):
+        if (
+            candidate["nearest_visible_cache_distance"] is not None
+            and candidate["nearest_visible_cache_distance"] <= candidate["energy"] - 2
+            and candidate["selected_goal_kind"] != "cache"
+        ):
+            return mode_at_death, "CACHE_VISIBLE_IGNORED"
     if row["nearest_known_cache_distance"] is not None and row["nearest_known_cache_distance"] > row["energy"] - 2:
-        return "CACHE_TOO_FAR"
-    if row["mode"] == "GAMBLE" and row["known_cache_count"] == 0 and row["visible_cache_count"] == 0:
-        return "GAMBLE_BLIND"
-    if row["reachable_frontier_count"] == 0:
-        return "EXPLORE_EXHAUSTED"
-    if row["mode"] == "GAMBLE":
-        return "GAMBLE_BLIND"
-    return "EXPLORE_EXHAUSTED"
+        return mode_at_death, "CACHE_TOO_FAR"
+    if mode_at_death == "DIGNITY":
+        return mode_at_death, "DIGNITY"
+    if mode_at_death == "GAMBLE" and row["known_cache_count"] == 0 and row["visible_cache_count"] == 0:
+        return mode_at_death, "GAMBLE_BLIND"
+    exhausted = [
+        r for r in trace[-12:]
+        if r["energy"] >= 5 and r["reachable_frontier_count"] == 0
+        and r["ticks_since_last_new_cell_revealed"] >= 5
+    ]
+    if len(exhausted) >= 3:
+        return mode_at_death, "EXPLORE_EXHAUSTED"
+    if mode_at_death == "GAMBLE":
+        return mode_at_death, "GAMBLE_BLIND"
+    return mode_at_death, "EXPLORE_EXHAUSTED"
 
 
 def run_seed(seed, max_nodes, output):
@@ -126,9 +139,11 @@ def run_seed(seed, max_nodes, output):
     }
     if env.dead and trace:
         death_row = dict(trace[-1])
-        death_row["death_classification"] = classify(death_row)
-        result["death_classification"] = death_row["death_classification"]
-        result["death_mode"] = death_row["mode"]
+        death_mode, death_classification = classify(trace)
+        death_row["mode_at_death"] = death_mode
+        death_row["death_classification"] = death_classification
+        result["death_classification"] = death_classification
+        result["death_mode"] = death_mode
         result["energy_at_last_decision"] = death_row["energy"]
         (output / f"death-seed-{seed:02d}.jsonl").write_text(
             "".join(json.dumps(item, sort_keys=True) + "\n" for item in trace),
