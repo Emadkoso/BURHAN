@@ -209,7 +209,7 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
     selection_diagnostics = []
     for step in range(STEP_BUDGET):
         command = brain.step(observation(position, step, last_event, design))
-        if command.action.value == "interact":
+        if command.action.value == "INTERACT":
             final_interactions += 1
             if command.subgoal.startswith("provisional_claim_"):
                 unverified_final_interactions += 1
