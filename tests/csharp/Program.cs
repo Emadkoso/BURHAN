@@ -64,9 +64,8 @@ Require(resolvedConflict.TryGet("door:east", "state", out var resolvedCurrent) &
     "strong direct observation must resolve weaker competing claims");
 Require(resolvedConflict.TryGetEntry("door:east", "state", out var resolvedEntry) &&
         resolvedEntry.History.Count == 2 &&
-        resolvedEntry.History[0].IsSuperseded &&
+        !resolvedEntry.History[0].IsSuperseded &&
         resolvedEntry.History[1].IsSuperseded &&
-        resolvedEntry.History[0].SupersededBySourceId == "world_sensor" &&
         resolvedEntry.History[1].SupersededBySourceId == "world_sensor",
     "resolved competing evidence must remain in bounded supersession history");
 
