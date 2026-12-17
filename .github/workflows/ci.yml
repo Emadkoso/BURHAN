@@ -10,6 +10,17 @@ permissions:
   contents: read
 
 jobs:
+  npc-semantic-memory-csharp:
+    name: NPC semantic memory lifecycle (C#)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Compile and exercise the production semantic-memory source
+        run: dotnet run --project tests/csharp/SemanticMemoryStoreHarness.csproj --configuration Release
+
   python-sdk-and-benchmarks:
     runs-on: ubuntu-22.04
     strategy:
