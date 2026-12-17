@@ -195,7 +195,9 @@ The current research branch contains a controlled 60-seed integration diagnostic
 - Same signs from previously unseen sources: **0/60 reached**.
 - No-sign control: **0/60 reached**.
 - The two control groups exhausted the 40-step episode budget: **0 deaths, 60 timeouts** in each group. They did not die from hazards or energy depletion; this fixture has neither.
-- Source IDs are randomized opaque identifiers. Separate component probes cover source drift, 20% observation noise, and an unseen source.
+- In a separate NPCBrain decision-path drift probe, a source first earned six verified supports (trust `0.754853`), then its next claim was contradicted. Trust fell to `0.251941` after that first contradiction, and the next decision no longer selected its claim (`trusted_claim_goal` → `frontier`).
+- A component-only 6-true/4-false drift probe also crossed below the `0.45` selection threshold on the first false observation. A 20%-noise source finished at `0.474421`, narrowly above the threshold; a new source starts at `0.35`.
+- Source IDs are randomized opaque identifiers.
 
 This is evidence that calibrated trust can affect NPCBrain decisions and task completion in this specific open-grid fixture. It is **not** evidence of superiority on `hardest_test.py`, adversarial navigation, survival, or general real-world performance. The research changes are in [PR #100](https://github.com/Emadkoso/Npc-brain-/pull/100), which remains unmerged pending broader evaluation.
 
