@@ -22,6 +22,6 @@
   ],
   "release_status": "release_candidate_validation",
   "license": "MIT for project-owned materials only; third-party and historical notices remain applicable",
-  "source_available_on_main; not yet published to PyPI",
+  "source_distribution": "source_available_on_main; not yet published to PyPI",
   "commercial_distribution": "compiled_deliverables_only_after_rights_audit"
 }
