@@ -37,6 +37,7 @@ class Navigator:
         self.cached_path: Optional[List[Coord]] = None
         self._cached_index: Dict[Coord, int] = {}
         self.cached_goal: Optional[Coord] = None
+        self.cached_map_version: int = -1
         self.last_plan_step: int = -999
         self.replans_per_episode: int = 0
         self.info_loss_decisions: int = 0
@@ -46,13 +47,16 @@ class Navigator:
         self.cached_path = None
         self._cached_index.clear()
         self.cached_goal = None
+        self.cached_map_version = -1
         self.last_plan_step = -999
         self.replans_per_episode = 0
         self.info_loss_decisions = 0
         self.total_nodes_expanded = 0
 
-    def _set_cached_path(self, path: Optional[List[Coord]]) -> None:
+    def _set_cached_path(self, path: Optional[List[Coord]], map_version: Optional[int] = None) -> None:
         self.cached_path = path
+        if map_version is not None:
+            self.cached_map_version = map_version
         if path is not None:
             self._cached_index = {c: i for i, c in enumerate(path)}
         else:
@@ -115,7 +119,7 @@ class Navigator:
             and not belief_store.boundary_changed
             and self.cached_path is not None
             and self.cached_goal == goal
-            and (step - self.last_plan_step) < self.budget.re_plan_interval
+            and self.cached_map_version == belief_store.map_version
         ):
             idx = self._cached_index.get(start)
             if idx is not None and idx + 1 < len(self.cached_path):
@@ -176,7 +180,7 @@ class Navigator:
 
             if curr == goal:
                 path = self._reconstruct(came_from, curr)
-                self._set_cached_path(path)
+                self._set_cached_path(path, belief_store.map_version)
                 self.total_nodes_expanded += nodes_expanded
                 return PlanResult(path=path, nodes_expanded=nodes_expanded, replanned=True, info_loss=False, algorithm="A*")
 
@@ -222,10 +226,10 @@ class Navigator:
         self.total_nodes_expanded += nodes_expanded
         if info_loss and best_partial != start:
             partial_path = self._reconstruct(came_from, best_partial)
-            self._set_cached_path(partial_path)
+            self._set_cached_path(partial_path, belief_store.map_version)
             return PlanResult(path=partial_path, nodes_expanded=nodes_expanded, replanned=True, info_loss=True, algorithm="A*")
 
-        self._set_cached_path(None)
+        self._set_cached_path(None, belief_store.map_version)
         return PlanResult(path=None, nodes_expanded=nodes_expanded, replanned=True, info_loss=info_loss, algorithm="A*")
 
     def find_frontier_bfs(
