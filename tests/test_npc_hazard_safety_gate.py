@@ -223,9 +223,9 @@ def test_goal_thrash_lock_rejects_non_emergency_switch():
         1, [CellPerception(x=8, y=8, tile_type=TileType.KEY.value)]
     )
     brain._active_goal = type("Goal", (), {
-        "kind": "frontier", "cell": (10, 10), "priority": 1, "set_at_step": 1
+        "kind": "frontier", "cell": (8, 8), "priority": 1, "set_at_step": 1
     })()
-    brain._active_destination = (10, 10)
+    brain._active_destination = (8, 8)
     brain._active_subgoal = "frontier"
     brain._goal_switch_steps.extend([1, 4, 7])
     brain._goal_lock_until = 30
@@ -233,7 +233,7 @@ def test_goal_thrash_lock_rejects_non_emergency_switch():
         _observation(step=10, position=(1, 1), last_action_event="wall_shift"),
         {"existing_map_changes": 1},
     )
-    assert (kind, cell) == ("frontier", (10, 10))
+    assert (kind, cell) == ("frontier", (8, 8))
     assert brain._switch_rejected_reason == "goal_thrash_lock"
     assert brain._goal_thrash_lock_active is True
 
