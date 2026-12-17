@@ -8,7 +8,7 @@
   "commit_created": false,
   "publish_ready": false,
   "engine_classifications": {
-    "unity": "OFFICIAL TARGET; UNITY EDITOR AND PLAY MODE VERIFICATION PENDING",
+    "unity": "OFFICIAL TARGET; UNITY EDITOR AND PLAY MODE COMPLETION REPORTED BY PROJECT OWNER; INDEPENDENT EVIDENCE AND BUILT-PLAYER PLATFORM QUALIFICATION NOT RECORDED HERE",
     "unreal": "COMMUNITY-MAINTAINED, SOURCE-LEVEL ONLY, NO RUNTIME VERIFICATION",
     "godot": "COMMUNITY-MAINTAINED, SOURCE-LEVEL ONLY, NO RUNTIME VERIFICATION",
     "native_c": "RUNTIME TESTED; RELEASE QUALIFICATION MUST BE RECORDED SEPARATELY"
@@ -23,5 +23,5 @@
   "release_status": "release_candidate_validation",
   "license": "MIT for project-owned materials only; third-party and historical notices remain applicable",
   "source_distribution": "source_available_on_main; not yet published to PyPI",
-  "commercial_distribution": "compiled_deliverables_only_after_rights_audit"
+  "commercial_distribution": "open_source_plus_paid_services; no_paid_proprietary_software_release_authorized; customer_material_transfer_requires_rights_review"
 }

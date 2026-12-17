@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sentience-npc"
 version = "1.5.2"
-description = "Proprietary dual cognitive runtime: offline deterministic NPC AI SDK plus a model-agnostic Agent Brain preview, with C++17 and Python interfaces."
+description = "Open-source cognitive runtime for game NPCs and structured agents, with paid integration and engineering services offered separately."
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}

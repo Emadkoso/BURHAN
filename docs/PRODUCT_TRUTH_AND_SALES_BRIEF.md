@@ -1,6 +1,6 @@
 # SENTIENCE — Product Truth, Positioning, and Sales Brief
 
-**Document date:** 2026-12-15  
+**Document date:** 2026-12-18  
 **Applies to:** repository state on the documentation branch, based on `main`  
 **Authority:** This brief consolidates product positioning. For exact validation details, consult [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), [Known Limitations](KNOWN_LIMITATIONS.md), [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md), and [Rights Audit](RIGHTS_AUDIT.md).
 
@@ -33,13 +33,13 @@ It does not contain, train, or replace an LLM. No broad paired held-out live-mod
 | NPC runtime | Local/offline decision path; deterministic behavior is an explicit design goal and tested in defined harnesses | Universal bitwise determinism across every OS/compiler/CPU |
 | Native core | C++17 core and C ABI with native consumer/lifecycle tests | All game-engine bridges are validated by native tests |
 | Python SDK | CI-tested Python 3.9–3.12 in the recorded baseline | Every possible Python/platform combination |
-| Unity | Runtime integration exists; portable C# CI checks; recent lifecycle hardening source/tests are present in repository history | Every sample/scene or release target has passed Unity Editor and Play Mode acceptance |
+| Unity | Runtime integration exists; portable C# CI checks pass in the recorded workflow; project owner reports Unity Editor and Play Mode issues resolved | Independent Unity Editor/Play Mode logs and built-player/platform qualification are not recorded in this brief; do not claim every sample or target is independently validated |
 | Godot | Runtime integration exists; documented bridge targets Node2D/CharacterBody2D; Windows extension binary routing was updated in repository history | Godot 3D/Node3D support or cross-platform performance certification |
 | Unreal | Community/source material | A working, runtime-validated Unreal integration |
 | Agent Brain | Offline runtime-contract tests, memory/tool/approval controls and persistence behavior | Proven live-model reasoning uplift, production certification, or autonomous truth verification |
 | AL-MIZAN | Assesses evidence metadata supplied by the host and can ACCEPT/ABSTAIN/CONFLICT | Independent proof that a source or claim is objectively true |
 | Performance | Historical Python/native measurements with disclosed workload and limits | Rendered game FPS, engine-bridge performance, or universal NPC capacity |
-| Commercial readiness | Productization plan and a bounded Unity design-partner direction exist | Existing paying customers, implemented checkout/licensing automation, or production launch readiness |
+| Commercial readiness | Open-source + paid-services model selected; services planning templates drafted | Paid service operation, authorized contracting, billing/invoicing, support capacity, customer contracts, complete rights clearance, or a paid proprietary release |
 
 The latest repository history identified during this review includes Unity interaction-handler lifecycle hardening, multi-agent TII persistence-isolation regression coverage, and Godot Windows extension routing. These are code-history facts, not a substitute for reviewing the corresponding CI artifacts and actual engine runtime acceptance.
 
@@ -71,9 +71,9 @@ A Behavior Tree may remain the better choice for simple, stable, hand-authored b
 
 Use the [NPC Brain Demo Evaluation Protocol](DEMO_EVALUATION_PROTOCOL.md) to run a fair, pre-registered comparison. It is a test plan, not a completed demo or performance result.
 
-## 6. Recommended first offer
+## 6. Recommended first service
 
-**Unity NPC Brain Design-Partner Pilot** — a bounded technical evaluation, not a claim of a generally production-ready SDK.
+**Unity NPC Brain Integration Assessment** — a scoped engineering service around the publicly accessible project, not a proprietary software license or a claim of a generally production-ready SDK.
 
 Suggested pilot scope:
 1. One existing NPC archetype and one bounded gameplay scenario.
@@ -83,7 +83,7 @@ Suggested pilot scope:
 5. Compare both approaches on the same scenarios, seeds, hardware, and acceptance criteria.
 6. Deliver reproducible logs and a written go/no-go report.
 
-Do not promise a fixed price, delivery date, support SLA, or compatibility target until the exact scope, release package, rights, and customer requirements are reviewed.
+Do not promise a fixed price, delivery date, support SLA, or compatibility target until the exact scope, technical fit, deliverable rights, and customer requirements are reviewed. Any paid work requires an adult legally authorized operator and qualified legal review.
 
 ## 7. Customer-facing short pitch
 
@@ -115,9 +115,9 @@ Not yet. The Agent Brain utility claim requires a controlled, held-out paired li
 
 ## 9. Commercial and rights status
 
-The intended model for new rights-cleared releases is proprietary compiled deliverables under a signed commercial agreement. The repository is public today; do not describe it as confidential or as a trade secret. Prior copies and files with independent/historical licenses remain subject to their applicable terms.
+The adopted model is **open source + paid services**, not proprietary software licensing. The repository-root LICENSE and Python package metadata declare MIT for project-owned material, but component-level notices differ. The Unity package currently contains a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved. Do not describe the entire repository or Unity package as uniformly open source, closed-source, confidential, or a trade secret until qualified review resolves the discrepancy.
 
-The rights audit is incomplete. Binary provenance, complete file/contributor ownership, dependency licensing, SBOM, exact release-archive inspection, and qualified legal review remain outstanding. Pricing, checkout, invoicing, support operations, renewal, and automated license delivery are not implemented.
+The rights audit is incomplete. Binary provenance, complete file/contributor ownership, dependency licensing, a complete SBOM, exact deliverable inspection, and qualified legal review remain outstanding. Paid services are not commercially launched; authorized contracting, billing/invoicing, support operations, and service capacity are not established. No paid proprietary software release is authorized under the adopted model.
 
 ## 10. Message discipline
 

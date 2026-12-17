@@ -1,13 +1,13 @@
 # SENTIENCE NPC Brain — Commercial Offer Definition
 
 **Document type:** internal product and sales specification  
-**Status:** design-partner offer definition; not a public availability or production-readiness claim  
-**Product priority:** first commercial product  
-**Last updated:** 2026-12-15
+**Status:** proposed services offer; not a public availability or production-readiness claim  
+**Product priority:** first focus for paid integration and engineering services  
+**Last updated:** 2026-12-18
 
 See [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) for the consolidated evidence-backed product definition, cross-component boundaries, and customer-facing claim rules.
 
-## 1. The product we will sell first
+## 1. The first service offering
 
 **Working name:** SENTIENCE NPC Brain for Unity
 
@@ -39,21 +39,21 @@ Do not promise that SENTIENCE replaces behavior trees, GOAP, navigation, physics
 
 **Not the first target:** a large live-service game, console certification workflow, multiplayer authoritative simulation, broad combat AI replacement, or an engine-agnostic SDK rollout.
 
-## 4. Offer format: paid design-partner pilot
+## 4. Offer format: scoped paid services
 
-Before general availability, sell a scoped technical pilot rather than an unrestricted production license.
+The adopted model is paid professional services around open-source software—not a proprietary software license. Start with a scoped technical assessment or integration engagement only after legal, business, and rights gates are met.
 
 | Element | Pilot definition |
 |---|---|
 | Duration | 2–4 weeks after technical kickoff; scheduling depends on access to a test project |
 | Scope | One Unity project, one NPC archetype, one bounded gameplay scenario |
-| Deliverables | Private compiled evaluation package when packaging gates pass; integration guidance; agreed sample; test report; issue list and next-step recommendation |
+| Deliverables | Agreed integration work, adapter or patch where authorized, setup guidance, test report, issue list, and handover notes; code remains under its applicable license unless a separately reviewed agreement validly states otherwise |
 | Customer input | Unity project or isolated reproduction, NPC observation/action contract, target Unity version/platform, named technical contact |
 | Success evidence | Project opens, sample runs in the agreed environment, decisions are inspectable, game-side action validation remains authoritative, agreed test cases pass |
-| Exclusions | Source-code access, unlimited support, additional engines, broad production deployment, bespoke model hosting, guaranteed game outcomes |
-| Conversion | Studio license or expanded integration scope only after acceptance and a separately signed agreement |
+| Exclusions | Exclusive rights to MIT-covered code, automatic relicensing, unlimited support, additional engines, broad production guarantees, bespoke model hosting, guaranteed game outcomes |
+| Conversion | Follow-on integration, maintenance, or customization scope under a separately reviewed services agreement |
 
-Do not promise a compiled pilot package until the exact package has passed the distribution, rights, and target-runtime gates. Until then, discovery interviews and technical scoping are appropriate; a customer should not be told that a production-ready SDK is available.
+Do not promise transfer of source, binaries, or assets until the exact materials pass rights/provenance review and the agreement is legally reviewed. Discovery and non-binding technical scoping may precede paid delivery.
 
 ## 5. Technical scope and current product boundaries
 
@@ -66,33 +66,35 @@ Do not promise a compiled pilot package until the exact package has passed the d
 - `SentienceAgent` is a tilemap-oriented demo component and is not a universal drop-in for arbitrary NPC controllers.
 - `SentienceExistingNpcBridge` exposes observation and action-executor interfaces. A real game must provide and validate those components.
 - The tutorial currently does not supply a verified, reusable NavMeshAgent or CharacterController executor.
-- Unity Editor, Edit Mode, Play Mode, and built-player verification are still required. Portable .NET checks are not substitutes.
+- Unity Editor and Play Mode completion has been reported by the project owner. This is owner-reported status; retain any project-side evidence separately, and do not describe it as an independently audited CI result. Built-player/platform verification remains a separate check.
 - The game must validate each action and report truthful acceptance/completion/failure feedback.
 - Unreal and Godot are not part of this offer.
 
-## 6. Product packaging requirements
+## 6. Customer deliverable requirements
 
-A customer-facing package must:
+Any code, binary, asset, or document transferred as a service deliverable must:
 1. Be built from a pinned, tagged commit.
-2. Contain only the intended compiled/object-code deliverables and required runtime assets; no SENTIENCE source by default.
+2. Identify whether each item is source, binary, asset, or documentation; do not promise source exclusion or compiled-only delivery unless actually produced and verified.
 3. Include package metadata, version, supported Unity version, supported platform, install instructions, compatibility notes, and a license notice.
 4. Include SHA-256 checksums and an SBOM/dependency inventory.
 5. Be tested in a clean Unity project and on the declared target platform.
 6. Include a minimal working sample and a troubleshooting guide.
 7. Have a release-specific test report and known-limitations statement.
-8. Be distributed only after the complete rights/provenance audit and legal review of the customer agreement.
+8. Be transferred only after rights/provenance review for the exact materials and qualified legal review of the customer agreement.
 
 ## 7. Commercial structure
 
-Adopt the following target ranges for internal planning and customer discovery; they are not yet public offers or configured checkout prices. See [SENTIENCE Pricing Strategy](PRICING_STRATEGY.md) for scope, exclusions, and release gates.
+Revenue is intended to come from services, not paid access to the MIT-covered code. Proposed service categories:
+- Unity/game integration and onboarding.
+- Custom observation/action adapters.
+- Agreed engineering, customization, debugging, and profiling.
+- Maintenance, compatibility upgrades, and support.
+- Technical consulting and developer training.
+- Agent Brain provider/tool integration consulting, without claiming it is a foundation model.
 
-- **Unity / Fab developer asset — $149–$249:** individual developer or small-team package, with exact seats, projects, platforms, updates, and compiled redistribution rights defined before launch.
-- **Cognitive Engine license — $299–$399:** broader runtime license; included components and permitted deployment contexts must be explicit. This does not imply that Agent Brain is a foundation model or production-certified.
-- **Studio Commercial License — $999–$2,999:** studio-use license with named entity, authorized projects/personnel, and compiled distribution in the studio's own titles defined in writing.
+Fees must be quoted against a defined scope, estimated effort, acceptance criteria, schedule, and support period. No public price list, checkout, billing, invoicing, or support operation is currently established. Do not reuse historical software-license price targets as service prices.
 
-Enterprise, OEM, hosted-service, sublicensing, and source-access rights are not included automatically and require separate evaluation. The ranges are targets, not final public prices; willingness to pay, release readiness, and license terms must be validated.
-
-The first paid pilot is a scoped services-plus-evaluation agreement. The contract must clearly define deliverables, permitted use, duration, support, confidentiality, feedback rights, liability, and termination. Obtain qualified legal review before signing.
+A qualified lawyer must review the services agreement, including ownership and licensing of pre-existing code, new contributions, customer materials, confidentiality, liability, payment, and termination. Customer contracts and financial/legal commitments must be handled by an adult legally authorized to act for the project.
 
 ## 8. Discovery questions and qualification
 
@@ -105,7 +107,7 @@ A lead is qualified only when the team can answer:
 - What measurable result would justify paying for the pilot?
 - Who owns technical integration and acceptance?
 
-Decline or defer projects requiring unverified platforms, unsupported engines, source-code delivery, or claims outside the documented scope.
+Decline or defer projects requiring unverified platforms, unsupported engines, exclusive rights to MIT-covered code, unclear IP ownership, or claims outside the documented scope.
 
 ## 9. Pilot acceptance scorecard
 
@@ -125,22 +127,22 @@ Set thresholds with the customer before the pilot. Never report targets as achie
 
 ## 10. Go-to-market sequence
 
-1. Finish the Unity sample and actual Editor/Play Mode validation.
-2. Complete the package build, native-platform matrix, rights audit, SBOM, and source-exclusion checks.
+1. Keep Unity integration evidence current; record owner-reported Editor/Play Mode completion accurately and do not mislabel it as independent CI evidence.
+2. Complete the file-level rights audit, native-binary provenance review, dependency/SBOM inventory, and deliverable inspection.
 3. Prepare a 3–5 minute demo video and a one-page technical brief based only on verified behavior.
 4. Conduct 10–15 discovery conversations with Unity developers/studios; do not imply endorsement.
 5. Select one or two design partners whose project matches the verified platform and use case.
-6. Run a bounded pilot, publish only approved and measured results, then decide whether to open a paid stable release.
+6. Run a bounded services engagement only after legal/business authorization and rights clearance; publish only approved and measured results.
 
-## 11. Current sales status
+## 11. Current services status
 
-- Product definition: drafted.
-- Customer segment: initial hypothesis; not market-validated.
-- Paid design-partner pilot: defined on paper; no customer or contract implied.
-- Unity runtime: not yet verified in Unity Editor/Play Mode.
-- Compiled closed-source distribution: not yet release-qualified.
+- Business model: open-source + paid services selected by the project owner on 2026-12-18.
+- Service catalogue: proposed; service capacity and operating process not yet evidenced.
+- Customer discovery: not yet market-validated.
+- Paid services: not commercially launched; no customer or contract implied.
+- Unity Editor/Play Mode completion: reported by the project owner; no independent evidence is attached to this offer document.
 - Complete rights/dependency/binary audit: pending.
-- Target pricing ranges: adopted internally; final public prices, checkout, billing, invoicing, and automated license delivery are not set up.
-- Stable commercial release: not available.
+- Legal contracting, billing, invoicing, tax setup, and support operations: not established.
+- Paid proprietary software release: not authorized under the adopted model.
 
-**Current external positioning:** "SENTIENCE is preparing a private Unity NPC Brain design-partner evaluation. Availability is subject to target-project and platform qualification." Do not advertise a production-ready or generally available SDK yet.
+**Current external positioning:** "SENTIENCE is an open-source project with planned paid integration and engineering services. Service availability depends on scope, rights review, and business/legal setup." Do not advertise an exclusive, closed-source, or generally available proprietary SDK.

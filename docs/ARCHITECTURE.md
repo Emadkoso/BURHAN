@@ -86,7 +86,7 @@ The host retains authority over game actions, user identity, provider credential
 
 ## 5. Support and validation status
 
-- **Runtime integrations:** SENTIENCE is integrated and operational with Unity and Godot; see the compatibility matrix for scope and evidence boundaries.
+- **Engine integrations:** Unity and Godot bridge/package source is present. Unity Editor/Play Mode completion is owner-reported; independent Editor/Play Mode artifacts and built-player qualification are not recorded here. Godot runtime qualification remains version/platform-specific. See the compatibility matrix for exact evidence boundaries.
 - **Native C ABI and portable C# core:** tested by their respective CI checks; those checks are separate from the Unity and Godot runtime integrations.
 - **Unreal:** community-maintained source material only; not runtime-verified.
 - **Agent Brain:** development preview; no production certification and no broad real-model capability claim.

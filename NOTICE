@@ -1,17 +1,29 @@
-SENTIENCE — THIRD-PARTY AND RIGHTS NOTICE
+SENTIENCE — PROJECT AND THIRD-PARTY RIGHTS NOTICE
 
-Copyright (c) 2026 Emad Koso. All rights reserved in SENTIENCE-owned material
-to the extent those rights are held by the copyright holder.
+The project owner's adopted business model is open source plus paid services.
 
-The intended licensing model for SENTIENCE-owned material in new,
-rights-cleared releases is proprietary and closed-source. The repository-root
-LICENSE describes the scope and limitations of that notice.
+The repository-root LICENSE grants rights under the MIT License to project-owned
+materials within its stated scope. The Python package metadata also declares
+MIT. These grants do not override third-party licenses, contributor rights,
+or separate file/package notices.
 
-Third-party dependencies, contributor-owned material, and bundled components
-may carry independent license terms. Those terms are not changed by this
-project-level notice. A file-by-file provenance, contributor, and dependency
-audit is required before representing an entire distribution as exclusively
-proprietary or shipping a closed-source build.
+IMPORTANT COMPONENT-LEVEL EXCEPTION:
+The Unity package at
+sentience/bridges/unity/SentienceCognitiveAI/
+currently contains a separate proprietary LICENSE and NOTICE. Their
+interaction with the root MIT grant, historical Apache-2.0 grants, public
+source availability, and prior distributions has not been legally resolved.
+Do not assume that the Unity package is covered by the root MIT grant, and do
+not represent the entire repository or Unity package as uniformly open source
+until a qualified rights review resolves this discrepancy.
 
-For the applicable terms of a specific file, inspect that file's own header
-and the corresponding third-party license materials.
+Third-party dependencies, contributor-owned material, bundled binaries, and
+assets may carry independent license terms. Preserve all applicable notices.
+No later project notice retroactively withdraws rights already granted to
+recipients.
+
+The intended revenue model is paid integration, custom adapters, engineering,
+maintenance/support, training, and consulting—not exclusive access to
+MIT-covered code. Customer deliverables require an exact-materials rights
+review, dependency inventory, binary provenance review where applicable, and
+appropriate legal review before transfer.

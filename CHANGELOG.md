@@ -1,12 +1,13 @@
-## Unreleased — Commercial rights audit clarification
-
 ## Unreleased
 
-- Reduce redundant GitHub Actions work by cancelling superseded runs, avoiding duplicate feature-branch push and pull-request CI, and using boundary Python versions on pull requests while retaining the full matrix on `main`.
+- Adopt the open-source + paid-services model; clarify the MIT/non-exclusive code boundary and prohibit paid proprietary software releases under the current decision.
+- Align the commercial plan, rights audit, NPC Brain services offer, README, package description, and release manifest with the adopted model.
+- Record Unity Editor/Play Mode completion as project-owner-reported, not independently audited CI evidence; built-player/platform qualification remains separate.
+- Reduce redundant GitHub Actions work through concurrency cancellation and avoid duplicate feature-branch push and pull-request CI.
 - Run native Linux/Windows build and package validation on pushes and pull requests targeting `main`.
-- Correct the rights audit to reflect the current root MIT license and Python package metadata, separately from the Unity package's proprietary notice.
-- Document compiled-only Unity distribution constraints and the outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
-- No product code, license grant, source header, or commercial release artifact is changed by this documentation update.
+- Correct the rights audit to reflect root MIT and Python package metadata separately from the Unity package's proprietary notice.
+- Document outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
+- No product code, license grant, source header, or commercial release artifact is changed by the documentation update.
 - Do not describe the entire public repository or Python distribution as closed-source, and do not treat this change as authorization for paid commercial distribution.
 
 ## Unreleased — first-user quickstart and package validation

@@ -41,6 +41,6 @@ See [API Reference](docs/API_REFERENCE.md), [Architecture](docs/ARCHITECTURE.md)
 
 Benchmark results are workload-specific. The reported synthetic Spy Navigation comparison (78/100 for SENTIENCE versus 62/100 for Smart A*) is not a general performance guarantee. Trust-calibration results are episode-level threshold outcomes, not a universal source-trust accuracy score. Live-LLM acceptance and real-hardware safety certification have not been established.
 
-## License
+## License and services
 
-MIT for project-owned materials. Third-party components, bundled binaries, assets, and files carrying separate notices remain under their respective terms. See [LICENSE](LICENSE) and [docs/RIGHTS_AUDIT.md](docs/RIGHTS_AUDIT.md).
+SENTIENCE follows an **open-source + paid-services** business model. The root project and Python package declare MIT for project-owned materials, while third-party components and separately noticed files retain their own terms. Important: the Unity package currently contains a separate proprietary notice whose relationship to the root MIT grant and historical grants remains unresolved; do not assume the entire repository or Unity package is uniformly open source until the rights review is complete. Planned paid services include integration, custom adapters, engineering, maintenance/support, training, and consulting—not exclusive access to MIT-covered code. Services are not yet commercially launched. See [LICENSE](LICENSE), [NOTICE](NOTICE), [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md), [Service Intake Checklist](docs/SERVICE_INTAKE_CHECKLIST.md), [Service Scope Template](docs/SERVICE_SCOPE_TEMPLATE.md), and [Rights Audit](docs/RIGHTS_AUDIT.md).

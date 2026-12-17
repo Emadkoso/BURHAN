@@ -2,11 +2,11 @@
 
 ## ملخص بالعربية
 
-يشرح الدليل ربط ملاحظات NPC موجودة بجسر Unity مع إبقاء الحركة والتنفيذ داخل اللعبة. SENTIENCE متكامل ويعمل مع Unity.
+يشرح الدليل ربط ملاحظات NPC موجودة بجسر Unity مع إبقاء الحركة والتنفيذ داخل اللعبة. تكامل Unity موجود في المصدر، وإكمال Editor/Play Mode مُبلغ عنه من مالك المشروع.
 
-## Runtime integration: operational
+## Runtime evidence boundary
 
-SENTIENCE is integrated and operational with Unity.
+The Unity package and bridge source are present. The project owner reports Editor/Play Mode issues resolved; independent Editor/Play Mode artifacts and built-player/platform qualification are not recorded in this guide. The concrete NavMesh sample is source-level guidance and is not a universal adapter.
 
 ## Current source entry points
 
@@ -53,7 +53,7 @@ env -u LD_LIBRARY_PATH dotnet run --no-build \
 
 These compile/test the portable runtime ABI consumer only. They do not compile
 the Unity `MonoBehaviour` bridge, open a Unity project, load the plugin in
-Editor, or validate an existing NPC. SENTIENCE is integrated and operational with Unity; the portable checks below validate the managed runtime ABI.
+Editor, or validate an existing NPC. The portable checks below validate the managed runtime ABI only; they do not establish Unity Editor, Play Mode, or built-player acceptance.
 
 
 ## Existing NPC NavMesh sample
