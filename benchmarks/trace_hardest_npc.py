@@ -39,32 +39,45 @@ def _classify(rows):
     if not rows:
         return "EXPLORE_EXHAUSTED"
     last = rows[-1]
-    mode = str(last.get("mode") or last.get("strategy") or "").upper()
-    energy = float(last.get("forensic_energy_before", last.get("energy", 0.0)))
-    visible = last.get("forensic_visible_caches", [])
-    known_dist = last.get("safe_dist_to_nearest_cache")
-    visible_dist = min(
-        (abs(c[0] - last["forensic_position"][0]) + abs(c[1] - last["forensic_position"][1])
-         for c in visible), default=None
+    active = next(
+        (row for row in reversed(rows) if str(row.get("mode") or row.get("strategy") or "").upper() != "EMERGENCY"),
+        last,
     )
-    if mode == "DIGNITY" or str(last.get("reason", "")).startswith("dignity"):
+    active_mode = str(active.get("mode") or active.get("strategy") or "").upper()
+    if active_mode == "DIGNITY" or str(active.get("reason", "")).startswith("dignity"):
         return "DIGNITY"
-    if visible_dist is not None and energy >= visible_dist + 2:
-        delta = ACTION_DELTAS.get(last.get("forensic_action"))
-        pos = tuple(last["forensic_position"])
-        target_next = (pos[0] + delta[0], pos[1] + delta[1]) if delta else pos
-        next_dist = min(
-            (abs(c[0] - target_next[0]) + abs(c[1] - target_next[1]) for c in visible),
-            default=visible_dist,
-        )
-        if next_dist >= visible_dist:
-            return "CACHE_VISIBLE_IGNORED"
+
+    # A cache seen only after the remaining energy falls below its direct
+    # Manhattan distance is late discovery, not a cache-visible override miss.
+    recent_visible = []
+    for row in rows[-5:]:
+        pos = row.get("forensic_position")
+        energy = row.get("forensic_energy_before")
+        for cache in row.get("forensic_visible_caches", []):
+            if pos is not None and energy is not None:
+                dist = abs(cache[0] - pos[0]) + abs(cache[1] - pos[1])
+                recent_visible.append((dist, float(energy), row, cache))
+    if recent_visible:
+        reachable = [(d, e, r, c) for d, e, r, c in recent_visible if e >= d + 2]
+        if reachable:
+            d, e, row, cache = min(reachable, key=lambda item: item[0])
+            delta = ACTION_DELTAS.get(row.get("forensic_action"))
+            pos = tuple(row["forensic_position"])
+            next_pos = (pos[0] + delta[0], pos[1] + delta[1]) if delta else pos
+            if abs(cache[0] - next_pos[0]) + abs(cache[1] - next_pos[1]) >= d:
+                return "CACHE_VISIBLE_IGNORED"
+        else:
+            return "CACHE_TOO_FAR"
+
+    known_dist = last.get("safe_dist_to_nearest_cache")
+    energy = float(last.get("forensic_energy_before", last.get("energy", 0.0)))
     if known_dist is not None and float(known_dist) > max(0.0, energy - 1.0):
         return "CACHE_TOO_FAR"
-    if mode == "GAMBLE" and known_dist is None and visible_dist is None:
+    if active_mode == "GAMBLE":
         return "GAMBLE_BLIND"
+    if active_mode == "SURVIVE_CACHE":
+        return "CACHE_TOO_FAR"
     return "EXPLORE_EXHAUSTED"
-
 
 def _augment_trace(log_path, snapshots):
     if not log_path.exists():
@@ -121,6 +134,21 @@ def run_seed(seed, max_nodes, log_path):
         "hazard_hits": env.hazard_hits, "remaining_energy": round(env.energy, 3),
         "death_classification": death_class,
         "mode_at_death": (rows[-1].get("mode") or rows[-1].get("strategy")) if rows else None,
+        "last_active_mode": next(
+            ((row.get("mode") or row.get("strategy")) for row in reversed(rows)
+             if str(row.get("mode") or row.get("strategy") or "").upper() != "EMERGENCY"),
+            None,
+        ) if rows else None,
+        "last_active_step": next(
+            (row.get("step") for row in reversed(rows)
+             if str(row.get("mode") or row.get("strategy") or "").upper() != "EMERGENCY"),
+            None,
+        ) if rows else None,
+        "energy_at_last_active_mode": next(
+            (row.get("energy") for row in reversed(rows)
+             if str(row.get("mode") or row.get("strategy") or "").upper() != "EMERGENCY"),
+            None,
+        ) if rows else None,
         "energy_at_death": rows[-1].get("forensic_energy_before") if rows else None,
         "dist_to_nearest_known_cache": rows[-1].get("safe_dist_to_nearest_cache") if rows else None,
         "dist_to_nearest_visible_cache": min(
