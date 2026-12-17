@@ -29,6 +29,7 @@ from sentience.navigator import Navigator
 from sentience.prediction import PredictionEngine
 from sentience.self_model import ScenarioStats, SelfModel
 from sentience.tii import TIIEngine
+from sentience.fact_lifecycle import StructuredFactLifecycle
 from sentience.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -109,7 +110,14 @@ class NPCBrain:
         self.anti_stuck = AntiStuckMonitor()
         self.prediction.reset_episode()
         self.meta.reset_episode()
+        # TII clears transient working memory on episode reset. Preserve only
+        # the NPC's explicit canonical semantic facts across episodes.
+        semantic_facts = deepcopy(
+            self.tii.working_memory.get(StructuredFactLifecycle.STORAGE_KEY, {})
+        )
         self.tii.reset_episode()
+        if semantic_facts:
+            self.tii.working_memory[StructuredFactLifecycle.STORAGE_KEY] = semantic_facts
         self._last_evidence_assessment = None
         self.demoted_goals.clear()
         self.last_energy = max_energy
@@ -741,6 +749,36 @@ class NPCBrain:
         )
 
         return cmd
+
+    def observe_semantic_fact(
+        self,
+        entity_id: str,
+        predicate: str,
+        value: Any,
+        *,
+        source_id: str,
+        evidence_level: str = "source_reported",
+        confidence: float = 0.5,
+        step: Optional[int] = None,
+        supersede: bool = False,
+    ) -> Dict[str, Any]:
+        """Record a structured, provenance-aware NPC fact.
+
+        Conflicting values are retained as unresolved candidates unless the
+        caller explicitly confirms supersession. This does not affect the
+        deterministic action-selection path or native ABI.
+        """
+        lifecycle = StructuredFactLifecycle(self.tii, namespace="npc")
+        observed_step = self.total_ticks if step is None else step
+        return lifecycle.observe(
+            entity_id, predicate, value, source_id=source_id,
+            evidence_level=evidence_level, confidence=confidence,
+            step=observed_step, supersede=supersede,
+        )
+
+    def get_semantic_fact(self, entity_id: str, predicate: str) -> Optional[Dict[str, Any]]:
+        """Return the current canonical NPC fact, if one is available."""
+        return StructuredFactLifecycle(self.tii, namespace="npc").current(entity_id, predicate)
 
     def finalize_episode(self, scenario: str, success: bool, steps: int) -> None:
         self.self_model.record_episode(
