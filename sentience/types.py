@@ -151,6 +151,8 @@ class BudgetConfig:
     max_pending_claims: int = 500
     claim_max_age_steps: int = 200
     local_uncertainty_radius: int = 5
+    enable_memory: bool = True
+    enable_trust: bool = True
 
 
 @dataclass
