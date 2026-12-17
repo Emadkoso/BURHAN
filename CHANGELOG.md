@@ -1,3 +1,5 @@
+- Extend the unchanged 60-seed NPC trace replay to measure first-seen cache discovery intervals, unique newly revealed cells per step, gross energy expenditure, and death-time cache statistics across all episodes; retain detailed JSONL only for failures plus one successful control. No decision logic or benchmark fixture changes.
+
 ## Unreleased — Survival-Bet Protocol
 - Replace the no-cache energy ratchet with a strategy-based reserve: reachable-cache hard reserve, five-unit exploration reserve, and one-unit bounded GAMBLE reserve.
 - Add deterministic top-five frontier scoring and three-move commitment when no known cache or win route is feasible at low energy.
