@@ -95,6 +95,77 @@ class Navigator:
             cost += 12.0 * hazard_multiplier
         return cost
 
+    def safe_distance(
+        self,
+        start: Coord,
+        target: Coord,
+        belief_store: BeliefStore,
+        has_key: bool = False,
+        max_cost: Optional[float] = None,
+        max_nodes: int = 100_000,
+    ) -> Optional[int]:
+        """Return optimistic safe path cost over the known map, or None.
+
+        Unknown cells cost one energy unit. Known walls, pits, closed doors/gates,
+        hazards and fire are impassable. The search is bounded by the observed
+        map envelope (plus the endpoints), preventing an unbounded unknown plane.
+        """
+        if start == target:
+            return 0
+        cells = belief_store.cells
+        coords = list(cells)
+        min_x = min([start[0], target[0]] + [c[0] for c in coords])
+        max_x = max([start[0], target[0]] + [c[0] for c in coords])
+        min_y = min([start[1], target[1]] + [c[1] for c in coords])
+        max_y = max([start[1], target[1]] + [c[1] for c in coords])
+        # Keep a one-cell routing margin around the currently observed envelope.
+        min_x -= 1
+        max_x += 1
+        min_y -= 1
+        max_y += 1
+
+        def passable(coord: Coord) -> bool:
+            cell = cells.get(coord)
+            if cell is None:
+                return True
+            tile = cell.tile_type
+            if tile in (_WALL_VAL, _PIT_VAL, _HAZARD_VAL) or cell.overlay == "fire":
+                return False
+            if tile == _DOOR_VAL and not has_key:
+                return False
+            if tile == _GATE_VAL and not cell.gate_open:
+                return False
+            return True
+
+        sx, sy = start
+        tx, ty = target
+        heuristic = abs(sx - tx) + abs(sy - ty)
+        heap: List[Tuple[float, int, Coord]] = [(float(heuristic), 0, start)]
+        best: Dict[Coord, int] = {start: 0}
+        expanded = 0
+        while heap and expanded < max_nodes:
+            _, cost, current = heapq.heappop(heap)
+            if cost != best.get(current):
+                continue
+            if current == target:
+                return cost
+            expanded += 1
+            for dx, dy in self.DIRS:
+                nxt = (current[0] + dx, current[1] + dy)
+                if not (min_x <= nxt[0] <= max_x and min_y <= nxt[1] <= max_y):
+                    continue
+                if not passable(nxt):
+                    continue
+                next_cost = cost + 1
+                if max_cost is not None and next_cost > max_cost:
+                    continue
+                if next_cost >= best.get(nxt, 10**18):
+                    continue
+                best[nxt] = next_cost
+                h = abs(nxt[0] - tx) + abs(nxt[1] - ty)
+                heapq.heappush(heap, (next_cost + h, next_cost, nxt))
+        return None
+
     def plan(
         self,
         start: Coord,
