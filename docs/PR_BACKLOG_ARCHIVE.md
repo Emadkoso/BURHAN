@@ -34,9 +34,13 @@ This register records deferred, superseded, and subsequently resolved pull reque
 |---:|---|---|---|---|
 | #116 | Native binary provenance guard, SBOM inventory, and cross-platform provenance workflow | `e5cf3d6f5609d80c8832d81c00a607e69248fb6b` | `c75d8eed1106b4f3d21e917bb8fdfd51a4879c10` | Squash-merged after its recorded CI checks passed |
 
+## Closed as superseded
+
+- #115 — Commercial-readiness documentation and root-cause register. Closed without merge after the branch became non-mergeable against updated `main`. Its reviewed changes were transferred to replacement PR #117, created directly from current `main`. Original branch and commits are retained.
+
 ## Still open
 
-- #115 — Commercial-readiness documentation and root-cause register. Its original CI checks passed. After #116 merged, GitHub marked it non-mergeable. The PR branch's CHANGELOG was synchronized to include the current `main` entries plus its commercial-decision entry, but GitHub still reports the PR as non-mergeable; the new head's CI results were not yet available at the last check. Keep it open pending a fresh mergeability check and green CI. No license grant was changed by this PR.
+- #117 — Rebased commercial-readiness documentation. Based on current `main` at `1031c568ef1f0aaf557e2114bbbc421250202925`; current head `fe5757115eccbe48d5549a7eb39d33fec672f69a`. GitHub reports it mergeable, and fresh CI is running. Merge only after all required checks complete successfully. No license grant was changed.
 
 ## Rules for resuming deferred work
 
