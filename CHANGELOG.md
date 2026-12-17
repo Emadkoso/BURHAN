@@ -1,3 +1,7 @@
+## Unreleased — Universal Embodied Adapter v1
+- Add a transport-neutral, bounded Observe/Decide/Feedback contract for simulated embodied agents; keep host validation and all actuation outside SENTIENCE.
+- Add lifecycle, sequence, stale-feedback, and payload-validation regression tests plus the adapter contract document.
+
 ## Unreleased — Bounded NPC semantic fact history
 - Preserve prior evidence and source provenance when stronger observations replace a different value or corroborate the same value; distinguish corroborating history from superseded claims, and record successor source and step for superseded claims.
 - Bound retained superseded history per entity/predicate while preserving the existing deterministic authority ordering and abstention on equal-authority independent conflicts.
