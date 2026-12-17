@@ -2,7 +2,7 @@ name: SENTIENCE CI
 
 on:
   push:
-    branches: [ main, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability ]
+    branches: [ main, feat/universal-embodied-adapter-v1, sentience-v1.1-real-game-validation, sentience-v1.5-universal-npc-integration, upgraded-adventure, sentience-v1.5.0-release-fixes, feat/evidence-grounded-answerability ]
   pull_request:
     branches: [ main, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
 
@@ -54,6 +54,10 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run Universal Embodied Adapter contract tests
+        run: python -m pytest tests/test_embodied.py -v
+      - name: Run deterministic embodied simulator tests
+        run: python -m pytest tests/test_embodied_sim.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
