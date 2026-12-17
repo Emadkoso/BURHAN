@@ -1,3 +1,24 @@
+## Unreleased — Consolidated humanoid simulation CI coverage
+- Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
+- Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
+
+## Unreleased — Optional 3-D humanoid physics sandbox
+- Add an optional MuJoCo-backed 3-D articulated-body scene with gravity, floor contact geometry, and a bounded fixed-step simulation API.
+- Keep MuJoCo outside the dependency-free core through a dedicated `physics3d` extra; add finite-state, contact, bounded-step, and same-build replay checks.
+- Explicitly scope validation to a simplified offline rigid-body sandbox; do not claim walking autonomy, calibrated biomechanics, hardware support, or human-robot safety.
+
+## Unreleased — Humanoid Daily-Life Simulation v1
+- Add an offline multi-room household task simulator with a 16-landmark humanoid kinematic proxy, moving simulated people, furniture, object pickup/place, and deterministic daily schedules.
+- Add fail-closed host checks for stale perception, energy reserve, balance margin, room boundaries, furniture clearance, and human personal space.
+- Add task lifecycle, replay digest, path/time metrics, and regression coverage.
+- Explicitly classify the model as a 2-D task/kinematic proxy, not a validated 3-D humanoid physics model or real-world safety demonstration.
+
+## Unreleased — Continuous Ground Robot Simulation v1
+- Add a deterministic fixed-step 2-D differential-drive host simulator with bounded wheel dynamics, circular footprint collision checks, moving obstacles, and ray-cast LiDAR.
+- Add explicit host safety gates for stale sensor frames, degraded LiDAR coverage, near obstacles, and battery reserve; expose observations through the Universal Embodied Adapter.
+- Add stable state digests, deterministic replay, and long-run regression coverage.
+- Explicitly classify the model as a simplified software simulator, not validated physical dynamics, real-world navigation, or safety certification.
+
 ## Unreleased — Universal Embodied Adapter v1
 - Add a transport-neutral, bounded Observe/Decide/Feedback contract for simulated embodied agents; keep host validation and all actuation outside SENTIENCE.
 - Add lifecycle, sequence, immediate stale-decision invalidation, immutable-payload, bounded-feedback, and payload-validation regression tests plus the adapter contract document.
