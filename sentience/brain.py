@@ -505,11 +505,15 @@ class NPCBrain:
                 block_hazards=True,
             )
             if bfs_res.path is not None and len(bfs_res.path) >= 2:
-                self._active_subgoal = "frontier"
-                self._active_destination = bfs_res.path[-1]
-                if self._active_goal is None or self._active_goal.kind != "frontier":
-                    self._commit_active_goal("frontier", bfs_res.path[-1], obs.step, invalidated=True)
-                next_pos = bfs_res.path[1]
+                _, available, _ = self._rvk_metrics(obs)
+                frontier_target = bfs_res.path[-1]
+                frontier_ok, _ = self._rvk_target_feasible(obs, "frontier", frontier_target, available)
+                if frontier_ok:
+                    self._active_subgoal = "frontier"
+                    self._active_destination = frontier_target
+                    if self._active_goal is None or self._active_goal.kind != "frontier":
+                        self._commit_active_goal("frontier", frontier_target, obs.step, invalidated=True)
+                    next_pos = bfs_res.path[1]
                 action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
                 return self._build_command(
                     action=action,
@@ -525,6 +529,9 @@ class NPCBrain:
                 )
             else:
                 safe_neighbors = self._safe_neighbors(obs.position, obs.has_key, obs.step)
+                _, available, _ = self._rvk_metrics(obs)
+                safe_neighbors = [cell for cell in safe_neighbors
+                                  if self._rvk_target_feasible(obs, "frontier", cell, available)[0]]
                 if safe_neighbors:
                     next_pos = self.rng.choice(safe_neighbors)
                     action = DELTA_TO_ACTION[(next_pos[0] - px, next_pos[1] - py)]
@@ -569,11 +576,15 @@ class NPCBrain:
             block_hazards=True,
         )
         if bfs_res.path is not None and len(bfs_res.path) >= 2:
-            self._active_subgoal = "frontier"
-            self._active_destination = bfs_res.path[-1]
-            if self._active_goal is None or self._active_goal.kind != "frontier":
-                self._commit_active_goal("frontier", bfs_res.path[-1], obs.step, invalidated=True)
-            next_pos = bfs_res.path[1]
+            _, available, _ = self._rvk_metrics(obs)
+            frontier_target = bfs_res.path[-1]
+            frontier_ok, _ = self._rvk_target_feasible(obs, "frontier", frontier_target, available)
+            if frontier_ok:
+                self._active_subgoal = "frontier"
+                self._active_destination = frontier_target
+                if self._active_goal is None or self._active_goal.kind != "frontier":
+                    self._commit_active_goal("frontier", frontier_target, obs.step, invalidated=True)
+                next_pos = bfs_res.path[1]
             action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
             self.beliefs.acknowledge_boundary_change()
             return self._build_command(
@@ -591,6 +602,9 @@ class NPCBrain:
 
         # Safe neighbor or WAIT
         safe_neighbors = self._safe_neighbors(obs.position, obs.has_key, obs.step)
+        _, available, _ = self._rvk_metrics(obs)
+        safe_neighbors = [cell for cell in safe_neighbors
+                          if self._rvk_target_feasible(obs, "frontier", cell, available)[0]]
         if safe_neighbors:
             next_pos = self.rng.choice(safe_neighbors)
             action = DELTA_TO_ACTION[(next_pos[0] - px, next_pos[1] - py)]
