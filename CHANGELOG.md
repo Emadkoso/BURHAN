@@ -1,3 +1,8 @@
+## Unreleased — Optional local multilingual embeddings for SENTIENCE chat
+- Wire an optional sentence-transformers embedding callback into the local chat app using an existing local model directory.
+- Load the encoder lazily with local-only resolution; never download model weights or require the optional package for the default lexical path.
+- Preserve lexical fallback and diagnostics when the local model directory, package, or encoder is unavailable; add focused configuration and lazy-loading tests.
+
 ## Unreleased — Semantic claim-evidence verdicts and evaluation draft
 - Add a strict four-verdict semantic relation contract (SUPPORTS, CONTRADICTS, UNRELATED, INSUFFICIENT) behind the existing claim-level evidence gate.
 - Permit accepted only for SUPPORTS after AL-MIZAN metadata checks; reject CONTRADICTS/UNRELATED, return uncertain for INSUFFICIENT, and fail closed on missing or invalid checker output.
