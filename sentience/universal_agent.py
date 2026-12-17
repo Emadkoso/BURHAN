@@ -22,6 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from sentience.tii import TIIEngine
 from sentience.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from sentience.agent_storage import FileLock, namespaced_path
+from sentience.fact_lifecycle import FactLifecycleManager
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -371,11 +372,36 @@ class UniversalAgentBrain:
         return {token[2:] if token.startswith("ال") and len(token) > 4 else token
                 for token in tokens}
 
+    @classmethod
+    def _is_canonical_fact_query(cls, query: str, fact_state: Any) -> bool:
+        """Recognize only the narrow pet-name fact currently owned by FactLifecycle."""
+        if not isinstance(fact_state, dict) or not isinstance(fact_state.get("pet_name"), dict):
+            return False
+        normalized = re.sub(r"[^\w\s']", " ", cls._normalize_retrieval_text(query))
+        normalized = " ".join(normalized.split())
+        arabic_patterns = (
+            "ما اسم قطتي", "اسم قطتي", "ما اسم قطتك", "اسم قطتك",
+            "ما اسم حيواني الاليف", "اسم حيواني الاليف",
+        )
+        english_patterns = (
+            "what is my cat name", "what's my cat name",
+            "what is my cat called", "what's my cat called",
+            "what is my pet name", "what's my pet name",
+            "what is the name of my cat", "what is the name of my pet",
+        )
+        return any(pattern in normalized for pattern in arabic_patterns + english_patterns)
+
     def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
+        self._last_recall_diagnostics = {
+            "query": query, "raw_candidates_count": 0, "raw_candidates": [],
+            "mizan_decision": None, "mizan_reason": None,
+            "candidate_id_checks": [],
+        }
         if not terms and self.embedding_fn is None:
+            self._last_recall_diagnostics["early_return"] = "empty_query_terms"
             return []
         candidates = []
         query_vector = None
@@ -454,7 +480,64 @@ class UniversalAgentBrain:
                 provenance *= 0.72
             return relevance * recency * certainty * provenance
 
+        # Canonical user facts have a dedicated retrieval path. This avoids
+        # losing a structured fact when generic lexical ranking sees only a
+        # short Arabic query, while retaining provenance and normal ranking.
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        canonical_fact_evidence_node_ids = set()
+        if isinstance(fact_state, dict):
+            for fact_key, fact in fact_state.items():
+                if not isinstance(fact, dict):
+                    continue
+                fact_text = str(fact.get("retrieval_text") or fact.get("text") or fact.get("value") or "")
+                if not fact_text:
+                    continue
+                # Deduplicate by exact evidence-node identity, never by text.
+                # The current record and its history own every fact evidence node.
+                current_evidence_id = fact.get("evidence_node_id")
+                if isinstance(current_evidence_id, str) and current_evidence_id:
+                    canonical_fact_evidence_node_ids.add(current_evidence_id)
+                    candidate_id = current_evidence_id
+                else:
+                    # Backward compatibility for pre-versioning snapshots.
+                    legacy_id = "user_fact:%s" % fact_key
+                    if legacy_id in self.memory.knowledge_nodes:
+                        canonical_fact_evidence_node_ids.add(legacy_id)
+                        candidate_id = legacy_id
+                    else:
+                        candidate_id = "user_fact:%s" % fact_key
+                for historical in fact.get("history", []):
+                    if isinstance(historical, dict):
+                        historical_id = historical.get("evidence_node_id")
+                        if isinstance(historical_id, str) and historical_id:
+                            canonical_fact_evidence_node_ids.add(historical_id)
+                # Use the evidence node's exact ID so AL-MIZAN can resolve its
+                # provenance and evidence records for the canonical candidate.
+                score = rank(
+                    fact_text, float(fact.get("confidence", 0.9)),
+                    int(fact.get("updated_tick", 0)),
+                    str(fact.get("source", "user_input")),
+                    False, candidate_id,
+                )
+                if score:
+                    candidate = {
+                        "kind": "user_fact", "id": candidate_id,
+                        "key": fact_key, "value": fact.get("value"),
+                        "source": fact.get("source", "user_input"),
+                        "evidence_level": fact.get("evidence_level", "user_reported"),
+                        "confidence": fact.get("confidence", 0.9),
+                    }
+                    node = self.memory.knowledge_nodes.get(candidate_id)
+                    if node is not None and node.node_id == candidate_id:
+                        candidate["properties"] = dict(node.properties)
+                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), candidate, fact_text))
+
         for node in self.memory.knowledge_nodes.values():
+            # FactLifecycle owns current-value recall. TII nodes referenced by
+            # the current record or history are evidence-only, including stale
+            # versions; exact node IDs prevent duplicate and stale-value recall.
+            if node.node_id in canonical_fact_evidence_node_ids:
+                continue
             if current_node_id and node.node_id == current_node_id:
                 continue
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
@@ -500,6 +583,33 @@ class UniversalAgentBrain:
                     "kind": "episode", "id": event.get("event_id"),
                     "event_type": event.get("event_type"), "data": event.get("data", {}),
                 }, payload))
+        # Canonical fact queries are answered from FactLifecycle's current value
+        # only. Historical/generic knowledge and episode records remain available
+        # for other queries, but cannot compete with the canonical fact record.
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        fact_query = self._is_canonical_fact_query(query, fact_state)
+        if fact_query:
+            candidates = [
+                item for item in candidates if item[2].get("kind") == "user_fact"
+            ]
+        self._last_recall_diagnostics["fact_query"] = fact_query
+
+        # Snapshot candidates before reranking/answerability so diagnostics distinguish
+        # candidate construction from later policy abstention.
+        self._last_recall_diagnostics["raw_candidates_count"] = len(candidates)
+        self._last_recall_diagnostics["raw_candidates"] = [
+            dict(item[2]) for item in candidates
+        ]
+        self._last_recall_diagnostics["candidate_id_checks"] = [
+            {
+                "candidate_id": str(item[2].get("id")),
+                "candidate_id_in_knowledge_nodes": str(item[2].get("id")) in self.memory.knowledge_nodes,
+                "properties": dict(item[2].get("properties", {}))
+                    if isinstance(item[2].get("properties"), dict) else item[2].get("properties"),
+            }
+            for item in candidates if item[2].get("kind") == "user_fact"
+        ]
+
         if self.reranker_fn is not None and candidates:
             # Retrieve broadly with E5, then verify the shortlist in a single model batch.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
@@ -648,6 +758,9 @@ class UniversalAgentBrain:
                 # answerability callback may further restrict the result, but
                 # cannot override abstention, conflict, or select another item.
                 mizan_decision = self._assess_with_al_mizan(answerability_features)
+                self._last_recall_diagnostics["mizan_decision"] = dict(mizan_decision)
+                self._last_recall_diagnostics["mizan_reason"] = mizan_decision.get("reason")
+                self._last_recall_diagnostics["answerability_features"] = answerability_features
                 # Run the host callback for diagnostics/policy inspection even
                 # when AL-MIZAN will abstain. Its result can never override that
                 # deterministic abstention or conflict.
@@ -655,8 +768,9 @@ class UniversalAgentBrain:
                     self.answerability_fn(query, answerability_features)
                     if self.answerability_fn is not None else None
                 )
-                if mizan_decision is None:
+                if mizan_decision.get("accept") is not True:
                     decision = False
+                    self._last_recall_diagnostics["mizan_rejection_reason"] = mizan_decision.get("reason")
                 elif self.answerability_fn is None:
                     decision = mizan_decision
                 elif host_decision is True:
@@ -711,6 +825,7 @@ class UniversalAgentBrain:
                     selected = [chosen]
             else:
                 decision = False
+            self._last_recall_diagnostics["final_decision"] = repr(decision)
             if decision is not True and not isinstance(decision, dict):
                 if diagnostics is not None:
                     for item in diagnostics:
@@ -734,25 +849,20 @@ class UniversalAgentBrain:
 
     def _assess_with_al_mizan(
         self, features: List[Dict[str, Any]]
-    ) -> Optional[Dict[str, str]]:
-        """Convert trusted memory provenance into an AL-MIZAN decision.
+    ) -> Dict[str, Any]:
+        """Return an explicit AL-MIZAN acceptance or reasoned abstention."""
+        def reject(reason: str) -> Dict[str, Any]:
+            return {"accept": False, "reason": reason}
 
-        The allowlist verifies provenance within this host's memory store; it
-        does not claim that a user-reported fact is objectively true. Generated
-        assistant/model output is never promoted to verified evidence here.
-        """
         trusted_sources = {
             "user_input", "user_saved_memory",
             "host_verified_feedback", "verified_tool",
         }
         if not features:
-            return None
+            return reject("no_candidates")
 
-        # Evidence confidence answers "how trustworthy is this record?";
-        # retrieval score answers "which record best matches this query?".
-        # Do not compare confidence values from several unrelated records and
-        # call equal provenance confidence a factual conflict. First require a
-        # decisive retrieval winner, then assess that candidate's evidence.
+        # Evidence confidence answers how trustworthy a record is; retrieval
+        # score answers which record best matches this query.
         ranked = sorted(
             features,
             key=lambda feature: float(feature.get("score", float("-inf"))),
@@ -766,16 +876,16 @@ class UniversalAgentBrain:
                 if len(ranked) > 1 else None
             )
         except (TypeError, ValueError, OverflowError):
-            return None
+            return reject("invalid_retrieval_score")
         if not math.isfinite(top_score):
-            return None
+            return reject("non_finite_top_score")
         if second_score is not None:
             if not math.isfinite(second_score):
-                return None
+                return reject("non_finite_second_score")
             if top_score - second_score < self.al_mizan_governance.min_margin:
-                return None
+                return reject("insufficient_retrieval_margin")
         if feature.get("evidence_eligible") is not True:
-            return None
+            return reject("evidence_not_eligible")
 
         candidate = feature.get("candidate", {})
         content = (
@@ -798,18 +908,21 @@ class UniversalAgentBrain:
                 continue
             if math.isfinite(score) and 0.0 <= score <= 1.0:
                 trusted.append((score, item))
-        if not trusted or not quote or quote == "{}":
-            return None
+        if not trusted:
+            return reject("no_trusted_evidence")
+        if not quote or quote == "{}":
+            return reject("empty_evidence_quote")
+
         best_score, best = max(trusted, key=lambda pair: pair[0])
         raw_candidate_confidence = feature.get("confidence", 0.0)
         if isinstance(raw_candidate_confidence, bool):
-            return None
+            return reject("invalid_candidate_confidence")
         try:
             candidate_confidence = float(raw_candidate_confidence)
         except (TypeError, ValueError, OverflowError):
-            return None
+            return reject("invalid_candidate_confidence")
         if not math.isfinite(candidate_confidence) or not 0.0 <= candidate_confidence <= 1.0:
-            return None
+            return reject("invalid_candidate_confidence")
         confidence = min(best_score, candidate_confidence)
         evidence_items = [EvidenceItem(
             evidence_id=str(feature.get("id", "")),
@@ -822,8 +935,12 @@ class UniversalAgentBrain:
 
         assessment = self.al_mizan_governance.assess(evidence_items)
         if assessment.decision is not EvidenceDecision.ACCEPT or assessment.selected is None:
-            return None
+            reason = getattr(assessment, "reason", None)
+            if not reason:
+                reason = str(getattr(assessment.decision, "value", assessment.decision))
+            return reject("governance_rejected:" + str(reason))
         return {
+            "accept": True,
             "id": assessment.selected.evidence_id,
             "quote": assessment.selected.quote,
         }
@@ -1315,6 +1432,13 @@ class UniversalAgentBrain:
         self._turn += 1
         self.memory.working_memory["agent_turn_sequence"] = self._turn
         turn_id = "%s:%d" % (self.agent_id, self._turn)
+        # Extract only conservative, explicit facts from the user's own turn.
+        # Assistant/model output is never promoted into user-authored facts.
+        fact_update = FactLifecycleManager(self.memory).observe_user_text(user_input, turn_id)
+        # Commit an explicit user fact before retrieval or any external model call.
+        # This preserves the fact even if a later stage of the turn raises.
+        if fact_update is not None:
+            self._persist()
         # Retrieve before recording the current query: a question must never
         # consume one of its own memory slots.
         recalled = self._recall(user_input, exclude_turn_id=turn_id)
