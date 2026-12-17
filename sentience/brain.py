@@ -1121,7 +1121,11 @@ class NPCBrain:
             abs(obs.position[0] - current.cell[0]) + abs(obs.position[1] - current.cell[1])
             if current is not None else float("inf")
         )
-        emergency_switch = (emergency and candidate_kind == "cache") or self._viability_lost_reason == "viability_lost"
+        emergency_switch = (
+            (emergency and candidate_kind == "cache")
+            or self._viability_lost_reason == "viability_lost"
+            or self._gamble_active
+        )
         replace = current is None or invalidated or reached or emergency_switch
         if current is not None and not replace:
             replace = (
