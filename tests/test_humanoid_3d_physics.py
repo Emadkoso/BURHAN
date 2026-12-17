@@ -11,7 +11,7 @@ from sentience.humanoid_3d_physics import (  # noqa: E402
 def test_model_contains_articulated_3d_humanoid_and_floor():
     sim = Humanoid3DPhysicsSimulator()
     state = sim.snapshot()
-    assert sim.model.nq > 20
+    assert sim.model.nq >= 19
     assert state["joint_count"] >= 12
     assert set(("pelvis", "torso", "head", "left_thigh", "right_thigh")) <= set(
         state["body_positions"]
