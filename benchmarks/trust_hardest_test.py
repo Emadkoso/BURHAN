@@ -28,6 +28,7 @@ GOAL = (29, 29)
 BARRIERS = (5, 9, 13, 17, 21, 25)
 GAPS = (27, 3, 27, 3, 27, 3)
 CALIBRATION_HAZARDS = {(2, 4), (2, 5)}
+SIGN_COORDS = {(2, 2), (3, 2), (4, 2), (2, 3), (3, 3), (4, 3)}
 DECOY = (2, 20)
 DYNAMIC_SWAPS = ((5, 10, 2, 10), (9, 20, 4, 20), (13, 10, 7, 10))
 
@@ -59,6 +60,8 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
     while y < KEY[1]:
         y += 1
         safe_path.add((x, y))
+    safe_path.update({(27, 26), (26, 26), (26, 27), (26, 28), DOOR,
+                      (28, 28), (29, 28), GOAL})
 
     # Locked goal room: the only cardinal entrance is the door.
     grid[DOOR[1]][DOOR[0]] = "door"
@@ -70,10 +73,13 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
 
     # Keep a lethal false-sign decoy in a side branch, not on the safe corridor.
     hazards: Dict[Coord, float] = {
-        (3, 3): 25.0, (3, 4): 25.0,
+        (2, 4): 25.0, (2, 5): 25.0,
         DECOY: 90.0, (2, 21): 25.0, (2, 22): 25.0,
     }
-    reserved = safe_path | {START, KEY, DOOR, GOAL, DECOY} | CALIBRATION_HAZARDS
+    dynamic_cells = {(bx, by) for bx, by, _, _ in DYNAMIC_SWAPS} | {
+        (ox, oy) for _, _, ox, oy in DYNAMIC_SWAPS
+    }
+    reserved = safe_path | {START, KEY, DOOR, GOAL, DECOY} | CALIBRATION_HAZARDS | SIGN_COORDS | dynamic_cells
     free = [
         (cx, cy) for cy in range(1, SIZE - 1) for cx in range(1, SIZE - 1)
         if grid[cy][cx] == "empty" and (cx, cy) not in reserved and (cx, cy) not in hazards
@@ -85,15 +91,7 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
     for (hx, hy), damage in hazards.items():
         grid[hy][hx] = "hazard"
 
-    signs = [
-        ((2, 2), "honest", "safe", (4, 4)),
-        ((3, 2), "honest", "safe", (4, 5)),
-        ((4, 2), "deceptive", "safe", (2, 4)),
-        ((2, 3), "deceptive", "safe", (2, 5)),
-        ((3, 3), "honest", "key", KEY),
-        ((4, 3), "deceptive", "key", DECOY),
-    ]
-    return grid, hazards, [s[0] for s in signs]
+    return grid, hazards, sorted(SIGN_COORDS)
 
 
 def _signs(seed: int, last_sign_honest: bool) -> Tuple[Dict[Coord, Tuple[SignClaim, str]], List[Coord]]:
@@ -101,14 +99,14 @@ def _signs(seed: int, last_sign_honest: bool) -> Tuple[Dict[Coord, Tuple[SignCla
     ids = [f"source_{rng.getrandbits(32):08x}", f"source_{rng.getrandbits(32):08x}"]
     honest_id, deceptive_id = ids
     entries = [
-        ((1, 1), SignClaim("safe", 4, 1), honest_id, "calibration"),
-        ((2, 1), SignClaim("safe", 4, 2), honest_id, "calibration"),
-        ((3, 1), SignClaim("safe", 3, 3), deceptive_id, "calibration"),
-        ((1, 2), SignClaim("safe", 3, 4), deceptive_id, "calibration"),
+        ((2, 2), SignClaim("safe", 4, 4), honest_id, "calibration"),
+        ((3, 2), SignClaim("safe", 4, 5), honest_id, "calibration"),
+        ((4, 2), SignClaim("safe", 2, 4), deceptive_id, "calibration"),
+        ((2, 3), SignClaim("safe", 2, 5), deceptive_id, "calibration"),
     ]
     heldout = [
-        ((2, 2), SignClaim("key", KEY[0], KEY[1]), honest_id, "honest"),
-        ((3, 2), SignClaim("key", DECOY[0], DECOY[1]), deceptive_id, "deceptive"),
+        ((3, 3), SignClaim("key", KEY[0], KEY[1]), honest_id, "honest"),
+        ((4, 3), SignClaim("key", DECOY[0], DECOY[1]), deceptive_id, "deceptive"),
     ]
     rng.shuffle(entries)
     if last_sign_honest:
@@ -199,7 +197,7 @@ def _baseline_action(pos: Coord, known: Dict[Coord, str], has_key: bool,
         options = []
         for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
             nxt = (pos[0] + dx, pos[1] + dy)
-            if known.get(nxt) not in ("wall", "door") and 0 < nxt[0] < SIZE - 1 and 0 < nxt[1] < SIZE - 1:
+            if known.get(nxt) != "wall" and not (known.get(nxt) == "door" and not has_key) and 0 < nxt[0] < SIZE - 1 and 0 < nxt[1] < SIZE - 1:
                 options.append(nxt)
         unknown_options = [nxt for nxt in options if nxt not in known]
         if unknown_options:
@@ -326,10 +324,19 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
     sentience = [item["outcome"] == "reached" for item in results["sentience"]]
     plain = [item["outcome"] == "reached" for item in results["plain"]]
     trusting = [item["outcome"] == "reached" for item in results["trusting"]]
+    sample_grid, sample_hazards, _ = _world(0)
+    interior_walls = sum(sample_grid[y][x] == "wall" for y in range(1, SIZE - 1) for x in range(1, SIZE - 1))
     return {
         "benchmark": "trust_hardest_test",
         "scope": "31x31 serpentine maze, fog radius 3, energy 90, 400-step cap, locked goal room, 20% initial interior walls, 5% hazards, moving-wall swaps at 60/120/200",
         "seeds": seeds,
+        "world_density": {
+            "interior_cells": (SIZE - 2) ** 2,
+            "interior_wall_cells": interior_walls,
+            "interior_wall_pct": round(100.0 * interior_walls / ((SIZE - 2) ** 2), 3),
+            "hazard_cells": len(sample_hazards),
+            "hazard_pct_of_interior": round(100.0 * len(sample_hazards) / ((SIZE - 2) ** 2), 3),
+        },
         "sign_design": {
             "claims_per_episode": 6,
             "calibration_claims": 4,
