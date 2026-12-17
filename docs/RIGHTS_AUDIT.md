@@ -58,3 +58,8 @@ Main [CI run #961](https://github.com/Emadkoso/Npc-brain-/actions/runs/501165564
 Open [PR #110](https://github.com/Emadkoso/Npc-brain-/pull/110) proposes native cross-platform workflow changes and is not merged. Its inspected Spy benchmark, Windows/Linux native, and SENTIENCE CI jobs failed; the Unity package and live GPT jobs were skipped. The root cause is unresolved because the retrieved job logs were unavailable. Do not attribute those failures to repository privacy or a specific code defect without further evidence.
 
 The earlier CI #281 runner-startup incident remains historical. The latest main run #961 shows that GitHub Actions executed successfully on the private repository; this does not explain PR #110 failures.
+
+
+## 8. Documentation synchronization CI note
+
+PR #111's initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps ran. The failed jobs reported `runner_id=0` and zero steps; this is a runner-startup failure, not a code-level test result. The live GPT job was skipped. Re-run after runner availability is restored. This does not alter the incomplete rights/provenance status above.
