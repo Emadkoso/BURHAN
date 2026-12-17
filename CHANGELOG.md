@@ -149,3 +149,7 @@
 - Make the default `make test` target run the Agent Brain-focused suite only.
 - Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
 - Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
+
+## Unreleased
+
+- Run native Linux and Windows CI builds on pushes and pull requests targeting `main`.
