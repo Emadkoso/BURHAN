@@ -2,7 +2,9 @@
 
 - Adopt open-source + paid-services commercialization model; clarify MIT/non-exclusive code boundary and prohibit paid proprietary software releases under the current decision.
 - Align commercial plan, rights audit, NPC Brain services offer, README, package description, and release manifest with the adopted model.
-- Record Unity Editor/Play Mode completion as project-owner-reported, not independently audited CI evidence. — Commercial rights audit clarification
+- Record Unity Editor/Play Mode completion as project-owner-reported, not independently audited CI evidence.
+
+## Unreleased — Commercial rights audit clarification
 - Correct the rights audit to reflect the current root MIT license and Python package metadata, separately from the Unity package's proprietary notice.
 - Document compiled-only Unity distribution constraints and the outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
 - No product code, license grant, source header, or commercial release artifact is changed by this documentation update.
