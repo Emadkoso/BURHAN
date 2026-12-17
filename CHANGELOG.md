@@ -1,3 +1,6 @@
+## Unreleased
+- Add a 65-seed full-world NPC adversarial stress run to CI, covering conflicting witnesses, correction, replanning, resource pressure, hazard avoidance, and replay.
+
 ## Unreleased — Independent head-to-head benchmark lane
 - Add a dedicated offline CI workflow for the pinned SENTIENCE, Thespis, and Ghost native adapters and preregistered liar fixture.
 - Require Linux network-namespace isolation and syscall auditing; upload raw comparative JSON and audit trace.
