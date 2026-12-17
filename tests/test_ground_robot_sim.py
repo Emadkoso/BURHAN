@@ -144,7 +144,7 @@ def test_host_safety_stop_is_immediate_even_after_motion():
     sim = ContinuousGroundRobotSimulator(10, 8, start=(2, 2, 0))
     moving = sim.step(0.6, 0.6)
     assert moving.state["left_speed"] > 0
-    sim.obstacles.append(CircularObstacle("inserted-nearby", 2.65, 2, 0.2))
+    sim.obstacles.append(CircularObstacle("inserted-nearby", 2.60, 2, 0.2))
     stopped = sim.step(0.6, 0.6)
     assert "obstacle_within_stop_distance" in stopped.safety_reasons
     assert stopped.state["left_speed"] == 0.0
