@@ -1,6 +1,6 @@
 from sentience.brain import NPCBrain
 from sentience.prediction import PredictionEngine
-from sentience.types import BudgetConfig, CellPerception, TileType, WorldObservation
+from sentience.types import ActionType, BudgetConfig, CellPerception, TileType, WorldObservation
 
 
 def test_default_learned_hazard_cost_matches_15_damage_scenario():
