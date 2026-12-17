@@ -8,7 +8,7 @@
 
 The project owner selected an open-source + paid-services model on 2026-12-18. This decision supersedes earlier internal plans that described a fully proprietary, closed-source SDK as the target model.
 
-The repository-root LICENSE and Python package metadata declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. However, the root NOTICE still contained proprietary wording on main, and the Unity package has its own proprietary LICENSE/NOTICE. This PR updates the root NOTICE to remove the whole-project proprietary claim, but it does not change the Unity package license. The Unity package's relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved; do not claim the entire repository or Unity package is uniformly open source until qualified review resolves it. Third-party components, bundled binaries, assets, and separately noticed files retain their own terms.
+The repository-root LICENSE and Python package metadata declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. The root NOTICE now accurately identifies the Unity package as an unresolved component-level exception; it does not itself change any license grant. The Unity package has its own proprietary LICENSE/NOTICE, and its relationship to the root MIT grant, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved. The Unity package LICENSE previously referred to a nonexistent “project-wide proprietary policy” in the root LICENSE; this branch corrects that inaccurate cross-reference and explicitly records the conflict without changing the package's license grant. Do not claim the entire repository or Unity package is uniformly open source or exclusively proprietary until qualified review resolves the rights boundary. Third-party components, bundled binaries, assets, and separately noticed files retain their own terms.
 
 Revenue is intended to come from integration, custom adapters, engineering/customization, maintenance/support, training, and consulting—not from restricting access to MIT-covered source.
 
@@ -17,7 +17,7 @@ Revenue is intended to come from integration, custom adapters, engineering/custo
 The following files were read from the repository's default branch during the audit. GitHub's repository metadata currently reports license `NOASSERTION`, which is consistent with the presence of materially different component-level notices and should not be represented as a single repository-wide SPDX license:
 - Root `LICENSE`: standard MIT grant for project-owned material, with third-party components remaining under their own terms.
 - Root `pyproject.toml`: declares MIT and the MIT license classifier.
-- Unity package `SentienceCognitiveAI/LICENSE`: separate proprietary notice for new Unity package distributions and preservation of Apache-2.0 rights previously granted to recipients.
+- Unity package `SentienceCognitiveAI/LICENSE`: package-level proprietary notice for new distributions, while its history records a previous Apache-2.0 license grant. The current package notice does not independently establish that the rights holder can withdraw or supersede every prior grant.
 - Unity package `package.json`: `SEE LICENSE IN LICENSE`.
 - Unity package `NOTICE`: product identity and third-party notice boundary.
 
@@ -75,7 +75,13 @@ Before a paid service engagement transfers source, binaries, assets, or other pr
 
 The project owner is a minor. Customer contracts, payment collection, invoicing, tax obligations, and legal commitments must be handled by an adult legally authorized to act for the project. Do not create or sign binding agreements on the user's behalf.
 
-## 8. Prior audit and CI observations
+## 8. License-history evidence and unresolved legal boundary
+
+The repository history records an Apache-2.0 license file being added to the standalone Unity package (commit `716b189bdd457aed5f0bd36376a4172fd3983d69`) and a later commit replacing that package license with a proprietary notice (commit `c404ca28ee4a32a601d4ad821ed6fe5c529b0348`). The later commit records a rights-holder representation that the package rights were wholly owned and that proprietary designation for new distributions was authorized. That recorded representation is not independent proof of chain-of-title, contributor assignment, or the scope of any grants already made. Preserve the Apache-2.0 history and assess prior recipients' rights separately; do not infer that a later repository commit extinguished them.
+
+The root MIT license and nested proprietary package notice remain conflicting licensing signals. This audit intentionally does not choose a legal interpretation or change either license grant. Resolution requires a documented file-level ownership/contributor review, evidence for any claimed relicensing authority, review of prior distribution records, and qualified legal advice in the relevant jurisdictions.
+
+## 9. Prior audit and CI observations
 
 Earlier audit records and workflow observations are historical. A CI success does not establish chain-of-title, dependency compliance, binary provenance, or legal clearance. Likewise, runner startup failures with no executed steps are not source-code test failures. Recheck the exact current workflow before making a fresh validation claim.
 
