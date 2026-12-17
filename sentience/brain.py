@@ -262,7 +262,8 @@ class NPCBrain:
             t0 = time.perf_counter()
             self._register_visible_hazards(obs)
             critical_event = (
-                obs.goal_reached
+                self._gamble_active
+                or obs.goal_reached
                 or obs.last_action_event not in ("none", "moved")
                 or obs.active_goal != self.navigator.cached_goal
             )
@@ -380,6 +381,7 @@ class NPCBrain:
         self._viability_lost_reason = None
         self._last_plan_reused = False
         self._last_plan_len = 0
+        self._gamble_exit_reason = None
         # 3. BELIEVE: register hazards before any planner or fallback can run.
         known_goals_before = set(self.beliefs.special_coords[TileType.GOAL.value])
         known_caches_before = set(self.beliefs.special_coords[TileType.CACHE.value])
@@ -806,7 +808,7 @@ class NPCBrain:
                 continue
             for dx, dy in dirs:
                 nxt = (current[0] + dx, current[1] + dy)
-                if nxt in paths:
+                if nxt in paths or self.anti_stuck.is_blacklisted(nxt, obs.step):
                     continue
                 cell = cells.get(nxt)
                 if cell is None:
@@ -860,7 +862,7 @@ class NPCBrain:
         nearest_cache = caches[0][0] if caches else None
         # HARD_RESERVE preserves a route to a known feasible cache. Without one,
         # EXPLORE uses SOFT_RESERVE=5; GAMBLE can lower this to one at selection.
-        reserve = float(nearest_cache + 5) if nearest_cache is not None else 5.0
+        reserve = float(nearest_cache + 5) if nearest_cache is not None else (1.0 if self._gamble_active else 5.0)
         self._resource_reserve = reserve
         self._safe_dist_to_nearest_cache = nearest_cache
         self._cache_feasible = bool(caches)
@@ -932,6 +934,10 @@ class NPCBrain:
                 self._safe_dist_to_goal = d1
                 self._win_feasible = True
                 self._resource_strategy = "WIN_SEQUENCE"
+                if self._gamble_active:
+                    self._gamble_active = False
+                    self._gamble_burst_remaining = 0
+                    self._gamble_exit_reason = "gamble_exit_win"
                 return "key", target
 
         if caches:
@@ -1723,6 +1729,12 @@ class NPCBrain:
                 "goal_invalidated_pending": self._goal_invalidated_pending,
                 "position_history": [list(pos) for pos in self._position_history],
                 "last_tick_was_safety_redirect": self._last_tick_was_safety_redirect,
+                "gamble_active": self._gamble_active,
+                "gamble_burst_remaining": self._gamble_burst_remaining,
+                "gamble_frontier_score": self._gamble_frontier_score,
+                "gamble_exit_reason": self._gamble_exit_reason,
+                "consecutive_wait_count": self._consecutive_wait_count,
+                "anti_freeze_triggered": self._anti_freeze_triggered,
                 "total_ticks": self.total_ticks,
                 # Runtime state required for exact checkpoint continuation.
                 "rng_state": self.rng.getstate(),
@@ -1943,6 +1955,13 @@ class NPCBrain:
             ((int(pos[0]), int(pos[1])) for pos in data.get("position_history", [])), maxlen=3
         )
         brain._last_tick_was_safety_redirect = bool(data.get("last_tick_was_safety_redirect", False))
+        brain._gamble_active = bool(data.get("gamble_active", False))
+        brain._gamble_burst_remaining = int(data.get("gamble_burst_remaining", 0))
+        score = data.get("gamble_frontier_score")
+        brain._gamble_frontier_score = float(score) if score is not None else None
+        brain._gamble_exit_reason = data.get("gamble_exit_reason")
+        brain._consecutive_wait_count = int(data.get("consecutive_wait_count", 0))
+        brain._anti_freeze_triggered = bool(data.get("anti_freeze_triggered", False))
 
         # Restore deterministic RNG continuation, not merely its original seed.
         def _as_tuple_tree(value):
