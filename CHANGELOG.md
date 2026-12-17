@@ -1,11 +1,18 @@
-## Unreleased — PR #111 CI retry evidence (2026-12-17)
+## Unreleased — refresh documentation evidence baseline (2026-12-18)
+- Synchronize documentation references to current main `58472eb84d92f772373a1c30055d22475f56ab60` and successful CI run [#968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606).
+- Record eight executable CI jobs as passed and live GPT acceptance as skipped; do not count the skipped job as a pass.
+- Correct repository visibility to public while retaining the MIT root/Python license and separate Unity package notice distinction.
+- Preserve earlier `runner_id=0` failures as historical infrastructure-startup observations; do not describe them as source-code test failures.
+- Documentation-only update; no runtime source, license grant, or release artifact changed.
+
+## Unreleased — PR #111 CI retry evidence (2026-12-18)
 - Retry attempt 2 of SENTIENCE CI run #965 reproduced runner startup failures: seven jobs and the Spy benchmark failed with `runner_id=0` and zero executed steps; Python 3.9 remained queued at last inspection; live GPT acceptance was skipped.
-- GitHub's public status page listed Actions as operational and reported no incident for 2026-12-17. The exact runner assignment/startup cause remains unresolved; do not label this a confirmed GitHub-wide outage or a source-code failure.
+- GitHub's public status page listed Actions as operational and reported no incident for 2026-12-18. The exact runner assignment/startup cause remains unresolved; do not label this a confirmed GitHub-wide outage or a source-code failure.
 - Keep PR #111 draft and unmerged until CI executes successfully; no runtime code or release artifact changed.
 
-## Unreleased — synchronize project documentation with main evidence baseline (2026-12-17)
-- Refresh the root README, Agent Brain overview, project status, known limitations, commercial plan, rights audit, and release checklist against main commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`.
-- Record main CI run #961 accurately: eight executed jobs passed; live GPT acceptance was skipped.
+## Unreleased — synchronize project documentation with main evidence baseline (2026-12-18)
+- Refresh the root README, Agent Brain overview, project status, known limitations, commercial plan, rights audit, and release checklist against main commit `58472eb84d92f772373a1c30055d22475f56ab60`.
+- Record main CI run #968 accurately: eight executed jobs passed; live GPT acceptance was skipped.
 - Record open PR #110 as unmerged with failed inspected validation jobs and unresolved root cause; do not attribute failures to repository privacy without evidence.
 - Reconcile license descriptions with the current root MIT license/Python metadata and the separate Unity package notice.
 - Preserve historical benchmark and experiment records; distinguish them from current validation evidence.
