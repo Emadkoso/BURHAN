@@ -8,6 +8,8 @@ This document separates repository defects that can be corrected in code/documen
 
 ## P0 — Resolve the Unity/root licensing boundary
 
+**Adopted future direction:** the project owner selected MIT as the intended future Unity-package license. This is conditional, not an immediate license change. Do not update the package LICENSE/NOTICE, source headers, or package metadata until the required chain-of-title, contributor, historical-distribution, and legal review evidence proves that the grant is valid. Preserve all existing Apache-2.0 and other rights already granted.
+
 **Observed evidence**
 - The repository-root `LICENSE` grants MIT rights to project-owned material within its stated scope.
 - The Unity package contains a nested proprietary `LICENSE` and `NOTICE`.
