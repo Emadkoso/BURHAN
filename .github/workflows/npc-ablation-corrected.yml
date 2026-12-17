@@ -1,0 +1,37 @@
+name: NPC corrected L3 RVK ablation
+
+on:
+  push:
+    branches:
+      - experiment/npc-ablation-runner
+
+permissions:
+  contents: read
+
+jobs:
+  corrected-l3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch corrected mature RVK snapshot
+        run: |
+          git fetch origin experiment/npc-ablation-l3-rvk-no-trust
+          git worktree add --detach "$RUNNER_TEMP/L3" 52a03f3a39a9a0c722572a92d8b7081c089133c5
+      - name: Run corrected L3 on the fixed 60 seeds
+        run: |
+          mkdir -p results
+          PYTHONPATH="$RUNNER_TEMP/L3" python benchmarks/npc_ablation_runner.py \
+            --role sentience --label L3_corrected --seeds 60 --max-nodes 200 \
+            --output results/L3_corrected.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npc-corrected-l3-rvk-60-seeds
+          path: results/L3_corrected.json
+          if-no-files-found: error
+          retention-days: 30
