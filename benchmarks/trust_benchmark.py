@@ -1,0 +1,185 @@
+#!/usr/bin/env python3
+"""Paired diagnostic for SENTIENCE source-trust calibration.
+
+This deliberately isolates the production EvidenceTracker from navigation.
+It is NOT a path-planning, survival, or end-to-end NPC benchmark.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+from collections import Counter
+from typing import Dict, List, Tuple
+
+from sentience.beliefs import BeliefStore
+from sentience.types import BudgetConfig, CellPerception, SignClaim
+
+
+def _observe_claim(store: BeliefStore, step: int, sign_xy: Tuple[int, int],
+                   target_xy: Tuple[int, int], claimed_kind: str,
+                   actual_kind: str, source_id: str) -> None:
+    """Register a sign claim, then verify it using a later direct observation."""
+    sx, sy = sign_xy
+    tx, ty = target_xy
+    store.update_from_observation(step, [
+        CellPerception(x=sx, y=sy, tile_type="sign",
+                       sign_claim=SignClaim(claimed_kind, tx, ty),
+                       sign_source=source_id)
+    ])
+    store.update_from_observation(step + 1, [
+        CellPerception(x=tx, y=ty, tile_type=actual_kind)
+    ])
+
+
+def _register_heldout(store: BeliefStore, step: int, sign_xy: Tuple[int, int],
+                      target_xy: Tuple[int, int], kind: str,
+                      source_id: str) -> None:
+    sx, sy = sign_xy
+    tx, ty = target_xy
+    store.update_from_observation(step, [
+        CellPerception(x=sx, y=sy, tile_type="sign",
+                       sign_claim=SignClaim(kind, tx, ty),
+                       sign_source=source_id)
+    ])
+
+
+def _paired_sign_test(left: List[bool], right: List[bool]) -> Dict[str, float]:
+    wins = sum(a and not b for a, b in zip(left, right))
+    losses = sum(b and not a for a, b in zip(left, right))
+    n = wins + losses
+    if n == 0:
+        p_value = 1.0
+    else:
+        tail = sum(math.comb(n, i) for i in range(min(wins, losses) + 1))
+        p_value = min(1.0, 2.0 * tail / (2 ** n))
+    return {"wins": wins, "losses": losses, "ties": len(left) - n,
+            "exact_two_sided_sign_p": p_value}
+
+
+def run(seeds: int = 60) -> Dict[str, object]:
+    if seeds < 2:
+        raise ValueError("seeds must be at least 2")
+
+    policies = {"evidence_filter": [], "last_sign": [], "random_choice": []}
+    honest_trust: List[float] = []
+    deceptive_trust: List[float] = []
+    honest_selected = 0
+    deceptive_rejected = 0
+    last_source_counts: Counter = Counter()
+
+    for seed in range(seeds):
+        rng = random.Random(seed)
+        honest_id, deceptive_id = (("source_A", "source_B") if rng.random() < 0.5
+                                   else ("source_B", "source_A"))
+        store = BeliefStore(BudgetConfig(unbounded=True))
+        step = 0
+        coord_pool = [(x, y) for x in range(2, 29) for y in range(2, 29)]
+        rng.shuffle(coord_pool)
+        coords = iter(coord_pool)
+
+        # Four calibration signs: two independently verifiable claims per source.
+        for source_id, is_honest in ((honest_id, True), (deceptive_id, False)):
+            for kind in ("key", "goal"):
+                sign_xy, target_xy = next(coords), next(coords)
+                actual = kind if is_honest else ("hazard" if kind == "key" else "wall")
+                _observe_claim(store, step, sign_xy, target_xy, kind, actual, source_id)
+                step += 2
+
+        # Two held-out claims (one true, one false), never directly revealed.
+        heldout = {}
+        for source_id, is_honest in ((honest_id, True), (deceptive_id, False)):
+            sign_xy, target_xy = next(coords), next(coords)
+            kind = "key"
+            _register_heldout(store, step, sign_xy, target_xy, kind, source_id)
+            heldout[source_id] = {"target": target_xy, "correct": is_honest, "kind": kind}
+            step += 1
+
+        # Balance order effects: half the seeds end with the honest source.
+        last_source = honest_id if seed % 2 == 0 else deceptive_id
+        last_source_counts[last_source] += 1
+        trusted = store.get_trusted_claims(min_trust=0.45, current_step=step)
+        trusted_by_source = {
+            source_id: [claim for claim in trusted if claim.source_id == source_id]
+            for source_id in (honest_id, deceptive_id)
+        }
+        eligible = [source_id for source_id, claims in trusted_by_source.items() if claims]
+        if not eligible:
+            raise AssertionError("calibrated sources produced no trusted held-out claim")
+        selected_source = max(
+            eligible,
+            key=lambda source_id: store.get_source_trust(source_id).trust_score
+        )
+        random_source = rng.choice((honest_id, deceptive_id))
+
+        policies["evidence_filter"].append(heldout[selected_source]["correct"])
+        policies["last_sign"].append(heldout[last_source]["correct"])
+        policies["random_choice"].append(heldout[random_source]["correct"])
+
+        honest_score = store.get_source_trust(honest_id).trust_score
+        deceptive_score = store.get_source_trust(deceptive_id).trust_score
+        honest_trust.append(honest_score)
+        deceptive_trust.append(deceptive_score)
+        honest_selected += int(selected_source == honest_id)
+        deceptive_rejected += int(selected_source != deceptive_id)
+
+        if not (honest_score > 0.45 and deceptive_score < 0.45):
+            raise AssertionError("production trust thresholds did not separate sources")
+
+    summary = {}
+    for name, outcomes in policies.items():
+        summary[name] = {
+            "correct": sum(outcomes),
+            "total": seeds,
+            "accuracy_pct": round(100.0 * sum(outcomes) / seeds, 2),
+        }
+
+    return {
+        "benchmark": "source_trust_calibration_component",
+        "scope": "EvidenceTracker calibration and held-out claim selection only; no navigation or survival claim",
+        "seeds": seeds,
+        "signs_per_seed": 6,
+        "calibration_signs_per_seed": 4,
+        "heldout_signs_per_seed": 2,
+        "truth_balance_per_seed": {"true": 3, "false": 3},
+        "sources_per_seed": 2,
+        "heldout_order_balance": dict(last_source_counts),
+        "mean_trust": {
+            "honest_source": round(sum(honest_trust) / seeds, 6),
+            "deceptive_source": round(sum(deceptive_trust) / seeds, 6),
+        },
+        "policies": summary,
+        "paired_tests": {
+            "evidence_filter_vs_last_sign": _paired_sign_test(
+                policies["evidence_filter"], policies["last_sign"]),
+            "evidence_filter_vs_random_choice": _paired_sign_test(
+                policies["evidence_filter"], policies["random_choice"]),
+        },
+        "diagnostics": {
+            "honest_source_selected": honest_selected,
+            "deceptive_source_rejected": deceptive_rejected,
+        },
+        "interpretation_guardrail": (
+            "A pass validates source-trust calibration in this controlled component "
+            "fixture only. It does not establish better pathfinding, energy management, "
+            "hazard avoidance, or end-to-end NPC success."
+        ),
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seeds", type=int, default=60)
+    parser.add_argument("--json", default=None, help="optional output JSON path")
+    args = parser.parse_args()
+    result = run(args.seeds)
+    rendered = json.dumps(result, indent=2, sort_keys=True)
+    print(rendered)
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as handle:
+            handle.write(rendered + "\n")
+
+
+if __name__ == "__main__":
+    main()
