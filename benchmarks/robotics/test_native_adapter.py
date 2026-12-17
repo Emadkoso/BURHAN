@@ -40,3 +40,83 @@ def test_native_brain_ingests_full_grid_and_does_not_step_into_known_wall():
         assert proposed != start
     finally:
         del brain
+
+
+def test_unknown_cells_are_not_executable_frontiers():
+    brain = NativeNPCBrain(seed=21, budget=BudgetConfig(max_belief_size=100))
+    try:
+        command = brain.step(WorldObservation(
+            step=0, position=(2, 3), energy=100, max_energy=100,
+            visible_cells=[CellPerception(x=2, y=3, tile_type="empty")],
+            active_goal=(5, 3),
+        ))
+        assert command.action == ActionType.WAIT
+        assert command.target is None or command.target == (2, 3)
+    finally:
+        del brain
+
+
+def test_memory_pressure_never_allows_a_directly_observed_wall():
+    width = height = 8
+    start = (2, 3)
+    goal = (5, 3)
+    walls = {(3, 3)} | {(0, y) for y in range(height)} | {(7, y) for y in range(height)} | {(x, 0) for x in range(width)} | {(x, 7) for x in range(width)}
+
+    budget = BudgetConfig(
+        max_belief_updates_per_tick=width * height,
+        max_belief_size=1,
+        max_nodes_expanded_per_tick=500,
+    )
+    brain = NativeNPCBrain(seed=22, budget=budget)
+    try:
+        cells = [
+            CellPerception(
+                x=x, y=y,
+                tile_type="wall" if (x, y) in walls else ("goal" if (x, y) == goal else "empty"),
+            )
+            for y in range(height) for x in range(width)
+        ]
+        command = brain.step(WorldObservation(
+            step=0, position=start, energy=100, max_energy=100,
+            visible_cells=cells, active_goal=goal,
+        ))
+        if command.action in (ActionType.MOVE_N, ActionType.MOVE_S, ActionType.MOVE_E, ActionType.MOVE_W):
+            assert command.target is not None
+            assert command.target not in walls
+    finally:
+        del brain
+
+
+def test_memory_ablation_discards_prior_belief_frame():
+    from sentience.types import BudgetConfig
+    width = height = 4
+    brain = NativeNPCBrain(seed=23, budget=BudgetConfig(max_belief_size=100, enable_memory=False))
+    try:
+        full = [
+            CellPerception(x=x, y=y, tile_type="empty")
+            for y in range(height) for x in range(width)
+        ]
+        brain.step(WorldObservation(
+            step=0, position=(1, 1), energy=100, max_energy=100,
+            visible_cells=full, active_goal=(2, 2),
+        ))
+        assert brain.get_stats().belief_cell_count == width * height
+        brain.step(WorldObservation(
+            step=1, position=(1, 1), energy=100, max_energy=100,
+            visible_cells=[
+                CellPerception(x=1, y=1, tile_type="empty"),
+                CellPerception(x=2, y=2, tile_type="goal"),
+            ],
+            active_goal=(2, 2),
+        ))
+        assert brain.get_stats().belief_cell_count == 2
+    finally:
+        del brain
+
+
+def test_trust_ablation_flag_is_independent_of_memory_flag():
+    from sentience.native_bridge import _to_c_config
+    from sentience.types import BudgetConfig
+    cfg = _to_c_config(BudgetConfig(enable_memory=True, enable_trust=False))
+    assert cfg.reserved[0] == 0
+    assert cfg.reserved[1] == 1
