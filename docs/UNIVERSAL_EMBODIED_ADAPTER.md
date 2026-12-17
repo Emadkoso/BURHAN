@@ -32,9 +32,14 @@ Safety-critical low-level control remains with the dedicated controller.
    to execute without host validation.
 3. feedback(id, status) accepts accepted as a nonterminal acknowledgement;
    rejected, completed, interrupted and failed are terminal.
-4. Unknown/stale decision IDs, duplicate acknowledgements and feedback after a
-   terminal result are rejected.
-5. Payloads are bounded by max_payload_bytes (default 64 KiB).
+4. A newer observation immediately invalidates the previous decision. Unknown/stale
+   decision IDs, duplicate acknowledgements and feedback after a terminal result
+   are rejected.
+5. Observation and intent payloads are exposed through recursively read-only
+   mappings/tuples so callers cannot mutate recorded state after submission.
+6. Payloads and feedback detail are bounded by max_payload_bytes (default 64 KiB).
+   Only the latest decision and its feedback are retained; prior feedback is
+   discarded when a new observation arrives, keeping lifecycle state bounded.
 
 Calls on one adapter instance are serialized. This v1 Python contract is
 in-memory only: persistence, transport bindings, sensor schemas, multi-agent
