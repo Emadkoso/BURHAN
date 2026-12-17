@@ -96,8 +96,10 @@ def _world(seed: int) -> Tuple[List[List[str]], Dict[Coord, float], List[Coord]]
 
 def _signs(seed: int, last_sign_honest: bool) -> Tuple[Dict[Coord, Tuple[SignClaim, str]], List[Coord]]:
     rng = random.Random(seed ^ 0x5A17)
-    ids = [f"source_{rng.getrandbits(32):08x}", f"source_{rng.getrandbits(32):08x}"]
-    honest_id, deceptive_id = ids
+    honest_id = f"source_{rng.getrandbits(32):08x}"
+    deceptive_id = f"source_{rng.getrandbits(32):08x}"
+    while deceptive_id == honest_id:
+        deceptive_id = f"source_{rng.getrandbits(32):08x}"
     entries = [
         ((2, 2), SignClaim("safe", 4, 4), honest_id, "calibration"),
         ((3, 2), SignClaim("safe", 4, 5), honest_id, "calibration"),
@@ -192,7 +194,16 @@ def _frontier_target(pos: Coord, known: Dict[Coord, str], has_key: bool) -> Opti
 
 def _baseline_action(pos: Coord, known: Dict[Coord, str], has_key: bool,
                      mode: str, sign_target: Optional[Coord]) -> ActionType:
-    target = sign_target if mode == "trusting" else _frontier_target(pos, known, has_key)
+    known_goals = [coord for coord, tile in known.items() if tile == "goal"]
+    known_keys = [coord for coord, tile in known.items() if tile == "key"]
+    if has_key and known_goals:
+        target = known_goals[0]
+    elif mode == "plain" and not has_key and known_keys:
+        target = known_keys[0]
+    elif mode == "trusting" and not has_key and sign_target is not None:
+        target = sign_target
+    else:
+        target = _frontier_target(pos, known, has_key)
     if target is None or target == pos:
         options = []
         for dx, dy in ((0, -1), (0, 1), (1, 0), (-1, 0)):
@@ -268,6 +279,8 @@ def _episode(seed: int, mode: str, last_sign_honest: bool, max_steps: int) -> Di
         last_damage = 0.0
         if action in (ActionType.WAIT, ActionType.INTERACT):
             last_event = "none"
+        elif not (0 < nxt[0] < SIZE - 1 and 0 < nxt[1] < SIZE - 1):
+            last_event = "blocked"
         elif grid[nxt[1]][nxt[0]] == "wall" or (grid[nxt[1]][nxt[0]] == "door" and not has_key):
             last_event = "blocked"
         else:
