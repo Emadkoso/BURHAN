@@ -2,7 +2,7 @@
 
 ## Scope
 An isolated deterministic foundation. It does not implement consensus, trust propagation,
-pub/sub, or automatic action sharing. NPCBrain and Agent Brain policies are unchanged.
+pub/sub, or automatic action sharing. NPCBrain now uses Commons reliability only to prioritize provisional hypotheses; irreversible interaction is guarded by Tabayyun. Agent Brain policy is unchanged.
 
 ## Data model
 - Claim: stable ID; identity over content, domain, scope, and context; lifecycle state;
@@ -48,3 +48,28 @@ A descendant with surviving support outside currently revoked evidence roots can
 SUPPORTED. Reinstatement requires new supporting evidence distinct from the revocation
 evidence, preserves the historical revocation fields/events, and re-evaluates descendants.
 No consensus threshold is activated by these tests.
+
+
+## Source reputation, claim support, and Tabayyun execution gate
+
+The Commons source/domain score is a historical source-reliability prior. It may
+prioritize a reported claim for reversible investigation, but it is not evidence
+that the current claim is true. NPCBrain labels these selections
+`provisional_claim_*`; it does not label them verified or supported.
+
+The Tabayyun gate is fail-closed at the irreversible interaction boundary:
+- Directly observed claim targets are eligible for normal goal/key/cache handling.
+- A target that remains only a provisional reported claim cannot trigger
+  `INTERACT`; NPCBrain defers instead.
+- The gate API can accept independent claim-specific corroboration only when a
+  caller has already established that the evidence concerns the exact same claim
+  and is genuinely independent. The current Commons cold-start integration does
+  not yet produce this claim-support object, so it cannot authorize an action.
+- Historical source reliability is not an input to the gate.
+
+Reversible navigation toward a provisional hypothesis is permitted as information
+gathering. It is counted as a provisional hypothesis, not as a verified decision.
+The cold-start report separately records wrong provisional hypotheses and
+unverified final interactions. The required invariant is zero unverified final
+interactions. This is an execution-boundary guarantee for the current NPCBrain
+`INTERACT` path, not a claim of zero errors in every possible host integration.
