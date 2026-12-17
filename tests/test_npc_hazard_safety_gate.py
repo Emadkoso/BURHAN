@@ -395,3 +395,31 @@ def test_anti_freeze_forces_safe_move_when_wait_would_be_emitted():
     assert cmd.action != ActionType.WAIT
     assert cmd.intent_reason == "anti_freeze_forced_move"
     assert brain._anti_freeze_triggered is True
+
+
+
+def test_gamble_burst_ignores_unrelated_map_discovery_until_three_moves():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=23)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=2, y=1, tile_type=TileType.EMPTY.value)]
+    )
+    brain._active_goal = type("Goal", (), {
+        "kind": "frontier", "cell": (2, 1), "priority": 1, "set_at_step": 1
+    })()
+    brain._active_destination = (2, 1)
+    brain._active_subgoal = "frontier"
+    brain._gamble_active = True
+    brain._gamble_burst_remaining = 2
+    brain._last_viability_check_step = 3
+
+    def unexpected_reselection(_obs):
+        raise AssertionError("ordinary map discovery must not break the GAMBLE burst")
+
+    brain._rvk_select_subgoal = unexpected_reselection
+    kind, target = brain._update_active_goal(
+        _observation(step=4, position=(1, 1), energy=10.0),
+        {"existing_map_changes": 1},
+    )
+    assert (kind, target) == ("frontier", (2, 1))
+    assert brain._gamble_active is True
+    assert brain._gamble_burst_remaining == 2
