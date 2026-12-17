@@ -122,10 +122,18 @@ class BeliefCell:
 @dataclass
 class SourceTrust:
     source_id: str
+    # Backward-compatible, confidence-adjusted global trust score.
     trust_score: float = 0.35
     claims_made: int = 0
     claims_supported: int = 0
     claims_contradicted: int = 0
+    # Beta posterior state. The conservative prior is intentionally distinct
+    # from DEFAULT_TRUST, which remains the compatibility fallback for unknowns.
+    alpha: float = 1.0
+    beta: float = 2.86
+    n_obs: int = 0
+    # claim_type -> [alpha, beta, n_obs], persisted with the source object.
+    domain_evidence: Dict[str, Tuple[float, float, int]] = field(default_factory=dict)
 
 
 @dataclass
