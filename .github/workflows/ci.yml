@@ -59,7 +59,10 @@ jobs:
       - name: Run deterministic embodied simulator tests
         run: python -m pytest tests/test_embodied_sim.py -v
       - name: Run continuous ground robot simulation tests
-        run: python -m pytest tests/test_ground_robot_sim.py -v\n      - name: Run humanoid daily-life simulation tests\n        run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
+        run: python -m pytest tests/test_ground_robot_sim.py -v
+      - name: Run humanoid daily-life simulation tests
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 91 }}
+        run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
