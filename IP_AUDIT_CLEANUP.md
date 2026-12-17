@@ -1,5 +1,9 @@
 # SENTIENCE IP, License and Release-Content Audit
 
+> **Historical document — superseded on 2026-12-18.** This audit was written under an earlier proprietary-commercialization proposal. The project owner has since selected **open source + paid services**. Statements below about proprietary intent, private-core/public-SDK separation, root license scope, or proprietary distribution are historical planning notes, not current policy. Do not use this document to represent the adopted business model or current license grants. The current policy and unresolved component-level rights issues are recorded in [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md) and [Rights Audit](docs/RIGHTS_AUDIT.md). The Unity package's separate proprietary notice remains unresolved; no license grant is changed by this historical-document warning.
+
+---
+
 **Review baseline:** `main` at `35000714255f22274767dd65f1129b1d239aacd4` (2026-12-16)  
 **Working branch:** `enterprise-readiness/v1.5.1-rc.1`  
 **Status:** INCOMPLETE — preliminary repository inventory and distribution-path remediation; not a legal opinion and not a clean-room certification.
