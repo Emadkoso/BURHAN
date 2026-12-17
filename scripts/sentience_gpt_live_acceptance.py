@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run the four live acceptance checks for the local SENTIENCE GPT app.
 
-Requires OPENROUTER_API_KEY (or an equivalent provider environment) and makes
+Requires a live provider key (CEREBRAS_API_KEY, OPENROUTER_API_KEY,
+OPENAI_API_KEY, GEMINI_API_KEY, or generic compatible endpoint) and makes
 four small live chat requests. The key is never printed or written to disk.
 """
 from __future__ import annotations
@@ -86,8 +87,9 @@ def require_name(payload: dict, label: str) -> None:
 
 
 def main() -> int:
-    if not (os.getenv("OPENROUTER_API_KEY") or os.getenv("OPENAI_API_KEY")
-            or os.getenv("GEMINI_API_KEY") or os.getenv("SENTIENCE_LLM_API_KEY")):
+    if not (os.getenv("CEREBRAS_API_KEY") or os.getenv("OPENROUTER_API_KEY")
+            or os.getenv("OPENAI_API_KEY") or os.getenv("GEMINI_API_KEY")
+            or os.getenv("SENTIENCE_LLM_API_KEY")):
         raise SystemExit("A live provider key is required; no live tests were run.")
 
     port = free_port()
@@ -97,8 +99,8 @@ def main() -> int:
         env["SENTIENCE_GPT_HOST"] = "127.0.0.1"
         env["SENTIENCE_GPT_PORT"] = str(port)
         env["SENTIENCE_GPT_DATA_DIR"] = str(Path(data_dir) / "memory")
-        env.setdefault("SENTIENCE_LLM_PROVIDER", "openrouter")
-        env.setdefault("OPENROUTER_MODEL", "nemotron-3-ultra-550b-a55b:free")
+        env.setdefault("SENTIENCE_LLM_PROVIDER", "cerebras")
+        env.setdefault("CEREBRAS_MODEL", "gpt-oss-120b")
 
         process = start_server(env, port)
         try:
