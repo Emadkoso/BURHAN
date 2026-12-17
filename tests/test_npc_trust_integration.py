@@ -20,3 +20,16 @@ def test_npc_brain_uses_calibrated_trusted_claim_in_real_step_path():
     assert result["trusted_sign_policy"]["outcomes"] == {
         "reached": 3, "died": 0, "timeout": 0
     }
+
+
+def test_npc_brain_drops_drifted_source_after_first_verified_contradiction():
+    from benchmarks.npc_trust_integration import run_drift_adaptation
+
+    result = run_drift_adaptation()
+    assert result["verified_supports_before_drift"] == 6
+    assert result["trust_before_drift"] >= 0.45
+    assert result["first_tick_subgoal"] == "trusted_claim_goal"
+    assert result["false_claims_verified"] == 1
+    assert result["trust_after_first_contradiction"] < 0.45
+    assert result["trusted_claims_remaining_from_source"] == 0
+    assert result["adapted_within_five_verifications"] is True
