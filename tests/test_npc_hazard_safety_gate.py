@@ -249,3 +249,53 @@ def test_belief_map_version_changes_only_when_known_map_changes():
         3, [CellPerception(x=2, y=2, tile_type=TileType.WALL.value)]
     )
     assert brain.beliefs.map_version == version + 1
+
+
+def test_safe_distance_routes_around_known_hazard_and_unknown_costs_one():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=2, y=1, tile_type=TileType.HAZARD.value)]
+    )
+    distance = brain.navigator.safe_distance(
+        (1, 1), (3, 1), brain.beliefs, has_key=False
+    )
+    assert distance == 4
+
+
+def test_resource_viability_rejects_unreachable_far_cache_at_low_energy():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=4, y=4, tile_type=TileType.CACHE.value)]
+    )
+    obs = _observation(step=1, position=(27, 6), energy=24.0)
+    kind, target = brain._rvk_select_subgoal(obs)
+    assert (kind, target) == ("frontier", None)
+    assert brain._cache_feasible is False
+    assert brain._resource_strategy == "EXPLORE"
+
+
+def test_resource_viability_prioritizes_reachable_cache_by_safe_distance():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [
+            CellPerception(x=3, y=1, tile_type=TileType.CACHE.value),
+            CellPerception(x=7, y=1, tile_type=TileType.CACHE.value),
+        ]
+    )
+    obs = _observation(step=1, position=(1, 1), energy=50.0)
+    kind, target = brain._rvk_select_subgoal(obs)
+    assert kind == "cache"
+    assert target == (3, 1)
+    assert brain._resource_strategy == "SURVIVE_CACHE"
+
+
+def test_resource_viability_uses_win_first_when_goal_fits_reserve():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=5, y=1, tile_type=TileType.GOAL.value)]
+    )
+    obs = _observation(step=1, position=(1, 1), energy=100.0, has_key=True)
+    kind, target = brain._rvk_select_subgoal(obs)
+    assert (kind, target) == ("goal", (5, 1))
+    assert brain._resource_strategy == "WIN"
+    assert brain._win_feasible is True
