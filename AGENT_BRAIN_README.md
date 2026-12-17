@@ -25,7 +25,7 @@ The Agent Brain prototype and its current hardening changes are present in `main
 
 ## Current automated evidence
 
-The latest inspected main CI run is [#961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470), on commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`. Its four Python matrix jobs passed the Agent Brain focused suite, credential-free paired probe, deterministic 1,000-task runtime suite, and verified-feedback transfer benchmark. Package build and release-archive checks also passed. The live GPT acceptance job was skipped.
+The latest inspected main CI run is [#961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606), on commit `58472eb84d92f772373a1c30055d22475f56ab60`. Its four Python matrix jobs passed the Agent Brain focused suite, credential-free paired probe, deterministic 1,000-task runtime suite, and verified-feedback transfer benchmark. Package build and release-archive checks also passed. The live GPT acceptance job was skipped.
 
 These checks validate deterministic runtime behavior and harness operation; they do not execute a live paired-model capability evaluation. No broad held-out live-model result or independent provider qualification is established by this CI run.
 
