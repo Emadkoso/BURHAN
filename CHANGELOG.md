@@ -1,3 +1,8 @@
+## Unreleased — Tabayyun claim/execution separation
+- Separate historical source reliability from claim-specific verification: Commons reputation can prioritize only provisional navigation hypotheses.
+- Add a fail-closed Tabayyun gate at NPCBrain's irreversible INTERACT boundary; a provisional claim cannot authorize interaction without direct verification or independently corroborated evidence for that exact claim.
+- Extend cold-start reporting to distinguish wrong provisional hypotheses from unverified final interactions and require zero unverified final interactions.
+
 ## Unreleased — Collective query and cold-start evaluation
 - Add a read-only source/domain query with explicit evidence counts, support-rate semantics, and auditable provenance lineage.
 - Allow optional NPCBrain integration to consult shared source history for cold-start claim selection; unknown shared sources retain the existing local trust threshold.
