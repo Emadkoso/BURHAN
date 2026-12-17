@@ -274,6 +274,16 @@ def test_tabayyun_gate_rejects_source_reputation_without_claim_evidence():
     )
 
 
+def test_tabayyun_gate_allows_reversible_exploration_without_verification():
+    from sentience.tabayyun import TabayyunGate
+
+    assert TabayyunGate.allows_irreversible_action(
+        irreversible=False,
+        directly_verified=False,
+        independent_claim_support=False,
+    )
+
+
 def test_tabayyun_gate_allows_direct_verification_or_independent_claim_support():
     from sentience.tabayyun import TabayyunGate
 
@@ -284,12 +294,15 @@ def test_tabayyun_gate_allows_direct_verification_or_independent_claim_support()
     )
 
 
-def test_tabayyun_gate_does_not_block_reversible_exploration_contract():
-    # Reversible navigation is a provisional information-gathering action;
-    # the gate is invoked only at the irreversible-action boundary.
-    from sentience.tabayyun import TabayyunGate
+def test_npc_brain_blocks_interaction_at_an_unverified_provisional_claim():
+    from sentience.types import ActionType
 
-    assert not TabayyunGate.allows_irreversible_action(
-        directly_verified=False,
-        independent_claim_support=False,
-    )
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain._select_subgoal = lambda obs: ("provisional_claim_goal", obs.position)
+    command = brain.step(WorldObservation(
+        step=0, position=(0, 0), energy=100.0, max_energy=100.0,
+        visible_cells=[],
+    ))
+    assert command.action == ActionType.WAIT
+    assert command.intent_reason == "tabayyun_defer_unverified_claim"
+    assert command.subgoal == "tabayyun_defer"
