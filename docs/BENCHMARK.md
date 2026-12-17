@@ -9,3 +9,11 @@
 - **Fairness Constraints**: Identical seeds `[0..39]`, `max_steps=500`, `vision_radius=3`, `max_nodes_expanded_per_tick=200` (except `astar_oracle` which serves as an unfair full-map upper bound).
 - **Statistics**: 95% Paired Bootstrap CI (10,000 iterations), Paired Bootstrap p-value, Wilcoxon Signed-Rank Test, Cohen's d, and Holm-Bonferroni correction.
 - **Results**: See `results/REPORT.md`, `results/benchmark_results.csv`, `results/benchmark_results.json`, and `results/figures/`.
+
+
+### A* belief-only comparison (Spy navigation)
+The fixture now includes a paired A* + belief-only baseline. It receives the same
+per-seed observation stream and uses the repository's production BeliefStore and
+Navigator, but does not calibrate source reliability or detect deception. This is
+the fair partially-observed A* comparator. The oracle A* baseline has hidden-map
+access and is an upper bound only, not a fair comparator.

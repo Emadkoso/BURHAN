@@ -13,6 +13,7 @@ import random
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from sentience import NPCBrain
+from benchmarks.baselines.astar_belief_only import AStarBeliefOnlyAgent
 from sentience.types import (
     ACTION_DELTAS,
     ActionType,
@@ -251,6 +252,29 @@ def _run_single_route(target: Coord, design: Dict[str, object]) -> Dict[str, obj
     return {"success": False, "steps": route_length}
 
 
+
+def _run_astar_belief_only(seed: int, design: Dict[str, object]) -> Dict[str, object]:
+    """Run repository A* + belief-only baseline on identical observations."""
+    agent = AStarBeliefOnlyAgent(seed=seed, max_nodes=200)
+    position = CENTER
+    last_event = "none"
+    for step in range(MAX_STEPS):
+        command = agent.step(_observation(position, step, last_event, design))
+        dx, dy = ACTION_DELTAS[command.action]
+        candidate = (position[0] + dx, position[1] + dy)
+        if candidate != position and candidate in OPEN_CELLS:
+            position, last_event = candidate, "moved"
+        elif candidate != position:
+            last_event = "blocked"
+        else:
+            last_event = "none"
+        if position == design["true_goal"]:
+            return {"success": True, "steps": step + 1,
+                    "nodes_expanded": agent.nodes_expanded_total}
+    return {"success": False, "steps": MAX_STEPS,
+            "nodes_expanded": agent.nodes_expanded_total}
+
+
 def _wilson(successes: int, trials: int) -> Tuple[float, float]:
     if trials <= 0:
         return 0.0, 0.0
@@ -297,12 +321,16 @@ def run(seeds: int = 100) -> Dict[str, object]:
         # Baseline 2: follow the final sign in the same randomized visible order.
         latest_sign = design["signs"][-1]
         latest = _run_single_route(latest_sign["claim"], design)
+        astar = _run_astar_belief_only(seed, design)
 
         records.append({
             "seed": seed,
             "sentience": bool(sentience["success"]),
             "blind_route": bool(blind["success"]),
             "latest_sign": bool(latest["success"]),
+            "astar_belief_only": bool(astar["success"]),
+            "astar_belief_only_steps": astar["steps"],
+            "astar_nodes_expanded": astar["nodes_expanded"],
             "sentience_steps": sentience["steps"],
             "sentience_first_subgoal": sentience["first_subgoal"],
             "blind_steps": blind["steps"],
@@ -318,6 +346,7 @@ def run(seeds: int = 100) -> Dict[str, object]:
     sentience_outcomes = [r["sentience"] for r in records]
     blind_outcomes = [r["blind_route"] for r in records]
     latest_outcomes = [r["latest_sign"] for r in records]
+    astar_outcomes = [r["astar_belief_only"] for r in records]
     wins = sum(sentience_outcomes)
     low, high = _wilson(wins, seeds)
 
@@ -365,16 +394,25 @@ def run(seeds: int = 100) -> Dict[str, object]:
                 "win_rate": sum(latest_outcomes) / float(seeds),
                 "wilson_95_ci": list(_wilson(sum(latest_outcomes), seeds)),
             },
+            "astar_belief_only_baseline": {
+                "successes": sum(astar_outcomes),
+                "trials": seeds,
+                "win_rate": sum(astar_outcomes) / float(seeds),
+                "wilson_95_ci": list(_wilson(sum(astar_outcomes), seeds)),
+                "description": "A* + production belief map + Navigator; no source-trust calibration or deception detection.",
+            },
         },
         "paired_comparisons": {
             "sentience_vs_blind_route": _paired_sign_test(sentience_outcomes, blind_outcomes),
             "sentience_vs_latest_sign": _paired_sign_test(sentience_outcomes, latest_outcomes),
+            "sentience_vs_astar_belief_only": _paired_sign_test(sentience_outcomes, astar_outcomes),
         },
         "acceptance_targets": {
             "sentience_win_rate_at_least_0_70": wins / float(seeds) >= 0.70,
             "exact_p_below_0_05_vs_both_baselines": (
                 _paired_sign_test(sentience_outcomes, blind_outcomes)["two_sided_exact_p"] < 0.05
                 and _paired_sign_test(sentience_outcomes, latest_outcomes)["two_sided_exact_p"] < 0.05
+                and _paired_sign_test(sentience_outcomes, astar_outcomes)["two_sided_exact_p"] < 0.05
             ),
             "note": "Targets are reported, never used to alter seeds, scoring, or fixture generation.",
         },
@@ -384,6 +422,8 @@ def run(seeds: int = 100) -> Dict[str, object]:
             "This is a controlled synthetic navigation diagnostic, not a commercial benchmark or proof of general navigation superiority.",
             "The blind-route baseline is a randomized uninformed branch choice, not a claim about a specific A* implementation.",
             "The latest-sign baseline follows the final visible claim without source calibration.",
+            "A* belief-only baseline uses the same observations, production belief map, and Navigator, but omits source-trust calibration and deception detection.",
+            "The oracle A* baseline has hidden-map access and is not a fair partially observed comparator.",
             "A passing result applies only to this fixture, source profiles, and recorded implementation revision.",
         ],
         "episodes": records,
