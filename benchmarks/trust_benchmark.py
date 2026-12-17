@@ -182,8 +182,8 @@ def run_stress_scenarios() -> Dict[str, object]:
     source_drift = "source_7f3a"
     drift_store = BeliefStore(BudgetConfig(unbounded=True))
     step = 0
-    for index in range(8):
-        supported = index < 4  # honest in the first half, deceptive in the second
+    for index in range(10):
+        supported = index < 6  # honest for six observations, then deceptive for four
         actual = "key" if supported else "hazard"
         _observe_claim(
             drift_store, step, (2, 2 + index * 2), (3, 2 + index * 2),
@@ -213,7 +213,7 @@ def run_stress_scenarios() -> Dict[str, object]:
     return {
         "scope": "EvidenceTracker stress diagnostics only; no NPC navigation",
         "drift": {
-            "pattern": "4 verified true claims followed by 4 verified false claims",
+            "pattern": "6 verified true claims followed by 4 verified false claims",
             "final_trust": round(drift_trust, 6),
             "below_default_selection_threshold": drift_trust < 0.45,
         },
