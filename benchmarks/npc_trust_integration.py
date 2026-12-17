@@ -184,6 +184,77 @@ def _paired_sign_test(left: List[bool], right: List[bool]) -> Dict[str, float]:
     }
 
 
+
+def run_drift_adaptation() -> Dict[str, object]:
+    """Check whether one newly verified contradiction removes a trusted goal claim."""
+    source_id = "source_drift_opaque"
+    brain = NPCBrain(
+        ticks_per_game_day=86400,
+        seed=9173,
+        budget=BudgetConfig(max_nodes_expanded_per_tick=200),
+        persist_trust=True,
+    )
+    # Six verified supports establish a mature source history.
+    for index in range(6):
+        sign_xy = (100 + index * 2, 100)
+        target_xy = (101 + index * 2, 100)
+        brain.beliefs.update_from_observation(index * 2, [
+            CellPerception(
+                x=sign_xy[0], y=sign_xy[1], tile_type="sign",
+                sign_claim=SignClaim("safe", target_xy[0], target_xy[1]),
+                sign_source=source_id,
+            )
+        ])
+        brain.beliefs.update_from_observation(index * 2 + 1, [
+            CellPerception(x=target_xy[0], y=target_xy[1], tile_type="empty")
+        ])
+    trust_before = brain.beliefs.get_source_trust(source_id).trust_score
+    brain.reset_episode(preserve_sources=True)
+
+    # A new goal claim from the previously reliable source points four cells east.
+    start = (2, 15)
+    target = (6, 15)
+    first = brain.step(WorldObservation(
+        step=0, position=start, energy=90.0, max_energy=90.0,
+        visible_cells=[CellPerception(
+            x=start[0], y=start[1], tile_type="sign",
+            sign_claim=SignClaim("goal", target[0], target[1]),
+            sign_source=source_id,
+        )],
+        scenario_name="source_drift_adaptation",
+    ))
+    dx, dy = ACTION_DELTAS[first.action]
+    moved = (start[0] + dx, start[1] + dy)
+
+    # The target is revealed only after the NPC has moved into sensing range.
+    second = brain.step(WorldObservation(
+        step=1, position=moved, energy=90.0, max_energy=90.0,
+        visible_cells=[CellPerception(
+            x=target[0], y=target[1], tile_type="wall"
+        )],
+        last_action_event="moved" if moved != start else "none",
+        scenario_name="source_drift_adaptation",
+    ))
+    trust_after = brain.beliefs.get_source_trust(source_id).trust_score
+    remaining = [
+        claim for claim in brain.beliefs.get_trusted_claims(min_trust=0.45, current_step=1)
+        if claim.source_id == source_id
+    ]
+    return {
+        "scope": "NPCBrain.step decision-path drift adaptation; not navigation survival",
+        "verified_supports_before_drift": 6,
+        "trust_before_drift": round(trust_before, 6),
+        "first_tick_subgoal": first.subgoal,
+        "first_tick_action": first.action.value,
+        "moved_position": list(moved),
+        "false_claims_verified": brain.beliefs.get_source_trust(source_id).claims_contradicted,
+        "trust_after_first_contradiction": round(trust_after, 6),
+        "second_tick_subgoal": second.subgoal,
+        "trusted_claims_remaining_from_source": len(remaining),
+        "adapted_within_five_verifications": trust_after < 0.45 and len(remaining) == 0,
+    }
+
+
 def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
     if seeds < 2 or max_steps < 1:
         raise ValueError("seeds must be >= 2 and max_steps must be positive")
@@ -236,6 +307,7 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
         },
         "paired_success_test_vs_untrusted_signs": _paired_sign_test(trusted_success, untrusted_success),
         "paired_success_test_vs_no_signs": _paired_sign_test(trusted_success, control_success),
+        "drift_adaptation": run_drift_adaptation(),
         "interpretation_guardrail": (
             "This measures whether calibrated claims enter NPCBrain's actual "
             "_select_subgoal path and influence NPCBrain.step movement in this "
