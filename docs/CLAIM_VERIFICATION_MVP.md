@@ -4,9 +4,10 @@
 
 The public `verify(claim, evidence)` API first checks exact claim binding and
 AL-MIZAN evidence metadata. If those checks fail, it returns `rejected`.
-If metadata checks pass, it currently returns `capability_limited`, because
-there is no semantic entailment checker to determine whether the quote actually
-supports, contradicts, or is unrelated to the claim.
+If metadata checks pass and no semantic checker is configured, it returns `capability_limited`.
+When a semantic checker is supplied, it must return exactly one of SUPPORTS,
+CONTRADICTS, UNRELATED, or INSUFFICIENT. Only SUPPORTS can produce `accepted`;
+CONTRADICTS and UNRELATED are rejected, and INSUFFICIENT returns `uncertain`.
 
 It does **not** return `accepted` merely because metadata is eligible.
 
@@ -36,10 +37,10 @@ result = verify(claim, [
 # }
 ```
 
-Even a quote that appears to support the claim receives
-`capability_limited`: this version does not interpret the quote's meaning.
-A lexically similar but non-supporting quote must never be promoted to
-`accepted` by metadata checks alone.
+Without a semantic checker, even a quote that appears to support the claim
+receives `capability_limited`. The optional LLM adapter treats the quote as
+untrusted data and requests a strict JSON verdict. A malformed response or
+provider error fails closed as `capability_limited`; it never accepts.
 
 ## Trust boundary
 
@@ -56,4 +57,6 @@ The repository includes an OpenAI-compatible chat adapter that can wrap a
 host-supplied model. This change does not add a hosted HTTP service, automatic
 source retrieval, source-authenticity proof, semantic entailment, or a completed
 live-provider demo. Those require a trusted evidence-acquisition adapter and
-an independently evaluated semantic verification component.
+an independently evaluated semantic verification component. The 100-case
+candidate dataset and its review protocol are documented in
+`SEMANTIC_VERIFICATION_EVAL.md`; its labels remain pending independent human review.
