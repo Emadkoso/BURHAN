@@ -94,10 +94,13 @@ class LocalEmbeddingConfigTests(unittest.TestCase):
             with patch.dict(os.environ, {"SENTIENCE_EMBEDDING_MODEL_PATH": model_dir}, clear=True):
                 with patch.dict(sys.modules, {"sentence_transformers": fake_module}):
                     embed = build_embedding_fn()
+                    second_embed = build_embedding_fn()
                     self.assertEqual(calls, [])
                     self.assertEqual(embed("مرحبا"), [0.6, 0.8])
+                    self.assertEqual(second_embed("hello"), [0.6, 0.8])
         self.assertEqual(calls[0], ("load", model_dir, True))
         self.assertEqual(calls[1], ("encode", "مرحبا", True, True))
+        self.assertEqual(calls[2], ("encode", "hello", True, True))
 
     def test_missing_local_model_fails_only_when_embedding_is_used(self):
         with patch.dict(os.environ, {
