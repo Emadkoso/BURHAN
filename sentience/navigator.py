@@ -236,6 +236,7 @@ class Navigator:
         anti_stuck: Optional[AntiStuckMonitor] = None,
         step: int = 0,
         max_nodes: Optional[int] = None,
+        block_hazards: bool = False,
     ) -> PlanResult:
         """BFS to nearest unvisited/unknown frontier cell within node budget."""
         if max_nodes is None:
@@ -259,6 +260,15 @@ class Navigator:
                 if has_blacklist and anti_stuck.is_blacklisted(nxt, step):  # type: ignore[union-attr]
                     continue
                 cell = cells.get(nxt)
+                if block_hazards:
+                    if cell is not None and (cell.tile_type == _HAZARD_VAL or cell.overlay == "fire"):
+                        continue
+                    if cell is None and any(
+                        (known := cells.get((nxt[0] + ax, nxt[1] + ay))) is not None
+                        and (known.tile_type == _HAZARD_VAL or known.overlay == "fire")
+                        for ax, ay in self.DIRS
+                    ):
+                        continue
                 if cell is None:
                     came_from[nxt] = curr
                     path = self._reconstruct(came_from, nxt)
