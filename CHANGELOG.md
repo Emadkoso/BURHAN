@@ -1,3 +1,8 @@
+## Unreleased — Bounded NPC semantic fact history
+- Preserve the prior fact and its source provenance when stronger evidence replaces a different current value; mark the archived fact as superseded and record the successor source and step.
+- Bound retained superseded history per entity/predicate while preserving the existing deterministic authority ordering and abstention on equal-authority independent conflicts.
+- Add Unity EditMode regression coverage for provenance retention, bounded history, and unresolved conflicts; keep the native C ABI and Agent Brain memory lifecycle unchanged.
+
 ## Unreleased — Explicit bilingual fact-correction patterns
 - Recognize additional subject-bound Arabic and English corrections for the existing pet-name fact lifecycle, including negated-old-value/replacement forms and explicit correct-name forms.
 - Reject bare, subject-ambiguous correction phrases rather than silently changing the canonical value.
