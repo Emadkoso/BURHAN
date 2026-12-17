@@ -8,9 +8,7 @@ native:
 	$(MAKE) -C $(NATIVE_DIR) clean all
 
 test:
-	$(PYTHON) -m pytest $(ROOT)/tests/test_ground_robot_sim.py -q
+	cd $(ROOT) && $(PYTHON) -m pytest tests/test_ground_robot_sim.py benchmarks/robotics/test_planners.py -q
 
-reproduce: native
-	@echo "Protocol v1 is preregistered, but the paired benchmark runner is not yet qualified."
-	@echo "No benchmark results have been generated. See PROTOCOL.md and README.md."
-	@exit 2
+reproduce: native test
+	cd $(ROOT) && PYTHONPATH=. $(PYTHON) -m benchmarks.robotics.run_benchmark
