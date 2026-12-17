@@ -118,11 +118,8 @@ class Navigator:
         max_x = max([start[0], target[0]] + [c[0] for c in coords])
         min_y = min([start[1], target[1]] + [c[1] for c in coords])
         max_y = max([start[1], target[1]] + [c[1] for c in coords])
-        # Keep a one-cell routing margin around the currently observed envelope.
-        min_x -= 1
-        max_x += 1
-        min_y -= 1
-        max_y += 1
+        # Do not route outside the observed envelope: doing so could bypass
+        # a known perimeter wall and manufacture a false feasible path.
 
         def passable(coord: Coord) -> bool:
             cell = cells.get(coord)
