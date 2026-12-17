@@ -1,94 +1,82 @@
 # SENTIENCE Commercial Product Plan
 
-**Status:** internal productization plan — not a statement that the product is production-certified or that commercial customers exist.
+**Status:** internal commercialization plan. This document is not a production certification, customer commitment, legal opinion, or active sales offer.  
+**Evidence baseline:** 2026-12-17 — see [Project Status](PROJECT_STATUS.md).
 
 ## 1. Product definition
 
-SENTIENCE is a developer SDK with two distinct components:
+SENTIENCE contains two separate products/technical paths:
 
-- **NPC Brain:** a local, deterministic NPC decision runtime. Its core decision path does not require a hosted language model. The game remains responsible for validating and executing actions.
-- **Universal Agent Brain:** a model-agnostic middleware preview that wraps a model supplied by the host application and adds memory, retrieval, bounded tool orchestration, approvals, persistence, and audit records. It is not a language model and is not production-certified.
+- **NPC Brain:** a local decision runtime for game NPCs. It processes structured observations and returns inspectable decisions. The host game remains responsible for validation and action execution.
+- **Universal Agent Brain:** a development-preview middleware layer around a chat model supplied by the host application. It adds persistent memory, retrieval, bounded tool orchestration, approvals, and audit records. It is not a foundation model or LLM replacement.
 
-The target commercial model is **fully proprietary and closed-source**. Customers receive compiled deliverables only under a signed commercial agreement; source access is not included by default. NPC Brain is the first commercial product focus. The first offer is a tightly scoped Unity design-partner pilot, not a general-purpose production SDK. Its product and acceptance boundaries are defined in [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md). Agent Brain remains a separately labeled development preview until live-model evaluations and operational controls meet release gates.
+AL-MIZAN is an evidence-assessment component in the Python NPCBrain path, not a general-purpose truth engine or a governance layer available identically in every runtime.
 
-## 2. Initial customer profile
+## 2. Current product maturity
 
-Prioritize discovery with:
-1. Indie and small-to-mid-sized Unity studios that own existing NPC controllers.
-2. Game teams that need deterministic, local NPC decisions and want to retain control of movement, physics, animation, and action execution.
-3. Technical directors evaluating middleware for a prototype or a controlled pilot.
+The repository contains substantial implementation, integration source, examples, automated tests, benchmarks, and packaging workflows. Main CI run #961 passed eight executed jobs; the live GPT acceptance job was skipped. This is not production certification.
 
-Unity is the only officially targeted engine in the current documentation, but Unity Editor and Play Mode verification remain pending. Unreal and Godot materials are community/source-level only and are not runtime-verified.
+PR #110 proposes additional native cross-platform workflow coverage and remains unmerged. Its inspected validation jobs failed; the cause remains unresolved. Its changes are not part of main and must not be marketed as shipped functionality.
+
+Unity and Godot integration source exists. The current CI evidence does not establish Unity Editor/Play Mode acceptance, exact release-platform qualification, or complete Godot platform qualification. Unreal remains community source material without engine runtime validation.
 
 ## 3. Defensible product promise
 
-> A local NPC decision layer that produces inspectable, deterministic decisions and evidence while leaving game-side action validation and execution under the developer's control.
+> A local NPC decision layer that produces inspectable decisions and evidence while leaving game-side validation and execution under the developer's control.
 
-Do not promise consciousness, general intelligence, LLM equivalence, superiority to general-purpose models, production-ready Unity integration before runtime gates pass, or universal performance based on historical benchmarks.
+Do not promise consciousness, general intelligence, equivalence to a language model, guaranteed superiority over Behavior Trees/GOAP/LLMs, universal performance, or production safety.
 
-## 4. Proprietary packaging and commercial model
+Agent Brain's defensible description is provider-neutral cognitive middleware that can provide persistent context and controlled tool orchestration around a host-supplied model. Do not claim general model-quality improvement until a preregistered, held-out paired evaluation supports it.
 
-The intended customer delivery is compiled/object-code SDK components, integrations, and runtime packages. SENTIENCE source code is not included by default. The adopted internal target ranges are $149–$249 for a Unity/Fab developer asset, $299–$399 for a Cognitive Engine license, and $999–$2,999 for a Studio Commercial License; see [Pricing Strategy](PRICING_STRATEGY.md). These are planning ranges, not currently purchasable offers or validated market-clearing prices.
+## 4. Licensing and rights boundary
 
-| Proposed agreement | Intended buyer | Scope to define in signed order |
-|---|---|---|
-| Individual / Indie | One named developer | Seat, project scope, permitted compiled distribution |
-| Studio | One legal studio entity | Authorized staff, internal use, distribution in its own titles |
-| Enterprise / SaaS / OEM | Platform or middleware provider | Hosted deployment, embedding, OEM and sublicensing rights |
+Current licensing signals are not uniform:
 
-Payment, invoicing, support operations, renewal, and automated license delivery are not yet implemented. Do not claim that a purchase workflow exists. Final public prices and SKU boundaries remain subject to customer discovery, release qualification, and legal review.
+- Root `LICENSE` and Python package metadata declare MIT for project-owned material, subject to third-party terms.
+- The Unity package has its own package-level proprietary notice and historical-rights qualifications.
+- Other files and dependencies may carry separate notices or obligations.
 
-**Rights gate:** historical Apache-2.0, AGPL-3.0, legacy file headers, contributor rights, and third-party dependencies require a file-by-file audit. Previously granted licenses remain applicable to copies distributed under those earlier terms. Before shipping a closed-source distribution, confirm that every included component is owned by the Licensor or can lawfully be included in compiled form; exclude or replace anything that cannot. A repository-level notice is not proof of complete rights clearance.
+Accordingly, do not describe the whole repository or Python distribution as proprietary. The future commercial strategy may offer separately assembled, rights-cleared compiled deliverables under written commercial terms, but that is a target model—not a blanket change to existing grants or historical copies.
 
-The customer-facing agreement is a draft and requires qualified legal review before execution.
+The [Rights Audit](RIGHTS_AUDIT.md) remains incomplete. File-by-file chain of title, contributor and historical rights, native binary provenance, dependency/SBOM review, and exact archive inspection are blocking gates. Obtain qualified legal review before commercial distribution or customer agreements.
 
-## 5. Release gates before a paid production launch
+## 5. Internal pricing targets
 
-### Gate A — distribution and rights
-- Reconcile package metadata, release manifest, README, and license notices.
-- Complete a file-by-file copyright, contributor, dependency, and third-party license audit.
-- Confirm proprietary distribution rights for every component in the exact release archive.
-- Produce reproducible compiled packages, checksums, and a software bill of materials.
-- Inspect the archive to ensure no SENTIENCE source files are included unless separately authorized.
-- Publish a stable release only after the exact tagged commit passes the release workflow.
+The current internal planning ranges are recorded in [Pricing Strategy](PRICING_STRATEGY.md):
 
-### Gate B — engine integration
-- Run the Unity project in the actual Unity Editor.
-- Pass Edit Mode and Play Mode tests on the declared Unity version.
-- Validate existing-NPC integration, action feedback, cancellation, duplicate/late feedback, shutdown, native-library absence, and fallback.
-- Record reproducible performance and memory measurements on named hardware.
-- Keep Unreal and Godot classified as unsupported/source-only until their own runtime gates pass.
+| Proposed offer | Internal target range | Status |
+|---|---:|---|
+| Unity / Fab developer asset | $149–$249 | Planning only |
+| Cognitive Engine license | $299–$399 | Planning only |
+| Studio Commercial License | $999–$2,999 | Planning only |
 
-### Gate C — Agent Brain
-- Run a preregistered, held-out paired evaluation against the same base model without middleware.
-- Include multiple task categories, seeds, repetitions, failure cases, latency, token/cost overhead, and confidence intervals.
-- Verify tool allowlists, approval boundaries, persistence recovery, budget enforcement, audit integrity, and provider failure behavior.
-- Keep the component in preview until acceptance thresholds are met.
+These are not validated market-clearing prices, purchasable offers, or checkout configuration. They require customer discovery, scope definition, release qualification, and legal review. No payment, invoicing, automated license delivery, renewal, or support operation is currently implemented.
 
-### Gate D — customer proof
-- Recruit a small number of design partners for a bounded pilot.
-- Measure time-to-first-decision, integration time, crash/error rate, decision latency, developer effort, and willingness to pay.
-- Obtain permission before publishing any customer name, quote, logo, or result.
-- Convert only pilots with demonstrated value into paid contracts.
+## 6. Release gates
 
-## 6. First 90-day execution sequence
+### A. Rights and distribution
+- Complete file-by-file authorship, contributor, license, and dependency review.
+- Resolve native binary provenance and generate a versioned SBOM.
+- Inspect the exact candidate archive and verify that every included component can be distributed under its applicable terms.
+- Reconcile LICENSE, package metadata, NOTICE files, manifests, and release notes without removing prior grants.
 
-| Phase | Deliverable | Exit evidence |
-|---|---|---|
-| 1. Product truth | Consistent proprietary product definition, status, license metadata, release checklist | No contradictory licensing claims |
-| 2. Developer adoption | One tested Unity sample, concise setup, troubleshooting, API examples | An external developer reproduces quickstart |
-| 3. Reliability | Unity runtime gates, package checks, failure/fallback tests | Logs and artifacts from exact release candidate |
-| 4. Pilot | Design-partner onboarding and feedback process | Measured integration outcomes |
-| 5. Commercial launch decision | Rights clearance, support model, pricing, signed license workflow, release artifacts | Explicit go/no-go review |
+### B. Engine integration
+- Run the exact Unity package in the Unity Editor.
+- Pass Edit Mode and Play Mode tests on declared versions and platforms.
+- Test existing-NPC observation, action submission, cancellation, late/duplicate feedback, shutdown, missing native library, and fallback.
+- Qualify each Godot/Unreal platform separately before making support claims.
 
-The sequence is a planning target, not a promise that every phase can be completed within 90 calendar days.
+### C. Agent Brain
+- Execute preregistered held-out paired evaluation against the same base model.
+- Report task-level outcomes, paired confidence intervals, latency, model calls, provider-reported usage/cost, failures, and exclusions.
+- Test prompt injection, tenant isolation, approval replay, persistence recovery, budgets, and provider failures.
+- Keep the component in preview until the release gates pass.
 
-## 7. Product metrics
+### D. Customer validation
+- Conduct a bounded, supervised design-partner evaluation using rights-cleared materials.
+- Measure integration time, reliability, latency, memory footprint, developer effort, and willingness to pay.
+- Obtain permission before publishing customer identities, quotes, logos, or results.
 
-Track activation, time-to-value, integration success, reliability, p50/p95 latency, memory footprint, retention, qualified pilot conversion, and renewal. Establish baselines before setting targets; do not report targets as achieved results.
+## 7. Current commercial position
 
-## 8. Current honest position
-
-The repository is private and the intended licensing model is proprietary and closed-source. The repository contains substantial implementation and documentation, and CI run #239 passed its recorded jobs. That run does not establish Unity Editor/Play Mode support; the semantic-memory holdout job was skipped; Agent Brain does not have broad live-model validation; and the project is not production-certified.
-
-The correct status is **commercialization in preparation**, not a generally available, production-certified commercial product. The next milestone is a reproducible Unity Editor/Play Mode sample, a release-qualified compiled package, completed rights and distribution audits, and one or two qualified design-partner pilots. The offer definition is documented in [NPC Brain Commercial Offer](NPC_BRAIN_COMMERCIAL_OFFER.md).
+**Commercialization in preparation; not generally available and not production-certified.** The next decision should be based on completed rights review, exact release artifact qualification, engine runtime evidence, Agent Brain live-model evaluation, and customer validation—not on documentation or CI success alone.
