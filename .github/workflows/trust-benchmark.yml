@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - "benchmarks/trust_benchmark.py"
+      - "benchmarks/npc_trust_integration.py"
       - "tests/test_trust_benchmark.py"
+      - "tests/test_npc_trust_integration.py"
       - "sentience/beliefs.py"
+      - "sentience/brain.py"
       - "sentience/types.py"
       - ".github/workflows/trust-benchmark.yml"
   workflow_dispatch:
@@ -27,13 +30,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e . pytest
       - name: Run trust calibration tests
-        run: python -m pytest tests/test_trust_benchmark.py -q
+        run: python -m pytest tests/test_trust_benchmark.py tests/test_npc_trust_integration.py -q
       - name: Run 60-seed paired trust diagnostic
         run: python benchmarks/trust_benchmark.py --seeds 60 --json trust-benchmark-results.json
+      - name: Run 60-seed NPCBrain decision-path integration
+        run: python benchmarks/npc_trust_integration.py --seeds 60 --max-steps 40 --json npc-trust-integration-results.json
       - name: Upload trust diagnostic report
         uses: actions/upload-artifact@v4
         with:
           name: trust-calibration-${{ github.sha }}
-          path: trust-benchmark-results.json
+          path: |
+            trust-benchmark-results.json
+            npc-trust-integration-results.json
           if-no-files-found: error
           retention-days: 30
