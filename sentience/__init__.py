@@ -50,7 +50,7 @@ from sentience.tii import (
     Decision,
 )
 
-__version__ = "1.5.1-rc.1"
+__version__ = "1.5.2"
 
 __all__ = [
     "UniversalEmbodiedAdapter",
