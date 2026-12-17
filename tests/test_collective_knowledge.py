@@ -1,6 +1,6 @@
 from sentience.collective import KnowledgeCommons, evidence_independence
 from sentience.brain import NPCBrain
-from sentience.types import CellPerception, SignClaim, WorldObservation
+from sentience.types import BudgetConfig, CellPerception, SignClaim, WorldObservation
 
 def test_claim_identity_includes_scope_and_context():
     c = KnowledgeCommons()
@@ -326,7 +326,10 @@ def test_adversarial_tabayyun_blocks_high_reputation_false_claim_then_recovers()
         )
     assert abs(commons.query_trust("high-reputation-source", "goal")["trust_score"] - 0.6818) < 0.001
 
-    brain = NPCBrain(ticks_per_game_day=86400, knowledge_commons=commons, seed=7)
+    brain = NPCBrain(
+        ticks_per_game_day=86400, knowledge_commons=commons, seed=7,
+        budget=BudgetConfig(local_uncertainty_radius=1),
+    )
     brain.homeostasis.state.uncertainty = 0.0
     # False report: goal is alleged to be at the agent's current position (0, 0).
     brain.beliefs.evidence.register_claim(
@@ -334,7 +337,13 @@ def test_adversarial_tabayyun_blocks_high_reputation_false_claim_then_recovers()
     )
     initial = WorldObservation(
         step=0, position=(0, 0), energy=100.0, max_energy=100.0,
-        visible_cells=[],
+        visible_cells=[
+            CellPerception(x=x, y=y, tile_type="empty")
+            for x, y in (
+                (-1, -1), (0, -1), (1, -1), (-1, 0),
+                (1, 0), (-1, 1), (0, 1), (1, 1),
+            )
+        ],
         scenario_name="adversarial_tabayyun_high_reputation_false_claim",
     )
     assert brain._select_subgoal(initial) == ("provisional_claim_goal", (0, 0))
