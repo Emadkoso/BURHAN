@@ -25,11 +25,11 @@ jobs:
 
       - name: Fetch isolated L4 snapshot
         run: |
-          git fetch origin experiment/npc-ablation-l4-seedling-no-trust
+          git fetch origin experiment/npc-ablation-l4-seedling-no-trust experiment/npc-ablation-l3-rvk-no-trust
           mkdir -p "$RUNNER_TEMP/npc-ablation"
           git worktree add --detach "$RUNNER_TEMP/npc-ablation/L1" 39bc4e38d2e6dfe37933f564bdf261bee9e5f44a
           git worktree add --detach "$RUNNER_TEMP/npc-ablation/L2" 0e8fdbdf37509cb41786911fbc10207cd4a542b8
-          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L3" f1dc565130729acf425f0d8e615fa2cad7399cf3
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L3" 52a03f3a39a9a0c722572a92d8b7081c089133c5
           git worktree add --detach "$RUNNER_TEMP/npc-ablation/L4" 6cd07e56b694ead11f5089164cc0b5bd58870695
           git worktree add --detach "$RUNNER_TEMP/npc-ablation/L5" 4cda16348fe16790a33778fb741aab8f0bdbe204
 
