@@ -860,6 +860,22 @@ class NPCBrain:
             self._resource_strategy = "SURVIVE_CACHE"
             return "cache", target
 
+        # If a key is known but the complete key-door-goal chain is not yet
+        # evidenced, acquire it only when the current resource budget permits.
+        if not obs.has_key and keys:
+            feasible_keys = []
+            for key in keys:
+                distance = self.navigator.safe_distance(
+                    obs.position, key, self.beliefs, has_key=False,
+                    max_cost=max(0.0, available),
+                )
+                if distance is not None and distance <= available:
+                    feasible_keys.append((distance, key))
+            if feasible_keys:
+                _, target = min(feasible_keys, key=lambda item: (item[0], item[1]))
+                self._resource_strategy = "EXPLORE"
+                return "key", target
+
         objective = None
         if not obs.has_key and keys:
             objective = min(keys, key=lambda c: abs(c[0]-obs.position[0]) + abs(c[1]-obs.position[1]))
