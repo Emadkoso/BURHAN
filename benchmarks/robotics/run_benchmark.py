@@ -38,7 +38,8 @@ def pct(v,q):
 def native_step(brain,pos,goal,blocked,tick):
     from sentience.types import CellPerception,WorldObservation,ActionType
     cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
-    obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1")\n    t0=time.perf_counter_ns(); cmd=brain.step(obs); wrapper_ms=(time.perf_counter_ns()-t0)/1e6
+    obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1")
+    t0=time.perf_counter_ns(); cmd=brain.step(obs); wrapper_ms=(time.perf_counter_ns()-t0)/1e6
     d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
     return (pos[0]+d[0],pos[1]+d[1]),cmd,wrapper_ms
 
@@ -149,7 +150,7 @@ def main():
         env["peak_rss_bytes_process_scope"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: pass
     env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
-    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed)) for seed in SEEDS}} for sc in SCENARIOS}}
+    (OUT/"scenarios.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"scenarios.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
     (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
