@@ -365,6 +365,7 @@ class NPCBrain:
 
         self._goal_changed_this_tick = False
         self._switch_rejected_reason = None
+        self._viability_lost_reason = None
         self._last_plan_reused = False
         self._last_plan_len = 0
         # 3. BELIEVE: register hazards before any planner or fallback can run.
@@ -972,7 +973,6 @@ class NPCBrain:
         if replace:
             self._commit_active_goal(candidate_kind, candidate_cell, obs.step, invalidated=invalidated)
             self._last_viability_check_step = obs.step
-            self._viability_lost_reason = None
         active = self._active_goal
         if active is None:
             return candidate_kind, candidate_cell
