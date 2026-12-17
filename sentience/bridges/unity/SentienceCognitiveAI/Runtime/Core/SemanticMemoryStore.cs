@@ -44,15 +44,21 @@ namespace Sentience.CognitiveAI
             ArchiveFact(Current, historyCapacity, successorSourceId, step);
         }
 
+        internal void ArchiveEvidence(SemanticFact fact, int historyCapacity)
+        {
+            if (fact == null || historyCapacity <= 0) return;
+            _history.Add(fact);
+            while (_history.Count > historyCapacity)
+                _history.RemoveAt(0);
+        }
+
         internal void ArchiveFact(SemanticFact fact, int historyCapacity, string successorSourceId, int step)
         {
             if (fact == null || historyCapacity <= 0) return;
             fact.IsSuperseded = true;
             fact.SupersededBySourceId = successorSourceId;
             fact.SupersededAtStep = step;
-            _history.Add(fact);
-            while (_history.Count > historyCapacity)
-                _history.RemoveAt(0);
+            ArchiveEvidence(fact, historyCapacity);
         }
     }
 
@@ -132,6 +138,9 @@ namespace Sentience.CognitiveAI
                 if (CompareAuthority(incoming, entry.Current) >= 0)
                 {
                     incoming.FirstSeenStep = entry.Current.FirstSeenStep;
+                    // The value is corroborated, not superseded. Retain the prior
+                    // evidence record without marking the still-valid value obsolete.
+                    entry.ArchiveEvidence(entry.Current, HistoryCapacityPerEntry);
                     entry.Current = incoming;
                 }
                 else
@@ -152,6 +161,8 @@ namespace Sentience.CognitiveAI
                 }
                 if (strongerThanAll)
                 {
+                    foreach (var competing in entry.CompetingFacts)
+                        entry.ArchiveFact(competing, HistoryCapacityPerEntry, incoming.SourceId, step);
                     entry.CompetingFacts.Clear();
                     entry.HasConflict = false;
                 }
