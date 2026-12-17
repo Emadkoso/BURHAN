@@ -37,9 +37,11 @@ def pct(v,q):
 
 def native_step(brain,pos,goal,blocked,tick):
     from sentience.types import CellPerception,WorldObservation,ActionType
+    t0=time.perf_counter_ns()
     cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
     obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1")
-    t0=time.perf_counter_ns(); cmd=brain.step(obs); wrapper_ms=(time.perf_counter_ns()-t0)/1e6
+    cmd=brain.step(obs)
+    wrapper_ms=(time.perf_counter_ns()-t0)/1e6
     d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
     return (pos[0]+d[0],pos[1]+d[1]),cmd,wrapper_ms
 
@@ -54,20 +56,28 @@ def episode(system,seed,scenario):
     from sentience.types import BudgetConfig
     native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=W*H+64,max_nodes_expanded_per_tick=2000)
     brain=NativeNPCBrain(seed=seed,budget=native_budget) if system=="sentience_native" else None
-    pos=START; gi=tick=length=blocked_n=stalls=replans=0; times=[]; native_ticks=[]; native_nodes=[]; failure=None
-    ds=DStarLite(W,H,pos,GOALS[0],blocked) if system=="dstar_lite" else None
+    pos=START; gi=tick=length=blocked_n=stalls=replans=0
+    times=[]; native_ticks=[]; native_nodes=[]; blocked_events=[]; failure=None
+    ds=None; pending_ms=0.0
+    if system=="dstar_lite":
+        t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,GOALS[0],blocked)
+        pending_ms+=(time.perf_counter_ns()-t0)/1e6
     try:
         while gi<len(GOALS) and tick<LIMIT:
             if tick in event_map:
                 cell=event_map[tick]; blocked.add(cell)
-                if ds: ds.update_blocked(cell); replans+=1
+                if ds:
+                    t0=time.perf_counter_ns(); ds.update_blocked(cell); pending_ms+=(time.perf_counter_ns()-t0)/1e6
+                    replans+=1
             goal=GOALS[gi]
             if pos==goal:
                 gi+=1
                 if gi==len(GOALS): break
                 goal=GOALS[gi]
-                if ds: ds=DStarLite(W,H,pos,goal,blocked); replans+=1
-            t=time.perf_counter_ns()
+                if ds:
+                    t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,goal,blocked)
+                    pending_ms+=(time.perf_counter_ns()-t0)/1e6; replans+=1
+            t=time.perf_counter_ns(); native_cmd=None
             if system=="astar":
                 p=shortest_path(pos,goal,blocked,W,H,True); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             elif system=="dijkstra":
@@ -77,16 +87,38 @@ def episode(system,seed,scenario):
             else:
                 nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick)
                 native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
-            times.append(wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6)
-            if nxt is None: failure="no_path"; break
-            if nxt==pos: stalls+=1
-            elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1: blocked_n+=1; stalls+=1
-            else: pos=nxt; length+=1
+            elapsed=wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6
+            if system=="dstar_lite":
+                elapsed+=pending_ms; pending_ms=0.0
+            times.append(elapsed)
+            if nxt is None:
+                failure="no_path"; break
+            if nxt==pos:
+                stalls+=1
+            elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1:
+                blocked_n+=1; stalls+=1
+                if system=="sentience_native" and len(blocked_events)<30:
+                    blocked_events.append({"tick":tick,"position":pos,"goal":goal,"proposed":nxt,
+                        "action":str(native_cmd.action),"target":native_cmd.target,
+                        "algorithm":native_cmd.algorithm_used,"nodes_expanded":native_cmd.nodes_expanded})
+            else:
+                pos=nxt; length+=1
             tick+=1
-            if stalls>=20: failure="repeated_no_progress"; break
+            if stalls>=20:
+                failure="repeated_no_progress"; break
         ok=gi==len(GOALS)
         if not ok and failure is None: failure="action_budget_exhausted"
-        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"failure_reason":failure,"actions":tick,"path_length":length,"oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,"collision_count":0,"blocked_action_count":blocked_n,"no_progress_actions":stalls,"replans":replans,"latency_mean_ms":statistics.fmean(times) if times else None,"latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,"latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),"latency_p99_ms":pct(times,.99),"decision_count":len(times),"native_tick_mean_ms":statistics.fmean(native_ticks) if native_ticks else None,"native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
+        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,
+            "failure_reason":failure,"actions":tick,"path_length":length,
+            "oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,
+            "collision_count":0,"blocked_action_count":blocked_n,"blocked_action_events":blocked_events,
+            "no_progress_actions":stalls,"replans":replans,
+            "latency_mean_ms":statistics.fmean(times) if times else None,
+            "latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,
+            "latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),
+            "latency_p99_ms":pct(times,.99),"decision_count":len(times),
+            "native_tick_mean_ms":statistics.fmean(native_ticks) if native_ticks else None,
+            "native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
     finally:
         if brain is not None: del brain
 
