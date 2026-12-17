@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Hard headless benchmark (no Unity). Standard library only; SENTIENCE is optional."""
-import argparse, heapq, json, math, random, statistics, time
+import argparse, heapq, json, math, random, time
 from collections import deque
 
 W = H = 31
@@ -293,8 +293,8 @@ def main():
         summary[n] = dict(success=f"{k}/{len(rs)}", success_pct=round(100 * k / len(rs), 1),
                           ci95=wilson(k, len(rs)), deaths=sum(r["dead"] for r in rs),
                           timeouts=sum(r["timeout"] for r in rs),
-                          mean_steps_when_ok=round(statistics.mean(st), 1) if st else None,
-                          hazard_hits_mean=round(statistics.mean(r["haz"] for r in rs), 2),
+                          mean_steps_when_ok=round(math.fsum(st) / len(st), 1) if st else None,
+                          hazard_hits_mean=round(math.fsum(r["haz"] for r in rs) / len(rs), 2),
                           ms_per_step=round(statistics.mean(r["ms"] for r in rs), 3))
         print(n, summary[n])
     print()
