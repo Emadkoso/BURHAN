@@ -31,11 +31,14 @@ def test_spy_navigation_benchmark_is_seeded_and_reports_both_baselines():
     assert first["results"]["blind_route_baseline"]["trials"] == 20
     assert first["results"]["latest_sign_baseline"]["trials"] == 20
     assert first["results"]["astar_belief_only_baseline"]["trials"] == 20
+    assert first["results"]["smart_astar_sign_search_baseline"]["trials"] == 20
     assert set(first["paired_comparisons"]) == {
         "sentience_vs_blind_route",
         "sentience_vs_latest_sign",
         "sentience_vs_astar_belief_only",
+        "sentience_vs_smart_astar_sign_search",
     }
     assert len(first["episodes"]) == 20
     assert all("source_roles" in episode for episode in first["episodes"])
     assert all("astar_belief_only" in episode for episode in first["episodes"])
+    assert all("smart_astar_sign_search" in episode for episode in first["episodes"])
