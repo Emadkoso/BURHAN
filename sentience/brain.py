@@ -1036,9 +1036,9 @@ class NPCBrain:
                 self._goal_invalidated_pending = True
                 self._viability_lost_reason = "viability_lost"
         invalidated = self._goal_invalidated_pending or self._goal_is_invalid(obs)
-        if self._gamble_active and invalidated:
-            self._gamble_exit_reason = "gamble_exit_blocked"
         reached = current is not None and current.cell == obs.position
+        if self._gamble_active and invalidated and not reached:
+            self._gamble_exit_reason = "gamble_exit_blocked"
         event_name = obs.last_action_event.lower()
         world_event = event_name in (
             "picked_key", "key_picked", "door_opened", "opened_door",
