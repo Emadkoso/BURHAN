@@ -54,7 +54,7 @@ def episode(system,seed,scenario):
         oracle+=len(p)-1; cur=goal
     from sentience.native_bridge import NativeNPCBrain
     from sentience.types import BudgetConfig
-    native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=W*H+64,max_nodes_expanded_per_tick=2000)
+    native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=10000,max_nodes_expanded_per_tick=2000)
     brain=NativeNPCBrain(seed=seed,budget=native_budget) if system=="sentience_native" else None
     pos=START; gi=tick=length=blocked_n=stalls=replans=0
     times=[]; native_ticks=[]; native_nodes=[]; blocked_events=[]; failure=None
