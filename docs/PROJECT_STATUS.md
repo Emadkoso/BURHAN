@@ -54,7 +54,7 @@ The available job-log retrieval returned unavailable log objects, so the root ca
 
 ## 4. Validation of documentation PR #111
 
-PR [#111](https://github.com/Emadkoso/Npc-brain-/pull/111) is the documentation synchronization branch. Its initial main CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) concluded failure, but every failed job had `runner_id=0` and zero executed steps. The run therefore records a runner-startup/infrastructure failure, not a source-level test result. The live GPT job was skipped. Re-run CI when runner availability is restored; do not count this run as a pass or as evidence that the documentation edits caused a code failure.
+PR [#111](https://github.com/Emadkoso/Npc-brain-/pull/111) is the documentation synchronization branch. Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps executed. A retry of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928), attempt 2, reproduced the same startup pattern: seven SENTIENCE CI jobs and the Spy benchmark failed with `runner_id=0` and zero executed steps; Python 3.9 remained queued at the last inspection; live GPT acceptance was skipped. No source-level test steps ran in the failed jobs. GitHub's public status page listed Actions as operational and reported no incident for 2026-12-17, so the precise cause remains unresolved and may be specific to runner assignment or this repository/workflow context. This is not evidence that the documentation changes caused a code failure. Keep PR #111 draft and unmerged until jobs can execute and the documentation is reviewed.
 
 ## 5. Component status and evidence boundaries
 
