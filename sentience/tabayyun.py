@@ -12,6 +12,7 @@ class TabayyunGate:
     @staticmethod
     def allows_irreversible_action(
         *,
+        irreversible: bool = True,
         directly_verified: bool,
         independent_claim_support: bool = False,
     ) -> bool:
@@ -22,4 +23,6 @@ class TabayyunGate:
         corroborated evidence for the exact claim. Historical source reliability
         is deliberately not accepted as an argument.
         """
+        if not irreversible:
+            return True
         return bool(directly_verified or independent_claim_support)
