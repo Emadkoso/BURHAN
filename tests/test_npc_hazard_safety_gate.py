@@ -423,3 +423,16 @@ def test_gamble_burst_ignores_unrelated_map_discovery_until_three_moves():
     assert (kind, target) == ("frontier", (2, 1))
     assert brain._gamble_active is True
     assert brain._gamble_burst_remaining == 2
+
+
+
+def test_survival_bet_activates_below_30_even_when_frontier_fits_soft_reserve():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=24)
+    kind, target = brain._rvk_select_subgoal(
+        _observation(step=1, position=(1, 1), energy=29.0)
+    )
+    assert kind == "frontier"
+    assert target is not None
+    assert brain._gamble_active is True
+    assert brain._resource_strategy == "GAMBLE"
+    assert brain._resource_reserve == 1.0
