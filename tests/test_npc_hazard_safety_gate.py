@@ -185,6 +185,7 @@ def test_goal_commitment_does_not_reselect_between_world_events(monkeypatch):
     kind, cell = brain._update_active_goal(obs, {})
     assert (kind, cell) == ("key", (8, 8))
     committed = brain._active_goal
+    brain._goal_changed_this_tick = False  # next tick begins with per-tick trace state reset
 
     def unexpected_selection(_obs):
         raise AssertionError("_select_subgoal must not run without a goal event")
