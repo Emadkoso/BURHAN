@@ -8,3 +8,8 @@ def test_npc_brain_uses_calibrated_trusted_claim_in_real_step_path():
     assert result["trusted_sign_policy"]["mean_honest_source_trust"] > 0.45
     assert result["trusted_sign_policy"]["mean_deceptive_source_trust"] < 0.45
     assert result["scope"].startswith("NPCBrain.step decision and movement integration")
+
+    assert result["untrusted_sign_control"]["selected_trusted_goal_first_tick"] == 0
+    assert result["untrusted_sign_control"]["successes"] == 0
+    assert result["paired_success_test_vs_untrusted_signs"]["wins"] == 3
+    assert result["paired_success_test_vs_untrusted_signs"]["losses"] == 0
