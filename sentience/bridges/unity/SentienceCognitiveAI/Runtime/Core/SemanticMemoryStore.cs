@@ -41,11 +41,16 @@ namespace Sentience.CognitiveAI
 
         internal void ArchiveCurrent(int historyCapacity, string successorSourceId, int step)
         {
-            if (Current == null || historyCapacity <= 0) return;
-            Current.IsSuperseded = true;
-            Current.SupersededBySourceId = successorSourceId;
-            Current.SupersededAtStep = step;
-            _history.Add(Current);
+            ArchiveFact(Current, historyCapacity, successorSourceId, step);
+        }
+
+        internal void ArchiveFact(SemanticFact fact, int historyCapacity, string successorSourceId, int step)
+        {
+            if (fact == null || historyCapacity <= 0) return;
+            fact.IsSuperseded = true;
+            fact.SupersededBySourceId = successorSourceId;
+            fact.SupersededAtStep = step;
+            _history.Add(fact);
             while (_history.Count > historyCapacity)
                 _history.RemoveAt(0);
         }
@@ -158,6 +163,8 @@ namespace Sentience.CognitiveAI
             {
                 incoming.FirstSeenStep = entry.Current.FirstSeenStep;
                 entry.ArchiveCurrent(HistoryCapacityPerEntry, incoming.SourceId, step);
+                foreach (var competing in entry.CompetingFacts)
+                    entry.ArchiveFact(competing, HistoryCapacityPerEntry, incoming.SourceId, step);
                 entry.Current = incoming;
                 entry.CompetingFacts.Clear();
                 entry.HasConflict = false;
