@@ -23,6 +23,8 @@ DATA = Path(os.getenv("SENTIENCE_GPT_DATA_DIR", ROOT / "data")).resolve()
 MAX_BODY = 16_000
 SESSIONS: dict[str, UniversalAgentBrain] = {}
 SESSION_LOCK = threading.RLock()
+EMBEDDING_MODELS = {}
+EMBEDDING_MODEL_LOCK = threading.RLock()
 
 PROVIDERS = {
     "openrouter": {
@@ -88,6 +90,51 @@ def provider_config() -> dict:
     )
 
 
+def build_embedding_fn():
+    """Build an optional, lazy, local-only multilingual sentence encoder.
+
+    The model is never downloaded by this app. Operators must install the
+    optional sentence-transformers package and point to an existing local
+    model directory. Loading is deferred until the first retrieval request.
+    """
+    model_path = os.getenv("SENTIENCE_EMBEDDING_MODEL_PATH", "").strip()
+    if not model_path:
+        return None
+
+    local_path = Path(model_path).expanduser()
+    cache_key = str(local_path.resolve())
+
+    def embed(text: str):
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("embedding input must be non-empty text")
+        with EMBEDDING_MODEL_LOCK:
+            model = EMBEDDING_MODELS.get(cache_key)
+            if model is None:
+                if not local_path.is_dir():
+                    raise RuntimeError("configured local embedding model directory is unavailable")
+                try:
+                    from sentence_transformers import SentenceTransformer
+                except ImportError as exc:
+                    raise RuntimeError(
+                        "sentence-transformers is not installed; lexical retrieval remains available"
+                    ) from exc
+                # local_files_only prevents hidden network downloads or model fetches.
+                model = SentenceTransformer(
+                    str(local_path), local_files_only=True
+                )
+                EMBEDDING_MODELS[cache_key] = model
+            vector = model.encode(
+                text, normalize_embeddings=True, convert_to_numpy=True
+            )
+        values = [float(value) for value in vector]
+        import math
+        if not values or any(not math.isfinite(value) for value in values):
+            raise ValueError("embedding model returned an invalid vector")
+        return values
+
+    return embed
+
+
 def make_brain(session_id: str) -> UniversalAgentBrain:
     cfg = provider_config()
     model = OpenAICompatibleChatAdapter(
@@ -101,6 +148,7 @@ def make_brain(session_id: str) -> UniversalAgentBrain:
         tenant_id="local-chat",
         agent_id="sentience-gpt-assistant",
         user_id=session_id,
+        embedding_fn=build_embedding_fn(),
         recall_limit=7,
         max_tool_calls=0,
         max_requests_per_minute=30,

@@ -14,6 +14,10 @@ Set exactly one server-side API key. The prototype supports these OpenAI-compati
 
 Keys are read from the server process environment. They are never sent to the browser or committed to Git. Do not paste API keys into source files.
 
+## Optional multilingual retrieval
+
+The app uses lexical retrieval by default. To enable local semantic+lexical retrieval, install the optional `sentence-transformers` package and set `SENTIENCE_EMBEDDING_MODEL_PATH` to an already-downloaded local multilingual sentence-transformer directory (for example, a compatible multilingual MiniLM model). This app never downloads model weights; loading is lazy and local-only. If the directory, package, or model is unavailable, Agent Brain falls back to lexical retrieval and reports a warning. Do not set this variable to a remote model name or URL.
+
 ## Run
 
 From the repository root:
@@ -37,7 +41,7 @@ python -m apps.sentience_gpt.server
 
 Open http://127.0.0.1:8765.
 
-The app uses only the Python standard library plus SENTIENCE's existing package. Memory is persisted beneath `apps/sentience_gpt/data/` and isolated by a random browser session identifier.
+The app uses only the Python standard library plus SENTIENCE's existing package unless optional local embeddings are configured. Memory is persisted beneath `apps/sentience_gpt/data/` and isolated by a random browser session identifier.
 
 ## Safety and deployment boundary
 
