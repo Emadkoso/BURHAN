@@ -1,0 +1,121 @@
+"""Paired deterministic warehouse-grid benchmark (software-only)."""
+from __future__ import annotations
+import hashlib,json,math,os,platform,statistics,subprocess,sys,time
+from pathlib import Path
+from benchmarks.robotics.planners import DStarLite,shortest_path
+ROOT=Path(__file__).resolve().parents[2]
+OUT=Path(__file__).resolve().parent/"results"
+W,H=24,14
+START=(2,2)
+GOALS=((4,10),(20,2),(20,10))
+SEEDS=range(30)
+SCENARIOS=("static","dynamic_aisle_closure","repeated_aisle_closure")
+SYSTEMS=("astar","dijkstra","dstar_lite","sentience_native")
+LIMIT=900
+
+def warehouse(seed):
+    b={(0,y) for y in range(H)}|{(W-1,y) for y in range(H)}|{(x,0) for x in range(W)}|{(x,H-1) for x in range(W)}
+    for x in (6,12,18):
+        for y in range(1,H-1):
+            if y not in (3,6,9): b.add((x,y))
+    choices=[(x,y) for x in (3,4,8,9,14,15,20,21) for y in (4,5,7,8) if (x,y) not in (START,)+GOALS]
+    b.add(choices[seed%len(choices)])
+    return b
+
+def changes(seed,scenario):
+    if scenario=="static": return []
+    a=((6,12,18)[seed%3],(3,6,9)[(seed//3)%3])
+    if scenario=="dynamic_aisle_closure": return [(3,a)]
+    c=((6,12,18)[(seed+1)%3],(3,6,9)[(seed//5+1)%3])
+    if c==a: c=(c[0],9 if c[1]!=9 else 3)
+    return [(3,a),(8,c)]
+
+def pct(v,q):
+    if not v:return None
+    a=sorted(v); p=(len(a)-1)*q; lo,hi=math.floor(p),math.ceil(p)
+    return a[lo] if lo==hi else a[lo]*(hi-p)+a[hi]*(p-lo)
+
+def native_step(brain,pos,goal,blocked,tick):
+    from sentience.types import CellPerception,WorldObservation,ActionType
+    cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
+    cmd=brain.step(WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1"))
+    d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
+    return pos[0]+d[0],pos[1]+d[1]
+
+def episode(system,seed,scenario):
+    blocked=warehouse(seed); events=changes(seed,scenario); event_map=dict(events)
+    final=blocked|{p for _,p in events}; oracle=0; cur=START
+    for goal in GOALS:
+        p=shortest_path(cur,goal,final,W,H,False)
+        if p is None: oracle=None; break
+        oracle+=len(p)-1; cur=goal
+    from sentience.native_bridge import NativeNPCBrain
+    brain=NativeNPCBrain(seed=seed) if system=="sentience_native" else None
+    pos=START; gi=tick=length=blocked_n=stalls=replans=0; times=[]; failure=None
+    ds=DStarLite(W,H,pos,GOALS[0],blocked) if system=="dstar_lite" else None
+    try:
+        while gi<len(GOALS) and tick<LIMIT:
+            if tick in event_map:
+                cell=event_map[tick]; blocked.add(cell)
+                if ds: ds.update_blocked(cell); replans+=1
+            goal=GOALS[gi]
+            if pos==goal:
+                gi+=1
+                if gi==len(GOALS): break
+                goal=GOALS[gi]
+                if ds: ds=DStarLite(W,H,pos,goal,blocked); replans+=1
+            t=time.perf_counter_ns()
+            if system=="astar":
+                p=shortest_path(pos,goal,blocked,W,H,True); nxt=p[1] if p and len(p)>1 else pos; replans+=1
+            elif system=="dijkstra":
+                p=shortest_path(pos,goal,blocked,W,H,False); nxt=p[1] if p and len(p)>1 else pos; replans+=1
+            elif system=="dstar_lite":
+                ds.move_start(pos); nxt=ds.next_step()
+            else: nxt=native_step(brain,pos,goal,blocked,tick)
+            times.append((time.perf_counter_ns()-t)/1e6)
+            if nxt is None: failure="no_path"; break
+            if nxt==pos: stalls+=1
+            elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1: blocked_n+=1; stalls+=1
+            else: pos=nxt; length+=1
+            tick+=1
+            if stalls>=20: failure="repeated_no_progress"; break
+        ok=gi==len(GOALS)
+        if not ok and failure is None: failure="action_budget_exhausted"
+        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"failure_reason":failure,"actions":tick,"path_length":length,"oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,"collision_count":0,"blocked_action_count":blocked_n,"no_progress_actions":stalls,"replans":replans,"latency_mean_ms":statistics.fmean(times) if times else None,"latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,"latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),"latency_p99_ms":pct(times,.99),"decision_count":len(times)}
+    finally:
+        if brain is not None: del brain
+
+def main():
+    lib=ROOT/"sentience/core/native/build/libsentience_core.so"
+    if not lib.is_file(): raise SystemExit(f"Native library missing: {lib}")
+    try: commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
+    except Exception: commit=os.getenv("GITHUB_SHA","unknown")
+    try:
+        import resource
+        rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+    except Exception: rss=None
+    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.0-draft"}
+    OUT.mkdir(parents=True,exist_ok=True); rows=[]
+    with (OUT/"raw.jsonl").open("w",encoding="utf-8") as f:
+        for sc in SCENARIOS:
+            for seed in SEEDS:
+                for system in SYSTEMS:
+                    r=episode(system,seed,sc); rows.append(r); f.write(json.dumps(r,sort_keys=True)+"\n"); f.flush()
+    lines=["# SENTIENCE Robotics Benchmark v1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
+    for system in SYSTEMS:
+        for sc in SCENARIOS:
+            g=[r for r in rows if r["system"]==system and r["scenario"]==sc]
+            if not g: continue
+            rate=100*sum(r["success"] for r in g)/len(g)
+            vals=lambda k:[r[k] for r in g if r[k] is not None]
+            fmt=lambda x:"n/a" if x is None else f"{x:.4f}"
+            lines.append(f"| {system} | {sc} | {rate:.1f}% | {fmt(statistics.fmean(vals('latency_mean_ms')) if vals('latency_mean_ms') else None)} | {fmt(statistics.fmean(vals('latency_p95_ms')) if vals('latency_p95_ms') else None)} | {fmt(statistics.fmean(vals('latency_p99_ms')) if vals('latency_p99_ms') else None)} | {fmt(statistics.fmean(vals('suboptimality_ratio')) if vals('suboptimality_ratio') else None)} | {sum(r['blocked_action_count'] for r in g)} |")
+    lines += ["","## Where SENTIENCE Lost",""]
+    for sc in SCENARIOS:
+        g=[r for r in rows if r["system"]=="sentience_native" and r["scenario"]==sc]
+        bad=[r for r in g if not r["success"]]
+        lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
+    lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- No isolated memory-only or Beta-Trust-only ablation; lite_mode disables multiple subsystems.","- Misleading-beacon scenario is excluded until information-equivalent baselines and isolated trust controls exist.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
+    (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
+    print(f"Wrote {len(rows)} episodes to {OUT}")
+if __name__=="__main__": main()
