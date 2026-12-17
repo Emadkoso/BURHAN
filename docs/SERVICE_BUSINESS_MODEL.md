@@ -67,7 +67,7 @@ No paid proprietary software release, exclusive license, or closed-source packag
 
 **Current status: services model selected; commercial operations and rights review are not yet complete. The Unity package license boundary is unresolved, so do not claim that the entire repository or Unity package is uniformly open source until reviewed.**
 
-Permitted preparation includes documentation, public project maintenance, customer discovery without commitments, service-scope drafting, use of the [Service Intake Checklist](SERVICE_INTAKE_CHECKLIST.md) and [Non-binding Service Scope Template](SERVICE_SCOPE_TEMPLATE.md), and non-confidential technical demonstrations using rights-cleared materials.
+Permitted preparation includes documentation, public project maintenance, customer discovery without commitments, service-scope drafting, use of the [Service Intake Checklist](SERVICE_INTAKE_CHECKLIST.md) and [Non-binding Service Scope Template](SERVICE_SCOPE_TEMPLATE.md), and non-confidential technical demonstrations using rights-cleared materials. Track unresolved blockers in the [Commercial Readiness Root-Cause Register](COMMERCIAL_READINESS_ROOT_CAUSE_REGISTER.md).
 
 Do not:
 - Publish a paid proprietary release or claim an exclusive license to the MIT-covered project.
