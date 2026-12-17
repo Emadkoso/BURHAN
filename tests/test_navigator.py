@@ -50,6 +50,11 @@ def test_replan_interval_and_cache_invalidation():
     r2 = nav.plan(start=(1, 0), goal=(5, 0), belief_store=store, step=1)
     assert r2.replanned is False
 
-    store.update_from_observation(2, [CellPerception(x=3, y=0, tile_type=TileType.WALL.value)])
+    forced = nav.plan(
+        start=(1, 0), goal=(5, 0), belief_store=store, step=2, force_replan=True
+    )
+    assert forced.replanned is True
+
+    store.update_from_observation(3, [CellPerception(x=3, y=0, tile_type=TileType.WALL.value)])
     r3 = nav.plan(start=(2, 0), goal=(5, 0), belief_store=store, step=2)
     assert r3.replanned is True
