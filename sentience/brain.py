@@ -755,7 +755,11 @@ class NPCBrain:
     def _rvk_metrics(self, obs: WorldObservation) -> Tuple[float, float, List[Tuple[int, Coord]]]:
         """Compute safe distances and the dynamic reserve for this decision event."""
         caches = []
-        for cache in self.beliefs.special_coords[TileType.CACHE.value]:
+        cache_targets = set(self.beliefs.special_coords[TileType.CACHE.value])
+        for claim in self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step):
+            if claim.claimed_kind == "cache":
+                cache_targets.add(claim.coord)
+        for cache in cache_targets:
             distance = self.navigator.safe_distance(
                 obs.position, cache, self.beliefs, has_key=obs.has_key,
                 max_cost=max(0.0, obs.energy - 5.0),
@@ -787,8 +791,15 @@ class NPCBrain:
     def _rvk_select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
         reserve, available, caches = self._rvk_metrics(obs)
         special = self.beliefs.special_coords
-        goals = sorted(special[TileType.GOAL.value])
-        keys = sorted(special[TileType.KEY.value]) if not obs.has_key else []
+        goals_set = set(special[TileType.GOAL.value])
+        keys_set = set(special[TileType.KEY.value]) if not obs.has_key else set()
+        for claim in self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step):
+            if claim.claimed_kind == "goal":
+                goals_set.add(claim.coord)
+            elif claim.claimed_kind == "key" and not obs.has_key:
+                keys_set.add(claim.coord)
+        goals = sorted(goals_set)
+        keys = sorted(keys_set)
         doors = sorted(c for c, cell in self.beliefs.cells.items()
                        if cell.tile_type == TileType.DOOR.value)
         self._safe_dist_to_goal = None
