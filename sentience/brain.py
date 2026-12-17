@@ -619,10 +619,12 @@ class NPCBrain:
         # still at its cold-start prior. Shared evidence may admit or veto the claim.
         min_local_trust = 0.0 if self.knowledge_commons is not None else 0.45
         trusted = self.beliefs.get_trusted_claims(min_trust=min_local_trust, current_step=obs.step)
+        eligible = []
         for pc in trusted:
             if pc.claimed_kind not in ("goal", "key", "cache") or pc.coord in demoted:
                 continue
             local_score = self.beliefs.evidence.get_trust(pc.source_id, pc.claimed_kind)
+            effective_score = local_score
             if self.knowledge_commons is not None:
                 summary = self.knowledge_commons.query_trust(pc.source_id, pc.claimed_kind)
                 shared_score = summary.get("trust_score")
@@ -633,18 +635,24 @@ class NPCBrain:
                 )
                 local_observations = local_domain[2] if local_domain is not None else 0
                 # Direct local verification overrides historical shared reputation.
-                # Shared history is used only while this NPC has no direct outcomes.
                 if local_observations > 0:
-                    if local_score < 0.45:
-                        continue
+                    effective_score = local_score
                 elif shared_score is not None:
-                    if shared_score < 0.45:
-                        continue
-                elif local_score < 0.45:
+                    effective_score = shared_score
+                if effective_score < 0.45:
                     continue
             elif local_score < 0.45:
                 continue
-            return f"trusted_claim_{pc.claimed_kind}", pc.coord
+            distance = abs(pc.coord[0] - px) + abs(pc.coord[1] - py)
+            eligible.append((effective_score, distance, pc))
+        if eligible:
+            # Prefer the best-evidenced source; use distance and stable identity
+            # only as deterministic tie-breakers.
+            eligible.sort(key=lambda item: (
+                -item[0], item[1], item[2].source_id, item[2].coord
+            ))
+            chosen = eligible[0][2]
+            return f"trusted_claim_{chosen.claimed_kind}", chosen.coord
 
         return "frontier", None
 
