@@ -12,7 +12,7 @@ A checked item requires reproducible evidence tied to the exact commit and artif
 
 ## Documentation synchronization PR #111
 
-Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before executing job steps: failed jobs reported `runner_id=0` and zero steps. Treat this as runner-startup/infrastructure failure, not as a source-level verdict. The live GPT job was skipped. A successful rerun is still required.
+Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) and retry attempt 2 of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928) failed before executing job steps. In the retry, seven SENTIENCE CI jobs and the Spy benchmark reported `runner_id=0` and zero steps; Python 3.9 remained queued at last inspection; live GPT acceptance was skipped. The public GitHub status page listed Actions operational and reported no incident for 2026-12-17. The exact cause remains unresolved; treat this as a runner-startup/assignment failure, not a source-level verdict. A successful run with executed steps is still required.
 
 ## Evidence classifications
 
