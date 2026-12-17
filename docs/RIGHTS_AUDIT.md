@@ -73,13 +73,13 @@ No paid proprietary software release, exclusive license, or closed-source packag
 
 Before a paid service engagement transfers source, binaries, assets, or other project materials, the exact deliverables must have a documented rights basis, third-party terms must permit the planned use, and the customer agreement must receive qualified legal review. A service engagement that consists only of advice or discovery still requires appropriate contracting and business authorization.
 
-The project owner is a minor. Customer contracts, payment collection, invoicing, tax obligations, and legal commitments must be handled by an adult legally authorized to act for the project. Do not create or sign binding agreements on the user's behalf.
+Customer contracts, payment collection, invoicing, tax obligations, and legal commitments must be handled by an appropriately authorized adult operator, with qualified legal/accounting review. This repository audit does not establish that such an operator or operational setup is in place.
 
 ## 8. License-history evidence and unresolved legal boundary
 
 The repository history records an Apache-2.0 license file being added to the standalone Unity package (commit `716b189bdd457aed5f0bd36376a4172fd3983d69`) and a later commit replacing that package license with a proprietary notice (commit `c404ca28ee4a32a601d4ad821ed6fe5c529b0348`). The later commit records a rights-holder representation that the package rights were wholly owned and that proprietary designation for new distributions was authorized. That recorded representation is not independent proof of chain-of-title, contributor assignment, or the scope of any grants already made. Preserve the Apache-2.0 history and assess prior recipients' rights separately; do not infer that a later repository commit extinguished them.
 
-The root MIT license and nested proprietary package notice remain conflicting licensing signals. This audit intentionally does not choose a legal interpretation or change either license grant. Resolution requires a documented file-level ownership/contributor review, evidence for any claimed relicensing authority, review of prior distribution records, and qualified legal advice in the relevant jurisdictions.
+The root MIT license and nested proprietary package notice remain conflicting licensing signals. The adopted product direction is to make MIT the intended future Unity-package license, but only if file-level ownership/contributor review, evidence of relicensing authority, historical-distribution review, and qualified legal advice confirm that grant is valid. Until then, this audit intentionally changes neither license grant nor package metadata. Preserve prior Apache-2.0 rights and any other grants already made.
 
 ## 9. Prior audit and CI observations
 
