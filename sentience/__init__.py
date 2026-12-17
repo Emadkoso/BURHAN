@@ -2,6 +2,7 @@
 
 from sentience.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDecision, EvidenceItem
 from sentience.verification import SemanticVerdict, make_llm_semantic_checker, verify
+from sentience.embodied import EmbodiedDecision, EmbodiedFeedback, EmbodiedObservation, UniversalEmbodiedAdapter
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, EvidenceTracker
@@ -52,6 +53,10 @@ from sentience.tii import (
 __version__ = "1.5.1-rc.1"
 
 __all__ = [
+    "UniversalEmbodiedAdapter",
+    "EmbodiedObservation",
+    "EmbodiedDecision",
+    "EmbodiedFeedback",
     "AlMizanGovernance",
     "EvidenceAssessment",
     "EvidenceDecision",
