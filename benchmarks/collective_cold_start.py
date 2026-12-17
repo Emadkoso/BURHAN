@@ -203,18 +203,24 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
     position, last_event = CENTER, "none"
     wrong_shared_selections = 0
     shared_selections = 0
+    final_interactions = 0
+    unverified_final_interactions = 0
     last_selected_target = None
     selection_diagnostics = []
     for step in range(STEP_BUDGET):
         command = brain.step(observation(position, step, last_event, design))
-        if command.subgoal.startswith("trusted_claim_"):
+        if command.action.value == "interact":
+            final_interactions += 1
+            if command.subgoal.startswith("provisional_claim_"):
+                unverified_final_interactions += 1
+        if command.subgoal.startswith("provisional_claim_"):
             selected = brain.navigator.cached_goal
             if selected is not None and selected != last_selected_target:
                 shared_selections += 1
                 if selected != design["true_goal"]:
                     wrong_shared_selections += 1
                 diagnostic = selected_claim_diagnostic(
-                    brain, selected, command.subgoal.removeprefix("trusted_claim_"),
+                    brain, selected, command.subgoal.removeprefix("provisional_claim_"),
                     position, design, commons,
                 )
                 diagnostic.update({
@@ -240,12 +246,16 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
                 "wrong_shared_selections": wrong_shared_selections,
                 "shared_selections": shared_selections,
                 "selection_diagnostics": selection_diagnostics,
+                "final_interactions": final_interactions,
+                "unverified_final_interactions": unverified_final_interactions,
             }
     return {
         "success": False, "steps": STEP_BUDGET,
         "wrong_shared_selections": wrong_shared_selections,
         "shared_selections": shared_selections,
         "selection_diagnostics": selection_diagnostics,
+        "final_interactions": final_interactions,
+        "unverified_final_interactions": unverified_final_interactions,
     }
 
 
@@ -262,6 +272,10 @@ def run(agents: int = 20) -> Dict[str, object]:
     treatment_success = sum(bool(x["success"]) for x in treatment)
     treatment_selected = sum(x["shared_selections"] for x in treatment)
     treatment_wrong = sum(x["wrong_shared_selections"] for x in treatment)
+    treatment_final_interactions = sum(x["final_interactions"] for x in treatment)
+    treatment_unverified_final_interactions = sum(
+        x["unverified_final_interactions"] for x in treatment
+    )
     control_selected = sum(x["shared_selections"] for x in control)
     control_wrong = sum(x["wrong_shared_selections"] for x in control)
     control_error = control_wrong / float(control_selected) if control_selected else None
@@ -285,6 +299,10 @@ def run(agents: int = 20) -> Dict[str, object]:
             "completion_rate": treatment_success / float(agents),
             "mean_steps_to_goal": treatment_steps,
             "wrong_claim_selections": treatment_wrong,
+            "provisional_hypotheses": treatment_selected,
+            "wrong_provisional_hypotheses": treatment_wrong,
+            "final_interactions": treatment_final_interactions,
+            "unverified_final_interactions": treatment_unverified_final_interactions,
             "claim_selections": treatment_selected,
             "propagated_error_rate": treatment_error,
             "propagated_error_rate_comparable": True,
@@ -296,12 +314,16 @@ def run(agents: int = 20) -> Dict[str, object]:
                 control_error is not None and treatment_error <= control_error
             ),
             "no_lower_completion_rate": treatment_success >= control_success,
+            "zero_unverified_final_interactions": treatment_unverified_final_interactions == 0,
         },
         "limitations": [
             "20 paired synthetic four-arm episodes; exploratory pilot, not a generalization claim.",
             "The shared Commons contains historical source outcomes only; each treatment NPCBrain starts with empty local source history.",
             "The score is a Beta(1,1)-smoothed empirical support fraction, not a probability of truth.",
             "The control makes no sign-based claim selections, so its claim-propagation error rate is undefined rather than zero; the no-higher-error target is therefore not comparable in this pilot.",
+            "Commons source reputation may select a provisional navigation hypothesis but is not claim-specific proof.",
+            "The Tabayyun gate blocks INTERACT when its target remains only a provisional claim; direct observations or independently corroborated exact-claim evidence are required.",
+            "This benchmark's independent claim-support path is not populated; only direct verification can authorize final interaction.",
             "The benchmark tests the optional NPCBrain Commons lookup path, not multi-process distributed synchronization.",
         ],
         "wrong_selection_diagnostics": [
