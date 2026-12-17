@@ -8,7 +8,7 @@ native:
 	$(MAKE) -C $(NATIVE_DIR) clean all
 
 test:
-	cd $(ROOT) && $(PYTHON) -m pytest tests/test_ground_robot_sim.py benchmarks/robotics/test_planners.py -q
+	cd $(ROOT) && $(PYTHON) -m pytest tests/test_ground_robot_sim.py benchmarks/robotics/test_planners.py benchmarks/robotics/test_native_adapter.py -q
 
 reproduce: native test
 	cd $(ROOT) && PYTHONPATH=. $(PYTHON) -m benchmarks.robotics.run_benchmark
