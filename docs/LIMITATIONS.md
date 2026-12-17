@@ -28,3 +28,9 @@
 - TII snapshots require `schema_version=3`; NPCBrain snapshots require `state_version=3`.
 - v1/v2 saves are rejected. Unix `updated_at` values cannot be converted reliably into logical `updated_tick` values because they represent different time semantics. Migration requires recreating NPC state; no silent migration is performed.
 - UniversalAgentBrain (Agent Brain Preview) remains outside SR-2. Its default `ticks_per_game_day=86400` assumes approximately one interaction per second for TII decay. This is a semantic change from prior wall-clock decay; override the value for the host application's interaction cadence. Approval timeouts remain real-time by design.
+## SENTIENCE for GPT — live provider validation scope
+
+- The live integration acceptance suite has been executed successfully only with the **Cerebras API** using model **`gpt-oss-120b`**. The four passing checks cover Arabic fact acknowledgement, recall after server restart, session isolation (`memory_hits == 0` for a fresh session), and retrieval of an Arabic-stored fact from an English question.
+- Provider configuration exists for OpenAI, OpenRouter, Gemini's OpenAI-compatible endpoint, and custom OpenAI-compatible endpoints, but those providers and models have **not** been live-validated by this acceptance run. Do not interpret configuration support as verified provider compatibility.
+- The current app is a localhost-only prototype. It is not a hosted multi-user service; authentication, CSRF protection, HTTPS, quotas, memory inspection/export/deletion controls, and a production security review remain prerequisites for public deployment.
+- The app's retrieval and persistence results do not establish semantic truth verification. LLM-generated responses are not independently verified evidence; claim-level semantic verification remains a separate capability and evaluation track.
