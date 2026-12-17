@@ -51,6 +51,9 @@ dev = [
 semantic = [
   "sentence-transformers>=2.6",
 ]
+physics3d = [
+  "mujoco>=3.1",
+]
 head-to-head = [
   "thespis-sdk==0.6.0; python_version >= '3.12'",
   "ghocentric-ghost-engine==1.12.0",
