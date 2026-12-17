@@ -1,3 +1,10 @@
+## Unreleased — source-trust drift detection and Spy diagnostic
+- Add a domain-local consecutive-contradiction detector to the existing Beta source-trust model.
+- After five consecutive verified contradictions following a posterior peak above 0.60, reset only that claim domain to alpha=0.1 and beta=5.0 while retaining cumulative observation count.
+- Add deterministic tests for drift detection, four-observation recovery, and non-triggering short contradiction runs.
+- Add a 100-seed Spy calibration and per-source state-trace workflow using the production trust path and NPCBrain decision selector.
+- Keep the existing 0.45 decision threshold and Beta decay=0.85 unchanged.
+
 ## Unreleased — Consolidated humanoid simulation CI coverage
 - Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
 - Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
