@@ -96,6 +96,13 @@ class NPCBrain:
         self._episode_false_trust: int = 0
         self.known_hazard_cells: Set[Coord] = set()
         self._safety_blocked_hits: int = 0
+        self._active_destination: Optional[Coord] = None
+        self._active_subgoal: Optional[str] = None
+        self._position_history: Deque[Coord] = deque(maxlen=3)
+        self._last_tick_was_safety_redirect: bool = False
+        self._last_safe_astar_redirected: bool = False
+        self._last_local_astar_nodes: int = 0
+        self._oscillation_blacklist_hits: int = 0
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -119,6 +126,13 @@ class NPCBrain:
         self._episode_false_trust = 0
         self.known_hazard_cells.clear()
         self._safety_blocked_hits = 0
+        self._active_destination = None
+        self._active_subgoal = None
+        self._position_history.clear()
+        self._last_tick_was_safety_redirect = False
+        self._last_safe_astar_redirected = False
+        self._last_local_astar_nodes = 0
+        self._oscillation_blacklist_hits = 0
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -172,13 +186,16 @@ class NPCBrain:
     def step(self, obs: WorldObservation) -> NPCCommand:
         with self._lock:
             self.tii.advance_tick()
-            return self._step_unlocked(self._sanitize_observation(obs))
+            clean_obs = self._sanitize_observation(obs)
+            self._position_history.append(clean_obs.position)
+            return self._step_unlocked(clean_obs)
 
     def step_cached_fast(self, obs: WorldObservation) -> NPCCommand:
         """Fast-path continuation for StaggeredScheduler when cached path is valid."""
         with self._lock:
             self.tii.advance_tick()
             obs = self._sanitize_observation(obs)
+            self._position_history.append(obs.position)
             t0 = time.perf_counter()
             self._register_visible_hazards(obs)
             critical_event = (
@@ -337,6 +354,16 @@ class NPCBrain:
 
         # 5. Subgoal Selection: key -> cache -> goal -> frontier -> unknown (O(1) via special_coords)
         subgoal_name, target_coord = self._select_subgoal(obs)
+        if obs.goal_reached:
+            self._active_destination = None
+            self._active_subgoal = None
+        elif target_coord is not None:
+            if self._active_subgoal != subgoal_name or self._active_destination != target_coord:
+                self._active_subgoal = subgoal_name
+                self._active_destination = target_coord
+        elif self._active_subgoal != subgoal_name:
+            self._active_subgoal = subgoal_name
+            self._active_destination = None
 
         # Check documented hazard damage
         hazard_dmg = self.prediction.learned_hazard_cost
@@ -422,6 +449,8 @@ class NPCBrain:
                 step=obs.step,
             )
             if bfs_res.path is not None and len(bfs_res.path) >= 2:
+                self._active_subgoal = "frontier"
+                self._active_destination = bfs_res.path[-1]
                 next_pos = bfs_res.path[1]
                 action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
                 return self._build_command(
@@ -481,6 +510,8 @@ class NPCBrain:
             step=obs.step,
         )
         if bfs_res.path is not None and len(bfs_res.path) >= 2:
+            self._active_subgoal = "frontier"
+            self._active_destination = bfs_res.path[-1]
             next_pos = bfs_res.path[1]
             action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
             self.beliefs.acknowledge_boundary_change()
@@ -677,7 +708,10 @@ class NPCBrain:
     def _safety_guard_action(
         self, action: ActionType, target: Optional[Coord], intent_reason: str,
         algorithm: str, obs: WorldObservation,
+        final_destination: Optional[Coord] = None,
     ) -> Tuple[ActionType, Optional[Coord], str, str, Coord]:
+        self._last_safe_astar_redirected = False
+        self._last_local_astar_nodes = 0
         dx, dy = ACTION_DELTAS[action]
         chosen = (obs.position[0] + dx, obs.position[1] + dy)
         if action in (ActionType.WAIT, ActionType.INTERACT):
@@ -693,8 +727,65 @@ class NPCBrain:
             return action, target, intent_reason, algorithm, chosen
 
         self._safety_blocked_hits += 1
+        destination = final_destination or self._active_destination
+        safe_astar_nodes = 0
+        if destination is not None and destination != obs.position:
+            # Block every known hazard and every unknown cell immediately adjacent
+            # to one. This is stricter than assigning a large traversal cost.
+            blocked_cells: Set[Coord] = set()
+            for hx, hy in self.known_hazard_cells:
+                for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)):
+                    neighbor = (hx + ax, hy + ay)
+                    if self.beliefs.get(neighbor) is None:
+                        blocked_cells.add(neighbor)
+            if self._last_tick_was_safety_redirect and len(self._position_history) >= 3:
+                two_ticks_ago = self._position_history[0]
+                if two_ticks_ago != obs.position and two_ticks_ago != chosen:
+                    blocked_cells.add(two_ticks_ago)
+                    self._oscillation_blacklist_hits += 1
+
+            local_result = self.navigator.plan(
+                start=obs.position,
+                goal=destination,
+                belief_store=self.beliefs,
+                step=obs.step,
+                has_key=obs.has_key,
+                hazard_cost=self.prediction.learned_hazard_cost,
+                crack_cost=self.prediction.learned_crack_cost,
+                hazard_multiplier=1.0,
+                anti_stuck=self.anti_stuck,
+                force_replan=True,
+                block_hazards=True,
+                blocked_cells=blocked_cells,
+            )
+            safe_astar_nodes = local_result.nodes_expanded
+            self._last_local_astar_nodes = safe_astar_nodes
+            if (
+                local_result.path is not None
+                and len(local_result.path) >= 2
+                and local_result.path[-1] == destination
+            ):
+                next_safe = local_result.path[1]
+                next_is_unknown_near_hazard = (
+                    self.beliefs.get(next_safe) is None
+                    and any(self._is_known_hazard((next_safe[0] + ax, next_safe[1] + ay))
+                            for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)))
+                )
+                if (
+                    not self._is_known_hazard(next_safe)
+                    and not next_is_unknown_near_hazard
+                    and not (self._last_tick_was_safety_redirect
+                             and len(self._position_history) >= 3
+                             and next_safe == self._position_history[0])
+                ):
+                    safe_action = DELTA_TO_ACTION[(next_safe[0] - obs.position[0], next_safe[1] - obs.position[1])]
+                    self._last_safe_astar_redirected = True
+                    self._last_tick_was_safety_redirect = True
+                    return safe_action, next_safe, intent_reason + ":safe_astar_redirect", algorithm + "_SAFE_ASTAR", next_safe
+
+        # If route-level safe replanning cannot preserve destination progress,
+        # do not choose an arbitrary neighbor. Only the audited exception may cross.
         alternatives = self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
-        # Do not step blindly beside a known hazard when a non-hazard alternative exists.
         alternatives = [
             p for p in alternatives
             if not (
@@ -703,16 +794,6 @@ class NPCBrain:
                         for ax, ay in ((0, -1), (0, 1), (1, 0), (-1, 0)))
             )
         ]
-        if alternatives:
-            chosen_safe = min(
-                alternatives,
-                key=lambda p: (
-                    abs(p[0] - target[0]) + abs(p[1] - target[1]) if target else 0,
-                    p[0], p[1],
-                ),
-            )
-            safe_action = DELTA_TO_ACTION[(chosen_safe[0] - obs.position[0], chosen_safe[1] - obs.position[1])]
-            return safe_action, chosen_safe, intent_reason + ":safety_redirect", algorithm + "_SAFETY", chosen_safe
 
         # Auditable exception: all non-hazard alternatives are exhausted, crossing
         # makes strict progress toward the selected objective, and energy remains
@@ -726,15 +807,16 @@ class NPCBrain:
         objective_reason = intent_reason.lower()
         objective_is_goal_key_or_door = (
             any(token in objective_reason for token in ("goal", "key", "door"))
-            or (obs.active_goal is not None and target == obs.active_goal)
+            or (obs.active_goal is not None and destination == obs.active_goal)
         )
         strictly_closer = bool(
-            target is not None
-            and abs(chosen[0] - target[0]) + abs(chosen[1] - target[1])
-            < abs(obs.position[0] - target[0]) + abs(obs.position[1] - target[1])
+            destination is not None
+            and abs(chosen[0] - destination[0]) + abs(chosen[1] - destination[1])
+            < abs(obs.position[0] - destination[0]) + abs(obs.position[1] - destination[1])
         )
         if (
             known_hazard
+            and not alternatives
             and objective_is_goal_key_or_door
             and projected_energy >= hazard_cost + 20.0
             and strictly_closer
@@ -757,8 +839,10 @@ class NPCBrain:
         obs: WorldObservation,
     ) -> NPCCommand:
         action, target, intent_reason, algorithm, expected_pos = self._safety_guard_action(
-            action, target, intent_reason, algorithm, obs
+            action, target, intent_reason, algorithm, obs,
+            final_destination=self._active_destination,
         )
+        self._last_tick_was_safety_redirect = "safety_redirect" in intent_reason
         dx, dy = ACTION_DELTAS[action]
         expected_cell = self.beliefs.get(expected_pos)
         expected_dmg = expected_cell.observed_damage if expected_cell else 0.0
@@ -822,6 +906,11 @@ class NPCBrain:
                             "fallback_used": ("ESCAPE" in cmd.algorithm_used or "SAFETY" in cmd.algorithm_used),
                             "event": obs.last_action_event,
                             "safety_blocked_hits": self._safety_blocked_hits,
+                            "final_destination": list(self._active_destination) if self._active_destination else None,
+                            "redirected_by_safe_astar": self._last_safe_astar_redirected,
+                            "local_astar_nodes": self._last_local_astar_nodes,
+                            "oscillation_blacklist_hits": self._oscillation_blacklist_hits,
+                            "reason": "anti_oscillation_blacklist" if self._oscillation_blacklist_hits else cmd.intent_reason,
                         }
                     )
                     + "\n"
@@ -1080,6 +1169,10 @@ class NPCBrain:
                 "demoted_goals": [list(g) for g in self.demoted_goals],
                 "last_energy": self.last_energy,
                 "last_target": list(self.last_target) if self.last_target else None,
+                "active_destination": list(self._active_destination) if self._active_destination else None,
+                "active_subgoal": self._active_subgoal,
+                "position_history": [list(pos) for pos in self._position_history],
+                "last_tick_was_safety_redirect": self._last_tick_was_safety_redirect,
                 "total_ticks": self.total_ticks,
                 # Runtime state required for exact checkpoint continuation.
                 "rng_state": self.rng.getstate(),
@@ -1284,6 +1377,13 @@ class NPCBrain:
         lt = data.get("last_target")
         brain.last_target = (int(lt[0]), int(lt[1])) if lt else None
         brain.total_ticks = int(data.get("total_ticks", 0))
+        active_destination = data.get("active_destination")
+        brain._active_destination = (int(active_destination[0]), int(active_destination[1])) if active_destination else None
+        brain._active_subgoal = data.get("active_subgoal")
+        brain._position_history = deque(
+            ((int(pos[0]), int(pos[1])) for pos in data.get("position_history", [])), maxlen=3
+        )
+        brain._last_tick_was_safety_redirect = bool(data.get("last_tick_was_safety_redirect", False))
 
         # Restore deterministic RNG continuation, not merely its original seed.
         def _as_tuple_tree(value):
