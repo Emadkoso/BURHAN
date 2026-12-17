@@ -1,3 +1,8 @@
+## Unreleased — Collective knowledge provenance foundation
+- Add an isolated claim/evidence graph with provenance lineage, dependency-aware revocation, and lifecycle re-evaluation.
+- Add a pairwise evidence-independence heuristic with explicit shared-lineage, observation-frame, and caller-supplied correlation discounts; do not activate a consensus threshold.
+- Add deterministic, hash-chained event logging and replay tests; keep consensus, trust propagation, pub/sub, and NPC action integration out of scope.
+
 ## Unreleased — source-trust drift detection and Spy diagnostic
 - Add a domain-local consecutive-contradiction detector to the existing Beta source-trust model.
 - After five consecutive verified contradictions following a posterior peak above 0.60, reset only that claim domain to alpha=0.1 and beta=5.0 while retaining cumulative observation count.

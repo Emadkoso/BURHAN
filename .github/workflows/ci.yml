@@ -52,6 +52,8 @@ jobs:
             echo "Every pull request must update CHANGELOG.md."
             exit 1
           }
+      - name: Run collective knowledge foundation tests
+        run: python -m pytest tests/test_collective_knowledge.py -v
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run Universal Embodied Adapter contract tests
