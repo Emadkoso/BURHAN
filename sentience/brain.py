@@ -854,9 +854,9 @@ class NPCBrain:
         for cache in cache_targets:
             distance = self.navigator.safe_distance(
                 obs.position, cache, self.beliefs, has_key=obs.has_key,
-                max_cost=max(0.0, obs.energy - 5.0),
+                max_cost=max(0.0, obs.energy - 1.0),
             )
-            if distance is not None and distance <= obs.energy - 5.0:
+            if distance is not None and distance <= obs.energy - 1.0:
                 caches.append((distance, cache))
         caches.sort(key=lambda item: (item[0], item[1]))
         nearest_cache = caches[0][0] if caches else None
@@ -877,8 +877,8 @@ class NPCBrain:
             max_cost=max(0.0, obs.energy),
         )
         if kind == "cache":
-            # The cache is itself the recovery destination, not an additional reserve.
-            return distance is not None and distance <= obs.energy - 5.0, distance
+            # A cache is a recovery destination; keep one energy unit for arrival.
+            return distance is not None and distance <= obs.energy - 1.0, distance
         if kind == "frontier" and self._gamble_active:
             return distance is not None and distance <= obs.energy - 1.0, distance
         return distance is not None and distance <= available, distance
@@ -1033,7 +1033,7 @@ class NPCBrain:
         event_name = obs.last_action_event.lower()
         world_event = event_name in (
             "picked_key", "key_picked", "door_opened", "opened_door",
-            "goal_reached", "wall_shift", "moved_wall",
+            "goal_reached",
         )
         goal_visible = bool(belief_stats.get("new_goal_observed", 0))
         wall_shift = int(belief_stats.get("existing_map_changes", 0)) > 0
@@ -1044,7 +1044,15 @@ class NPCBrain:
         )
         gamble_reselect = self._gamble_active and self._gamble_burst_remaining <= 0
         cache_visible = bool(belief_stats.get("new_cache_observed", 0))
-        selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency or cache_visible or gamble_reselect
+        if self._gamble_active and current is not None:
+            # During the three-move burst, ordinary map discoveries do not
+            # reselect the seed. A blocked route is detected by safe_distance below.
+            selection_event = (
+                reached or invalidated or world_event or goal_visible
+                or cache_visible or gamble_reselect
+            )
+        else:
+            selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency or cache_visible or gamble_reselect
         self._goal_thrash_lock_active = obs.step < self._goal_lock_until
         if not selection_event:
             if self._gamble_active and current is not None and current.kind == "frontier":
