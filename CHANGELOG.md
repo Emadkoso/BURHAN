@@ -1,3 +1,8 @@
+## Unreleased — Explicit capability limit for claim verification
+- Return `capability_limited` rather than `accepted` when evidence passes metadata checks but no semantic entailment checker is available.
+- Add a regression case for a lexically similar quote that does not support the claim.
+- Document that metadata acceptance is not semantic or factual verification.
+
 ## Unreleased — Claim verification MVP
 - Add a fail-closed `verify(claim, evidence)` API that rejects claims without current, independently host-verified evidence bound to the exact claim.
 - Preserve AL-MIZAN's existing evidence assessment API; add focused tests for missing/mismatched, unverified, superseded, low-confidence, and conflicting evidence.
