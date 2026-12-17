@@ -1,6 +1,12 @@
 name: Trust-hardest navigation benchmark
 
 on:
+  push:
+    branches: ["research/trust-hardest-navigation-benchmark"]
+    paths:
+      - "benchmarks/trust_hardest_test.py"
+      - "tests/test_trust_hardest.py"
+      - ".github/workflows/trust-hardest-benchmark.yml"
   pull_request:
     branches: [main]
     paths:
