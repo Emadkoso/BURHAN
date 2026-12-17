@@ -11,7 +11,7 @@ AL-MIZAN is an evidence-assessment component in the Python NPCBrain path. It doe
 
 ## Install
 
-Requires Python 3.9+. The current first-user preview is installed from the private GitHub repository; the authenticated account must have repository access. It is not a current public PyPI release.
+Requires Python 3.9+. The current first-user preview installs directly from the public GitHub repository. It is not a current public PyPI release.
 
 ```bash
 python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@main"
@@ -49,7 +49,7 @@ The main-branch CI includes offline runtime checks, a deterministic 1,000-task s
 
 ## Current evidence and release status
 
-The latest inspected main-branch workflow is [CI run #961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470) on commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`. Eight executed jobs passed; the live GPT acceptance job was skipped. This is automated CI evidence, not production certification or a complete engine/platform release qualification.
+The latest main-branch workflow is [CI run #968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606) on commit `58472eb84d92f772373a1c30055d22475f56ab60`. All eight executable jobs passed; live GPT acceptance was skipped. This is automated CI evidence, not production certification or a complete engine/platform release qualification.
 
 PR #110 proposes additional native cross-platform workflow changes and remains unmerged. Its inspected validation runs contain failures; the cause has not been established. Do not treat PR #110 changes as part of main.
 
