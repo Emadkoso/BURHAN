@@ -1,0 +1,40 @@
+name: Trust-hardest navigation benchmark
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "benchmarks/trust_hardest_test.py"
+      - "tests/test_trust_hardest.py"
+      - "sentience/brain.py"
+      - "sentience/beliefs.py"
+      - "sentience/navigation.py"
+      - ".github/workflows/trust-hardest-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trust-hardest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . pytest
+      - name: Run trust-hardest regression test
+        run: python -m pytest tests/test_trust_hardest.py -q
+      - name: Run paired 60-seed trust-hardest benchmark
+        run: python benchmarks/trust_hardest_test.py --seeds 60 --max-steps 400 --json trust-hardest-results.json
+      - name: Upload benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: trust-hardest-${{ github.sha }}
+          path: trust-hardest-results.json
+          if-no-files-found: error
+          retention-days: 30
