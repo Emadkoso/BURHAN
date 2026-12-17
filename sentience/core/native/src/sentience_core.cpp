@@ -130,12 +130,13 @@ static constexpr int32_t DIRS[4][2] = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
  * ============================================================================ */
 
 BeliefStore::BeliefStore(const SentienceBudgetConfig& budget)
-    : cells(256), budget_(budget) {
+    : cells(256), safety_obstacles(256), budget_(budget) {
     sources_.reserve(32);
 }
 
 void BeliefStore::reset_episode(bool preserve_sources) {
     cells.clear();
+    safety_obstacles.clear();
     boundary_changed = false;
     if (!preserve_sources) {
         sources_.clear();
@@ -174,8 +175,12 @@ void BeliefStore::support_source(int32_t source_id) noexcept {
 }
 
 bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept {
-    const BeliefCell* c = cells.find(pack_coord(x, y));
-    if (!c) return true;
+    const uint64_t key = pack_coord(x, y);
+    const uint8_t* safety_blocked = safety_obstacles.find(key);
+    if (safety_blocked && *safety_blocked != 0) return false;
+    const BeliefCell* c = cells.find(key);
+    /* Fail closed: absent or explicitly unknown cells are not traversable. */
+    if (!c || c->tile_type == SENTIENCE_TILE_UNKNOWN) return false;
     if (c->tile_type == SENTIENCE_TILE_WALL || c->tile_type == SENTIENCE_TILE_PIT) return false;
     if (c->tile_type == SENTIENCE_TILE_DOOR && !has_key) return false;
     if (c->tile_type == SENTIENCE_TILE_GATE && !c->gate_open) return false;
@@ -247,7 +252,7 @@ void BeliefStore::update_from_observation(
                 ++contradictions;
                 ++cell_contra;
                 boundary_changed = true;
-                if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode) {
+                if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                     contradict_source(cell.sign_source_id);
                     ++source_contradictions;
                 }
@@ -267,8 +272,17 @@ void BeliefStore::update_from_observation(
             }
         }
 
-        /* Handle sign claims when not in lite_mode */
-        if (!budget_.lite_mode && cp.has_sign_claim && cp.sign_source_id >= 0) {
+        /* Keep directly observed hard obstacles outside the compressible belief map.
+           A later direct observation can explicitly clear a dynamic obstacle. */
+        const bool directly_blocked =
+            cp.tile_type == SENTIENCE_TILE_WALL ||
+            cp.tile_type == SENTIENCE_TILE_PIT ||
+            cp.tile_type == SENTIENCE_TILE_UNKNOWN ||
+            (cp.tile_type == SENTIENCE_TILE_GATE && cp.gate_open == 0);
+        safety_obstacles.upsert(key) = directly_blocked ? 1u : 0u;
+
+        /* Handle sign claims only when trust processing is enabled. */
+        if (!budget_.lite_mode && !budget_.reserved[1] && cp.has_sign_claim && cp.sign_source_id >= 0) {
             SourceTrust& st = ensure_source(cp.sign_source_id);
             st.claims_made += 1;
             if (st.trust_score >= 0.45f) {
@@ -770,24 +784,9 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             int32_t ny = cy + DIRS[d][1];
             uint64_t nkey = pack_coord(nx, ny);
             const BeliefCell* bcell = beliefs.get(nx, ny);
-            if (!bcell) {
-                if (!anti_stuck.is_blacklisted(nx, ny, step)) {
-                    SearchSlot& nslot = get_slot(nkey);
-                    nslot.parent = curr;
-                    nslot.has_parent = 1;
-                    reconstruct_path(start_key, nkey);
-                    total_nodes_expanded += nodes;
-                    out.found = true;
-                    out.nodes_expanded = nodes;
-                    if (cached_path.size() >= 2) {
-                        out.next_x = cached_path[1].x;
-                        out.next_y = cached_path[1].y;
-                        out.has_next = true;
-                    }
-                    return out;
-                }
-                continue;
-            }
+            /* Unknown frontiers are information targets, not executable moves.
+               The host must provide a fresh observation before they become traversable. */
+            if (!bcell) continue;
             const SearchSlot* existing = peek_slot(nkey);
             if (existing && existing->closed) continue;
             if (!beliefs.is_passable(nx, ny, has_key)) continue;
@@ -976,7 +975,16 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
         }
     }
 
-    /* 2. Belief Update */
+    /* 2. Belief Update. The memory ablation keeps only this observation frame;
+       safety checks still fail closed for every cell not observed this tick. */
+    if (config_.reserved[0] != 0) {
+        beliefs_.cells.clear();
+        beliefs_.safety_obstacles.clear();
+        beliefs_.boundary_changed = true;
+        navigator_.cached_path.clear();
+        navigator_.cached_path_index = 0;
+        navigator_.has_cached_goal = false;
+    }
     int32_t contradictions = 0, source_contradictions = 0;
     if (obs.visible_cells && obs.visible_cell_count > 0) {
         for (int32_t i = 0; i < obs.visible_cell_count; ++i) {
@@ -1423,7 +1431,7 @@ void BrainInstance::get_stats(SentienceBrainStats& out_stats) const noexcept {
     out_stats.memory_pressure = homeostasis_.memory_pressure;
     out_stats.total_nodes_expanded = navigator_.total_nodes_expanded;
     out_stats.replans_per_episode = navigator_.replans_per_episode;
-    out_stats.estimated_memory_bytes = sizeof(BrainInstance) + beliefs_.cells.memory_bytes();
+    out_stats.estimated_memory_bytes = sizeof(BrainInstance) + beliefs_.cells.memory_bytes() + beliefs_.safety_obstacles.memory_bytes();
 }
 
 float BrainInstance::get_source_trust(int32_t source_id) const noexcept {
