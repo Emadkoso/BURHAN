@@ -78,6 +78,17 @@ jobs:
       - name: Run 60-seed hardest NPC benchmark
         if: ${{ matrix.python-version == '3.12' }}
         run: python benchmarks/hardest_test.py --seeds 60 --max-nodes 200 --json hardest-npc-60-seed.json
+      - name: Capture three failing and one successful NPC decision traces
+        if: ${{ matrix.python-version == '3.12' }}
+        run: python benchmarks/trace_hardest_npc.py --seeds 60 --max-nodes 200 --output-dir hardest-npc-traces
+      - name: Upload focused NPC decision traces
+        if: ${{ matrix.python-version == '3.12' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardest-npc-decision-traces-${{ github.sha }}
+          path: hardest-npc-traces/
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload hardest NPC benchmark report
         if: ${{ matrix.python-version == '3.12' }}
         uses: actions/upload-artifact@v4
