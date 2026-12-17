@@ -1,7 +1,7 @@
 """SENTIENCE — NPC and Agent Cognitive Runtime."""
 
 from sentience.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDecision, EvidenceItem
-from sentience.verification import verify
+from sentience.verification import SemanticVerdict, make_llm_semantic_checker, verify
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, EvidenceTracker
@@ -57,6 +57,8 @@ __all__ = [
     "EvidenceDecision",
     "EvidenceItem",
     "verify",
+    "SemanticVerdict",
+    "make_llm_semantic_checker",
     "TIIEngine",
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",
