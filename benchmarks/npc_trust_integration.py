@@ -214,13 +214,22 @@ def run_drift_adaptation() -> Dict[str, object]:
     # A new goal claim from the previously reliable source points four cells east.
     start = (2, 15)
     target = (6, 15)
+    initial_visible = [
+        CellPerception(x=x, y=y, tile_type="empty")
+        for y in range(start[1] - FOG_RADIUS, start[1] + FOG_RADIUS + 1)
+        for x in range(start[0] - FOG_RADIUS, start[0] + FOG_RADIUS + 1)
+    ]
+    initial_visible = [
+        cell for cell in initial_visible if (cell.x, cell.y) != start
+    ]
+    initial_visible.append(CellPerception(
+        x=start[0], y=start[1], tile_type="sign",
+        sign_claim=SignClaim("goal", target[0], target[1]),
+        sign_source=source_id,
+    ))
     first = brain.step(WorldObservation(
         step=0, position=start, energy=90.0, max_energy=90.0,
-        visible_cells=[CellPerception(
-            x=start[0], y=start[1], tile_type="sign",
-            sign_claim=SignClaim("goal", target[0], target[1]),
-            sign_source=source_id,
-        )],
+        visible_cells=initial_visible,
         scenario_name="source_drift_adaptation",
     ))
     dx, dy = ACTION_DELTAS[first.action]
