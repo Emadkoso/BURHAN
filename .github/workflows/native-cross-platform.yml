@@ -67,6 +67,34 @@ jobs:
           path: sentience/core/native/build/${{ matrix.library }}
           if-no-files-found: error
           retention-days: 30
+      - name: Record Linux native build provenance
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p native-provenance
+          sha256sum sentience/core/native/build/libsentience_core.so | tee native-provenance/SHA256SUMS.txt
+          git rev-parse HEAD > native-provenance/source-commit.txt
+          g++ --version > native-provenance/compiler.txt
+          cmake --version > native-provenance/cmake.txt
+          readelf -n sentience/core/native/build/libsentience_core.so > native-provenance/elf-notes.txt
+          readelf -p .comment sentience/core/native/build/libsentience_core.so > native-provenance/compiler-marker.txt
+      - name: Record Windows native build provenance
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force native-provenance | Out-Null
+          (Get-FileHash sentience/core/native/build/sentience_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
+          git rev-parse HEAD | Set-Content native-provenance/source-commit.txt
+          cmake --version | Set-Content native-provenance/cmake.txt
+          "VisualStudioVersion=$env:VisualStudioVersion" | Set-Content native-provenance/compiler.txt
+          "VCToolsVersion=$env:VCToolsVersion" | Add-Content native-provenance/compiler.txt
+          $compiler = Get-Command cl.exe -ErrorAction SilentlyContinue
+          if ($compiler) { $compiler.Source | Add-Content native-provenance/compiler.txt; cmd /c "cl /Bv" 2>&1 | Out-File native-provenance/compiler-details.txt }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-core-provenance-${{ matrix.name }}
+          path: native-provenance/
+          if-no-files-found: error
+          retention-days: 90
 
   unity-package:
     needs: native-core
