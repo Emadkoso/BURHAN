@@ -91,32 +91,32 @@ class KnowledgeCommons:
                 "SUPPORTED" if "supports" in outcomes else "TENTATIVE")
 
     def query_trust(self, source_id: str, claim_type: str) -> Dict[str, Any]:
-        """Read-only source/domain summary with an auditable evidence lineage.
+        """Read-only source/domain summary with recency-aware evidence lineage.
 
-        trust_score is a Beta(1,1)-smoothed support fraction, not a calibrated
-        probability of truth. With no matching evidence it is None.
+        trust_score is a Beta(1,1)-smoothed support fraction over the latest
+        20 matching evidence events, not a calibrated probability of truth.
         """
         if not source_id or not claim_type:
             raise ValueError("source_id and claim_type are required")
         matching = []
-        for claim in self.claims.values():
-            if claim["domain"] != claim_type:
+        for event in self.events:
+            if event["type"] != "evidence_added":
                 continue
-            for evidence_id in claim["evidence_ids"]:
-                item = self.evidence[evidence_id]
-                if item["source_id"] == source_id:
-                    matching.append((claim, item))
-        matching.sort(key=lambda pair: pair[1]["evidence_id"])
+            item = self.evidence[event["payload"]["evidence_id"]]
+            claim = self.claims[item["claim_id"]]
+            if claim["domain"] == claim_type and item["source_id"] == source_id:
+                matching.append((claim, item))
         if not matching:
             return {
                 "source_id": source_id, "claim_type": claim_type,
                 "trust_score": None, "support_rate": None, "sample_size": 0,
-                "claim_statuses": [], "isnad_chain": [],
+                "recent_sample_size": 0, "claim_statuses": [], "isnad_chain": [],
                 "score_semantics": "No matching evidence; no trust estimate.",
             }
-        supports = sum(1 for _, item in matching if item["outcome"] == "supports")
-        contradictions = len(matching) - supports
-        score = (supports + 1.0) / (len(matching) + 2.0)
+        recent = matching[-20:]
+        supports = sum(1 for _, item in recent if item["outcome"] == "supports")
+        contradictions = len(recent) - supports
+        score = (supports + 1.0) / (len(recent) + 2.0)
         chain = []
         for claim, item in matching:
             chain.append({
@@ -134,12 +134,12 @@ class KnowledgeCommons:
         return {
             "source_id": source_id, "claim_type": claim_type,
             "trust_score": score,
-            "support_rate": supports / float(len(matching)),
-            "sample_size": len(matching), "supports": supports,
-            "contradictions": contradictions,
+            "support_rate": supports / float(len(recent)),
+            "sample_size": len(matching), "recent_sample_size": len(recent),
+            "supports": supports, "contradictions": contradictions,
             "claim_statuses": sorted({claim["status"] for claim, _ in matching}),
             "isnad_chain": chain,
-            "score_semantics": "Beta(1,1)-smoothed empirical support fraction; not a truth probability.",
+            "score_semantics": "Beta(1,1)-smoothed support fraction over latest 20 matching evidence events; not a truth probability.",
         }
 
     def _evidence_roots(self, evidence_id: str, memo: Optional[Dict[str, Set[str]]] = None) -> Set[str]:
