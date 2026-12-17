@@ -130,3 +130,43 @@ def test_forced_hazard_crossing_is_denied_without_energy_reserve():
     assert action == ActionType.WAIT
     assert reason == "safety_hold_no_safe_escape"
     assert chosen == (1, 1)
+
+
+
+def test_goal_contextual_safety_gate_routes_around_hazard_to_final_destination():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1,
+        [CellPerception(x=2, y=1, tile_type=TileType.HAZARD.value, hazard_damage=15.0)],
+    )
+    brain._register_visible_hazards(_observation())
+    brain._active_destination = (3, 3)
+    brain._active_subgoal = "frontier"
+    obs = _observation(position=(1, 1))
+    action, target, reason, algorithm, chosen = brain._safety_guard_action(
+        ActionType.MOVE_E, (2, 1), "explore_unknown_frontier", "BFS", obs,
+        final_destination=(3, 3),
+    )
+    assert chosen != (1, 1)
+    assert chosen != (2, 1)
+    assert reason.endswith("safe_astar_redirect")
+    assert algorithm.endswith("SAFE_ASTAR")
+    assert brain._last_safe_astar_redirected is True
+
+
+def test_navigator_block_hazards_treats_known_hazard_as_impassable():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1,
+        [
+            CellPerception(x=2, y=1, tile_type=TileType.HAZARD.value),
+            CellPerception(x=1, y=1, tile_type=TileType.EMPTY.value),
+            CellPerception(x=3, y=1, tile_type=TileType.EMPTY.value),
+        ],
+    )
+    result = brain.navigator.plan(
+        start=(1, 1), goal=(3, 1), belief_store=brain.beliefs, step=1,
+        force_replan=True, block_hazards=True,
+    )
+    assert result.path is not None
+    assert (2, 1) not in result.path
