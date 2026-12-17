@@ -1,3 +1,10 @@
+## Unreleased — Unified NPC hazard safety gate
+- Register directly observed hazards before planning and retain confirmed hazard locations for the episode, including damage feedback under fog.
+- Enforce one final command-boundary safety gate across planned, cached, fallback, escape, and exploration movement.
+- Redirect away from known hazards where a legal non-hazard move exists; restrict blind moves adjacent to known hazards.
+- Add an auditable forced-crossing exception requiring no non-hazard legal neighbor, sufficient post-crossing energy reserve, and strict progress toward a goal, key, or door.
+- Extend per-tick decision JSONL diagnostics and add safety-gate regression tests. Benchmark acceptance remains pending.
+
 ## Unreleased — Hardest NPC benchmark resilience fixes
 - Align the NPC learned hazard cost with the benchmark's 15-point hazard damage.
 - Invalidate blocked paths immediately, blacklist the failed next cell for five steps, and force replanning after blocks or observed map-boundary changes.
