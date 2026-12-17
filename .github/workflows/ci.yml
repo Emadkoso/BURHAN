@@ -56,6 +56,8 @@ jobs:
         run: make test-agent
       - name: Run Universal Embodied Adapter contract tests
         run: python -m pytest tests/test_embodied.py -v
+      - name: Run deterministic embodied simulator tests
+        run: python -m pytest tests/test_embodied_sim.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
