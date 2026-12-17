@@ -49,11 +49,17 @@ PR #50's current head `763fd93f93e65903b4f268f15464c68845b49073` completed all n
 SENTIENCE is fully integrated and operational with both Unity and Godot. The integrations are part of the project's supported runtime ecosystem.
 
 PR #49 separately contains Unity interaction-handler lifecycle changes and EditMode test source. Its CI status is tracked independently from the overall Unity integration.
-## Proprietary licensing and rights audit
+## Open-source licensing and paid-services model
 
-The repository visibility is **public** at the project owner's request to enable development access. Public visibility makes the source readable and forkable; it does not by itself grant a permissive reuse license. The target model for new releases remains fully proprietary and closed-source for rights-cleared SENTIENCE-owned components: compiled customer deliverables only, under a signed commercial agreement. Do not treat the current public repository as confidential or as a trade secret. The root LICENSE states this policy for SENTIENCE-owned material for which the Licensor holds the necessary rights.
+The project owner selected **open source + paid services** on 2026-12-18. The repository and Python package declare MIT for project-owned materials; third-party components, bundled binaries, assets, and separately licensed files remain under their own terms. MIT-covered code may be used commercially under its terms, but it is not exclusive or closed-source.
 
-The rights holder confirmed that ENTITY 8 / SENTIENCE Research and the Unity package rights belong to them in full and authorized proprietary designation for new distributions. Accordingly, the Unity package LICENSE, NOTICE, package metadata, and all 19 C# source headers have been aligned with the proprietary policy. This does not retroactively revoke any Apache-2.0 rights granted to prior recipients. See [Rights Audit](RIGHTS_AUDIT.md). A Package Manager sample for an existing grid-aligned NavMesh NPC now demonstrates observation capture, movement submission, cancellation, and terminal feedback. It is source-level only; no Unity Editor/Play Mode/player execution has been recorded. The sample is intentionally limited and is not a universal NPC controller. The package's bundled native binary provenance, complete repository ownership, dependencies, and release artifacts still require review. A targeted default-branch code search for common credential patterns returned no matches, but a complete Git-history secret scan has not been completed. Historical copies remain subject to the terms under which they were distributed. The customer-facing commercial agreement is a draft pending qualified legal review.
+The intended revenue streams are Unity/game integration, custom adapters, engineering/customization, maintenance/support, training, and consulting. These services are not yet commercially launched; legal/business contracting, invoicing, support operations, and service capacity are not established by the available evidence. The project must not advertise a proprietary closed-source SDK or exclusive rights to MIT-covered code.
+
+The Unity package contains a separate proprietary notice and preserves historical Apache-2.0 rights for prior recipients. That package-level notice must be reconciled with root MIT grants, historical file-level licenses, public source availability, and prior distributions by qualified legal review. Do not remove or rewrite existing license notices as a shortcut.
+
+The project owner reports that Unity Editor and Play Mode issues have been resolved. Record this as **owner-reported completion** unless corresponding reproducible logs or artifacts are added; portable CI success is not a substitute for engine-runtime evidence. The bundled native binary provenance, full chain-of-title, dependencies/SBOM, and exact customer deliverables remain subject to review.
+
+See [Service Business Model](SERVICE_BUSINESS_MODEL.md) and [Rights Audit](RIGHTS_AUDIT.md). No paid proprietary software release, exclusive license, or closed-source package is authorized under the adopted model.
 
 ## Repository review update — 2026-12-15
 
