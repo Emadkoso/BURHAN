@@ -862,8 +862,10 @@ class NPCBrain:
         nearest_cache = caches[0][0] if caches else None
         # HARD_RESERVE preserves a route to a known feasible cache. Without one,
         # EXPLORE uses SOFT_RESERVE=5; GAMBLE can lower this to one at selection.
-        reserve = float(nearest_cache + 5) if nearest_cache is not None else (1.0 if self._gamble_active else 5.0)
-        self._resource_reserve = reserve
+        reserve = float(nearest_cache + 5) if nearest_cache is not None else 5.0
+        # Keep the soft exploration budget distinct from the one-unit GAMBLE
+        # arrival buffer; only frontier feasibility in GAMBLE uses E-1.
+        self._resource_reserve = 1.0 if self._gamble_active and nearest_cache is None else reserve
         self._safe_dist_to_nearest_cache = nearest_cache
         self._cache_feasible = bool(caches)
         return reserve, max(0.0, obs.energy - reserve), caches
@@ -1025,6 +1027,8 @@ class NPCBrain:
                 self._goal_invalidated_pending = True
                 self._viability_lost_reason = "viability_lost"
         invalidated = self._goal_invalidated_pending or self._goal_is_invalid(obs)
+        if self._gamble_active and invalidated:
+            self._gamble_exit_reason = "gamble_exit_blocked"
         reached = current is not None and current.cell == obs.position
         event_name = obs.last_action_event.lower()
         world_event = event_name in (
