@@ -163,9 +163,9 @@ jobs:
           pip install -e .
       - name: Run four live memory acceptance checks
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: "nemotron-3-ultra-550b-a55b:free"
-          SENTIENCE_LLM_PROVIDER: "openrouter"
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          CEREBRAS_MODEL: "gpt-oss-120b"
+          SENTIENCE_LLM_PROVIDER: "cerebras"
         run: |
-          test -n "$OPENROUTER_API_KEY" || { echo "::error::Repository Actions secret OPENROUTER_API_KEY is required for the live acceptance gate."; exit 1; }
+          test -n "$CEREBRAS_API_KEY" || { echo "::error::Repository Actions secret CEREBRAS_API_KEY is required for the live acceptance gate."; exit 1; }
           python scripts/sentience_gpt_live_acceptance.py
