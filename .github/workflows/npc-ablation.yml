@@ -1,0 +1,73 @@
+name: NPC five-layer paired ablation
+
+on:
+  push:
+    branches:
+      - experiment/npc-ablation-runner
+
+permissions:
+  contents: read
+
+jobs:
+  paired-ablation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch isolated L4 snapshot
+        run: |
+          git fetch origin experiment/npc-ablation-l4-seedling-no-trust
+          mkdir -p "$RUNNER_TEMP/npc-ablation"
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L1" 39bc4e38d2e6dfe37933f564bdf261bee9e5f44a
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L2" 0e8fdbdf37509cb41786911fbc10207cd4a542b8
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L3" f1dc565130729acf425f0d8e615fa2cad7399cf3
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L4" 6cd07e56b694ead11f5089164cc0b5bd58870695
+          git worktree add --detach "$RUNNER_TEMP/npc-ablation/L5" 4cda16348fe16790a33778fb741aab8f0bdbe204
+
+      - name: Run five SENTIENCE layers on identical 60 seeds
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/npc-ablation/results"
+          mkdir -p "$out"
+          for layer in L1 L2 L3 L4 L5; do
+            dir="$RUNNER_TEMP/npc-ablation/$layer"
+            echo "Running $layer on seeds 0..59, max_nodes=200"
+            PYTHONPATH="$dir" python "$GITHUB_WORKSPACE/benchmarks/npc_ablation_runner.py" \
+              --role sentience --label "$layer" --seeds 60 --max-nodes 200 \
+              --output "$out/$layer.json"
+          done
+
+      - name: Run external baselines once on the same 60 seeds
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/npc-ablation/results"
+          dir="$RUNNER_TEMP/npc-ablation/L1"
+          PYTHONPATH="$dir" python "$GITHUB_WORKSPACE/benchmarks/npc_ablation_runner.py" \
+            --role plain --label PlainAStar --seeds 60 --max-nodes 200 \
+            --output "$out/PlainAStar.json"
+          PYTHONPATH="$dir" python "$GITHUB_WORKSPACE/benchmarks/npc_ablation_runner.py" \
+            --role trusting --label TrustingAStar --seeds 60 --max-nodes 200 \
+            --output "$out/TrustingAStar.json"
+
+      - name: Aggregate paired tests and verify fixture identity
+        run: |
+          python benchmarks/npc_ablation_runner.py \
+            --aggregate-dir "$RUNNER_TEMP/npc-ablation/results" \
+            --output npc-ablation-results.json
+
+      - name: Upload ablation results
+        uses: actions/upload-artifact@v4
+        with:
+          name: npc-five-layer-ablation-60-seeds
+          path: npc-ablation-results.json
+          if-no-files-found: error
+          retention-days: 30
