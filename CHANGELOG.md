@@ -1,3 +1,5 @@
+- Refine calibration aggregates to group death energy by forensic class and measure remaining uncollected known-cache count plus Manhattan distance at death; distinguish this from the controller's safe-path distance, which may be unavailable.
+
 - Extend the unchanged 60-seed NPC trace replay to measure first-seen cache discovery intervals, unique newly revealed cells per step, gross energy expenditure, and death-time cache statistics across all episodes; retain detailed JSONL only for failures plus one successful control. No decision logic or benchmark fixture changes.
 
 ## Unreleased — Survival-Bet Protocol
