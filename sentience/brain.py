@@ -1083,6 +1083,38 @@ class NPCBrain:
             action, target, intent_reason, algorithm, obs,
             final_destination=self._active_destination,
         )
+        self._anti_freeze_triggered = False
+        if action == ActionType.WAIT:
+            legal = self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
+            if legal:
+                frontier = self.navigator.find_frontier_bfs(
+                    start=obs.position, belief_store=self.beliefs, has_key=obs.has_key,
+                    anti_stuck=self.anti_stuck, step=obs.step, block_hazards=True,
+                )
+                next_pos = (
+                    frontier.path[1]
+                    if frontier.path and len(frontier.path) >= 2 and frontier.path[1] in legal
+                    else sorted(legal)[0]
+                )
+                if self._dignity_active and self._active_destination is not None:
+                    routes = []
+                    for neighbor in legal:
+                        distance = self._seedling_distance(neighbor, self._active_destination, obs.has_key)
+                        if distance is not None:
+                            routes.append((distance, neighbor))
+                    if routes:
+                        next_pos = min(routes)[1]
+                action = DELTA_TO_ACTION[(next_pos[0] - obs.position[0], next_pos[1] - obs.position[1])]
+                target = next_pos
+                expected_pos = next_pos
+                intent_reason = (
+                    (self._dignity_reason or "dignity_last_step")
+                    if self._dignity_active else "anti_freeze_forced_move"
+                )
+                algorithm += "_DIGNITY" if self._dignity_active else "_ANTI_FREEZE"
+                self._anti_freeze_triggered = True
+        if self._gamble_active and action not in (ActionType.WAIT, ActionType.INTERACT):
+            self._gamble_burst_remaining = max(0, self._gamble_burst_remaining - 1)
         self._last_tick_was_safety_redirect = "safety_redirect" in intent_reason
         dx, dy = ACTION_DELTAS[action]
         expected_cell = self.beliefs.get(expected_pos)
@@ -1151,6 +1183,15 @@ class NPCBrain:
                             "redirected_by_safe_astar": self._last_safe_astar_redirected,
                             "local_astar_nodes": self._last_local_astar_nodes,
                             "oscillation_blacklist_hits": self._oscillation_blacklist_hits,
+                            "gamble_active": self._gamble_active,
+                            "gamble_target": list(self._gamble_target) if self._gamble_target else None,
+                            "gamble_burst_remaining": self._gamble_burst_remaining,
+                            "gamble_frontier_score": self._gamble_frontier_score,
+                            "gamble_exit_reason": self._gamble_exit_reason,
+                            "dignity_active": self._dignity_active,
+                            "dignity_reason": self._dignity_reason,
+                            "dignity_final_win_attempt": self._dignity_final_win_attempt,
+                            "anti_freeze_triggered": self._anti_freeze_triggered,
                             "reason": "anti_oscillation_blacklist" if self._last_oscillation_blacklist_used else cmd.intent_reason,
                         }
                     )
