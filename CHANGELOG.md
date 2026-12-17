@@ -62,3 +62,9 @@
 - Document a neutral field mapping and measurement-availability audit for SENTIENCE, Thespis, and GhoCentric CMI; explicitly mark non-equivalent fields out of scope.
 - Define separate Liar-behavior, state-replay, decision-replay, and cross-platform-parity report rows, with Ghost host-score action replay labelled separately from native NPC decision quality.
 - Add a fail-closed Python socket/DNS guard and regression tests so swallowed network exceptions still fail an offline benchmark.
+
+## Unreleased — Agent Brain focused validation
+
+- Make the default `make test` target run the Agent Brain-focused suite only.
+- Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
+- Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
