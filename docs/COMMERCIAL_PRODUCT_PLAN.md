@@ -8,7 +8,7 @@ The project owner selected **open source + paid services** on 2026-12-18.
 
 SENTIENCE is not being positioned as a proprietary closed-source SDK. The root project and Python package declare MIT for project-owned material; third-party components and separately licensed files remain under their own terms. MIT-covered code may be commercially used and redistributed under the MIT conditions, so the business must not promise exclusivity over that code.
 
-The revenue model is professional services around the open-source project: integration, custom adapters, engineering/customization, maintenance/support, training, and technical consulting. The canonical rules are in [SENTIENCE Open Source + Paid Services Model](SERVICE_BUSINESS_MODEL.md).
+The revenue model is professional services around the open-source project: integration, custom adapters, engineering/customization, maintenance/support, training, and technical consulting. The canonical rules are in [SENTIENCE Open Source + Paid Services Model](SERVICE_BUSINESS_MODEL.md). Operational planning aids: [Service Intake Checklist](SERVICE_INTAKE_CHECKLIST.md) and [Non-binding Service Scope Template](SERVICE_SCOPE_TEMPLATE.md).
 
 ## 2. Product definition
 
