@@ -4,7 +4,7 @@
 
 ## ملخص بالعربية
 
-يوضح هذا المستند حدود الأداء والتحقق والتكاملات المتاحة، ويميّز بين القياسات المختبرية والضمانات العملية. لا يوجد تحقق من تشغيل Unity أو محركات المجتمع في بيئة الاختبار هذه.
+يوضح هذا المستند حدود الأداء والتحقق والتكاملات. راجع حالة المشروع ومصفوفة التوافق للحصول على أحدث تصنيف للأدلة؛ لا تُعامل القياسات التاريخية كضمانات حالية.
 
 1. **Python Marshaling Overhead vs. Native C++ Core**:
    - In the latest local `v12_native_benchmark` run, 1,000 NPCs measured **1,969 FPS** for full native steps and **4,280 FPS** for cached-fast calls. Python-to-C++ end-to-end results were **126–156 FPS** at 1,000 NPCs and **52.99 FPS** at 2,000 NPCs. Cached-fast skips full cognition only when the observation still supports a valid continuation; these are benchmark measurements, not cross-machine guarantees.
@@ -13,11 +13,11 @@
 2. **ResourcePressure Scenario and Hazard Handling**:
    - Fixed native planning to invalidate cached routes when newly observed hazards or overlays change route costs, use observed lethal-damage levels in hazard avoidance, and prioritize known energy caches at low energy.
    - The deterministic `ResourcePressure` scenario now completes **30/30 seeds (100%)**. Its map generator now preserves the designed safe crossing cells; the previous `33.3%` figure included seeds where random walls unintentionally sealed the only non-lethal crossing, so the two results are not directly comparable.
-3. **Engine-Level Compilation Pending**:
-   - The portable C# cognitive core and native ABI bindings compile against `.NET Standard 2.1` with zero warnings; C# smoke checks for cache diversion and hazard replanning pass. Unity Editor/Play Mode and the Unity-specific `MonoBehaviour` scripts remain unverified because Unity is unavailable here. Unreal Engine 5 (`SentienceUE5`) and Godot 4 (`SentienceGDExtension`) are community-maintained, source-level only, and have no runtime verification; they are not officially supported. C ABI struct byte sizes (`32B` / `24B` / `48B` / `40B`) were verified programmatically.
+3. **Engine-Level Qualification**:
+   - Portable C# compilation and C ABI tests are not substitutes for engine-specific runtime qualification. The project owner reports that Unity Editor/Play Mode issues have been resolved; independent Editor/Play Mode artifacts and built-player qualification are not recorded in the current release evidence. Godot bridge and extension source are present, but release qualification remains target-specific. Unreal Engine 5 remains source-only without UBT/UHT and runtime verification. C ABI struct byte-size checks are limited to the tested ABI revision.
 4. **Structured Signs Only**: Deception detection works strictly on structured `SignClaim(kind, x, y)` perceptions, not natural-language dialogue.
 5. **Operational Telemetry Only**: `stress`, `confidence`, `uncertainty`, `meta_awareness`, and `self_model` are strictly engineering control/telemetry variables, not claims of subjective experience.
-6. **License**: The SDK is dual-licensed (`AGPL-3.0-or-later` in `LICENSE-AGPL-3.0.txt` OR `SENTIENCE Commercial License` in `LICENSE-COMMERCIAL.md`; see `LICENSE`). Prior commits were under Apache-2.0, and historical commercial terms are archived in `archive/LICENSE_COMMERCIAL.txt`.
+6. **Licensing and business model**: The root project and Python package declare MIT for project-owned material. The Unity package carries a separate proprietary notice; its relationship to the root MIT grant, historical notices, and previous distributions remains under review. The adopted business model is open source + paid services, not exclusive sale of MIT-covered code. See [Rights Audit](RIGHTS_AUDIT.md) and [Service Business Model](SERVICE_BUSINESS_MODEL.md). Do not change or remove existing license grants as a shortcut.
 
 
 ## TII / NPCBrain Schema v3 compatibility
