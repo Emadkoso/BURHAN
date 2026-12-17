@@ -28,7 +28,7 @@ Do not promise consciousness, general intelligence, LLM equivalence, superiority
 
 ## 4. Proprietary packaging and commercial model
 
-The intended customer delivery is compiled/object-code SDK components, integrations, and runtime packages. SENTIENCE source code is not included by default.
+The intended customer delivery is compiled/object-code SDK components, integrations, and runtime packages. SENTIENCE source code is not included by default. The adopted internal target ranges are $149–$249 for a Unity/Fab developer asset, $299–$399 for a Cognitive Engine license, and $999–$2,999 for a Studio Commercial License; see [Pricing Strategy](PRICING_STRATEGY.md). These are planning ranges, not currently purchasable offers or validated market-clearing prices.
 
 | Proposed agreement | Intended buyer | Scope to define in signed order |
 |---|---|---|
@@ -36,7 +36,7 @@ The intended customer delivery is compiled/object-code SDK components, integrati
 | Studio | One legal studio entity | Authorized staff, internal use, distribution in its own titles |
 | Enterprise / SaaS / OEM | Platform or middleware provider | Hosted deployment, embedding, OEM and sublicensing rights |
 
-Pricing, payment, invoicing, support, renewal, and automated license delivery are not yet implemented. Do not claim that purchase workflow exists.
+Payment, invoicing, support operations, renewal, and automated license delivery are not yet implemented. Do not claim that a purchase workflow exists. Final public prices and SKU boundaries remain subject to customer discovery, release qualification, and legal review.
 
 **Rights gate:** historical Apache-2.0, AGPL-3.0, legacy file headers, contributor rights, and third-party dependencies require a file-by-file audit. Previously granted licenses remain applicable to copies distributed under those earlier terms. Before shipping a closed-source distribution, confirm that every included component is owned by the Licensor or can lawfully be included in compiled form; exclude or replace anything that cannot. A repository-level notice is not proof of complete rights clearance.
 
