@@ -40,7 +40,7 @@ def native_step(brain,pos,goal,blocked,tick):
     cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
     cmd=brain.step(WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1"))
     d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
-    return pos[0]+d[0],pos[1]+d[1]
+    return (pos[0]+d[0],pos[1]+d[1]),cmd
 
 def episode(system,seed,scenario):
     blocked=warehouse(seed); events=changes(seed,scenario); event_map=dict(events)
@@ -50,8 +50,10 @@ def episode(system,seed,scenario):
         if p is None: oracle=None; break
         oracle+=len(p)-1; cur=goal
     from sentience.native_bridge import NativeNPCBrain
-    brain=NativeNPCBrain(seed=seed) if system=="sentience_native" else None
-    pos=START; gi=tick=length=blocked_n=stalls=replans=0; times=[]; failure=None
+    from sentience.types import BudgetConfig
+    native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=W*H+64,max_nodes_expanded_per_tick=2000)
+    brain=NativeNPCBrain(seed=seed,budget=native_budget) if system=="sentience_native" else None
+    pos=START; gi=tick=length=blocked_n=stalls=replans=0; times=[]; native_ticks=[]; native_nodes=[]; failure=None
     ds=DStarLite(W,H,pos,GOALS[0],blocked) if system=="dstar_lite" else None
     try:
         while gi<len(GOALS) and tick<LIMIT:
@@ -71,7 +73,7 @@ def episode(system,seed,scenario):
                 p=shortest_path(pos,goal,blocked,W,H,False); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             elif system=="dstar_lite":
                 ds.move_start(pos); nxt=ds.next_step()
-            else: nxt=native_step(brain,pos,goal,blocked,tick)
+            else:\n                nxt,native_cmd=native_step(brain,pos,goal,blocked,tick)\n                native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
             times.append((time.perf_counter_ns()-t)/1e6)
             if nxt is None: failure="no_path"; break
             if nxt==pos: stalls+=1
@@ -81,20 +83,28 @@ def episode(system,seed,scenario):
             if stalls>=20: failure="repeated_no_progress"; break
         ok=gi==len(GOALS)
         if not ok and failure is None: failure="action_budget_exhausted"
-        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"failure_reason":failure,"actions":tick,"path_length":length,"oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,"collision_count":0,"blocked_action_count":blocked_n,"no_progress_actions":stalls,"replans":replans,"latency_mean_ms":statistics.fmean(times) if times else None,"latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,"latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),"latency_p99_ms":pct(times,.99),"decision_count":len(times)}
+        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"failure_reason":failure,"actions":tick,"path_length":length,"oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,"collision_count":0,"blocked_action_count":blocked_n,"no_progress_actions":stalls,"replans":replans,"latency_mean_ms":statistics.fmean(times) if times else None,"latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,"latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),"latency_p99_ms":pct(times,.99),"decision_count":len(times),"native_tick_mean_ms":statistics.fmean(native_ticks) if native_ticks else None,"native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
     finally:
         if brain is not None: del brain
 
 def main():
     lib=ROOT/"sentience/core/native/build/libsentience_core.so"
     if not lib.is_file(): raise SystemExit(f"Native library missing: {lib}")
+    started=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     try: commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
     except Exception: commit=os.getenv("GITHUB_SHA","unknown")
+    try: dirty=bool(subprocess.check_output(["git","status","--porcelain"],cwd=ROOT,text=True).strip())
+    except Exception: dirty=None
+    cxx=os.getenv("CXX","g++")
+    try: compiler=subprocess.check_output([cxx,"--version"],text=True,stderr=subprocess.STDOUT).splitlines()[0]
+    except Exception: compiler="unavailable"
+    try: ram=os.sysconf("SC_PAGE_SIZE")*os.sysconf("SC_PHYS_PAGES")
+    except Exception: ram=None
     try:
         import resource
         rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: rss=None
-    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.0-draft"}
+    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"dirty_tree":dirty,"compiler":compiler,"compiler_flags":"-O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type","ram_bytes":ram,"started_utc":started,"command":"make reproduce","native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.0-draft"}
     OUT.mkdir(parents=True,exist_ok=True); rows=[]
     with (OUT/"raw.jsonl").open("w",encoding="utf-8") as f:
         for sc in SCENARIOS:
@@ -116,6 +126,6 @@ def main():
         bad=[r for r in g if not r["success"]]
         lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
     lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- No isolated memory-only or Beta-Trust-only ablation; lite_mode disables multiple subsystems.","- Misleading-beacon scenario is excluded until information-equivalent baselines and isolated trust controls exist.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
-    (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
+    env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())\n    (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\\n",encoding="utf-8")\n    (OUT/"RESULTS.md").write_text("\\n".join(lines),encoding="utf-8")
     print(f"Wrote {len(rows)} episodes to {OUT}")
 if __name__=="__main__": main()
