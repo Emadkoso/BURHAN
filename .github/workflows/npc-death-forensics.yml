@@ -1,0 +1,30 @@
+name: NPC death forensics
+on:
+  push:
+    branches:
+      - diagnostic/bayesian-death-forensics
+permissions:
+  contents: read
+jobs:
+  forensic-replay:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Replay all 60 seeds and classify every death
+        run: |
+          python benchmarks/forensic_hardest_npc.py --seeds 60 --max-nodes 200 --output-dir artifacts/death-forensics
+      - name: Upload all death traces and classification report
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-death-forensics-\${{ github.sha }}
+          path: artifacts/death-forensics/
+          if-no-files-found: error
+          retention-days: 30
