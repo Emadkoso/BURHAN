@@ -223,6 +223,35 @@ namespace Sentience.Demo.Tests
             Assert.IsTrue(entry.HasConflict);
         }
 
+
+        [Test]
+        public void SemanticMemoryPreservesCompetingEvidenceWhenStrongerFactResolvesConflict()
+        {
+            var memory = new SemanticMemoryStore();
+            memory.Observe("door:east", "state", "open", "witness_A",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+            memory.Observe("door:east", "state", "closed", "witness_B",
+                SemanticEvidenceKind.UnverifiedClaim, 0.35f, 2);
+
+            Assert.IsTrue(memory.TryGetEntry("door:east", "state", out var before));
+            Assert.IsTrue(before.HasConflict);
+
+            memory.Observe("door:east", "state", "open", "world_sensor",
+                SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+
+            Assert.IsTrue(memory.TryGet("door:east", "state", out var current));
+            Assert.AreEqual("open", current.Value);
+            Assert.IsTrue(memory.TryGetEntry("door:east", "state", out var after));
+            Assert.IsFalse(after.HasConflict);
+            Assert.AreEqual(2, after.History.Count);
+            Assert.AreEqual("witness_A", after.History[0].SourceId);
+            Assert.AreEqual("witness_B", after.History[1].SourceId);
+            Assert.IsTrue(after.History[0].IsSuperseded);
+            Assert.IsTrue(after.History[1].IsSuperseded);
+            Assert.AreEqual("world_sensor", after.History[0].SupersededBySourceId);
+            Assert.AreEqual("world_sensor", after.History[1].SupersededBySourceId);
+        }
+
         [Test]
         public void SemanticMemoryCapacityRemainsBounded()
         {
