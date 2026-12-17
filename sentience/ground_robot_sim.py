@@ -156,6 +156,7 @@ class ContinuousGroundRobotSimulator:
                                 battery_wh=config.battery_capacity_wh)
         self._assert_clearance(x, y)
         self._last_sensor: Optional[SensorFrame] = None
+        self._observation_sequence = 0
         self.adapter = UniversalEmbodiedAdapter("continuous_ground_robot_sim")
 
     @staticmethod
@@ -256,13 +257,14 @@ class ContinuousGroundRobotSimulator:
                     nearest = min(nearest, hit)
             ranges.append(round(nearest, 6))
         frame = SensorFrame(
-            sequence=s.step_index,
+            sequence=self._observation_sequence,
             x=round(s.x, 6), y=round(s.y, 6),
             heading=round(s.heading, 6), lidar_ranges=tuple(ranges),
             battery_fraction=max(0.0, s.battery_wh or 0.0) / self.config.battery_capacity_wh,
             age_steps=age_steps,
         )
         self._last_sensor = frame
+        self._observation_sequence += 1
         self.adapter.observe(frame.sequence, self._sensor_payload(frame))
         return frame
 
@@ -315,8 +317,8 @@ class ContinuousGroundRobotSimulator:
         state.right_speed += max(-max_delta, min(max_delta, target_r - state.right_speed))
         v = (state.left_speed + state.right_speed) * 0.5
         omega = (state.right_speed - state.left_speed) / cfg.wheel_base
-        distance_bound = max(abs(v) * dt, cfg.radius * 0.25)
-        substeps = max(1, int(math.ceil(abs(v) * dt / max(distance_bound, _EPS))))
+        max_substep_distance = cfg.radius * 0.25
+        substeps = max(1, int(math.ceil(abs(v) * dt / max(max_substep_distance, _EPS))))
         substeps = min(substeps, cfg.max_substeps)
         sub_dt = dt / substeps
         collision: Optional[str] = None
