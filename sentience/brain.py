@@ -850,13 +850,6 @@ class NPCBrain:
                 self._gamble_target = None
                 return "relay", nearest(inactive_relays)
 
-        trusted = self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step)
-        for pc in trusted:
-            if pc.claimed_kind in ("goal", "key", "cache") and pc.coord not in demoted:
-                self._gamble_active = False
-                self._gamble_target = None
-                return f"trusted_claim_{pc.claimed_kind}", pc.coord
-
         # Survival-Bet: when no safe cache is reachable, spend a bounded
         # three-move burst to reveal new terrain, then re-evaluate.
         gamble_candidates = self._gamble_frontier_candidates(obs, limit=5)
