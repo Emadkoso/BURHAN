@@ -48,4 +48,26 @@ Require(conflictEntry.HasConflict && conflictEntry.History.Count == 0 &&
         !conflictEntry.Current.IsSuperseded,
     "unresolved conflict must not silently supersede current evidence");
 
+
+var resolvedConflict = new SemanticMemoryStore();
+resolvedConflict.Observe("door:east", "state", "open", "witness_A",
+    SemanticEvidenceKind.UnverifiedClaim, 0.35f, 1);
+resolvedConflict.Observe("door:east", "state", "closed", "witness_B",
+    SemanticEvidenceKind.UnverifiedClaim, 0.35f, 2);
+Require(resolvedConflict.TryGetEntry("door:east", "state", out var conflictedBeforeResolution) &&
+        conflictedBeforeResolution.HasConflict,
+    "equal-authority claims must first create an unresolved conflict");
+resolvedConflict.Observe("door:east", "state", "open", "world_sensor",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 3);
+Require(resolvedConflict.TryGet("door:east", "state", out var resolvedCurrent) &&
+        resolvedCurrent.Value == "open",
+    "strong direct observation must resolve weaker competing claims");
+Require(resolvedConflict.TryGetEntry("door:east", "state", out var resolvedEntry) &&
+        resolvedEntry.History.Count == 2 &&
+        resolvedEntry.History[0].IsSuperseded &&
+        resolvedEntry.History[1].IsSuperseded &&
+        resolvedEntry.History[0].SupersededBySourceId == "world_sensor" &&
+        resolvedEntry.History[1].SupersededBySourceId == "world_sensor",
+    "resolved competing evidence must remain in bounded supersession history");
+
 Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history, conflict abstention).");
