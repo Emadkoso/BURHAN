@@ -102,14 +102,14 @@ def build_embedding_fn():
         return None
 
     local_path = Path(model_path).expanduser()
-    state = {"model": None}
-    model_lock = threading.Lock()
+    cache_key = str(local_path.resolve())
 
     def embed(text: str):
         if not isinstance(text, str) or not text.strip():
             raise ValueError("embedding input must be non-empty text")
-        with model_lock:
-            if state["model"] is None:
+        with EMBEDDING_MODEL_LOCK:
+            model = EMBEDDING_MODELS.get(cache_key)
+            if model is None:
                 if not local_path.is_dir():
                     raise RuntimeError("configured local embedding model directory is unavailable")
                 try:
@@ -118,10 +118,12 @@ def build_embedding_fn():
                     raise RuntimeError(
                         "sentence-transformers is not installed; lexical retrieval remains available"
                     ) from exc
-                state["model"] = SentenceTransformer(
+                # local_files_only prevents hidden network downloads or model fetches.
+                model = SentenceTransformer(
                     str(local_path), local_files_only=True
                 )
-            vector = state["model"].encode(
+                EMBEDDING_MODELS[cache_key] = model
+            vector = model.encode(
                 text, normalize_embeddings=True, convert_to_numpy=True
             )
         values = [float(value) for value in vector]
