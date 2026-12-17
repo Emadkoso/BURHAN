@@ -139,6 +139,9 @@ class NPCBrain:
         self._gamble_exit_reason: Optional[str] = None
         self._consecutive_wait_count: int = 0
         self._anti_freeze_triggered: bool = False
+        self._dignity_active: bool = False
+        self._dignity_reason: Optional[str] = None
+        self._dignity_final_win_attempt: bool = False
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -196,6 +199,9 @@ class NPCBrain:
         self._gamble_exit_reason = None
         self._consecutive_wait_count = 0
         self._anti_freeze_triggered = False
+        self._dignity_active = False
+        self._dignity_reason = None
+        self._dignity_final_win_attempt = False
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -844,6 +850,112 @@ class NPCBrain:
         nearest = sorted(ranked, key=lambda item: (item[1], item[2]))[:limit]
         return sorted(nearest, key=lambda item: (-item[0], item[1], item[2]))
 
+    def _dignity_triggered(self, obs: WorldObservation) -> bool:
+        """Enter DIGNITY only at the specified low-energy/no-progress conditions."""
+        if obs.energy <= 5.0:
+            return True
+        if obs.energy > 10.0:
+            return False
+        caches_discovered = len(self.beliefs.special_coords[TileType.CACHE.value])
+        if caches_discovered >= 5:
+            return True
+        return not bool(self._gamble_frontier_candidates(obs, limit=1))
+
+    def _dignity_action(
+        self, obs: WorldObservation
+    ) -> Tuple[str, Optional[Coord], str, bool]:
+        """Choose one final meaningful objective, bypassing RVK reserve and goal lock."""
+        keys = sorted(self.beliefs.special_coords[TileType.KEY.value])
+        goals = sorted(self.beliefs.special_coords[TileType.GOAL.value])
+        doors = sorted(
+            coord for coord, cell in self.beliefs.cells.items()
+            if cell.tile_type == TileType.DOOR.value
+        )
+
+        def nearest(candidates: List[Coord], has_key: bool) -> Optional[Coord]:
+            ranked = []
+            for coord in candidates:
+                distance = self.navigator.safe_distance(
+                    obs.position, coord, self.beliefs, has_key=has_key
+                )
+                if distance is not None:
+                    ranked.append((distance, coord))
+            if ranked:
+                return min(ranked)[1]
+            return min(candidates, key=lambda c: (
+                abs(c[0] - obs.position[0]) + abs(c[1] - obs.position[1]), c
+            )) if candidates else None
+
+        known_key = nearest(keys, False)
+        known_door = nearest(doors, True)
+        known_goal = nearest(goals, True)
+
+        # Final WIN is attempted only when the complete known sequence is
+        # within the explicitly allowed two-step shortfall.
+        if known_key is not None and known_door is not None and known_goal is not None:
+            if obs.has_key:
+                door_distance = self.navigator.safe_distance(
+                    obs.position, known_door, self.beliefs, has_key=True
+                )
+                goal_distance = self.navigator.safe_distance(
+                    known_door, known_goal, self.beliefs, has_key=True
+                )
+                total = (
+                    door_distance + goal_distance
+                    if door_distance is not None and goal_distance is not None else None
+                )
+                final_target = (
+                    known_goal if obs.position == known_door
+                    or obs.last_action_event.lower() in ("door_opened", "opened_door")
+                    else known_door
+                )
+                final_kind = "goal" if final_target == known_goal else "door"
+            else:
+                key_distance = self.navigator.safe_distance(
+                    obs.position, known_key, self.beliefs, has_key=False
+                )
+                door_distance = self.navigator.safe_distance(
+                    known_key, known_door, self.beliefs, has_key=True
+                )
+                goal_distance = self.navigator.safe_distance(
+                    known_door, known_goal, self.beliefs, has_key=True
+                )
+                total = (
+                    key_distance + door_distance + goal_distance
+                    if key_distance is not None
+                    and door_distance is not None
+                    and goal_distance is not None else None
+                )
+                final_target, final_kind = known_key, "key"
+            if total is not None and obs.energy >= float(total) - 2.0:
+                return final_kind, final_target, "final_win_attempt", True
+
+        if not obs.has_key and known_key is not None:
+            return "key", known_key, "dignity_toward_key", False
+        if obs.has_key and known_door is not None and obs.position != known_door:
+            if obs.last_action_event.lower() not in ("door_opened", "opened_door"):
+                return "door", known_door, "dignity_toward_door", False
+        if obs.has_key and known_goal is not None:
+            return "goal", known_goal, "dignity_toward_goal", False
+
+        # No known task object remains: prefer a reachable frontier; otherwise
+        # take the safest legal non-hazard neighbor with the most unknown context.
+        frontiers = self._gamble_frontier_candidates(obs, limit=1)
+        if frontiers:
+            return "frontier", frontiers[0][2], "dignity_last_step", False
+        legal = self._legal_nonhazard_neighbors(obs.position, obs.has_key, obs.step)
+        if not legal:
+            # Never violate the Safety Gate merely to force movement.
+            return "frontier", None, "dignity_no_safe_move", False
+        def information_gain(coord: Coord) -> int:
+            x, y = coord
+            return sum(
+                1 for dx, dy in self.navigator.DIRS
+                if self.beliefs.get((x + dx, y + dy)) is None
+            )
+        target = sorted(legal, key=lambda c: (-information_gain(c), c))[0]
+        return "frontier", target, "dignity_last_step", False
+
     def _rvk_metrics(self, obs: WorldObservation) -> Tuple[float, float, List[Tuple[int, Coord]]]:
         """Compute strategy reserve: hard reserve for a reachable cache, soft otherwise."""
         caches = []
@@ -1026,6 +1138,32 @@ class NPCBrain:
         return "frontier", None
 
     def _update_active_goal(self, obs: WorldObservation, belief_stats: Dict[str, int]) -> Tuple[str, Optional[Coord]]:
+        self._dignity_active = False
+        self._dignity_reason = None
+        self._dignity_final_win_attempt = False
+        if self._dignity_triggered(obs):
+            kind, target, reason, final_win = self._dignity_action(obs)
+            self._dignity_active = True
+            self._dignity_reason = reason
+            self._dignity_final_win_attempt = final_win
+            self._resource_strategy = "DIGNITY"
+            self._gamble_active = False
+            self._gamble_burst_remaining = 0
+            self._goal_thrash_lock_active = False
+            self._switch_rejected_reason = None
+            if target is None:
+                return kind, None
+            if (
+                self._active_goal is None
+                or self._active_goal.kind != kind
+                or self._active_goal.cell != target
+            ):
+                self._commit_active_goal(kind, target, obs.step, invalidated=True)
+            self._active_destination = target
+            self._active_subgoal = kind
+            self._last_viability_check_step = obs.step
+            return kind, target
+
         current = self._active_goal
         if current is not None and obs.step - self._last_viability_check_step >= 5:
             self._last_viability_check_step = obs.step
@@ -1491,6 +1629,9 @@ class NPCBrain:
                             "consecutive_wait_count": self._consecutive_wait_count,
                             "anti_freeze_triggered": self._anti_freeze_triggered,
                             "gamble_exit_reason": self._gamble_exit_reason,
+                            "dignity_active": self._dignity_active,
+                            "dignity_reason": self._dignity_reason,
+                            "dignity_final_win_attempt": self._dignity_final_win_attempt,
                         }
                     )
                     + "\n"
