@@ -723,12 +723,22 @@ class NPCBrain:
             hazard_cell.observed_damage if hazard_cell is not None else 0.0,
         )
         projected_energy = obs.energy - 1.0 - hazard_cost
+        objective_reason = intent_reason.lower()
+        objective_is_goal_key_or_door = (
+            any(token in objective_reason for token in ("goal", "key", "door"))
+            or (obs.active_goal is not None and target == obs.active_goal)
+        )
         strictly_closer = bool(
             target is not None
             and abs(chosen[0] - target[0]) + abs(chosen[1] - target[1])
             < abs(obs.position[0] - target[0]) + abs(obs.position[1] - target[1])
         )
-        if known_hazard and projected_energy >= hazard_cost + 20.0 and strictly_closer:
+        if (
+            known_hazard
+            and objective_is_goal_key_or_door
+            and projected_energy >= hazard_cost + 20.0
+            and strictly_closer
+        ):
             return action, target, "forced_hazard_crossing", algorithm + "_AUDITED_ESCAPE", chosen
 
         return ActionType.WAIT, obs.position, "safety_hold_no_safe_escape", algorithm + "_SAFETY_HOLD", obs.position
