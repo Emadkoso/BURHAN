@@ -295,6 +295,7 @@ class NPCBrain:
 
         # 3. BELIEVE: Update BeliefStore from visible_cells only (never hidden map)
         b_stats = self.beliefs.update_from_observation(obs.step, obs.visible_cells)
+        self._publish_commons_evidence(obs)
         has_contradiction = b_stats["contradictions"] > 0
         has_source_contradiction = source_err_signal or (b_stats.get("source_contradictions", 0) > 0)
 
@@ -519,6 +520,36 @@ class NPCBrain:
             obs=obs,
         )
 
+    def _publish_commons_evidence(self, obs: WorldObservation) -> None:
+        """Append newly verified direct observations to the optional shared Commons."""
+        if self.knowledge_commons is None:
+            return
+        verified = self.beliefs.evidence.last_verified_claims
+        for item in verified:
+            coord = item["coord"]
+            kind = str(item["claimed_kind"])
+            source = str(item["source_id"])
+            step = int(item["step"] if item["step"] is not None else obs.step)
+            claim_event = len(self.knowledge_commons.events)
+            claim_id = f"npc-observation-claim-{claim_event}"
+            self.knowledge_commons.add_claim(
+                claim_id,
+                content=f"{kind}@{coord[0]},{coord[1]}",
+                domain=kind,
+                scope=obs.scenario_name,
+                context=f"step:{step}",
+            )
+            evidence_id = f"npc-observation-evidence-{len(self.knowledge_commons.events)}"
+            self.knowledge_commons.add_evidence(
+                evidence_id,
+                claim_id,
+                reporter_id=f"npc-{self.seed}",
+                source_id=source,
+                evidence_kind="direct_observation",
+                observation_id=f"npc-{self.seed}:{obs.scenario_name}:{step}:{coord[0]}:{coord[1]}",
+                outcome="supports" if bool(item["supported"]) else "contradicts",
+            )
+
     def _select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
         """Select subgoal in priority: key -> cache -> goal -> frontier -> unknown (O(1) indexed)."""
         special = self.beliefs.special_coords
@@ -595,9 +626,18 @@ class NPCBrain:
             if self.knowledge_commons is not None:
                 summary = self.knowledge_commons.query_trust(pc.source_id, pc.claimed_kind)
                 shared_score = summary.get("trust_score")
-                # A matching shared record becomes the cold-start source prior.
-                # If Commons has no record, retain the local threshold unchanged.
-                if shared_score is not None:
+                local_source = self.beliefs.evidence.sources.get(pc.source_id)
+                local_domain = (
+                    local_source.domain_evidence.get(pc.claimed_kind)
+                    if local_source is not None else None
+                )
+                local_observations = local_domain[2] if local_domain is not None else 0
+                # Direct local verification overrides historical shared reputation.
+                # Shared history is used only while this NPC has no direct outcomes.
+                if local_observations > 0:
+                    if local_score < 0.45:
+                        continue
+                elif shared_score is not None:
                     if shared_score < 0.45:
                         continue
                 elif local_score < 0.45:
