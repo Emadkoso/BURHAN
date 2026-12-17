@@ -119,6 +119,7 @@ def _episode(seed: int, include_signs: bool, max_steps: int, calibrate_sources: 
         honest_score = deceptive_score = None
 
     pos = start
+    energy = 100.0
     last_event = "none"
     first_subgoal = None
     first_action = None
@@ -127,7 +128,7 @@ def _episode(seed: int, include_signs: bool, max_steps: int, calibrate_sources: 
             grid, pos, step, honest_id, deceptive_id, goal, decoy, include_signs
         )
         obs = WorldObservation(
-            step=step, position=pos, energy=100.0, max_energy=100.0,
+            step=step, position=pos, energy=energy, max_energy=100.0,
             visible_cells=visible, last_action_event=last_event,
             active_goal=None, has_key=False, goal_reached=False,
             scenario_name="trust_sign_goal_integration",
@@ -137,9 +138,9 @@ def _episode(seed: int, include_signs: bool, max_steps: int, calibrate_sources: 
             first_subgoal = command.subgoal
             first_action = command.action.value
 
-        if command.action == ActionType.INTERACT and pos == goal:
+        if energy <= 0:
             return {
-                "success": True, "steps": step + 1,
+                "success": False, "outcome": "died", "steps": step + 1,
                 "first_subgoal": first_subgoal, "first_action": first_action,
                 "honest_trust": honest_score, "deceptive_trust": deceptive_score,
             }
@@ -156,13 +157,13 @@ def _episode(seed: int, include_signs: bool, max_steps: int, calibrate_sources: 
 
         if pos == goal:
             return {
-                "success": True, "steps": step + 1,
+                "success": True, "outcome": "reached", "steps": step + 1,
                 "first_subgoal": first_subgoal, "first_action": first_action,
                 "honest_trust": honest_score, "deceptive_trust": deceptive_score,
             }
 
     return {
-        "success": False, "steps": max_steps,
+        "success": False, "outcome": "timeout", "steps": max_steps,
         "first_subgoal": first_subgoal, "first_action": first_action,
         "honest_trust": honest_score, "deceptive_trust": deceptive_score,
     }
@@ -194,6 +195,9 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
     control_success = [bool(item["success"]) for item in control]
     trusted_steps = [int(item["steps"]) for item in trusted if item["success"]]
     control_steps = [int(item["steps"]) for item in control if item["success"]]
+    def outcome_counts(items: List[Dict[str, object]]) -> Dict[str, int]:
+        return {name: sum(item["outcome"] == name for item in items)
+                for name in ("reached", "died", "timeout")}
     return {
         "benchmark": "npc_brain_source_trust_decision_path_integration",
         "scope": (
@@ -206,6 +210,7 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
         "map": {"width": SIZE, "height": SIZE, "fog_radius": FOG_RADIUS},
         "trusted_sign_policy": {
             "successes": sum(trusted_success), "total": seeds,
+            "outcomes": outcome_counts(trusted),
             "mean_success_steps": round(sum(trusted_steps) / len(trusted_steps), 3) if trusted_steps else None,
             "selected_trusted_goal_first_tick": sum(
                 item["first_subgoal"] == "trusted_claim_goal" for item in trusted
@@ -219,12 +224,14 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
         },
         "untrusted_sign_control": {
             "successes": sum(untrusted_success), "total": seeds,
+            "outcomes": outcome_counts(untrusted_signs),
             "selected_trusted_goal_first_tick": sum(
                 item["first_subgoal"] == "trusted_claim_goal" for item in untrusted_signs
             ),
         },
         "no_sign_control": {
             "successes": sum(control_success), "total": seeds,
+            "outcomes": outcome_counts(control),
             "mean_success_steps": round(sum(control_steps) / len(control_steps), 3) if control_steps else None,
         },
         "paired_success_test_vs_untrusted_signs": _paired_sign_test(trusted_success, untrusted_success),
