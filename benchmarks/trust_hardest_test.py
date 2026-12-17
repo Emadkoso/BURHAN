@@ -319,6 +319,8 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
                                          max(1, sum(i["outcome"] == "reached" for i in items)), 3),
             "hazard_hits_total": sum(int(item["hazard_hits"]) for item in items),
             "hazard_hits_per_episode": round(sum(int(item["hazard_hits"]) for item in items) / seeds, 4),
+            "first_subgoal_counts": {name: sum(item["first_subgoal"] == name for item in items)
+                                     for name in sorted({str(item["first_subgoal"]) for item in items})},
         }
 
     sentience = [item["outcome"] == "reached" for item in results["sentience"]]
@@ -328,7 +330,7 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
     interior_walls = sum(sample_grid[y][x] == "wall" for y in range(1, SIZE - 1) for x in range(1, SIZE - 1))
     return {
         "benchmark": "trust_hardest_test",
-        "scope": "31x31 serpentine maze, fog radius 3, energy 90, 400-step cap, locked goal room, 20% initial interior walls, 5% hazards, moving-wall swaps at 60/120/200",
+        "scope": "31x31 serpentine maze, fog radius 3, energy 90, 400-step cap, locked goal room, 20.57% initial interior walls, 4.99% hazards, moving-wall swaps at 60/120/200",
         "seeds": seeds,
         "world_density": {
             "interior_cells": (SIZE - 2) ** 2,
