@@ -1,6 +1,6 @@
 """Paired deterministic warehouse-grid benchmark (software-only)."""
 from __future__ import annotations
-import hashlib,json,math,os,platform,statistics,subprocess,sys,time
+import hashlib,json,math,os,platform,random,statistics,subprocess,sys,time
 from pathlib import Path
 from benchmarks.robotics.planners import DStarLite,shortest_path
 ROOT=Path(__file__).resolve().parents[2]
@@ -38,9 +38,9 @@ def pct(v,q):
 def native_step(brain,pos,goal,blocked,tick):
     from sentience.types import CellPerception,WorldObservation,ActionType
     cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
-    cmd=brain.step(WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1"))
+    obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1")\n    t0=time.perf_counter_ns(); cmd=brain.step(obs); wrapper_ms=(time.perf_counter_ns()-t0)/1e6
     d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
-    return (pos[0]+d[0],pos[1]+d[1]),cmd
+    return (pos[0]+d[0],pos[1]+d[1]),cmd,wrapper_ms
 
 def episode(system,seed,scenario):
     blocked=warehouse(seed); events=changes(seed,scenario); event_map=dict(events)
@@ -76,7 +76,7 @@ def episode(system,seed,scenario):
             else:
                 nxt,native_cmd=native_step(brain,pos,goal,blocked,tick)
                 native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
-            times.append((time.perf_counter_ns()-t)/1e6)
+            times.append(wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6)
             if nxt is None: failure="no_path"; break
             if nxt==pos: stalls+=1
             elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1: blocked_n+=1; stalls+=1
@@ -88,6 +88,17 @@ def episode(system,seed,scenario):
         return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"failure_reason":failure,"actions":tick,"path_length":length,"oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,"collision_count":0,"blocked_action_count":blocked_n,"no_progress_actions":stalls,"replans":replans,"latency_mean_ms":statistics.fmean(times) if times else None,"latency_sd_ms":statistics.stdev(times) if len(times)>1 else 0.0,"latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),"latency_p99_ms":pct(times,.99),"decision_count":len(times),"native_tick_mean_ms":statistics.fmean(native_ticks) if native_ticks else None,"native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
     finally:
         if brain is not None: del brain
+
+def paired_success_ci(rows, baseline, scenario):
+    sent={r["seed"]:bool(r["success"]) for r in rows if r["system"]=="sentience_native" and r["scenario"]==scenario}
+    base={r["seed"]:bool(r["success"]) for r in rows if r["system"]==baseline and r["scenario"]==scenario}
+    diffs=[int(sent[s])-int(base[s]) for s in sorted(set(sent)&set(base))]
+    if not diffs:return None
+    rng=random.Random(20261218); boot=[]
+    for _ in range(5000):
+        sample=[diffs[rng.randrange(len(diffs))] for _ in diffs]
+        boot.append(sum(sample)/len(sample))
+    return (sum(diffs)/len(diffs),pct(boot,.025),pct(boot,.975))
 
 def main():
     lib=ROOT/"sentience/core/native/build/libsentience_core.so"
@@ -122,14 +133,24 @@ def main():
             vals=lambda k:[r[k] for r in g if r[k] is not None]
             fmt=lambda x:"n/a" if x is None else f"{x:.4f}"
             lines.append(f"| {system} | {sc} | {rate:.1f}% | {fmt(statistics.fmean(vals('latency_mean_ms')) if vals('latency_mean_ms') else None)} | {fmt(statistics.fmean(vals('latency_p95_ms')) if vals('latency_p95_ms') else None)} | {fmt(statistics.fmean(vals('latency_p99_ms')) if vals('latency_p99_ms') else None)} | {fmt(statistics.fmean(vals('suboptimality_ratio')) if vals('suboptimality_ratio') else None)} | {sum(r['blocked_action_count'] for r in g)} |")
+    lines += ["","## Paired task-success differences vs SENTIENCE",""]
+    for sc in SCENARIOS:
+        for baseline in ("astar","dijkstra","dstar_lite"):
+            ci=paired_success_ci(rows,baseline,sc)
+            if ci is not None: lines.append(f"- {sc}, SENTIENCE minus {baseline}: {ci[0]*100:.1f} percentage points (paired bootstrap 95% CI {ci[1]*100:.1f} to {ci[2]*100:.1f}; 5,000 resamples, seed 20261218).")
     lines += ["","## Where SENTIENCE Lost",""]
     for sc in SCENARIOS:
         g=[r for r in rows if r["system"]=="sentience_native" and r["scenario"]==sc]
         bad=[r for r in g if not r["success"]]
         lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
     lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- No isolated memory-only or Beta-Trust-only ablation; lite_mode disables multiple subsystems.","- Misleading-beacon scenario is excluded until information-equivalent baselines and isolated trust controls exist.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
-    env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())\n    (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\\n",encoding="utf-8")\n    (OUT/"RESULTS.md").write_text("\\n".join(lines),encoding="utf-8")
+    try:
+        import resource
+        env["peak_rss_bytes_process_scope"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
+    except Exception: pass
     env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
+    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed)) for seed in SEEDS}} for sc in SCENARIOS}}
+    (OUT/"scenarios.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\\n",encoding="utf-8")
     (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
 if __name__=="__main__": main()
