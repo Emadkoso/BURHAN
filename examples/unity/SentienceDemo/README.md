@@ -1,6 +1,6 @@
 # SENTIENCE Unity Demo Project (v1.1)
 
-SENTIENCE is integrated and operational with Unity 2021.3 LTS and newer through its Cognitive AI package and runtime bridge.
+The repository includes a Unity 2021.3 LTS demo project, package source, and runtime bridge. The project owner reports Editor/Play Mode issues resolved; independent logs and built-player/platform qualification are not attached to this README.
 
 ## ملخص بالعربية
 
@@ -38,5 +38,5 @@ Source examples for an existing NavMesh NPC are provided in:
 - `Assets/Scripts/SentienceExistingNpcObservationSource.cs`
 - `Assets/Scripts/SentienceExistingNpcNavMeshExecutor.cs`
 
-The bridge also exposes `PendingDecisionCount`, `PendingDecisions`, and
+The bridge source also exposes `PendingDecisionCount`, `PendingDecisions`, and
 `DetachCognitiveLayer()` for visibility and shutdown interruption. These components provide the existing-NPC observation and NavMesh action-execution integration.
