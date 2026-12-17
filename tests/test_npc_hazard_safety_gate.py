@@ -336,3 +336,57 @@ def test_viability_loss_invalidates_commitment_even_during_goal_lock():
     assert brain._active_goal is not None
     assert brain._active_goal.kind == "frontier"
     assert brain._viability_lost_reason == "viability_lost"
+
+
+
+def test_rvk_uses_soft_reserve_when_no_reachable_cache_exists():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    obs = _observation(position=(1, 1), energy=15.0)
+    reserve, available, caches = brain._rvk_metrics(obs)
+    assert caches == []
+    assert reserve == 5.0
+    assert available == 10.0
+
+
+def test_survival_bet_activates_when_frontier_is_outside_soft_reserve():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=21)
+    # A known corridor ends at an unknown frontier 12 steps away.
+    cells = [CellPerception(x=x, y=1, tile_type=TileType.EMPTY.value) for x in range(2, 14)]
+    brain.beliefs.update_from_observation(1, cells)
+    kind, target = brain._rvk_select_subgoal(
+        _observation(step=1, position=(1, 1), energy=15.0)
+    )
+    assert kind == "frontier"
+    assert target is not None
+    assert brain._gamble_active is True
+    assert brain._resource_strategy == "GAMBLE"
+    assert brain._resource_reserve == 1.0
+    assert brain._gamble_burst_remaining == 3
+
+
+def test_survival_bet_never_selects_known_hazard_frontier():
+    brain = NPCBrain(ticks_per_game_day=86400, seed=22)
+    cells = [CellPerception(x=x, y=1, tile_type=TileType.EMPTY.value) for x in range(2, 14)]
+    cells.append(CellPerception(x=14, y=1, tile_type=TileType.HAZARD.value))
+    brain.beliefs.update_from_observation(1, cells)
+    candidates = brain._gamble_frontier_candidates(
+        _observation(step=1, position=(1, 1), energy=20.0)
+    )
+    assert candidates
+    assert all(not brain._is_known_hazard(item[2]) for item in candidates)
+
+
+def test_anti_freeze_forces_safe_move_when_wait_would_be_emitted():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=1, y=0, tile_type=TileType.EMPTY.value)]
+    )
+    obs = _observation(step=1, position=(1, 1), energy=15.0)
+    cmd = brain._build_command(
+        action=ActionType.WAIT, target=obs.position, intent_reason="wait_no_valid_move",
+        is_escaping=False, algorithm="WAIT", nodes_expanded=0, subgoal="wait",
+        info_loss=False, t0=__import__("time").perf_counter(), obs=obs,
+    )
+    assert cmd.action != ActionType.WAIT
+    assert cmd.intent_reason == "anti_freeze_forced_move"
+    assert brain._anti_freeze_triggered is True
