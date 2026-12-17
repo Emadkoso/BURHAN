@@ -1,19 +1,24 @@
-SENTIENCE — PROPRIETARY SOFTWARE
-Copyright (c) 2026 Emad Koso. All rights reserved.
+MIT License
 
-SENTIENCE-owned software is proprietary and closed-source. No license to
-access, use, copy, modify, create derivative works from, publish, distribute,
-sublicense, or otherwise exploit SENTIENCE-owned source code is granted
-except under a separate written agreement signed by the copyright holder.
+Copyright (c) 2026 Emad Koso
 
-This notice applies only to material for which the copyright holder owns or
-controls the necessary rights. Third-party components, contributor-owned
-material, and files carrying separate license notices remain subject to
-their applicable terms.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-Commercial use, binary SDK distribution, source access, support, and
-enterprise/OEM rights require a separate written agreement signed by the
-copyright holder.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-For licensing inquiries, contact the repository owner through:
-https://github.com/Emadkoso/Npc-brain-
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license applies only to project-owned material. Third-party components
+remain subject to their own license terms and notices.
