@@ -94,6 +94,9 @@ class UniversalEmbodiedAdapter:
             observation = EmbodiedObservation(self.platform, sequence, _freeze_json(copied))
             self._last_observation_sequence = sequence
             self._latest_observation = observation
+            # A newer world state immediately invalidates the prior decision.
+            self._latest_decision = None
+            self._latest_feedback = None
             return observation
 
     def decide(self, intent: Mapping[str, Any]) -> EmbodiedDecision:
