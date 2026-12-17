@@ -3,7 +3,7 @@
 **Document type:** internal product and sales specification  
 **Status:** proposed services offer; not a public availability or production-readiness claim  
 **Product priority:** first focus for paid integration and engineering services  
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-18
 
 See [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) for the consolidated evidence-backed product definition, cross-component boundaries, and customer-facing claim rules.
 
@@ -66,7 +66,7 @@ Do not promise transfer of source, binaries, or assets until the exact materials
 - `SentienceAgent` is a tilemap-oriented demo component and is not a universal drop-in for arbitrary NPC controllers.
 - `SentienceExistingNpcBridge` exposes observation and action-executor interfaces. A real game must provide and validate those components.
 - The tutorial currently does not supply a verified, reusable NavMeshAgent or CharacterController executor.
-- Unity Editor, Edit Mode, Play Mode, and built-player verification are still required. Portable .NET checks are not substitutes.
+- Unity Editor and Play Mode completion has been reported by the project owner. This is owner-reported status; retain any project-side evidence separately, and do not describe it as an independently audited CI result. Built-player/platform verification remains a separate check.
 - The game must validate each action and report truthful acceptance/completion/failure feedback.
 - Unreal and Godot are not part of this offer.
 
