@@ -1,3 +1,8 @@
+## Unreleased — first-user quickstart and package validation
+- Add a dependency-free three-check local quickstart for deception feedback, temporal memory, and decision auditing.
+- Add a Git-installable Python package preview and align release metadata to v1.5.2.
+- Keep the release in validation until the full Python matrix and first-user workflow pass.
+
 ## Unreleased — source-trust drift detection and Spy diagnostic
 - Add a domain-local consecutive-contradiction detector to the existing Beta source-trust model.
 - After five consecutive verified contradictions following a posterior peak above 0.60, reset only that claim domain to alpha=0.1 and beta=5.0 while retaining cumulative observation count.
