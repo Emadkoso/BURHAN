@@ -166,6 +166,19 @@ def main():
             vals=lambda k:[r[k] for r in g if r[k] is not None]
             fmt=lambda x:"n/a" if x is None else f"{x:.4f}"
             lines.append(f"| {system} | {sc} | {rate:.1f}% | {fmt(statistics.fmean(vals('latency_mean_ms')) if vals('latency_mean_ms') else None)} | {fmt(statistics.fmean(vals('latency_p95_ms')) if vals('latency_p95_ms') else None)} | {fmt(statistics.fmean(vals('latency_p99_ms')) if vals('latency_p99_ms') else None)} | {fmt(statistics.fmean(vals('suboptimality_ratio')) if vals('suboptimality_ratio') else None)} | {sum(r['blocked_action_count'] for r in g)} |")
+    lines += ["","## Latency distribution (milliseconds)","",
+        "| System | Scenario | Mean | SD | p50 | p95 | p99 | Native core tick mean |",
+        "|---|---|---:|---:|---:|---:|---:|---:|"]
+    for system in SYSTEMS:
+        for sc in SCENARIOS:
+            group=[r for r in rows if r["system"]==system and r["scenario"]==sc]
+            if not group: continue
+            def average(key):
+                values=[r[key] for r in group if r[key] is not None]
+                return statistics.fmean(values) if values else None
+            fmt=lambda value: "n/a" if value is None else f"{value:.4f}"
+            cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_sd_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms")]
+            lines.append("| " + system + " | " + sc + " | " + " | ".join(cells) + " |")
     lines += ["","## Paired task-success differences vs SENTIENCE",""]
     for sc in SCENARIOS:
         for baseline in ("astar","dijkstra","dstar_lite"):
