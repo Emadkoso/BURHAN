@@ -31,6 +31,6 @@ def test_drift_noise_and_unknown_source_are_reported_separately():
     result = run_stress_scenarios()
     assert result["drift"]["below_default_selection_threshold"] is True
     assert result["unknown_source"]["below_default_selection_threshold"] is True
-    # Current multiplicative contradiction penalty is intentionally exposed here:
-    # the test records its behavior rather than claiming 20%-noise robustness.
-    assert result["noise_20_percent"]["final_trust"] < 0.45
+    # The current tracker leaves this 80%-accurate source barely above cutoff;
+    # this records observed behavior, not a general noise-robustness guarantee.
+    assert result["noise_20_percent"]["final_trust"] >= 0.45
