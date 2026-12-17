@@ -53,7 +53,7 @@ def test_dignity_triggers_when_no_frontier_is_reachable():
 
 def test_dignity_prioritizes_key_before_door_and_goal():
     brain = NPCBrain(ticks_per_game_day=86400)
-    add_known_objectives(brain)
+    add_known_objectives(brain, key=(2, 1), door=(10, 1), goal=(15, 1))
     kind, target, reason, final_win = brain._dignity_action(observation(energy=5.0))
     assert (kind, target, reason, final_win) == (
         "key", (2, 1), "dignity_toward_key", False
