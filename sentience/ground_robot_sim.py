@@ -68,9 +68,9 @@ class RobotConfig:
             value = _finite(getattr(self, name), name)
             if value <= 0:
                 raise ValueError(f"{name} must be positive")
-        if isinstance(self.lidar_rays, bool) or self.lidar_rays < 8:
+        if isinstance(self.lidar_rays, bool) or not isinstance(self.lidar_rays, int) or self.lidar_rays < 8:
             raise ValueError("lidar_rays must be an integer >= 8")
-        if isinstance(self.max_substeps, bool) or self.max_substeps < 1:
+        if isinstance(self.max_substeps, bool) or not isinstance(self.max_substeps, int) or self.max_substeps < 1:
             raise ValueError("max_substeps must be a positive integer")
         if self.idle_power_w < 0 or self.motion_power_w < 0:
             raise ValueError("power coefficients cannot be negative")
@@ -170,8 +170,14 @@ class ContinuousGroundRobotSimulator:
 
     def _assert_clearance(self, x: float, y: float) -> None:
         for obstacle in self.obstacles:
+            if not (obstacle.radius <= obstacle.x <= self.width - obstacle.radius
+                    and obstacle.radius <= obstacle.y <= self.height - obstacle.radius):
+                raise ValueError(f"obstacle {obstacle.obstacle_id} is outside world bounds")
             if math.hypot(x - obstacle.x, y - obstacle.y) <= self.config.radius + obstacle.radius:
                 raise ValueError(f"initial robot overlaps obstacle {obstacle.obstacle_id}")
+            obstacle_step = math.hypot(obstacle.vx, obstacle.vy) * self.config.fixed_dt
+            if obstacle_step > self.config.max_substeps * self.config.radius * 0.25:
+                raise ValueError(f"obstacle {obstacle.obstacle_id} exceeds simulation resolution")
 
     @staticmethod
     def _point_segment_distance(
@@ -295,6 +301,12 @@ class ContinuousGroundRobotSimulator:
         battery_fraction = (self.state.battery_wh or 0.0) / self.config.battery_capacity_wh
         if battery_fraction <= self.policy.min_battery_fraction:
             reasons.append("battery_reserve_reached")
+        required_substeps = math.ceil(
+            max(abs(requested[0]), abs(requested[1])) * self.config.fixed_dt
+            / (self.config.radius * 0.25)
+        )
+        if required_substeps > self.config.max_substeps:
+            reasons.append("integration_resolution_exceeded")
         if reasons:
             return (0.0, 0.0), tuple(reasons)
         return requested, ()
@@ -313,13 +325,20 @@ class ContinuousGroundRobotSimulator:
         dt = cfg.fixed_dt
         max_delta = cfg.max_wheel_acceleration * dt
         target_l, target_r = applied
-        state.left_speed += max(-max_delta, min(max_delta, target_l - state.left_speed))
-        state.right_speed += max(-max_delta, min(max_delta, target_r - state.right_speed))
+        if reasons:
+            # Host safety stops are immediate; acceleration limits apply only
+            # to ordinary commanded motion, never to a fail-closed stop.
+            state.left_speed = 0.0
+            state.right_speed = 0.0
+        else:
+            state.left_speed += max(-max_delta, min(max_delta, target_l - state.left_speed))
+            state.right_speed += max(-max_delta, min(max_delta, target_r - state.right_speed))
         v = (state.left_speed + state.right_speed) * 0.5
         omega = (state.right_speed - state.left_speed) / cfg.wheel_base
         max_substep_distance = cfg.radius * 0.25
         substeps = max(1, int(math.ceil(abs(v) * dt / max(max_substep_distance, _EPS))))
-        substeps = min(substeps, cfg.max_substeps)
+        if substeps > cfg.max_substeps:
+            raise RuntimeError("integration resolution limit exceeded after host safety gate")
         sub_dt = dt / substeps
         collision: Optional[str] = None
         for _ in range(substeps):
