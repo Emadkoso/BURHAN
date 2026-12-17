@@ -18,6 +18,7 @@ from contextlib import nullcontext
 from copy import deepcopy
 from pathlib import Path
 from typing import Any, Deque, Dict, List, Optional, Set, Tuple
+from dataclasses import dataclass
 
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.al_mizan import AlMizanGovernance, EvidenceItem
@@ -44,6 +45,14 @@ from sentience.types import (
     TileType,
     WorldObservation,
 )
+
+
+@dataclass(frozen=True)
+class Subgoal:
+    kind: str
+    cell: Coord
+    priority: int
+    set_at_step: int
 
 
 class NPCBrain:
@@ -104,6 +113,17 @@ class NPCBrain:
         self._last_local_astar_nodes: int = 0
         self._oscillation_blacklist_hits: int = 0
         self._last_oscillation_blacklist_used: bool = False
+        self._active_goal: Optional[Subgoal] = None
+        self._active_goal_expires_at: int = 0
+        self._goal_switch_count: int = 0
+        self._goal_switch_steps: Deque[int] = deque(maxlen=20)
+        self._goal_lock_until: int = 0
+        self._goal_changed_this_tick: bool = False
+        self._switch_rejected_reason: Optional[str] = None
+        self._goal_thrash_lock_active: bool = False
+        self._goal_invalidated_pending: bool = False
+        self._last_plan_reused: bool = False
+        self._last_plan_len: int = 0
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -135,6 +155,17 @@ class NPCBrain:
         self._last_local_astar_nodes = 0
         self._oscillation_blacklist_hits = 0
         self._last_oscillation_blacklist_used = False
+        self._active_goal = None
+        self._active_goal_expires_at = 0
+        self._goal_switch_count = 0
+        self._goal_switch_steps.clear()
+        self._goal_lock_until = 0
+        self._goal_changed_this_tick = False
+        self._switch_rejected_reason = None
+        self._goal_thrash_lock_active = False
+        self._goal_invalidated_pending = False
+        self._last_plan_reused = False
+        self._last_plan_len = 0
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -314,6 +345,10 @@ class NPCBrain:
                 self._episode_false_trust += 1
                 source_err_signal = True
 
+        self._goal_changed_this_tick = False
+        self._switch_rejected_reason = None
+        self._last_plan_reused = False
+        self._last_plan_len = 0
         # 3. BELIEVE: register hazards before any planner or fallback can run.
         self._register_visible_hazards(obs)
         b_stats = self.beliefs.update_from_observation(obs.step, obs.visible_cells)
@@ -354,18 +389,8 @@ class NPCBrain:
             self.anti_stuck.blacklist[self.last_target] = obs.step + 5
             self.navigator.cached_path = None
 
-        # 5. Subgoal Selection: key -> cache -> goal -> frontier -> unknown (O(1) via special_coords)
-        subgoal_name, target_coord = self._select_subgoal(obs)
-        if obs.goal_reached:
-            self._active_destination = None
-            self._active_subgoal = None
-        elif target_coord is not None:
-            if self._active_subgoal != subgoal_name or self._active_destination != target_coord:
-                self._active_subgoal = subgoal_name
-                self._active_destination = target_coord
-        elif self._active_subgoal != subgoal_name:
-            self._active_subgoal = subgoal_name
-            self._active_destination = None
+        # 5. Goal commitment: select only on explicit world/goal events.
+        subgoal_name, target_coord = self._update_active_goal(obs, b_stats)
 
         # Check documented hazard damage
         hazard_dmg = self.prediction.learned_hazard_cost
@@ -408,6 +433,11 @@ class NPCBrain:
             )
 
         astar_failed = target_coord is not None and (plan_res is None or plan_res.path is None or len(plan_res.path) < 2)
+        if astar_failed and self._active_goal is not None:
+            self._goal_invalidated_pending = True
+        if plan_res is not None:
+            self._last_plan_reused = not plan_res.replanned
+            self._last_plan_len = len(plan_res.path or [])
 
         # 7. META-AWARENESS (mu_t)
         est_steps = (
@@ -454,6 +484,8 @@ class NPCBrain:
             if bfs_res.path is not None and len(bfs_res.path) >= 2:
                 self._active_subgoal = "frontier"
                 self._active_destination = bfs_res.path[-1]
+                if self._active_goal is None or self._active_goal.kind != "frontier":
+                    self._commit_active_goal("frontier", bfs_res.path[-1], obs.step, invalidated=True)
                 next_pos = bfs_res.path[1]
                 action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
                 return self._build_command(
@@ -516,6 +548,8 @@ class NPCBrain:
         if bfs_res.path is not None and len(bfs_res.path) >= 2:
             self._active_subgoal = "frontier"
             self._active_destination = bfs_res.path[-1]
+            if self._active_goal is None or self._active_goal.kind != "frontier":
+                self._commit_active_goal("frontier", bfs_res.path[-1], obs.step, invalidated=True)
             next_pos = bfs_res.path[1]
             action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
             self.beliefs.acknowledge_boundary_change()
@@ -642,6 +676,133 @@ class NPCBrain:
                 return f"trusted_claim_{pc.claimed_kind}", pc.coord
 
         return "frontier", None
+
+
+    @staticmethod
+    def _goal_priority(kind: str) -> int:
+        if kind == "cache":
+            return 5  # SURVIVAL
+        if kind == "key" or kind == "trusted_claim_key":
+            return 4
+        if kind == "door":
+            return 3
+        if kind == "goal" or kind == "trusted_claim_goal":
+            return 2
+        return 1  # EXPLORE / relay / frontier
+
+    def _goal_is_invalid(self, obs: WorldObservation) -> bool:
+        goal = self._active_goal
+        if goal is None:
+            return True
+        if goal.cell == obs.position:
+            return True
+        if goal.kind in ("key", "trusted_claim_key") and obs.has_key:
+            return True
+        if goal.cell in self.demoted_goals:
+            return True
+        cell = self.beliefs.get(goal.cell)
+        if cell is not None:
+            if cell.tile_type in (TileType.WALL.value, TileType.PIT.value):
+                return True
+            if cell.tile_type == TileType.DOOR.value and not obs.has_key:
+                return True
+            if cell.tile_type == TileType.GATE.value and not cell.gate_open:
+                return True
+        return False
+
+    def _commit_active_goal(self, kind: str, cell: Coord, step: int, invalidated: bool = False) -> None:
+        previous = self._active_goal
+        if previous is not None and previous.kind == kind and previous.cell == cell:
+            return
+        self._active_goal = Subgoal(kind, cell, self._goal_priority(kind), step)
+        self._active_goal_expires_at = 0
+        self._active_destination = cell
+        self._active_subgoal = kind
+        self._goal_changed_this_tick = True
+        self._goal_switch_count += 1
+        self._goal_switch_steps.append(step)
+        while self._goal_switch_steps and step - self._goal_switch_steps[0] > 20:
+            self._goal_switch_steps.popleft()
+        if len(self._goal_switch_steps) >= 3:
+            self._goal_lock_until = max(self._goal_lock_until, step + 30)
+        self._goal_invalidated_pending = False
+        self.navigator.cached_path = None
+        self.navigator._cached_index.clear()
+
+    def _update_active_goal(self, obs: WorldObservation, belief_stats: Dict[str, int]) -> Tuple[str, Optional[Coord]]:
+        current = self._active_goal
+        invalidated = self._goal_invalidated_pending or self._goal_is_invalid(obs)
+        reached = current is not None and current.cell == obs.position
+        event_name = obs.last_action_event.lower()
+        world_event = event_name in (
+            "picked_key", "key_picked", "door_opened", "opened_door",
+            "goal_reached", "wall_shift", "moved_wall",
+        )
+        goal_visible = any(c.tile_type == TileType.GOAL.value for c in obs.visible_cells)
+        wall_shift = int(belief_stats.get("existing_map_changes", 0)) > 0
+        emergency = (
+            obs.energy < 25.0
+            and bool(self.beliefs.special_coords[TileType.CACHE.value])
+            and (current is None or current.kind != "cache")
+        )
+        selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency
+        self._goal_thrash_lock_active = obs.step < self._goal_lock_until
+        if not selection_event:
+            if current is None:
+                return "frontier", None
+            self._active_destination = current.cell
+            self._active_subgoal = current.kind
+            return current.kind, current.cell
+
+        candidate_kind, candidate_cell = self._select_subgoal(obs)
+        if candidate_kind == "frontier" and candidate_cell is None:
+            frontier = self.navigator.find_frontier_bfs(
+                start=obs.position, belief_store=self.beliefs, has_key=obs.has_key,
+                anti_stuck=self.anti_stuck, step=obs.step, block_hazards=True,
+            )
+            if frontier.path is not None and len(frontier.path) >= 2:
+                candidate_cell = frontier.path[-1]
+
+        if candidate_cell is None:
+            if invalidated or reached:
+                self._active_goal = None
+                self._active_destination = None
+                self._active_subgoal = None
+                self._goal_invalidated_pending = False
+                self.navigator.cached_path = None
+                return candidate_kind, None
+            if current is not None:
+                return current.kind, current.cell
+            return candidate_kind, None
+
+        candidate_priority = self._goal_priority(candidate_kind)
+        candidate_cost = abs(obs.position[0] - candidate_cell[0]) + abs(obs.position[1] - candidate_cell[1])
+        current_cost = (
+            abs(obs.position[0] - current.cell[0]) + abs(obs.position[1] - current.cell[1])
+            if current is not None else float("inf")
+        )
+        emergency_switch = emergency and candidate_kind == "cache"
+        replace = current is None or invalidated or reached or emergency_switch
+        if current is not None and not replace:
+            replace = (
+                candidate_priority > current.priority
+                or (candidate_priority == current.priority and candidate_cell != current.cell
+                    and candidate_cost <= current_cost - 4)
+            )
+        if self._goal_thrash_lock_active and not emergency_switch and not invalidated and current is not None:
+            replace = False
+            self._switch_rejected_reason = "goal_thrash_lock"
+        elif not replace and current is not None and (candidate_kind, candidate_cell) != (current.kind, current.cell):
+            self._switch_rejected_reason = "hysteresis_insufficient_priority_or_cost_gain"
+
+        if replace:
+            self._commit_active_goal(candidate_kind, candidate_cell, obs.step, invalidated=invalidated)
+        active = self._active_goal
+        if active is None:
+            return candidate_kind, candidate_cell
+        self._active_destination = active.cell
+        self._active_subgoal = active.kind
+        return active.kind, active.cell
 
     def _safe_neighbors(self, pos: Coord, has_key: bool, step: int) -> List[Coord]:
         out: List[Coord] = []
@@ -920,6 +1081,15 @@ class NPCBrain:
                             "local_astar_nodes": self._last_local_astar_nodes,
                             "oscillation_blacklist_hits": self._oscillation_blacklist_hits,
                             "reason": "anti_oscillation_blacklist" if self._last_oscillation_blacklist_used else cmd.intent_reason,
+                            "active_goal_kind": self._active_goal.kind if self._active_goal else None,
+                            "active_goal_cell": list(self._active_goal.cell) if self._active_goal else None,
+                            "goal_changed_this_tick": self._goal_changed_this_tick,
+                            "switch_rejected_reason": self._switch_rejected_reason,
+                            "thrash_lock_active": self._goal_thrash_lock_active,
+                            "map_version": self.beliefs.map_version,
+                            "plan_reused": self._last_plan_reused,
+                            "plan_len": self._last_plan_len,
+                            "deaths_reason": "energy_depleted" if obs.energy <= 0.0 else None,
                         }
                     )
                     + "\n"
@@ -1180,6 +1350,12 @@ class NPCBrain:
                 "last_target": list(self.last_target) if self.last_target else None,
                 "active_destination": list(self._active_destination) if self._active_destination else None,
                 "active_subgoal": self._active_subgoal,
+                "active_goal": ({"kind": self._active_goal.kind, "cell": list(self._active_goal.cell), "priority": self._active_goal.priority, "set_at_step": self._active_goal.set_at_step} if self._active_goal else None),
+                "active_goal_expires_at": self._active_goal_expires_at,
+                "goal_switch_count": self._goal_switch_count,
+                "goal_switch_steps": list(self._goal_switch_steps),
+                "goal_lock_until": self._goal_lock_until,
+                "goal_invalidated_pending": self._goal_invalidated_pending,
                 "position_history": [list(pos) for pos in self._position_history],
                 "last_tick_was_safety_redirect": self._last_tick_was_safety_redirect,
                 "total_ticks": self.total_ticks,
@@ -1389,6 +1565,13 @@ class NPCBrain:
         active_destination = data.get("active_destination")
         brain._active_destination = (int(active_destination[0]), int(active_destination[1])) if active_destination else None
         brain._active_subgoal = data.get("active_subgoal")
+        active_goal_raw = data.get("active_goal")
+        brain._active_goal = (Subgoal(str(active_goal_raw["kind"]), (int(active_goal_raw["cell"][0]), int(active_goal_raw["cell"][1])), int(active_goal_raw["priority"]), int(active_goal_raw["set_at_step"])) if active_goal_raw else None)
+        brain._active_goal_expires_at = int(data.get("active_goal_expires_at", 0))
+        brain._goal_switch_count = int(data.get("goal_switch_count", 0))
+        brain._goal_switch_steps = deque((int(v) for v in data.get("goal_switch_steps", [])), maxlen=20)
+        brain._goal_lock_until = int(data.get("goal_lock_until", 0))
+        brain._goal_invalidated_pending = bool(data.get("goal_invalidated_pending", False))
         brain._position_history = deque(
             ((int(pos[0]), int(pos[1])) for pos in data.get("position_history", [])), maxlen=3
         )
