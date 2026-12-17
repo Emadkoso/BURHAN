@@ -134,7 +134,7 @@ class KnowledgeCommons:
         payload = {"claim_id": claim_id, "evidence_id": evidence_id, "reason": reason.strip()}
         claim["status"], claim["revoked_by"], claim["revocation_reason"] = "REVOKED", evidence_id, reason.strip()
         self._append("claim_revoked", payload)
-        return self._reevaluate_descendants(claim_id)
+        return self._reevaluate_descendants(claim_id)  # all visited descendants, including unchanged claims
 
     def _reevaluate_descendants(self, revoked_claim_id: str) -> List[str]:
         queue = deque(sorted(self._dependents.get(revoked_claim_id, set())))
@@ -165,7 +165,7 @@ class KnowledgeCommons:
                     dep["status"] = new_status
                     self._append("claim_status_changed", {
                         "claim_id": cid, "from": old, "to": new_status, "cause": revoked_claim_id})
-                    affected.append(cid)
+                affected.append(cid)
             queue.extend(sorted(self._dependents.get(cid, set())))
         return affected
 
