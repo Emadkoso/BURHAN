@@ -63,6 +63,9 @@ jobs:
       - name: Run humanoid daily-life simulation tests
         if: ${{ hashFiles('tests/test_humanoid_daily_life_sim.py') != '' }}
         run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
+      - name: Run NPC full-world adversarial stress (65 seeds)
+        if: matrix.python-version == '3.12'
+        run: python -m pytest tests/test_full_world_adversarial_scenarios.py -v
       - name: Install optional MuJoCo physics backend
         if: ${{ hashFiles('tests/test_humanoid_3d_physics.py') != '' && matrix.python-version == '3.12' }}
         run: pip install '.[physics3d]'
