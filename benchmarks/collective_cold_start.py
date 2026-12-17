@@ -132,6 +132,65 @@ def observation(position, step, last_event, design):
     )
 
 
+def selected_claim_diagnostic(brain, coord, claim_kind, position, design, commons):
+    """Reconstruct the exact deterministic source ranking used by NPCBrain."""
+    candidates = []
+    for claim in brain.beliefs.evidence.pending_claims.get(coord, []):
+        if claim.claimed_kind != claim_kind:
+            continue
+        source = brain.beliefs.evidence.sources.get(claim.source_id)
+        domain = source.domain_evidence.get(claim_kind) if source is not None else None
+        local_n_obs = domain[2] if domain is not None else 0
+        local_score = brain.beliefs.evidence.get_trust(claim.source_id, claim_kind)
+        summary = commons.query_trust(claim.source_id, claim_kind) if commons is not None else {}
+        shared_score = summary.get("trust_score")
+        effective_score = local_score if local_n_obs > 0 or shared_score is None else shared_score
+        distance = abs(coord[0] - position[0]) + abs(coord[1] - position[1])
+        candidates.append((effective_score, distance, claim.source_id, claim, local_n_obs, summary))
+    if not candidates:
+        return {"selected_source_id": None, "candidate_sources": []}
+    candidates.sort(key=lambda item: (-item[0], item[1], item[2], item[3].coord))
+    score, _, source_id, claim, local_n_obs, summary = candidates[0]
+    chain = summary.get("isnad_chain", [])
+    # Evidence in this benchmark is flat (parent_evidence_ids empty); calculate
+    # maximum ancestry depth explicitly rather than treating record count as hops.
+    by_id = {item["evidence_id"]: item for item in chain}
+    def depth(evidence_id, seen=None):
+        seen = set() if seen is None else seen
+        if evidence_id in seen or evidence_id not in by_id:
+            return 0
+        seen.add(evidence_id)
+        parents = by_id[evidence_id].get("parent_evidence_ids", [])
+        return 0 if not parents else 1 + max(depth(parent, seen.copy()) for parent in parents)
+    hops = max((depth(item["evidence_id"]) for item in chain), default=0)
+    return {
+        "selected_source_id": source_id,
+        "source_role": design["source_roles"].get(source_id),
+        "selected_claim": list(claim.coord),
+        "selected_claim_is_correct": claim.coord == design["true_goal"],
+        "local_n_obs": local_n_obs,
+        "verified_directly": local_n_obs > 0,
+        "commons_sample_size": summary.get("sample_size", 0),
+        "commons_recent_sample_size": summary.get("recent_sample_size", 0),
+        "commons_supports": summary.get("supports", 0),
+        "commons_contradictions": summary.get("contradictions", 0),
+        "commons_trust_score": summary.get("trust_score"),
+        "isnad_hops": hops,
+        "isnad_record_count": len(chain),
+        "candidate_sources": [
+            {
+                "source_id": item[2],
+                "role": design["source_roles"].get(item[2]),
+                "effective_score": item[0],
+                "local_n_obs": item[4],
+                "commons_sample_size": item[5].get("sample_size", 0),
+                "claim_is_correct": item[3].coord == design["true_goal"],
+            }
+            for item in candidates
+        ],
+    }
+
+
 def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, object]:
     brain = NPCBrain(
         ticks_per_game_day=86400, seed=seed,
@@ -145,6 +204,7 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
     wrong_shared_selections = 0
     shared_selections = 0
     last_selected_target = None
+    selection_diagnostics = []
     for step in range(STEP_BUDGET):
         command = brain.step(observation(position, step, last_event, design))
         if command.subgoal.startswith("trusted_claim_"):
@@ -153,6 +213,16 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
                 shared_selections += 1
                 if selected != design["true_goal"]:
                     wrong_shared_selections += 1
+                diagnostic = selected_claim_diagnostic(
+                    brain, selected, command.subgoal.removeprefix("trusted_claim_"),
+                    position, design, commons,
+                )
+                diagnostic.update({
+                    "step": step,
+                    "position": list(position),
+                    "true_goal": list(design["true_goal"]),
+                })
+                selection_diagnostics.append(diagnostic)
                 last_selected_target = selected
         else:
             last_selected_target = None
@@ -169,11 +239,13 @@ def run_agent(seed: int, design: Dict[str, object], commons=None) -> Dict[str, o
                 "success": True, "steps": step + 1,
                 "wrong_shared_selections": wrong_shared_selections,
                 "shared_selections": shared_selections,
+                "selection_diagnostics": selection_diagnostics,
             }
     return {
         "success": False, "steps": STEP_BUDGET,
         "wrong_shared_selections": wrong_shared_selections,
         "shared_selections": shared_selections,
+        "selection_diagnostics": selection_diagnostics,
     }
 
 
@@ -231,6 +303,12 @@ def run(agents: int = 20) -> Dict[str, object]:
             "The score is a Beta(1,1)-smoothed empirical support fraction, not a probability of truth.",
             "The control makes no sign-based claim selections, so its claim-propagation error rate is undefined rather than zero; the no-higher-error target is therefore not comparable in this pilot.",
             "The benchmark tests the optional NPCBrain Commons lookup path, not multi-process distributed synchronization.",
+        ],
+        "wrong_selection_diagnostics": [
+            {"seed": i, **diagnostic}
+            for i, result in enumerate(treatment)
+            for diagnostic in result["selection_diagnostics"]
+            if not diagnostic["selected_claim_is_correct"]
         ],
         "episodes": [
             {"seed": i, "control": control[i], "treatment": treatment[i]}
