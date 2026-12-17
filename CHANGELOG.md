@@ -2,7 +2,7 @@
 - Add a strict four-verdict semantic relation contract (SUPPORTS, CONTRADICTS, UNRELATED, INSUFFICIENT) behind the existing claim-level evidence gate.
 - Permit accepted only for SUPPORTS after AL-MIZAN metadata checks; reject CONTRADICTS/UNRELATED, return uncertain for INSUFFICIENT, and fail closed on missing or invalid checker output.
 - Add an optional OpenAI-compatible LLM semantic-checker adapter that treats quotes as untrusted data and does not claim source authenticity or objective truth verification.
-- Add a balanced 100-case bilingual evaluation draft (25 per verdict), structural regression tests, and a human-review protocol; labels are pending independent review and are not benchmark results.
+- Add a balanced 100-case bilingual evaluation draft (25 per verdict), structural regression tests, a runner gated on independent human review, and a review protocol; labels are pending and are not benchmark results.
 
 ## Unreleased — Explicit capability limit for claim verification
 - Return `capability_limited` rather than `accepted` when evidence passes metadata checks but no semantic entailment checker is available.
