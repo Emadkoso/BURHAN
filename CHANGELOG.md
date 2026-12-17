@@ -152,3 +152,10 @@
 - Make the default `make test` target run the Agent Brain-focused suite only.
 - Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
 - Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
+
+## Unreleased — NPC resource viability kernel
+- Add bounded safe-distance search over known terrain, treating unknown cells as one energy unit and known hazards, walls, pits, closed doors, and closed gates as impassable.
+- Apply resource-aware win, key-door-goal sequence, reachable-cache, and frontier-exploration selection at goal-selection events.
+- Revalidate committed goals every five ticks and invalidate commitments when energy or newly observed map state makes them infeasible, bypassing the goal-thrash lock only for viability loss.
+- Apply feasibility checks to escape and fallback exploration targets; add per-tick strategy, distance, reserve, feasibility, and rejection diagnostics.
+- Add deterministic regression coverage for safe distance, distant cache rejection, reachable-cache priority, win-first selection, and viability-loss recovery. Benchmark acceptance remains pending.
