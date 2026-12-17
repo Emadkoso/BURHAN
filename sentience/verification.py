@@ -1,9 +1,8 @@
 """Claim-level verification gate for evidence-backed model outputs.
 
-This module does not discover sources or prove objective truth. The host must
-supply evidence and independently attest whether each source was verified.
-AL-MIZAN fails closed when no current, verified, sufficiently confident
-evidence is bound to the exact claim being checked.
+This module does not discover sources, prove source authenticity, or establish
+objective truth. The host supplies evidence and independently attests whether
+each source was checked. Metadata eligibility alone is not semantic support.
 """
 from __future__ import annotations
 
@@ -20,7 +19,7 @@ from sentience.al_mizan import (
 
 def _normalize_claim(claim: str) -> str:
     """Normalize whitespace and Unicode for exact-text claim binding only."""
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
+    return re.sub(r"\\s+", " ", unicodedata.normalize("NFKC", claim)).strip().casefold()
 
 
 def verify(
@@ -31,9 +30,10 @@ def verify(
     """Return a fail-closed decision for one exact claim.
 
     EvidenceItem.claim must match the supplied claim after conservative
-    Unicode/whitespace normalization. This is not semantic entailment: a
-    trusted host is responsible for binding a source excerpt to the claim and
-    setting EvidenceItem.verified only after independent source validation.
+    Unicode/whitespace normalization. The current implementation checks
+    metadata and exact claim binding only. Since no semantic entailment checker
+    is available, metadata-eligible evidence returns capability_limited rather
+    than accepted. A trusted host remains responsible for source validation.
     """
     if not isinstance(claim, str) or not claim.strip():
         raise ValueError("claim must be a non-empty string")
@@ -64,8 +64,10 @@ def verify(
             "rejection_reason": assessment.reason,
         }
 
+    # Metadata acceptance is not proof that the quote entails the claim.
+    # Fail closed until an independently evaluated semantic checker exists.
     return {
-        "status": "accepted",
+        "status": "capability_limited",
         "source": assessment.selected.source,
-        "rejection_reason": None,
+        "rejection_reason": "semantic_verification_unavailable",
     }
