@@ -163,3 +163,22 @@ def test_reinstatement_restores_claim_and_rechecks_descendants():
     assert restored.claims["b"]["status"] == "SUPPORTED"
     assert restored.claims["c"]["status"] == "SUPPORTED"
     assert restored.claims["a"]["revoked_by"] == "a-bad"
+
+
+def test_query_trust_returns_auditable_source_domain_summary():
+    c = KnowledgeCommons()
+    c.add_claim("q1", "north route safe", "goal", scope="map-a")
+    c.add_evidence("q1-e1", "q1", "agent-1", "sign-7", observation_id="frame-1")
+    c.add_claim("q2", "east route safe", "goal", scope="map-a")
+    c.add_evidence("q2-e1", "q2", "agent-2", "sign-7", observation_id="frame-2", outcome="contradicts")
+    result = c.query_trust("sign-7", "goal")
+    assert result["sample_size"] == 2
+    assert result["supports"] == 1
+    assert result["contradictions"] == 1
+    assert result["trust_score"] == 0.5
+    assert result["support_rate"] == 0.5
+    assert [item["evidence_id"] for item in result["isnad_chain"]] == ["q1-e1", "q2-e1"]
+    assert result["score_semantics"].startswith("Beta(1,1)")
+    unknown = c.query_trust("unseen", "goal")
+    assert unknown["trust_score"] is None
+    assert unknown["sample_size"] == 0
