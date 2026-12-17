@@ -1,3 +1,10 @@
+## Unreleased — NPC goal commitment and hysteresis
+- Persist the active NPC subgoal and select a replacement only on goal completion, invalidation, explicit world-state events, newly observed goals, or the defined low-energy cache emergency.
+- Add category-priority hysteresis, a four-step same-category improvement requirement, and a 30-step lock after three goal switches within 20 steps.
+- Version observed map changes and bind cached paths to both destination and map version; reuse a valid committed path until a replanning event.
+- Extend decision traces with active-goal, switch-rejection, thrash-lock, map-version, path-reuse, and plan-length diagnostics.
+- Add deterministic regression tests for goal commitment, hysteresis, thrash lock, and map-version invalidation. Benchmark acceptance remains pending.
+
 ## Unreleased — Unified NPC hazard safety gate
 - Register directly observed hazards before planning and retain confirmed hazard locations for the episode, including damage feedback under fog.
 - Enforce one final command-boundary safety gate across planned, cached, fallback, escape, and exploration movement.
