@@ -61,10 +61,10 @@ jobs:
       - name: Run continuous ground robot simulation tests
         run: python -m pytest tests/test_ground_robot_sim.py -v
       - name: Run humanoid daily-life simulation tests
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 91 }}
+        if: ${{ hashFiles('tests/test_humanoid_daily_life_sim.py') != '' }}
         run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
       - name: Install optional MuJoCo physics backend
-        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 92 && matrix.python-version == '3.12' }}
+        if: ${{ hashFiles('tests/test_humanoid_3d_physics.py') != '' && matrix.python-version == '3.12' }}
         run: pip install '.[physics3d]'
       - name: Run 3-D humanoid physics sandbox tests
         if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 92 && matrix.python-version == '3.12' }}
