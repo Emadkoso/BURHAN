@@ -63,3 +63,32 @@ def test_new_observation_allows_new_decision_and_old_feedback_is_stale():
     assert first.decision_id != second.decision_id
     with pytest.raises(ValueError):
         adapter.feedback(first.decision_id, "completed")
+
+
+
+def test_observation_and_intent_payloads_are_deeply_read_only():
+    adapter = UniversalEmbodiedAdapter("sim")
+    source = {"nested": {"values": [1, 2]}}
+    observation = adapter.observe(1, source)
+    source["nested"]["values"].append(3)
+    assert observation.state["nested"]["values"] == (1, 2)
+    with pytest.raises(TypeError):
+        observation.state["nested"]["new"] = "changed"
+    with pytest.raises(TypeError):
+        observation.state["nested"]["values"][0] = 9
+
+    decision = adapter.decide({"target": {"labels": ["safe"]}})
+    with pytest.raises(TypeError):
+        decision.intent["target"]["labels"] = ()
+
+
+def test_feedback_storage_is_single_record_and_detail_is_bounded():
+    adapter = UniversalEmbodiedAdapter("sim", max_payload_bytes=256)
+    adapter.observe(1, {"ready": True})
+    decision = adapter.decide({"intent": "wait"})
+    with pytest.raises(ValueError):
+        adapter.feedback(decision.decision_id, "accepted", "x" * 300)
+    adapter.feedback(decision.decision_id, "accepted")
+    adapter.feedback(decision.decision_id, "completed")
+    assert adapter._latest_feedback.status == "completed"
+    assert not hasattr(adapter, "_feedback")
