@@ -6,6 +6,7 @@ interpreted as a correction. This is intentionally a narrow first implementation
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import time
 from typing import Any, Dict, Optional
@@ -163,3 +164,143 @@ class FactLifecycleManager:
         )
         return {"status": "recorded", "key": "pet_name", "value": fact["value"],
                 "change_type": parsed["kind"]}
+
+
+
+class StructuredFactLifecycle:
+    """Domain-independent canonical facts for structured NPC observations.
+
+    This primitive deliberately does not parse natural language or infer that
+    two values describe the same attribute. Callers must supply a stable
+    namespace/entity/predicate and explicitly set supersede=True to replace a
+    conflicting canonical value. Ambiguous conflicts remain unresolved.
+    """
+
+    STORAGE_KEY = "npc_fact_lifecycle_v1"
+
+    def __init__(self, memory: Any, namespace: str = "npc", history_limit: int = 32) -> None:
+        if not isinstance(namespace, str) or not namespace.strip():
+            raise ValueError("namespace must be a non-empty string")
+        self.memory = memory
+        self.namespace = namespace.strip()
+        self.history_limit = max(0, int(history_limit))
+
+    @staticmethod
+    def _identity(namespace: str, entity_id: str, predicate: str) -> str:
+        return json.dumps([namespace, entity_id, predicate], ensure_ascii=False, separators=(",", ":"))
+
+    @staticmethod
+    def _node_id(identity: str, source_id: str, step: int, sequence: int) -> str:
+        material = json.dumps([identity, source_id, step, sequence], ensure_ascii=False)
+        return "structured_fact:" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:24]
+
+    def current(self, entity_id: str, predicate: str) -> Optional[Dict[str, Any]]:
+        identity = self._identity(self.namespace, entity_id, predicate)
+        state = self.memory.working_memory.get(self.STORAGE_KEY, {})
+        item = state.get(identity) if isinstance(state, dict) else None
+        return dict(item) if isinstance(item, dict) else None
+
+    def observe(
+        self,
+        entity_id: str,
+        predicate: str,
+        value: Any,
+        *,
+        source_id: str,
+        evidence_level: str = "source_reported",
+        confidence: float = 0.5,
+        step: int,
+        supersede: bool = False,
+    ) -> Dict[str, Any]:
+        for label, item in (("entity_id", entity_id), ("predicate", predicate), ("source_id", source_id)):
+            if not isinstance(item, str) or not item.strip():
+                raise ValueError(label + " must be a non-empty string")
+        if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+            raise ValueError("step must be a non-negative integer")
+        try:
+            json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("fact value must be finite JSON data") from exc
+
+        identity = self._identity(self.namespace, entity_id, predicate)
+        state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
+        existing = state.get(identity)
+        now = time.time()
+
+        if isinstance(existing, dict) and existing.get("value") == value:
+            provenance = list(existing.get("provenance", []))
+            provenance.append({
+                "source_id": source_id, "evidence_level": evidence_level,
+                "confidence": confidence, "step": step, "observed_at": now,
+            })
+            existing["provenance"] = provenance[-self.history_limit:] if self.history_limit else []
+            existing["updated_at"] = now
+            self.memory.observe(
+                existing["evidence_node_id"],
+                {"last_source_id": source_id, "last_observed_step": step},
+                source=source_id, evidence_level=evidence_level,
+                confidence=confidence, node_type="NPCSemanticFact",
+                event_time=float(step),
+            )
+            return {"status": "corroborated", "fact": dict(existing)}
+
+        if isinstance(existing, dict) and not supersede:
+            conflicts = list(existing.get("unresolved_conflicts", []))
+            conflicts.append({
+                "value": value, "source_id": source_id,
+                "evidence_level": evidence_level, "confidence": confidence,
+                "step": step, "observed_at": now,
+            })
+            existing["unresolved_conflicts"] = conflicts[-self.history_limit:] if self.history_limit else []
+            return {"status": "conflict_unresolved", "fact": dict(existing)}
+
+        sequence = self.memory.next_sequence()
+        node_id = self._node_id(identity, source_id, step, sequence)
+        history = list(existing.get("history", [])) if isinstance(existing, dict) else []
+        previous_node_id = existing.get("evidence_node_id") if isinstance(existing, dict) else None
+        if isinstance(existing, dict):
+            history.append({
+                "value": existing.get("value"),
+                "source_id": existing.get("source_id"),
+                "evidence_node_id": previous_node_id,
+                "superseded_at": now,
+                "superseded_by_source_id": source_id,
+                "superseded_at_step": step,
+            })
+            if previous_node_id:
+                self.memory.observe(
+                    previous_node_id,
+                    {"superseded": True, "superseded_by_node_id": node_id,
+                     "superseded_at": now, "superseded_at_step": step},
+                    source="fact_lifecycle_supersession",
+                    evidence_level="source_reported", confidence=confidence,
+                    node_type="NPCSemanticFact", event_time=float(step),
+                )
+
+        fact = {
+            "namespace": self.namespace, "entity_id": entity_id,
+            "predicate": predicate, "value": value,
+            "source_id": source_id, "evidence_level": evidence_level,
+            "confidence": confidence, "step": step,
+            "created_at": existing.get("created_at", now) if isinstance(existing, dict) else now,
+            "updated_at": now, "evidence_node_id": node_id,
+            "supersedes_node_id": previous_node_id,
+            "history": history[-self.history_limit:] if self.history_limit else [],
+            "provenance": [{
+                "source_id": source_id, "evidence_level": evidence_level,
+                "confidence": confidence, "step": step, "observed_at": now,
+            }],
+            "unresolved_conflicts": [],
+        }
+        state[identity] = fact
+        self.memory.observe(
+            node_id,
+            {"namespace": self.namespace, "entity_id": entity_id,
+             "predicate": predicate, "value": value, "source_id": source_id,
+             "source_step": step, "supersedes_node_id": previous_node_id,
+             "superseded": False},
+            source=source_id, evidence_level=evidence_level,
+            confidence=confidence, node_type="NPCSemanticFact",
+            event_time=float(step),
+        )
+        return {"status": "recorded" if previous_node_id is None else "superseded", "fact": dict(fact)}
