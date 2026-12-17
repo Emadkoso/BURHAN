@@ -7,7 +7,7 @@
 
 See [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) for the consolidated evidence-backed product definition, cross-component boundaries, and customer-facing claim rules.
 
-## 1. The product we will sell first
+## 1. The first service offering
 
 **Working name:** SENTIENCE NPC Brain for Unity
 
