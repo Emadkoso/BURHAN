@@ -584,17 +584,26 @@ class NPCBrain:
                 return "relay", nearest(inactive_relays)
 
         # Check trusted sign claims (aging stale claims first)
-        trusted = self.beliefs.get_trusted_claims(min_trust=0.45, current_step=obs.step)
+        # With a Commons attached, inspect pending claims even when local trust is
+        # still at its cold-start prior. Shared evidence may admit or veto the claim.
+        min_local_trust = 0.0 if self.knowledge_commons is not None else 0.45
+        trusted = self.beliefs.get_trusted_claims(min_trust=min_local_trust, current_step=obs.step)
         for pc in trusted:
             if pc.claimed_kind not in ("goal", "key", "cache") or pc.coord in demoted:
                 continue
+            local_score = self.beliefs.evidence.get_trust(pc.source_id, pc.claimed_kind)
             if self.knowledge_commons is not None:
                 summary = self.knowledge_commons.query_trust(pc.source_id, pc.claimed_kind)
-                # Commons is a read-only veto only when it has actual matching evidence.
-                # Unknown sources retain the existing local EvidenceTracker policy.
                 shared_score = summary.get("trust_score")
-                if shared_score is not None and shared_score < 0.45:
+                # A matching shared record becomes the cold-start source prior.
+                # If Commons has no record, retain the local threshold unchanged.
+                if shared_score is not None:
+                    if shared_score < 0.45:
+                        continue
+                elif local_score < 0.45:
                     continue
+            elif local_score < 0.45:
+                continue
             return f"trusted_claim_{pc.claimed_kind}", pc.coord
 
         return "frontier", None
