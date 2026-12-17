@@ -171,15 +171,15 @@ def run(seeds: int = 100) -> Dict[str, object]:
     for seed in range(seeds):
         marked.append(_design(seed, True))
         unmarked.append(_design(seed, False))
-    marked_sentience = [_run_agent(i, d, "sentience", 60) for i, d in enumerate(marked)]
-    marked_smart = [_run_agent(i, d, "smart_astar", 60) for i, d in enumerate(marked)]
+    marked_sentience = [_run_agent(i, d, "sentience", 18) for i, d in enumerate(marked)]
+    marked_smart = [_run_agent(i, d, "smart_astar", 18) for i, d in enumerate(marked)]
     unmarked_sentience = [_run_agent(i, d, "sentience", 120) for i, d in enumerate(unmarked)]
     unmarked_astar = [_run_agent(i, d, "astar", 120) for i, d in enumerate(unmarked)]
     return {
         "benchmark": "spy_navigation_generalization",
         "seeds": seeds,
         "marked_8_route_70pct_truth": {
-            "fixture": "8 distinct cardinal-connected routes; 6/8 sources are 90%-reliable and 2/8 are 10%-reliable; expected aggregate sign truth rate 70%.",
+            "fixture": "8 distinct cardinal-connected routes; 6/8 sources are 90%-reliable and 2/8 are 10%-reliable; expected aggregate sign truth rate 70%; 18-step budget.",
             "sentience": _summary(marked_sentience),
             "smart_astar": _summary(marked_smart),
             "paired_sentience_vs_smart_astar": _paired(
