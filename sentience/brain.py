@@ -124,6 +124,15 @@ class NPCBrain:
         self._goal_invalidated_pending: bool = False
         self._last_plan_reused: bool = False
         self._last_plan_len: int = 0
+        self._resource_strategy: str = "UNSET"
+        self._resource_reserve: float = 15.0
+        self._safe_dist_to_goal: Optional[int] = None
+        self._safe_dist_to_nearest_cache: Optional[int] = None
+        self._win_feasible: bool = False
+        self._cache_feasible: bool = False
+        self._viability_lost_reason: Optional[str] = None
+        self._infeasible_rejections_count: int = 0
+        self._last_viability_check_step: int = -1
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: Optional[bool] = None) -> None:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
@@ -166,6 +175,15 @@ class NPCBrain:
         self._goal_invalidated_pending = False
         self._last_plan_reused = False
         self._last_plan_len = 0
+        self._resource_strategy = "UNSET"
+        self._resource_reserve = 15.0
+        self._safe_dist_to_goal = None
+        self._safe_dist_to_nearest_cache = None
+        self._win_feasible = False
+        self._cache_feasible = False
+        self._viability_lost_reason = None
+        self._infeasible_rejections_count = 0
+        self._last_viability_check_step = -1
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -734,8 +752,120 @@ class NPCBrain:
         self.navigator.cached_path = None
         self.navigator._cached_index.clear()
 
+    def _rvk_metrics(self, obs: WorldObservation) -> Tuple[float, float, List[Tuple[int, Coord]]]:
+        """Compute safe distances and the dynamic reserve for this decision event."""
+        caches = []
+        for cache in self.beliefs.special_coords[TileType.CACHE.value]:
+            distance = self.navigator.safe_distance(
+                obs.position, cache, self.beliefs, has_key=obs.has_key,
+                max_cost=max(0.0, obs.energy - 5.0),
+            )
+            if distance is not None and distance <= obs.energy - 5.0:
+                caches.append((distance, cache))
+        caches.sort(key=lambda item: (item[0], item[1]))
+        nearest_cache = caches[0][0] if caches else None
+        # A cache is the reserve destination itself: reaching it requires a five-unit
+        # arrival buffer. For non-cache objectives, preserve the distance to the
+        # nearest reachable cache plus five units, with a 20-unit floor.
+        reserve = max(20.0, float(nearest_cache + 5)) if nearest_cache is not None else max(15.0, obs.energy - 15.0)
+        self._resource_reserve = reserve
+        self._safe_dist_to_nearest_cache = nearest_cache
+        self._cache_feasible = bool(caches)
+        return reserve, max(0.0, obs.energy - reserve), caches
+
+    def _rvk_target_feasible(self, obs: WorldObservation, kind: str, target: Coord,
+                             available: float) -> Tuple[bool, Optional[int]]:
+        distance = self.navigator.safe_distance(
+            obs.position, target, self.beliefs, has_key=obs.has_key,
+            max_cost=max(0.0, obs.energy),
+        )
+        if kind == "cache":
+            # The cache is itself the recovery destination, not an additional reserve.
+            return distance is not None and distance <= obs.energy - 5.0, distance
+        return distance is not None and distance <= available, distance
+
+    def _rvk_select_subgoal(self, obs: WorldObservation) -> Tuple[str, Optional[Coord]]:
+        reserve, available, caches = self._rvk_metrics(obs)
+        special = self.beliefs.special_coords
+        goals = sorted(special[TileType.GOAL.value])
+        keys = sorted(special[TileType.KEY.value]) if not obs.has_key else []
+        doors = sorted(c for c, cell in self.beliefs.cells.items()
+                       if cell.tile_type == TileType.DOOR.value)
+        self._safe_dist_to_goal = None
+        self._win_feasible = False
+
+        if obs.has_key and goals:
+            distances = [self.navigator.safe_distance(obs.position, g, self.beliefs, has_key=True,
+                         max_cost=max(0.0, available)) for g in goals]
+            valid = [(d, g) for d, g in zip(distances, goals) if d is not None and d <= available]
+            if valid:
+                d, target = min(valid, key=lambda item: (item[0], item[1]))
+                self._safe_dist_to_goal = d
+                self._win_feasible = True
+                self._resource_strategy = "WIN"
+                return "goal", target
+
+        if not obs.has_key and keys and doors and goals:
+            sequences = []
+            for key in keys:
+                d1 = self.navigator.safe_distance(obs.position, key, self.beliefs, has_key=False,
+                         max_cost=max(0.0, available))
+                if d1 is None: continue
+                for door in doors:
+                    d2 = self.navigator.safe_distance(key, door, self.beliefs, has_key=True,
+                             max_cost=max(0.0, available - d1))
+                    if d2 is None: continue
+                    for goal in goals:
+                        d3 = self.navigator.safe_distance(door, goal, self.beliefs, has_key=True,
+                                 max_cost=max(0.0, available - d1 - d2))
+                        total = d1 + d2 + d3 if d3 is not None else float("inf")
+                        if total <= available:
+                            sequences.append((total, key, d1))
+            if sequences:
+                _, target, d1 = min(sequences, key=lambda item: (item[0], item[1]))
+                self._safe_dist_to_goal = d1
+                self._win_feasible = True
+                self._resource_strategy = "WIN_SEQUENCE"
+                return "key", target
+
+        if caches:
+            distance, target = caches[0]
+            self._resource_strategy = "SURVIVE_CACHE"
+            return "cache", target
+
+        objective = None
+        if not obs.has_key and keys:
+            objective = min(keys, key=lambda c: abs(c[0]-obs.position[0]) + abs(c[1]-obs.position[1]))
+        elif goals:
+            objective = min(goals, key=lambda c: abs(c[0]-obs.position[0]) + abs(c[1]-obs.position[1]))
+        frontier = self.navigator.find_frontier_bfs(
+            start=obs.position, belief_store=self.beliefs, has_key=obs.has_key,
+            anti_stuck=self.anti_stuck, step=obs.step, block_hazards=True,
+        )
+        if frontier.path is not None and len(frontier.path) >= 2:
+            target = frontier.path[-1]
+            feasible, distance = self._rvk_target_feasible(obs, "frontier", target, available)
+            progresses = objective is None or (
+                abs(target[0]-objective[0]) + abs(target[1]-objective[1])
+                < abs(obs.position[0]-objective[0]) + abs(obs.position[1]-objective[1])
+            )
+            if feasible and progresses:
+                self._resource_strategy = "EXPLORE" if obs.energy > 10.0 else "EMERGENCY"
+                return "frontier", target
+            self._infeasible_rejections_count += 1
+        self._resource_strategy = "EMERGENCY" if obs.energy <= 10.0 else "EXPLORE"
+        return "frontier", None
+
     def _update_active_goal(self, obs: WorldObservation, belief_stats: Dict[str, int]) -> Tuple[str, Optional[Coord]]:
         current = self._active_goal
+        if current is not None and obs.step - self._last_viability_check_step >= 5:
+            self._last_viability_check_step = obs.step
+            reserve, available, _ = self._rvk_metrics(obs)
+            viable, distance = self._rvk_target_feasible(obs, current.kind, current.cell, available)
+            self._safe_dist_to_goal = distance
+            if not viable:
+                self._goal_invalidated_pending = True
+                self._viability_lost_reason = "viability_lost"
         invalidated = self._goal_invalidated_pending or self._goal_is_invalid(obs)
         reached = current is not None and current.cell == obs.position
         event_name = obs.last_action_event.lower()
@@ -759,7 +889,7 @@ class NPCBrain:
             self._active_subgoal = current.kind
             return current.kind, current.cell
 
-        candidate_kind, candidate_cell = self._select_subgoal(obs)
+        candidate_kind, candidate_cell = self._rvk_select_subgoal(obs)
         if candidate_kind == "frontier" and candidate_cell is None:
             frontier = self.navigator.find_frontier_bfs(
                 start=obs.position, belief_store=self.beliefs, has_key=obs.has_key,
@@ -780,13 +910,26 @@ class NPCBrain:
                 return current.kind, current.cell
             return candidate_kind, None
 
+        reserve, available, _ = self._rvk_metrics(obs)
+        feasible, safe_distance = self._rvk_target_feasible(obs, candidate_kind, candidate_cell, available)
+        if not feasible:
+            self._infeasible_rejections_count += 1
+            self._switch_rejected_reason = "infeasible_" + candidate_kind
+            if current is not None and not invalidated:
+                return current.kind, current.cell
+            self._active_goal = None
+            self._active_destination = None
+            self._active_subgoal = None
+            return "frontier", None
+        if candidate_kind in ("goal", "trusted_claim_goal"):
+            self._safe_dist_to_goal = safe_distance
         candidate_priority = self._goal_priority(candidate_kind)
-        candidate_cost = abs(obs.position[0] - candidate_cell[0]) + abs(obs.position[1] - candidate_cell[1])
+        candidate_cost = safe_distance if safe_distance is not None else float("inf")
         current_cost = (
             abs(obs.position[0] - current.cell[0]) + abs(obs.position[1] - current.cell[1])
             if current is not None else float("inf")
         )
-        emergency_switch = emergency and candidate_kind == "cache"
+        emergency_switch = (emergency and candidate_kind == "cache") or self._viability_lost_reason == "viability_lost"
         replace = current is None or invalidated or reached or emergency_switch
         if current is not None and not replace:
             replace = (
@@ -802,6 +945,8 @@ class NPCBrain:
 
         if replace:
             self._commit_active_goal(candidate_kind, candidate_cell, obs.step, invalidated=invalidated)
+            self._last_viability_check_step = obs.step
+            self._viability_lost_reason = None
         active = self._active_goal
         if active is None:
             return candidate_kind, candidate_cell
@@ -1098,6 +1243,14 @@ class NPCBrain:
                             "plan_reused": self._last_plan_reused,
                             "plan_len": self._last_plan_len,
                             "deaths_reason": "energy_depleted" if obs.energy <= 0.0 else None,
+                            "strategy": self._resource_strategy,
+                            "safe_dist_to_goal": self._safe_dist_to_goal,
+                            "safe_dist_to_nearest_cache": self._safe_dist_to_nearest_cache,
+                            "reserve": self._resource_reserve,
+                            "win_feasible": self._win_feasible,
+                            "cache_feasible": self._cache_feasible,
+                            "viability_lost_reason": self._viability_lost_reason,
+                            "infeasible_rejections_count": self._infeasible_rejections_count,
                         }
                     )
                     + "\n"
