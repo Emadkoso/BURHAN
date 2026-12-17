@@ -3,7 +3,8 @@
 - Enforce one final command-boundary safety gate across planned, cached, fallback, escape, and exploration movement.
 - Redirect away from known hazards where a legal non-hazard move exists; restrict blind moves adjacent to known hazards.
 - Add an auditable forced-crossing exception requiring no non-hazard legal neighbor, sufficient post-crossing energy reserve, and strict progress toward a goal, key, or door.
-- Extend per-tick decision JSONL diagnostics and add safety-gate regression tests. Benchmark acceptance remains pending.
+- Extend per-tick decision JSONL diagnostics and add safety-gate regression tests.
+- Add a separate diagnostic runner that preserves traces for three failing seeds and one successful seed without changing the benchmark itself. Benchmark acceptance remains pending.
 
 ## Unreleased — Hardest NPC benchmark resilience fixes
 - Align the NPC learned hazard cost with the benchmark's 15-point hazard damage.
