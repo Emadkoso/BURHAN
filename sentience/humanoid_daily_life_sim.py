@@ -412,7 +412,7 @@ class HumanoidDailyLifeSimulator:
         while self.state.step < self.config.max_steps and self._task_index < len(self.tasks):
             self.step()
             # A persistent fail-closed stop is recorded and terminates this run.
-            if self._stops and self._stops[-1] in {"stale_perception", "energy_reserve", "balance_margin_low"}:
+            if self._stops and (self._stops[-1] in {"stale_perception", "energy_reserve", "balance_margin_low"} or self._stops[-1].startswith("furniture_clearance:")):
                 break
         digest = self.digest()
         return DailyLifeReport(
@@ -458,13 +458,13 @@ def make_daily_household_scenario(*, sensor_age_steps: int = 0,
     ]
     objects = [
         HouseholdObject("book", 3.5, 1.0, target=(2.8, 1.0)),
-        HouseholdObject("mug", 8.4, 3.3, target=(8.4, 2.8)),
+        HouseholdObject("mug", 8.4, 3.3, target=(7.7, 3.5)),
     ]
     people = [SimulatedPerson("resident", 5.0, 7.5, vx=0.0, vy=-0.025)]
     tasks = [
-        DailyTask("navigate", "kitchen", (7.2, 1.0), "go to kitchen"),
+        DailyTask("navigate", "kitchen", (7.0, 4.0), "go to kitchen"),
         DailyTask("pick", "mug", description="pick up mug"),
-        DailyTask("place", "mug", (8.4, 2.8), "place mug on counter"),
+        DailyTask("place", "mug", (7.7, 3.5), "place mug on counter"),
         DailyTask("navigate", "living_room", (3.2, 1.0), "go to living room"),
         DailyTask("pick", "book", description="pick up book"),
         DailyTask("place", "book", (2.8, 1.0), "put book on shelf"),
