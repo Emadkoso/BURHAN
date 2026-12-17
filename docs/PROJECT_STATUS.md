@@ -43,9 +43,9 @@ The inspected main-branch workflow run completed successfully on commit `58472eb
 
 The live GPT acceptance job was **skipped** because live credentials were not available to that workflow. A skipped job is not a pass and does not establish live-model behavior.
 
-### PR #114 documentation-candidate CI
+### Pull request evidence policy
 
-PR #114 is a documentation and package-metadata alignment proposal; it does not modify runtime source or license grants. On its inspected head `8f863e6f47f8ccd94b930c47e616c39a4c52d8f9`, SENTIENCE CI #989 passed eight executable jobs and skipped live GPT acceptance. Spy benchmark run #108 passed. These results apply only to that PR head and do not change the evidence status of `main` until the PR is reviewed and merged.
+Checks on open pull requests apply only to the exact head commit tested. They do not change the main-branch evidence baseline until the corresponding changes are merged. Read each PR's latest workflow runs and skipped jobs before using its results.
 
 ### Engine runtime status
 
