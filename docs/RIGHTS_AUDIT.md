@@ -1,62 +1,66 @@
 # SENTIENCE Rights and Distribution Audit
 
-**Audit date:** 2026-12-17  
-**Scope:** targeted verification of the root license, Python package metadata, Unity package notices, and documented release constraints on the current `main` tree.  
-**Status:** INCOMPLETE — no commercial customer archive has been qualified. The current repository contains materially different licensing signals; full chain-of-title, binary provenance, dependency, and historical-distribution review remains outstanding.
+**Audit date:** 2026-12-18  
+**Status:** INCOMPLETE — no commercial deliverable has been cleared for customer transfer.  
+**Adopted business model:** open source + paid services; no paid proprietary software release is authorized.
 
-## 1. Intended product model
+## 1. Model and scope
 
-The intended model for future, rights-cleared commercial deliveries is proprietary and closed-source, with compiled deliverables supplied under a separately reviewed commercial agreement.
+The project owner selected an open-source + paid-services model on 2026-12-18. This decision supersedes earlier internal plans that described a fully proprietary, closed-source SDK as the target model.
 
-This intended model is not the same as the licensing status of the current public repository or previously published releases. A future proprietary delivery must be assembled from components whose rights basis permits that delivery. Existing grants and third-party terms must be honored.
+The current public repository and Python package declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. Third-party components, bundled binaries, assets, and files carrying separate notices remain governed by their own terms.
+
+Revenue is intended to come from integration, custom adapters, engineering/customization, maintenance/support, training, and consulting—not from restricting access to MIT-covered source.
 
 ## 2. Verified licensing signals
 
-The following files were read directly from the current `main` branch:
+The following files were read from the repository's default branch during the audit:
+- Root `LICENSE`: standard MIT grant for project-owned material, with third-party components remaining under their own terms.
+- Root `pyproject.toml`: declares MIT and the MIT license classifier.
+- Unity package `SentienceCognitiveAI/LICENSE`: separate proprietary notice for new Unity package distributions and preservation of Apache-2.0 rights previously granted to recipients.
+- Unity package `package.json`: `SEE LICENSE IN LICENSE`.
+- Unity package `NOTICE`: product identity and third-party notice boundary.
 
-- Root `LICENSE`: contains the standard MIT License grant and states that it applies to project-owned material, while third-party components remain under their own terms.
-- Root `pyproject.toml`: declares `license = {text = "MIT"}` and the classifier `License :: OSI Approved :: MIT License`.
-- `sentience/bridges/unity/SentienceCognitiveAI/LICENSE`: contains a proprietary notice for the Unity package, limits new distributions to a separate written agreement, and expressly preserves rights in copies previously received under Apache License 2.0.
-- `sentience/bridges/unity/SentienceCognitiveAI/package.json`: declares `"license": "SEE LICENSE IN LICENSE"`.
-- `sentience/bridges/unity/SentienceCognitiveAI/NOTICE`: identifies the product identity and states that third-party components retain their own terms.
+These are distinct licensing signals. Do not assume the Unity package notice overrides root MIT grants, historical file-level licenses, or rights already granted to recipients. Do not remove or rewrite existing license notices as a shortcut.
 
-**Important discrepancy:** the root MIT license and Python package metadata do not match a claim that the whole repository or Python distribution is currently proprietary. The Unity package has a separate proprietary notice, but the interaction between that package-level notice, the root MIT grant, historical Apache-2.0 headers, public source availability, and prior distributions must be reviewed before commercial distribution. Do not change or remove existing license notices as a shortcut.
+## 3. Rights and provenance work still required
 
-## 3. Rights-holder representation and limits
+- Confirm authorship, assignment, and ownership for every source file, asset, document, benchmark, and historical contribution included in a specific customer deliverable.
+- Review all historical MIT, Apache-2.0, AGPL-3.0, and other file-level notices individually.
+- Verify provenance and licensing for the bundled native binary `Plugins/x86_64/libsentience_core.so`, including build inputs and embedded third-party components.
+- Produce dependency inventories/SBOMs for Python, native C++, Unity, and each customer deliverable.
+- Review dependency licenses and preserve all required third-party notices.
+- Inspect the exact archive or source patch to be transferred; document its component-by-component license basis.
+- Review repository history, prior release assets, package registry uploads, and historical distribution records.
+- Obtain qualified legal review of the customer service agreement and IP clauses before any paid engagement that transfers code or other project materials.
 
-A project-owner representation has been recorded that the Unity package is intended to be distributed under a proprietary model. That representation is not an independent chain-of-title investigation, does not establish ownership of every file, and is not a legal opinion.
+## 4. Customer-service IP boundary
 
-Before any paid customer delivery, document authorship or assignment for each included source file, asset, documentation item, benchmark, and historical contribution. Preserve any rights already granted to recipients.
+A service contract must distinguish:
+- Pre-existing SENTIENCE code and materials, which remain under their existing licenses.
+- Third-party components, which remain under their upstream licenses.
+- Customer-owned code, assets, and confidential information.
+- New code or documentation created during the engagement, with ownership and license explicitly agreed before work starts.
 
-## 4. Remaining rights and provenance work
+Do not promise exclusive rights to MIT-covered code. Do not silently change the license of contributions or customer deliverables. Any separately licensed component requires a documented rights basis and a separate, explicit project decision.
 
-- Confirm authorship and assignment/ownership for every source file, Unity asset, documentation file, benchmark, and historical contribution included in the exact commercial package.
-- Reconcile the root MIT grant and Python package metadata with the proposed commercial product boundary. Do not represent the current Python package or repository as closed-source.
-- Review all historical Apache-2.0, MIT, and file-level notices individually; do not assume a later proprietary notice revokes earlier grants.
-- Verify provenance and licensing for the bundled native binary `Plugins/x86_64/libsentience_core.so`, including whether it is built solely from SENTIENCE-owned source and whether embedded third-party components are present.
-- Produce a dependency inventory/SBOM for Python, native C++, Unity, and all release artifacts.
-- Review every dependency and third-party notice in the exact distribution archive.
-- Inspect release assets, package registry uploads, and distribution records before making claims about the rights applicable to any delivered component.
-- Obtain qualified legal review of the customer-facing commercial agreement before signing or selling.
+## 5. Technical distribution constraints
 
-## 5. Technical packaging constraints
+- A Unity package containing C# source files is source distribution, not compiled-only distribution.
+- A compiled package requires a verified build pipeline for managed assemblies and native binaries for each declared target platform.
+- Verify the native library's provenance and target-platform compatibility.
+- Do not include secrets, development-only files, tests, unapproved assets, or unrelated Agent Brain preview material in customer deliverables.
+- Record checksums, SBOM, supported versions/platforms, known limitations, and reproducible acceptance evidence for each package.
 
-The current Unity package manifest targets Unity 2021.3. The documented NavMesh sample is a focused grid-aligned top-down example, not a universal adapter. The documented bundled native library is Linux x86_64 only.
+## 6. Release and engagement rule
 
-The exact customer deliverable must be inspected before release. In particular:
+No paid proprietary software release, exclusive license, or closed-source package is authorized under the adopted model.
 
-- A Unity package containing C# source files is not a compiled-only deliverable.
-- A compiled-only Unity distribution requires a verified build pipeline that produces the required managed assemblies and native binaries for the declared target platforms.
-- Do not include repository tests, development-only files, unapproved assets, secrets, or unrelated Agent Brain preview material.
-- Do not claim platform compatibility beyond the binaries and Unity versions actually built and tested.
-- Perform a clean-machine import and end-to-end Play Mode acceptance run using the exact candidate archive.
+Before a paid service engagement transfers source, binaries, assets, or other project materials, the exact deliverables must have a documented rights basis, third-party terms must permit the planned use, and the customer agreement must receive qualified legal review. A service engagement that consists only of advice or discovery still requires appropriate contracting and business authorization.
 
-## 6. Release rule
+The project owner is a minor. Customer contracts, payment collection, invoicing, tax obligations, and legal commitments must be handled by an adult legally authorized to act for the project. Do not create or sign binding agreements on the user's behalf.
 
-No new proprietary commercial release or paid production deployment should be announced until every included component has a documented rights basis, the exact archive has been inspected, dependencies permit the planned compiled distribution, and the customer agreement has received qualified legal review.
+## 7. Prior audit and CI observations
 
-A limited design-partner evaluation is a separate activity and still requires a reviewed scope, rights-cleared evaluation materials, and appropriate supervision. Do not describe the current public repository as confidential or as a trade secret.
+Earlier audit records and workflow observations are historical. A CI success does not establish chain-of-title, dependency compliance, binary provenance, or legal clearance. Likewise, runner startup failures with no executed steps are not source-code test failures. Recheck the exact current workflow before making a fresh validation claim.
 
-## 7. CI investigation
-
-Workflow run [#281](https://github.com/Emadkoso/Npc-brain-/actions/runs/49182780797) and its retry both marked all executable jobs failed within approximately two seconds, with `runner_id=0` and zero steps recorded. The semantic-memory holdout job was skipped. This is not evidence of a source-code test failure because no runner executed the workflow steps. The retry did not resolve the infrastructure/startup failure. Check repository Actions enablement and the account's Actions minutes/billing or runner availability before another retry; do not interpret this as a passing or failing code test.
