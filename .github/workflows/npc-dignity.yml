@@ -23,7 +23,8 @@ jobs:
           python -m pytest tests/test_navigator.py tests/test_prediction.py tests/test_hardest_benchmark_policy.py tests/test_npc_hazard_safety_gate.py tests/test_npc_dignity.py -q
       - name: Run unchanged hardest benchmark
         run: |
-          python benchmarks/hardest_test.py --seeds 60 --max-nodes 200 --json hardest-dignity-results.json
+          PYTHONPATH=. python benchmarks/hardest_test.py --seeds 60 --max-nodes 200 --json hardest-dignity-results.json
+          python -c "import json; d=json.load(open('hardest-dignity-results.json')); assert 'sentience_py' in d, 'SENTIENCE agent was not loaded'"
       - uses: actions/upload-artifact@v4
         with:
           name: npc-dignity-hardest-60-seeds
