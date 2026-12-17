@@ -1,4 +1,8 @@
 ## Unreleased — Commercial rights audit clarification
+
+## Unreleased
+
+- Reduce redundant GitHub Actions work by cancelling superseded runs, avoiding duplicate feature-branch push and pull-request CI, and using boundary Python versions on pull requests while retaining the full matrix on `main`.
 - Correct the rights audit to reflect the current root MIT license and Python package metadata, separately from the Unity package's proprietary notice.
 - Document compiled-only Unity distribution constraints and the outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
 - No product code, license grant, source header, or commercial release artifact is changed by this documentation update.
