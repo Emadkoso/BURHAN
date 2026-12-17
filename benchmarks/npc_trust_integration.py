@@ -91,7 +91,7 @@ def _visible(
     return result
 
 
-def _episode(seed: int, include_signs: bool, max_steps: int) -> Dict[str, object]:
+def _episode(seed: int, include_signs: bool, max_steps: int, calibrate_sources: bool = True) -> Dict[str, object]:
     rng = random.Random(seed)
     start_y = rng.randint(7, 23)
     grid, start, goal = _world(start_y)
@@ -107,11 +107,14 @@ def _episode(seed: int, include_signs: bool, max_steps: int) -> Dict[str, object
         budget=BudgetConfig(max_nodes_expanded_per_tick=200),
         persist_trust=True,
     )
-    if include_signs:
+    if include_signs and calibrate_sources:
         _calibrate(brain, honest_id, deceptive_id)
         honest_score = brain.beliefs.get_source_trust(honest_id).trust_score
         deceptive_score = brain.beliefs.get_source_trust(deceptive_id).trust_score
         brain.reset_episode(preserve_sources=True)
+    elif include_signs:
+        # New, unseen sources begin at DEFAULT_TRUST=0.35 and should not pass 0.45.
+        honest_score = deceptive_score = 0.35
     else:
         honest_score = deceptive_score = None
 
@@ -183,9 +186,11 @@ def _paired_sign_test(left: List[bool], right: List[bool]) -> Dict[str, float]:
 def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
     if seeds < 2 or max_steps < 1:
         raise ValueError("seeds must be >= 2 and max_steps must be positive")
-    trusted = [_episode(seed, True, max_steps) for seed in range(seeds)]
-    control = [_episode(seed, False, max_steps) for seed in range(seeds)]
+    trusted = [_episode(seed, True, max_steps, calibrate_sources=True) for seed in range(seeds)]
+    untrusted_signs = [_episode(seed, True, max_steps, calibrate_sources=False) for seed in range(seeds)]
+    control = [_episode(seed, False, max_steps, calibrate_sources=False) for seed in range(seeds)]
     trusted_success = [bool(item["success"]) for item in trusted]
+    untrusted_success = [bool(item["success"]) for item in untrusted_signs]
     control_success = [bool(item["success"]) for item in control]
     trusted_steps = [int(item["steps"]) for item in trusted if item["success"]]
     control_steps = [int(item["steps"]) for item in control if item["success"]]
@@ -212,11 +217,18 @@ def run(seeds: int = 60, max_steps: int = MAX_STEPS) -> Dict[str, object]:
                 sum(float(item["deceptive_trust"]) for item in trusted) / seeds, 6
             ),
         },
+        "untrusted_sign_control": {
+            "successes": sum(untrusted_success), "total": seeds,
+            "selected_trusted_goal_first_tick": sum(
+                item["first_subgoal"] == "trusted_claim_goal" for item in untrusted_signs
+            ),
+        },
         "no_sign_control": {
             "successes": sum(control_success), "total": seeds,
             "mean_success_steps": round(sum(control_steps) / len(control_steps), 3) if control_steps else None,
         },
-        "paired_success_test": _paired_sign_test(trusted_success, control_success),
+        "paired_success_test_vs_untrusted_signs": _paired_sign_test(trusted_success, untrusted_success),
+        "paired_success_test_vs_no_signs": _paired_sign_test(trusted_success, control_success),
         "interpretation_guardrail": (
             "This measures whether calibrated claims enter NPCBrain's actual "
             "_select_subgoal path and influence NPCBrain.step movement in this "
