@@ -84,11 +84,13 @@ A customer-facing package must:
 
 ## 7. Commercial structure
 
-Use three later license tiers, but do not publish prices until customer discovery validates willingness to pay and the rights terms are reviewed.
+Adopt the following target ranges for internal planning and customer discovery; they are not yet public offers or configured checkout prices. See [SENTIENCE Pricing Strategy](PRICING_STRATEGY.md) for scope, exclusions, and release gates.
 
-- **Indie:** one named developer or small team, one named project, agreed compiled distribution rights.
-- **Studio:** one studio entity, defined staff seats and projects, distribution in the studio's own titles.
-- **Enterprise / OEM:** separately negotiated embedding, hosted use, redistribution, sublicensing, and support rights.
+- **Unity / Fab developer asset — $149–$249:** individual developer or small-team package, with exact seats, projects, platforms, updates, and compiled redistribution rights defined before launch.
+- **Cognitive Engine license — $299–$399:** broader runtime license; included components and permitted deployment contexts must be explicit. This does not imply that Agent Brain is a foundation model or production-certified.
+- **Studio Commercial License — $999–$2,999:** studio-use license with named entity, authorized projects/personnel, and compiled distribution in the studio's own titles defined in writing.
+
+Enterprise, OEM, hosted-service, sublicensing, and source-access rights are not included automatically and require separate evaluation. The ranges are targets, not final public prices; willingness to pay, release readiness, and license terms must be validated.
 
 The first paid pilot is a scoped services-plus-evaluation agreement. The contract must clearly define deliverables, permitted use, duration, support, confidentiality, feedback rights, liability, and termination. Obtain qualified legal review before signing.
 
@@ -138,7 +140,7 @@ Set thresholds with the customer before the pilot. Never report targets as achie
 - Unity runtime: not yet verified in Unity Editor/Play Mode.
 - Compiled closed-source distribution: not yet release-qualified.
 - Complete rights/dependency/binary audit: pending.
-- Pricing and billing: not set up.
+- Target pricing ranges: adopted internally; final public prices, checkout, billing, invoicing, and automated license delivery are not set up.
 - Stable commercial release: not available.
 
 **Current external positioning:** "SENTIENCE is preparing a private Unity NPC Brain design-partner evaluation. Availability is subject to target-project and platform qualification." Do not advertise a production-ready or generally available SDK yet.
