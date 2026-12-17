@@ -967,6 +967,25 @@ class NPCBrain:
                 self._resource_strategy = "EXPLORE"
                 return "key", target
 
+        # GAMBLE is activated by the stated conditions, not only after the
+        # five-unit exploration budget has already rejected the nearest frontier.
+        gamble_candidates = self._gamble_frontier_candidates(obs, limit=5)
+        caches_discovered = len(self.beliefs.special_coords[TileType.CACHE.value])
+        if (
+            not caches
+            and obs.energy < 30.0
+            and caches_discovered < 6
+            and gamble_candidates
+        ):
+            score, _, target, _ = gamble_candidates[0]
+            self._gamble_active = True
+            self._gamble_burst_remaining = 3
+            self._gamble_frontier_score = score
+            self._resource_reserve = 1.0
+            self._safe_dist_to_nearest_cache = None
+            self._resource_strategy = "GAMBLE"
+            return "frontier", target
+
         objective = None
         if not obs.has_key and keys:
             objective = min(keys, key=lambda c: abs(c[0]-obs.position[0]) + abs(c[1]-obs.position[1]))
@@ -989,25 +1008,6 @@ class NPCBrain:
                 self._gamble_burst_remaining = 0
                 return "frontier", target
             self._infeasible_rejections_count += 1
-
-        # Survival-Bet: when no cache/win path is feasible, permit a bounded
-        # exploration bet with one energy unit reserved and no hazard traversal.
-        gamble_candidates = self._gamble_frontier_candidates(obs, limit=5)
-        caches_discovered = len(self.beliefs.special_coords[TileType.CACHE.value])
-        if (
-            not caches
-            and obs.energy < 30.0
-            and caches_discovered < 6
-            and gamble_candidates
-        ):
-            score, _, target, _ = gamble_candidates[0]
-            self._gamble_active = True
-            self._gamble_burst_remaining = 3
-            self._gamble_frontier_score = score
-            self._resource_reserve = 1.0
-            self._safe_dist_to_nearest_cache = None
-            self._resource_strategy = "GAMBLE"
-            return "frontier", target
 
         if self._gamble_active:
             self._gamble_active = False
@@ -1044,6 +1044,12 @@ class NPCBrain:
         )
         gamble_reselect = self._gamble_active and self._gamble_burst_remaining <= 0
         cache_visible = bool(belief_stats.get("new_cache_observed", 0))
+        gamble_activation_event = False
+        if not self._gamble_active and obs.energy < 30.0 and len(self.beliefs.special_coords[TileType.CACHE.value]) < 6:
+            _, _, feasible_caches = self._rvk_metrics(obs)
+            gamble_activation_event = not feasible_caches and bool(
+                self._gamble_frontier_candidates(obs, limit=5)
+            )
         if self._gamble_active and current is not None:
             # During the three-move burst, ordinary map discoveries do not
             # reselect the seed. A blocked route is detected by safe_distance below.
@@ -1052,7 +1058,7 @@ class NPCBrain:
                 or cache_visible or gamble_reselect
             )
         else:
-            selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency or cache_visible or gamble_reselect
+            selection_event = current is None or reached or invalidated or world_event or goal_visible or wall_shift or emergency or cache_visible or gamble_reselect or gamble_activation_event
         self._goal_thrash_lock_active = obs.step < self._goal_lock_until
         if not selection_event:
             if self._gamble_active and current is not None and current.kind == "frontier":
