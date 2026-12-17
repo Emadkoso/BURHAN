@@ -54,7 +54,8 @@ class KnowledgeCommons:
     def _apply_claim_added(self, payload: Dict[str, Any]) -> None:
         cid = payload["claim_id"]
         self.claims[cid] = dict(payload, status="TENTATIVE", evidence_ids=[],
-                                revoked_by=None, revocation_reason=None)
+                                revoked_by=None, revocation_reason=None,
+                                reinstated_by=None, reinstatement_reason=None)
         for parent in payload["derived_from"]:
             self._dependents[parent].add(cid)
 
@@ -105,7 +106,11 @@ class KnowledgeCommons:
 
     def evidence_independence(self, evidence_a: str, evidence_b: str,
                               agent_correlation: float = 0.0) -> float:
-        """Pairwise heuristic, not a probability or consensus decision."""
+        """Calibrated design heuristic in [0, 1], not a probability or truth score.
+
+        The rubric deliberately exposes reporter, source, observation and lineage
+        dependence. Calibration fixtures document the chosen reference points.
+        """
         if evidence_a not in self.evidence or evidence_b not in self.evidence:
             raise KeyError("unknown evidence id")
         if not 0.0 <= agent_correlation <= 1.0:
@@ -113,13 +118,24 @@ class KnowledgeCommons:
         if evidence_a == evidence_b:
             return 0.0
         a, b = self.evidence[evidence_a], self.evidence[evidence_b]
+        if (a["observation_id"] is not None
+                and a["observation_id"] == b["observation_id"]):
+            return 0.0
         ra, rb = self._evidence_roots(evidence_a), self._evidence_roots(evidence_b)
-        union = ra | rb
-        overlap = ra & rb
-        score = 1.0 - len(overlap) / float(len(union)) if union else 0.0
-        if a["observation_id"] is not None and a["observation_id"] == b["observation_id"]:
-            score *= 0.4
-        return max(0.0, min(1.0, score * (1.0 - agent_correlation)))
+        union, overlap = ra | rb, ra & rb
+        lineage_score = 1.0 - len(overlap) / float(len(union)) if union else 0.0
+        if lineage_score <= 0.0:
+            return 0.0
+        if a["reporter_id"] == b["reporter_id"]:
+            reference_score = 0.3
+        elif a["source_id"] == b["source_id"]:
+            reference_score = 0.4
+        elif a["observation_id"] is not None and b["observation_id"] is not None:
+            reference_score = 1.0
+        else:
+            reference_score = 0.7
+        score = min(lineage_score, reference_score) * (1.0 - agent_correlation)
+        return max(0.0, min(1.0, score))
 
     def revoke_claim(self, claim_id: str, evidence_id: str, reason: str) -> List[str]:
         if claim_id not in self.claims:
@@ -136,13 +152,18 @@ class KnowledgeCommons:
         self._append("claim_revoked", payload)
         return self._reevaluate_descendants(claim_id)  # all visited descendants, including unchanged claims
 
-    def _reevaluate_descendants(self, revoked_claim_id: str) -> List[str]:
-        queue = deque(sorted(self._dependents.get(revoked_claim_id, set())))
+    def _active_revoked_roots(self) -> Set[str]:
+        roots: Set[str] = set()
+        for claim in self.claims.values():
+            if claim["status"] == "REVOKED":
+                for evidence_id in claim["evidence_ids"]:
+                    roots.update(self._evidence_roots(evidence_id))
+        return roots
+
+    def _reevaluate_descendants(self, changed_claim_id: str) -> List[str]:
+        queue = deque(sorted(self._dependents.get(changed_claim_id, set())))
         visited: Set[str] = set()
         affected: List[str] = []
-        revoked_roots: Set[str] = set()
-        for eid in self.claims[revoked_claim_id]["evidence_ids"]:
-            revoked_roots.update(self._evidence_roots(eid))
         while queue:
             cid = queue.popleft()
             if cid in visited:
@@ -150,24 +171,54 @@ class KnowledgeCommons:
             visited.add(cid)
             dep = self.claims[cid]
             if dep["status"] != "REVOKED":
-                invalid = [p for p in dep["derived_from"]
-                           if self.claims[p]["status"] in {"REVOKED", "CONTESTED"}]
+                invalid_parent = any(
+                    self.claims[p]["status"] in {"REVOKED", "CONTESTED"}
+                    for p in dep["derived_from"]
+                )
+                revoked_roots = self._active_revoked_roots()
                 surviving = any(
                     self.evidence[e]["outcome"] == "supports"
                     and not (self._evidence_roots(e) & revoked_roots)
                     for e in dep["evidence_ids"]
                 )
-                new_status = ("CONTESTED" if invalid and not surviving else
-                              "SUPPORTED" if surviving else
-                              "CONTESTED" if invalid else dep["status"])
+                if surviving:
+                    new_status = "SUPPORTED"
+                elif invalid_parent:
+                    new_status = "CONTESTED"
+                else:
+                    outcomes = {self.evidence[e]["outcome"] for e in dep["evidence_ids"]}
+                    new_status = ("CONTESTED" if len(outcomes) > 1 else
+                                  "SUPPORTED" if "supports" in outcomes else "TENTATIVE")
                 if new_status != dep["status"]:
                     old = dep["status"]
                     dep["status"] = new_status
                     self._append("claim_status_changed", {
-                        "claim_id": cid, "from": old, "to": new_status, "cause": revoked_claim_id})
+                        "claim_id": cid, "from": old, "to": new_status, "cause": changed_claim_id})
                 affected.append(cid)
             queue.extend(sorted(self._dependents.get(cid, set())))
         return affected
+
+    def reinstate_claim(self, claim_id: str, evidence_id: str, reason: str) -> List[str]:
+        """Reinstate a revoked claim only on new supporting evidence; retain revocation history."""
+        if claim_id not in self.claims:
+            raise KeyError("unknown claim_id")
+        if evidence_id not in self.evidence or self.evidence[evidence_id]["claim_id"] != claim_id:
+            raise ValueError("reinstatement evidence must belong to the claim")
+        if self.evidence[evidence_id]["outcome"] != "supports":
+            raise ValueError("reinstatement requires supporting evidence")
+        if not reason.strip():
+            raise ValueError("reason is required")
+        claim = self.claims[claim_id]
+        if claim["status"] != "REVOKED":
+            raise ValueError("only a revoked claim can be reinstated")
+        if evidence_id == claim["revoked_by"]:
+            raise ValueError("reinstatement requires evidence distinct from revocation evidence")
+        claim["status"] = "SUPPORTED"
+        claim["reinstated_by"] = evidence_id
+        claim["reinstatement_reason"] = reason.strip()
+        self._append("claim_reinstated", {
+            "claim_id": claim_id, "evidence_id": evidence_id, "reason": reason.strip()})
+        return self._reevaluate_descendants(claim_id)
 
     def mark_superseded(self, claim_id: str, replacement_claim_id: str) -> None:
         if claim_id not in self.claims or replacement_claim_id not in self.claims:
@@ -212,6 +263,9 @@ class KnowledgeCommons:
                 c["status"], c["revoked_by"], c["revocation_reason"] = "REVOKED", p["evidence_id"], p["reason"]
             elif kind == "claim_status_changed":
                 obj.claims[p["claim_id"]]["status"] = p["to"]
+            elif kind == "claim_reinstated":
+                c = obj.claims[p["claim_id"]]
+                c["status"], c["reinstated_by"], c["reinstatement_reason"] = "SUPPORTED", p["evidence_id"], p["reason"]
             elif kind == "claim_superseded":
                 obj.claims[p["claim_id"]]["status"] = "SUPERSEDED"
             else:

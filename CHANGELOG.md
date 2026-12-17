@@ -1,3 +1,8 @@
+## Unreleased — Collective independence and lifecycle validation
+- Calibrate pairwise evidence-independence against 100 deterministic reference pairs.
+- Add four-level cascade revocation coverage and evidence-backed reinstatement with descendant re-evaluation.
+- Keep consensus, trust propagation, and NPCBrain integration disabled pending benchmark review.
+
 ## Unreleased — Collective knowledge provenance foundation
 - Add an isolated claim/evidence graph with provenance lineage, dependency-aware revocation, and lifecycle re-evaluation.
 - Add a pairwise evidence-independence heuristic with explicit shared-lineage, observation-frame, and caller-supplied correlation discounts; do not activate a consensus threshold.

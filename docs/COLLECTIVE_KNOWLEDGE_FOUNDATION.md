@@ -31,3 +31,20 @@ This is an in-memory, dependency-free reference implementation.
 ## Acceptance tests
 Claim identity scoping, copied lineage, shared-frame discount, correlation discount,
 dependent re-evaluation with independent evidence, deterministic replay, and tamper detection.
+
+
+## Calibration and lifecycle extension
+The independence rubric now uses explicit reference classes: same reporter+same frame 0.0;
+same reporter+different frames 0.3; different reporters+same source 0.4; different
+reporters+different sources without distinct observation IDs 0.7; and different
+reporters+different sources+distinct observation IDs 1.0. Shared evidence roots reduce
+the score by lineage overlap, and caller-supplied correlation applies an additional
+discount. These are design calibration anchors, not empirically learned probabilities.
+A 100-pair deterministic fixture checks all five classes within ±0.15.
+
+Cascade policy: descendants without surviving independent support become CONTESTED;
+they are not automatically REVOKED because derivation alone does not prove falsity.
+A descendant with surviving support outside currently revoked evidence roots can remain
+SUPPORTED. Reinstatement requires new supporting evidence distinct from the revocation
+evidence, preserves the historical revocation fields/events, and re-evaluates descendants.
+No consensus threshold is activated by these tests.

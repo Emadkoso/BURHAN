@@ -76,3 +76,90 @@ def test_invalid_dependency_and_correlation_are_rejected():
         pass
     else:
         raise AssertionError("invalid correlation accepted")
+
+
+def _calibration_pair(c, index, category, expected):
+    """Build one deterministic pair for the documented calibration rubric."""
+    a_claim, b_claim = "cal-a-%d" % index, "cal-b-%d" % index
+    c.add_claim(a_claim, "calibration claim", "calibration")
+    c.add_claim(b_claim, "calibration claim", "calibration")
+    if category == "same_agent_same_frame":
+        a = dict(reporter_id="agent-x", source_id="sensor-x", observation_id="frame-%d" % index)
+        b = dict(reporter_id="agent-x", source_id="sensor-x", observation_id="frame-%d" % index)
+    elif category == "same_agent_different_frames":
+        a = dict(reporter_id="agent-x", source_id="sensor-x", observation_id="frame-a-%d" % index)
+        b = dict(reporter_id="agent-x", source_id="sensor-x", observation_id="frame-b-%d" % index)
+    elif category == "different_agents_same_source":
+        a = dict(reporter_id="agent-a", source_id="shared-sensor", observation_id="frame-a-%d" % index)
+        b = dict(reporter_id="agent-b", source_id="shared-sensor", observation_id="frame-b-%d" % index)
+    elif category == "different_agents_different_sources":
+        a = dict(reporter_id="agent-a", source_id="sensor-a", observation_id=None)
+        b = dict(reporter_id="agent-b", source_id="sensor-b", observation_id=None)
+    else:
+        a = dict(reporter_id="agent-a", source_id="sensor-a", observation_id="vision-a-%d" % index)
+        b = dict(reporter_id="agent-b", source_id="sensor-b", observation_id="vision-b-%d" % index)
+    c.add_evidence("cal-ea-%d" % index, a_claim, a["reporter_id"], a["source_id"], observation_id=a["observation_id"])
+    c.add_evidence("cal-eb-%d" % index, b_claim, b["reporter_id"], b["source_id"], observation_id=b["observation_id"])
+    return c.evidence_independence("cal-ea-%d" % index, "cal-eb-%d" % index), expected
+
+
+def test_independence_calibration_100_pairs():
+    c = KnowledgeCommons()
+    cases = [
+        ("same_agent_same_frame", 0.0),
+        ("same_agent_different_frames", 0.3),
+        ("different_agents_same_source", 0.4),
+        ("different_agents_different_sources", 0.7),
+        ("different_agents_different_sources_different_vision", 1.0),
+    ]
+    results = []
+    for category, expected in cases:
+        for i in range(20):
+            actual, target = _calibration_pair(c, len(results), category, expected)
+            results.append((category, actual, target))
+    assert len(results) == 100
+    for category, actual, expected in results:
+        assert abs(actual - expected) <= 0.15, (category, actual, expected)
+    assert {category for category, _, _ in results} == {x[0] for x in cases}
+
+
+def test_cascade_revocation_four_levels_and_independent_terminal_evidence():
+    c = KnowledgeCommons()
+    for cid, content, parents in [
+        ("a", "A root fact", []), ("b", "B derived", ["a"]),
+        ("c", "C derived", ["b"]), ("d", "D derived", ["c"]),
+        ("d-independent", "D independently verified", ["c"]),
+    ]:
+        c.add_claim(cid, content, "cascade", derived_from=parents)
+    c.add_evidence("ea", "a", "agent-a", "sensor-a")
+    c.add_evidence("eb", "b", "agent-b", "agent-a", parent_evidence_ids=["ea"])
+    c.add_evidence("ec", "c", "agent-c", "agent-b", parent_evidence_ids=["eb"])
+    c.add_evidence("ed", "d", "agent-d", "agent-c", parent_evidence_ids=["ec"])
+    c.add_evidence("ed-independent", "d-independent", "agent-e", "sensor-e")
+    c.revoke_claim("a", "ea", "root evidence disproved")
+    assert [c.claims[x]["status"] for x in ("a", "b", "c", "d")] == [
+        "REVOKED", "CONTESTED", "CONTESTED", "CONTESTED"]
+    assert c.claims["d-independent"]["status"] == "SUPPORTED"
+
+
+def test_reinstatement_restores_claim_and_rechecks_descendants():
+    c = KnowledgeCommons()
+    c.add_claim("a", "bridge is safe", "navigation")
+    c.add_evidence("a-bad", "a", "agent-a", "sensor-a", outcome="contradicts")
+    c.add_claim("b", "cross bridge", "navigation", derived_from=["a"])
+    c.add_evidence("b-e", "b", "agent-b", "agent-a", parent_evidence_ids=["a-bad"])
+    c.add_claim("c", "reach east bank", "navigation", derived_from=["b"])
+    c.add_evidence("c-e", "c", "agent-c", "agent-b", parent_evidence_ids=["b-e"])
+    c.revoke_claim("a", "a-bad", "initial sensor report")
+    assert c.claims["b"]["status"] == "CONTESTED"
+    assert c.claims["c"]["status"] == "CONTESTED"
+    c.add_evidence("a-good", "a", "agent-independent", "sensor-independent", outcome="supports")
+    affected = c.reinstate_claim("a", "a-good", "independent verification corrected the record")
+    assert affected == ["b", "c"]
+    assert [c.claims[x]["status"] for x in ("a", "b", "c")] == [
+        "SUPPORTED", "SUPPORTED", "SUPPORTED"]
+    restored = KnowledgeCommons.from_json(c.to_json())
+    assert restored.claims["a"]["status"] == "SUPPORTED"
+    assert restored.claims["b"]["status"] == "SUPPORTED"
+    assert restored.claims["c"]["status"] == "SUPPORTED"
+    assert restored.claims["a"]["revoked_by"] == "a-bad"
