@@ -218,6 +218,7 @@ class BeliefStore:
         self.contradictions_detected: int = 0
         self.total_updates_applied: int = 0
         self.total_updates_dropped_by_budget: int = 0
+        self.map_version: int = 0
         # O(1) subgoal index sets for fast lookup without scanning all cells
         self.special_coords: Dict[str, Set[Coord]] = {t: set() for t in self._INDEXED_TYPES}
 
@@ -268,6 +269,7 @@ class BeliefStore:
         updates_applied = 0
         map_contradictions = 0
         source_contradictions = 0
+        existing_map_changes = 0
 
         stale_expired = self.evidence.prune_stale_claims(step)
 
@@ -290,6 +292,7 @@ class BeliefStore:
 
             prev = self.cells.get(coord)
             if prev is None:
+                self.map_version += 1
                 self.cells[coord] = BeliefCell(
                     coord=coord,
                     tile_type=cp.tile_type,
@@ -313,7 +316,9 @@ class BeliefStore:
             else:
                 # Per-cell contradiction tracking (prevents cross-cell confidence contamination)
                 cell_contradiction = False
-                if prev.tile_type != cp.tile_type or prev.gate_open != cp.gate_open or prev.overlay != cp.overlay:
+                if prev.tile_type != cp.tile_type or prev.gate_open != cp.gate_open or prev.overlay != cp.overlay or prev.relay_active != cp.relay_active:
+                    self.map_version += 1
+                    existing_map_changes += 1
                     self.boundary_changed = True
                     if prev.tile_type in self.PASSABLE_TILES and cp.tile_type in (_WALL_V, _PIT_V):
                         cell_contradiction = True
@@ -351,6 +356,8 @@ class BeliefStore:
             "contradictions": map_contradictions,
             "source_contradictions": source_contradictions,
             "stale_claims_expired": stale_expired,
+            "existing_map_changes": existing_map_changes,
+            "map_version": self.map_version,
         }
 
     def consolidate(self, goal: Optional[Coord], keep_ratio: float = 0.75) -> int:
