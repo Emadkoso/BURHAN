@@ -7,6 +7,7 @@ on:
     paths:
       - "benchmarks/head_to_head/**"
       - "tests/test_head_to_head_adapters.py"
+      - "tests/test_full_world_adversarial_scenarios.py"
       - "docs/HEAD_TO_HEAD_*.md"
       - "docs/LIAR_TEST_THRESHOLDS.md"
       - ".github/workflows/head-to-head-independent.yml"
@@ -52,7 +53,8 @@ jobs:
           TRACE="$RUNNER_TEMP/head-to-head-network.trace"
           sudo --preserve-env=PATH unshare --net -- strace -f -e trace=network -o "$TRACE" \
             bash -euo pipefail -c '
-              python -m pytest tests/test_head_to_head_adapters.py -q
+              python -m pytest tests/test_full_world_adversarial_scenarios.py -q
+            python -m pytest tests/test_head_to_head_adapters.py -q
               python benchmarks/head_to_head/liar_test.py --output head-to-head-results.json
             '
           if grep -E '\b(connect|sendto|recvfrom|sendmsg|recvmsg|accept|accept4|getpeername|shutdown)\(' "$TRACE" | grep -v '= -1 ENOTSOCK'; then
