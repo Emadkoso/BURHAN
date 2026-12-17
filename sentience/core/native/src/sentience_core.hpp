@@ -195,6 +195,8 @@ public:
 
     bool boundary_changed = false;
     FlatCoordMap<BeliefCell> cells;
+    /* Non-consolidated cache of direct hard-obstacle observations. */
+    FlatCoordMap<uint8_t> safety_obstacles;
 
 private:
     friend class BrainInstance;
