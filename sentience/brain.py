@@ -323,6 +323,11 @@ class NPCBrain:
             blocked=blocked,
             path_failed=False,
         )
+        # A blocked action invalidates the attempted next cell immediately.
+        # Keep the blacklist local and short-lived so dynamic worlds can reopen it.
+        if blocked and self.last_target is not None and self.last_target != obs.position:
+            self.anti_stuck.blacklist[self.last_target] = obs.step + 5
+            self.navigator.cached_path = None
 
         # 5. Subgoal Selection: key -> cache -> goal -> frontier -> unknown (O(1) via special_coords)
         subgoal_name, target_coord = self._select_subgoal(obs)
@@ -364,6 +369,7 @@ class NPCBrain:
                 crack_cost=self.prediction.learned_crack_cost,
                 hazard_multiplier=hazard_mult,
                 anti_stuck=self.anti_stuck,
+                force_replan=blocked or self.beliefs.boundary_changed,
             )
 
         astar_failed = target_coord is not None and (plan_res is None or plan_res.path is None or len(plan_res.path) < 2)
@@ -553,6 +559,14 @@ class NPCBrain:
         has_known_goal = any(g not in demoted for g in goals_set) or (
             obs.active_goal is not None and obs.active_goal not in demoted
         )
+
+        # Once the key is acquired, route through a known door before searching
+        # for the still-hidden goal inside the sealed room.
+        if obs.has_key and not has_known_goal:
+            doors = (c for c, cell in self.beliefs.cells.items() if cell.tile_type == TileType.DOOR.value)
+            door = nearest(doors)
+            if door is not None:
+                return "door", door
 
         # If uncertainty > 0.7 and no direct goal seen, prefer exploration
         if self.homeostasis.should_prefer_explore() and not has_known_goal:
