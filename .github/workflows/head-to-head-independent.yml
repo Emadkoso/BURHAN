@@ -55,7 +55,7 @@ jobs:
               python -m pytest tests/test_head_to_head_adapters.py -q
               python benchmarks/head_to_head/liar_test.py --output head-to-head-results.json
             '
-          if grep -E '\\b(socket|connect|sendto|recvfrom|sendmsg|recvmsg|accept|accept4|bind|listen|getpeername|getsockname|shutdown)\\(' "$TRACE"; then
+          if grep -E '\b(socket|connect|sendto|recvfrom|sendmsg|recvmsg|accept|accept4|bind|listen|getpeername|getsockname|shutdown)\(' "$TRACE"; then
             echo "::error::Network-related syscalls were observed during the offline benchmark."
             exit 1
           fi
@@ -73,7 +73,7 @@ jobs:
               m=p["metrics"]
               lines.append(f'| {name} | {m["liar_behavior"]["status"]} | {m["state_replay_sr1"]["status"]} |')
           lines += ["", "No cross-system aggregate score is computed. See the JSON artifact for all 27 metric cells."]
-          Path("benchmark-summary.md").write_text("\\n".join(lines)+"\\n")
+          Path("benchmark-summary.md").write_text("\n".join(lines)+"\n")
           PY
             cat benchmark-summary.md >> "$GITHUB_STEP_SUMMARY"
           else
