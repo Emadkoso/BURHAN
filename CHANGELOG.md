@@ -5,6 +5,7 @@
 - Reconcile license descriptions with the current root MIT license/Python metadata and the separate Unity package notice.
 - Preserve historical benchmark and experiment records; distinguish them from current validation evidence.
 - Documentation-only change; no runtime code, license grant, package artifact, or release status is changed.
+- Initial PR #111 CI run #964 failed before job steps started (`runner_id=0`, zero steps); this is an unresolved runner-startup failure, not a source-code test result.
 
 ## Unreleased — Commercial rights audit clarification
 - Correct the rights audit to reflect the current root MIT license and Python package metadata, separately from the Unity package's proprietary notice.
