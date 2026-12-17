@@ -1,7 +1,7 @@
 # SENTIENCE Commercial Product Plan
 
 **Status:** internal commercialization plan. This document is not a production certification, customer commitment, legal opinion, or active sales offer.  
-**Evidence baseline:** 2026-12-17 — see [Project Status](PROJECT_STATUS.md).
+**Evidence baseline:** 2026-12-18 — see [Project Status](PROJECT_STATUS.md).
 
 ## 1. Product definition
 
@@ -14,7 +14,7 @@ AL-MIZAN is an evidence-assessment component in the Python NPCBrain path, not a 
 
 ## 2. Current product maturity
 
-The repository contains substantial implementation, integration source, examples, automated tests, benchmarks, and packaging workflows. Main CI run #961 passed eight executed jobs; the live GPT acceptance job was skipped. This is not production certification.
+The repository contains substantial implementation, integration source, examples, automated tests, benchmarks, and packaging workflows. Main CI run #968 passed eight executed jobs; the live GPT acceptance job was skipped. This is not production certification.
 
 PR #110 proposes additional native cross-platform workflow coverage and remains unmerged. Its inspected validation jobs failed; the cause remains unresolved. Its changes are not part of main and must not be marketed as shipped functionality.
 
