@@ -46,7 +46,7 @@ The grid is an abstraction. It does not model continuous kinematics, localizatio
 - Every planner receives the exact same seed/map/task/change schedule for a paired episode.
 - Publish the seed list and generated scenario manifest.
 - No seed may be dropped because it produces an inconvenient outcome. Invalid harness runs must be reported with a reason and rerun under the same seed.
-- Report paired differences and 95% confidence intervals. Use paired bootstrap intervals over seeds; state the resampling method and fixed bootstrap seed.
+- Report paired success-rate differences and 95% confidence intervals. The runner uses a paired bootstrap over seeds (5,000 resamples; fixed seed 20261218). This is not a substitute for a larger independent replication.
 - Report all per-seed outcomes in raw data. Averages alone are insufficient.
 
 ## 5. Required metrics
@@ -59,14 +59,14 @@ For every system × scenario × seed:
 - collision count and blocked-action count (the grid harness must distinguish an attempted move into an occupied cell from a physical collision);
 - replans and expansions, where available;
 - decision latency in milliseconds: mean, standard deviation, p50, p95, p99;
-- peak resident set size (RSS), with measurement method and platform stated;
+- process-wide peak resident set size (RSS), with measurement method and platform stated; this v1 runner does not attribute RSS to individual planners;
 - timeout/budget exhaustion and invalid-output counts.
 
-Latency includes the same boundary for every system. For SENTIENCE, report both wrapper-inclusive wall time and native-reported tick time if available; do not substitute one for the other. Exclude one-time build time from per-decision latency but report it separately.
+Latency boundary: A*/Dijkstra/D* Lite wall time measures the planner call; SENTIENCE wall time measures NativeNPCBrain.step including Python-to-ctypes marshaling, and native-reported tick time is recorded separately. These are not identical timing boundaries; do not use the wrapper-inclusive value as proof of native-core superiority. Exclude one-time build time from per-decision latency.
 
 ## 6. Environment and provenance
 
-Every run must record:
+The executable v1 currently targets Linux/GCC because it requires the Linux shared-library path. Every run must record:
 - OS name/version and kernel;
 - CPU model, core count, and architecture;
 - RAM;
