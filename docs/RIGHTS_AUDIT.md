@@ -1,6 +1,6 @@
 # SENTIENCE Rights and Distribution Audit
 
-**Audit date:** 2026-12-17  
+**Audit date:** 2026-12-18  
 **Scope:** targeted review of root license, Python package metadata, Unity package notices, repository visibility, and release constraints.  
 **Status:** INCOMPLETE — no commercial customer archive has been qualified. This is not a legal opinion or a complete chain-of-title investigation.
 
@@ -22,7 +22,7 @@ The following files were inspected on the current main tree:
 
 ## 3. Repository visibility
 
-The repository is currently **private**. Visibility is an access-control setting; it does not change copyright ownership, license grants already made, third-party obligations, or the rights applicable to historical distributions.
+The repository is currently **public**. Visibility is an access-control setting; it does not change copyright ownership, license grants already made, third-party obligations, or the rights applicable to historical distributions.
 
 Do not use repository privacy as evidence that all material is proprietary or that previous open-source grants have been revoked.
 
@@ -53,13 +53,13 @@ Do not announce a proprietary commercial release or paid production deployment u
 
 ## 7. Latest CI and workflow evidence
 
-Main [CI run #961](https://github.com/Emadkoso/Npc-brain-/actions/runs/50116556470), on commit `f4a88f338222b75896f88c523aa60b43e2dbc2a9`, completed successfully with eight executed jobs. The live GPT acceptance job was skipped. This is software CI evidence, not a rights audit or release qualification.
+Main [CI run #968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606), attempt 2, on commit `58472eb84d92f772373a1c30055d22475f56ab60`, completed successfully: all eight executable jobs passed. The live GPT acceptance job was skipped. This is software-test evidence only and does not change the incomplete rights/provenance status. This is software CI evidence, not a rights audit or release qualification.
 
 Open [PR #110](https://github.com/Emadkoso/Npc-brain-/pull/110) proposes native cross-platform workflow changes and is not merged. Its inspected Spy benchmark, Windows/Linux native, and SENTIENCE CI jobs failed; the Unity package and live GPT jobs were skipped. The root cause is unresolved because the retrieved job logs were unavailable. Do not attribute those failures to repository privacy or a specific code defect without further evidence.
 
-The earlier CI #281 runner-startup incident remains historical. The latest main run #961 shows that GitHub Actions executed successfully on the private repository; this does not explain PR #110 failures.
+The earlier CI #281 runner-startup incident remains historical. The latest main run #968 shows that GitHub Actions executed successfully on the private repository; this does not explain PR #110 failures.
 
 
 ## 8. Documentation synchronization CI note
 
-PR #111's initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps ran. Retry attempt 2 of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928) reproduced this: seven SENTIENCE CI jobs and the Spy benchmark failed with `runner_id=0` and zero steps; one Python job was still queued at last inspection; live GPT acceptance was skipped. The public GitHub status page showed Actions operational with no incident reported for 2026-12-17. The precise cause is therefore unresolved; do not claim a confirmed GitHub-wide outage or a code defect. These CI events do not alter the incomplete rights/provenance status above.
+PR #111's initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before any job steps ran. Retry attempt 2 of [run #965](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155704928) reproduced this: seven SENTIENCE CI jobs and the Spy benchmark failed with `runner_id=0` and zero steps; one Python job was still queued at last inspection; live GPT acceptance was skipped. The public GitHub status page showed Actions operational with no incident reported for 2026-12-18. The precise cause is therefore unresolved; do not claim a confirmed GitHub-wide outage or a code defect. These CI events do not alter the incomplete rights/provenance status above.
