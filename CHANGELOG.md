@@ -1,3 +1,8 @@
+## Unreleased — Collective query and cold-start evaluation
+- Add a read-only source/domain query with explicit evidence counts, support-rate semantics, and auditable provenance lineage.
+- Allow optional NPCBrain integration to consult shared source history for cold-start claim selection; unknown shared sources retain the existing local trust threshold.
+- Add a paired 20-agent cold-start benchmark comparing fresh NPCBrain instances with and without shared historical evidence.
+
 ## Unreleased — Collective independence and lifecycle validation
 - Calibrate pairwise evidence-independence against 100 deterministic reference pairs.
 - Add four-level cascade revocation coverage and evidence-backed reinstatement with descendant re-evaluation.
