@@ -90,6 +90,58 @@ class KnowledgeCommons:
             claim["status"] = "CONTESTED" if len(outcomes) > 1 else (
                 "SUPPORTED" if "supports" in outcomes else "TENTATIVE")
 
+    def query_trust(self, source_id: str, claim_type: str) -> Dict[str, Any]:
+        """Read-only source/domain summary with an auditable evidence lineage.
+
+        trust_score is a Beta(1,1)-smoothed support fraction, not a calibrated
+        probability of truth. With no matching evidence it is None.
+        """
+        if not source_id or not claim_type:
+            raise ValueError("source_id and claim_type are required")
+        matching = []
+        for claim in self.claims.values():
+            if claim["domain"] != claim_type:
+                continue
+            for evidence_id in claim["evidence_ids"]:
+                item = self.evidence[evidence_id]
+                if item["source_id"] == source_id:
+                    matching.append((claim, item))
+        matching.sort(key=lambda pair: pair[1]["evidence_id"])
+        if not matching:
+            return {
+                "source_id": source_id, "claim_type": claim_type,
+                "trust_score": None, "support_rate": None, "sample_size": 0,
+                "claim_statuses": [], "isnad_chain": [],
+                "score_semantics": "No matching evidence; no trust estimate.",
+            }
+        supports = sum(1 for _, item in matching if item["outcome"] == "supports")
+        contradictions = len(matching) - supports
+        score = (supports + 1.0) / (len(matching) + 2.0)
+        chain = []
+        for claim, item in matching:
+            chain.append({
+                "evidence_id": item["evidence_id"],
+                "claim_id": item["claim_id"],
+                "claim_identity": claim["identity"],
+                "claim_status": claim["status"],
+                "reporter_id": item["reporter_id"],
+                "source_id": item["source_id"],
+                "observation_id": item["observation_id"],
+                "outcome": item["outcome"],
+                "parent_evidence_ids": list(item["parent_evidence_ids"]),
+                "root_evidence_ids": sorted(self._evidence_roots(item["evidence_id"])),
+            })
+        return {
+            "source_id": source_id, "claim_type": claim_type,
+            "trust_score": score,
+            "support_rate": supports / float(len(matching)),
+            "sample_size": len(matching), "supports": supports,
+            "contradictions": contradictions,
+            "claim_statuses": sorted({claim["status"] for claim, _ in matching}),
+            "isnad_chain": chain,
+            "score_semantics": "Beta(1,1)-smoothed empirical support fraction; not a truth probability.",
+        }
+
     def _evidence_roots(self, evidence_id: str, memo: Optional[Dict[str, Set[str]]] = None) -> Set[str]:
         memo = memo if memo is not None else {}
         if evidence_id in memo:
