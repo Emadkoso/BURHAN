@@ -10,6 +10,10 @@ A checked item requires reproducible evidence tied to the exact commit and artif
 - Open PR #110 is not part of main. Its inspected Spy benchmark, native Windows/Linux, and SENTIENCE CI jobs failed; Unity package and live GPT jobs were skipped. Root cause unresolved.
 - Root LICENSE and Python package metadata declare MIT for project-owned material; Unity package has a separate package-level proprietary notice. See [Rights Audit](../docs/RIGHTS_AUDIT.md).
 
+## Documentation synchronization PR #111
+
+Initial CI [run #964](https://github.com/Emadkoso/Npc-brain-/actions/runs/50155581087) failed before executing job steps: failed jobs reported `runner_id=0` and zero steps. Treat this as runner-startup/infrastructure failure, not as a source-level verdict. The live GPT job was skipped. A successful rerun is still required.
+
 ## Evidence classifications
 
 | Area | Current evidence | Release interpretation |
