@@ -1,3 +1,8 @@
+## Unreleased — Independent head-to-head benchmark lane
+- Add a dedicated offline CI workflow for the pinned SENTIENCE, Thespis, and Ghost native adapters and preregistered liar fixture.
+- Require Linux network-namespace isolation and syscall auditing; upload raw comparative JSON and audit trace.
+- Document staged independent evaluation and prohibit aggregate claims across unsupported or non-comparable metrics.
+
 ## Unreleased — Consolidated humanoid simulation CI coverage
 - Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
 - Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
