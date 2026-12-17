@@ -2,14 +2,20 @@ name: Godot GDExtension builds
 
 on:
   workflow_dispatch:
+    inputs:
+      build_macos:
+        description: "Also build the macOS universal artifact (uses macOS Actions minutes)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   godot-gdextension:
-    name: godot gdextension (${{ matrix.name }})
-    runs-on: ${{ matrix.os }}
+    name: godot gdextension (\${{ matrix.name }})
+    runs-on: \${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -20,9 +26,6 @@ jobs:
           - name: windows-x86_64
             os: windows-2022
             cmake_args: "-A x64"
-          - name: macos-universal
-            os: macos-14
-            cmake_args: '"-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -37,7 +40,7 @@ jobs:
         shell: bash
         run: |
           cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
-            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release \${{ matrix.cmake_args }}
       - name: Build
         timeout-minutes: 30
         run: cmake --build build-gdext --config Release --parallel 1
@@ -46,15 +49,49 @@ jobs:
         run: |
           BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
           ls -la "$BIN"
-          case "${{ runner.os }}" in
+          case "\${{ runner.os }}" in
             Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
             Windows) test -f "$BIN/sentience_gdext.windows.release.x86_64.dll" ;;
-            macOS)   test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
-                     lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64 ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-gdextension-${{ matrix.name }}
+          name: sentience-gdextension-\${{ matrix.name }}
+          path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          if-no-files-found: error
+          retention-days: 30
+
+  godot-gdextension-macos:
+    name: godot gdextension (macos-universal)
+    if: \${{ inputs.build_macos }}
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: godotengine/godot-cpp
+          ref: "4.3"
+          path: godot-cpp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Configure
+        shell: bash
+        run: |
+          cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
+            -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      - name: Build
+        timeout-minutes: 30
+        run: cmake --build build-gdext --config Release --parallel 1
+      - name: Check the library matches sentience_native.gdextension
+        shell: bash
+        run: |
+          BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
+          ls -la "$BIN"
+          test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
+          lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sentience-gdextension-macos-universal
           path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
           if-no-files-found: error
           retention-days: 30
