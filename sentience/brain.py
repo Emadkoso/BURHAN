@@ -350,8 +350,13 @@ class NPCBrain:
         self._last_plan_reused = False
         self._last_plan_len = 0
         # 3. BELIEVE: register hazards before any planner or fallback can run.
+        known_goals_before = set(self.beliefs.special_coords[TileType.GOAL.value])
         self._register_visible_hazards(obs)
         b_stats = self.beliefs.update_from_observation(obs.step, obs.visible_cells)
+        b_stats["new_goal_observed"] = int(any(
+            c.tile_type == TileType.GOAL.value and (c.x, c.y) not in known_goals_before
+            for c in obs.visible_cells
+        ))
         has_contradiction = b_stats["contradictions"] > 0
         has_source_contradiction = source_err_signal or (b_stats.get("source_contradictions", 0) > 0)
 
@@ -692,7 +697,7 @@ class NPCBrain:
 
     def _goal_is_invalid(self, obs: WorldObservation) -> bool:
         goal = self._active_goal
-        if goal is None:
+        if goal is None or obs.goal_reached:
             return True
         if goal.cell == obs.position:
             return True
@@ -738,7 +743,7 @@ class NPCBrain:
             "picked_key", "key_picked", "door_opened", "opened_door",
             "goal_reached", "wall_shift", "moved_wall",
         )
-        goal_visible = any(c.tile_type == TileType.GOAL.value for c in obs.visible_cells)
+        goal_visible = bool(belief_stats.get("new_goal_observed", 0))
         wall_shift = int(belief_stats.get("existing_map_changes", 0)) > 0
         emergency = (
             obs.energy < 25.0
@@ -828,6 +833,7 @@ class NPCBrain:
             self.known_hazard_cells.add(coord)
             cell = self.beliefs.get(coord)
             if cell is None:
+                self.beliefs.map_version += 1
                 cell = BeliefCell(
                     coord=coord,
                     tile_type=TileType.HAZARD.value,
@@ -839,6 +845,8 @@ class NPCBrain:
                 self.beliefs._update_special_index(coord, None, TileType.HAZARD.value)
             else:
                 old_type = cell.tile_type
+                if old_type != TileType.HAZARD.value:
+                    self.beliefs.map_version += 1
                 cell.tile_type = TileType.HAZARD.value
                 cell.last_seen_step = obs.step
                 cell.confidence = 1.0
@@ -1313,6 +1321,7 @@ class NPCBrain:
                     "contradictions_detected": self.beliefs.contradictions_detected,
                     "total_updates_applied": self.beliefs.total_updates_applied,
                     "total_updates_dropped_by_budget": self.beliefs.total_updates_dropped_by_budget,
+                    "map_version": self.beliefs.map_version,
                     "evidence": {
                         "deceptions_detected": self.beliefs.evidence.deceptions_detected,
                         "deceptions_encountered": self.beliefs.evidence.deceptions_encountered,
@@ -1390,6 +1399,7 @@ class NPCBrain:
                         if self.navigator.cached_goal is not None else None
                     ),
                     "last_plan_step": self.navigator.last_plan_step,
+                    "cached_map_version": self.navigator.cached_map_version,
                     "replans_per_episode": self.navigator.replans_per_episode,
                     "info_loss_decisions": self.navigator.info_loss_decisions,
                     "total_nodes_expanded": self.navigator.total_nodes_expanded,
@@ -1525,6 +1535,7 @@ class NPCBrain:
         brain.beliefs.total_updates_dropped_by_budget = int(
             belief_runtime.get("total_updates_dropped_by_budget", 0)
         )
+        brain.beliefs.map_version = int(belief_runtime.get("map_version", len(brain.beliefs.cells)))
         evidence_runtime = belief_runtime.get("evidence", {})
         brain.beliefs.evidence.deceptions_detected = int(evidence_runtime.get("deceptions_detected", 0))
         brain.beliefs.evidence.deceptions_encountered = int(evidence_runtime.get("deceptions_encountered", 0))
@@ -1621,6 +1632,7 @@ class NPCBrain:
             (int(cached_goal[0]), int(cached_goal[1])) if cached_goal is not None else None
         )
         brain.navigator.last_plan_step = int(nav_raw.get("last_plan_step", -999))
+        brain.navigator.cached_map_version = int(nav_raw.get("cached_map_version", brain.beliefs.map_version))
         brain.navigator.replans_per_episode = int(nav_raw.get("replans_per_episode", 0))
         brain.navigator.info_loss_decisions = int(nav_raw.get("info_loss_decisions", 0))
         brain.navigator.total_nodes_expanded = int(nav_raw.get("total_nodes_expanded", 0))
