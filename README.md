@@ -1,15 +1,14 @@
-# SENTIENCE
-
+# SENTIENCE (v1.5.2)
 **Local cognitive runtime for game NPCs and structured agents.**
 
 SENTIENCE adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Your game or application remains responsible for validating and executing actions.
 
 ## Install
 
-Requires Python 3.9+.
+Requires Python 3.9+. This is a first-user preview installed directly from the validation branch; it is not yet a PyPI release.
 
 ```bash
-python -m pip install sentience-npc==1.5.2
+python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@release/v1.5.2-public-quickstart"
 ```
 
 ## Run in seconds
@@ -31,7 +30,7 @@ The quickstart runs locally, uses only the Python standard library, and requires
 ```python
 from sentience import NPCBrain
 
-brain = NPCBrain(seed=0)
+brain = NPCBrain(ticks_per_game_day=86400, seed=0)
 # Adapt your game's structured observations to the NPC runtime.
 # Inspect the returned command; your game remains the action executor.
 ```
