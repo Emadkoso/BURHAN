@@ -13,3 +13,10 @@ def test_npc_brain_uses_calibrated_trusted_claim_in_real_step_path():
     assert result["untrusted_sign_control"]["successes"] == 0
     assert result["paired_success_test_vs_untrusted_signs"]["wins"] == 3
     assert result["paired_success_test_vs_untrusted_signs"]["losses"] == 0
+
+    assert result["no_sign_control"]["outcomes"] == {
+        "reached": 0, "died": 0, "timeout": 3
+    }
+    assert result["trusted_sign_policy"]["outcomes"] == {
+        "reached": 3, "died": 0, "timeout": 0
+    }
