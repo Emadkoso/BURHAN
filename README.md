@@ -20,6 +20,16 @@ A modular cognitive runtime that connects observation, memory, evidence-aware st
 
 ---
 
+## Source-trust drift detection and Spy calibration
+
+SENTIENCE already maintains Beta-based source reliability with per-domain trust. This update adds a domain-local change-point guard: after at least five consecutive verified contradictions from a source whose domain posterior previously exceeded 0.60, that domain's Beta evidence is reset to a distrust prior while the observation count is retained for confidence accounting.
+
+The dedicated Spy diagnostic evaluates stochastic honest (70%), deceptive (20%), unseen, and reversing sources, then checks the real `NPCBrain.step()` trusted-goal decision path. It is a calibration/decision-path diagnostic, not an end-to-end navigation or survival benchmark.
+
+The detector is deliberately scoped per claim domain. It does not infer that a source is globally dishonest based on failures in an unrelated domain. Unit tests cover reversal, recovery, and a three-contradiction sequence that must not trigger the reset.
+
+---
+
 ## Give your systems more than a response. Give them a cognitive runtime.
 
 Modern AI applications often need more than a model call. They need state that survives between tasks, decisions that can be inspected, bounded tool execution, evidence handling, and a clear boundary between what a system proposes and what the application actually does.
