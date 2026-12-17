@@ -40,6 +40,10 @@ not demonstrate real-world human-robot interaction safety.
 python -m pytest tests/test_humanoid_daily_life_sim.py -v
 ```
 
+## CI validation
+
+The dedicated regression suite is `tests/test_humanoid_daily_life_sim.py`; it is run by the PR #91 CI gate on Python 3.9–3.12.
+
 ## Next fidelity boundary
 
 A subsequent research stage could introduce a separately validated 3-D rigid
