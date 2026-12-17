@@ -16,6 +16,6 @@ terms of that license; this notice does not retroactively revoke rights already
 granted to prior recipients.
 
 Third-party components, if any, remain subject to their own license terms.
-See the repository-root LICENSE for the project-wide proprietary policy.
+The repository-root LICENSE currently grants MIT rights to project-owned material within its stated scope. This package-level proprietary notice conflicts with that repository-level licensing signal; the interaction is unresolved. Do not treat this sentence as overriding the root MIT grant, historical Apache-2.0 grants, or third-party rights. No customer distribution is cleared until the rights boundary is resolved through documented evidence and qualified legal review.
 Commercial use and distribution require a separate written agreement signed
 by the copyright holder.
