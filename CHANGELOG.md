@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Add a preregistered, reproducible warehouse-grid robotics benchmark with A*, Dijkstra, D* Lite, native SENTIENCE comparison, paired seeds, raw JSONL, environment provenance, and explicit simulation-only limitations. Initial evaluation exposes dynamic-map failures and rejected moves; no superiority claim is made. Memory-only and Beta-Trust-only ablations remain blocked until isolated controls exist.
+
+
 - Record the adopted commercial/product decisions: Unity's future MIT direction is conditional on verified rights and legal review; keep NPC Brain primary, Agent Brain preview, package products separately, scope services and support per engagement, and retain all release/provenance/SBOM gates.
 
 - Refuse Unity package assembly when a tracked native plug-in is not replaced by an explicit fresh build artifact; add regression coverage for stale-binary rejection.
