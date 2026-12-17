@@ -155,6 +155,14 @@ def run_seed(seed, max_nodes, log_path):
     last_active = next((row for row in reversed(rows)
                         if str(row.get("mode") or row.get("strategy") or "").upper() != "EMERGENCY"), {}) if rows else {}
     discovery_gaps = [b - a for a, b in zip(cache_discovery_steps, cache_discovery_steps[1:])]
+    collected_caches = {tuple(row["pos"]) for row in rows
+                        if row.get("event") == "collected_cache" and row.get("pos")}
+    remaining_known_caches = seen_caches - collected_caches
+    death_position = tuple(rows[-1]["forensic_position"]) if rows else env.pos
+    nearest_remaining_cache_manhattan = min(
+        (abs(c[0] - death_position[0]) + abs(c[1] - death_position[1])
+         for c in remaining_known_caches), default=None
+    )
     return {
         "seed": seed, "success": env.reached, "dead": env.dead,
         "timeout": not env.reached and not env.dead, "steps": env.step_i,
@@ -171,6 +179,9 @@ def run_seed(seed, max_nodes, log_path):
              for c in rows[-1].get("forensic_visible_caches", [])), default=None
         ) if rows else None,
         "caches_discovered": len(seen_caches),
+        "caches_collected": len(collected_caches),
+        "uncollected_known_caches_at_end": len(remaining_known_caches),
+        "manhattan_dist_to_nearest_uncollected_known_cache_at_death": nearest_remaining_cache_manhattan if env.dead else None,
         "cache_discovery_steps": cache_discovery_steps,
         "cache_discovery_gaps": discovery_gaps,
         "new_cells_revealed": total_new_cells,
@@ -209,14 +220,17 @@ def main():
         total_new_cells = sum(r["new_cells_revealed"] for r in results)
         total_gross_energy = sum(r["gross_energy_spent"] for r in results)
         death_modes = {}
-        for mode in sorted({r["last_active_mode"] or "UNKNOWN" for r in failures}):
-            group = [r for r in failures if (r["last_active_mode"] or "UNKNOWN") == mode]
-            death_modes[mode] = {
+        for label in sorted({r["death_classification"] or "UNCLASSIFIED" for r in failures}):
+            group = [r for r in failures if (r["death_classification"] or "UNCLASSIFIED") == label]
+            death_modes[label] = {
                 "count": len(group),
                 "mean_energy_at_death": round(sum(r["energy_at_death"] or 0 for r in group) / len(group), 3),
             }
         known_distances = [r["dist_to_nearest_known_cache"] for r in failures
                            if r["dist_to_nearest_known_cache"] is not None]
+        remaining_cache_distances = [r["manhattan_dist_to_nearest_uncollected_known_cache_at_death"]
+                                     for r in failures
+                                     if r["manhattan_dist_to_nearest_uncollected_known_cache_at_death"] is not None]
         fewer_than_two_at_death = sum(r["caches_discovered"] < 2 for r in failures)
         mean_gap = (sum(discovery_gaps) / len(discovery_gaps)) if discovery_gaps else None
         mean_energy_cost = total_gross_energy / max(1, total_steps)
@@ -230,7 +244,12 @@ def main():
             "mean_safe_path_distance_to_nearest_known_cache_at_death": (
                 round(sum(known_distances) / len(known_distances), 3) if known_distances else None
             ),
-            "deaths_with_known_cache_distance_count": len(known_distances),
+            "deaths_with_safe_path_cache_distance_count": len(known_distances),
+            "mean_manhattan_distance_to_nearest_uncollected_known_cache_at_death": (
+                round(sum(remaining_cache_distances) / len(remaining_cache_distances), 3)
+                if remaining_cache_distances else None
+            ),
+            "deaths_with_uncollected_known_cache_count": len(remaining_cache_distances),
             "mean_caches_discovered_at_death": round(
                 sum(r["caches_discovered"] for r in failures) / max(1, len(failures)), 3
             ),
@@ -243,7 +262,7 @@ def main():
                 "Cache discovery means first visibility of a cache tile; gaps are consecutive first-sighting steps within each episode.",
                 "Cells revealed counts unique coordinates seen for the first time; it is not the 49-cell theoretical vision window.",
                 "Gross energy cost counts 1 per movement and adds hazard damage; cache energy gains are excluded from gross expenditure.",
-                "Known-cache distance is the controller's logged safe path distance and is reported only when one exists.",
+                "Safe path distance is the controller's logged value; an additional Manhattan distance is computed to any previously seen but uncollected cache, when one remains.",
                 "The requested exploration_reserve formula A + margin is dimensionally ambiguous (steps plus energy); no numeric reserve is asserted until units and margin rule are specified.",
                 "The requested gamble_burst and cache_selection formulas require a defined frontier path-length metric and expected-return penalty; they are not inferred from these six statistics alone."
             ]
