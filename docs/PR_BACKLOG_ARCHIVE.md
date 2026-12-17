@@ -36,7 +36,7 @@ This register records deferred, superseded, and subsequently resolved pull reque
 
 ## Still open
 
-- #115 — Commercial-readiness documentation and root-cause register. Its recorded CI checks passed, but after #116 merged, GitHub marked it non-mergeable against the updated `main`. It requires branch synchronization/conflict resolution and fresh CI before merge. No license grant was changed by this PR.
+- #115 — Commercial-readiness documentation and root-cause register. Its original CI checks passed. After #116 merged, GitHub marked it non-mergeable. The PR branch's CHANGELOG was synchronized to include the current `main` entries plus its commercial-decision entry, but GitHub still reports the PR as non-mergeable; the new head's CI results were not yet available at the last check. Keep it open pending a fresh mergeability check and green CI. No license grant was changed by this PR.
 
 ## Rules for resuming deferred work
 
