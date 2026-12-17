@@ -34,13 +34,13 @@ This register records deferred, superseded, and subsequently resolved pull reque
 |---:|---|---|---|---|
 | #116 | Native binary provenance guard, SBOM inventory, and cross-platform provenance workflow | `e5cf3d6f5609d80c8832d81c00a607e69248fb6b` | `c75d8eed1106b4f3d21e917bb8fdfd51a4879c10` | Squash-merged after its recorded CI checks passed |
 
-## Closed as superseded
+## Final closure
 
-- #115 — Commercial-readiness documentation and root-cause register. Closed without merge after the branch became non-mergeable against updated `main`. Its reviewed changes were transferred to replacement PR #117, created directly from current `main`. Original branch and commits are retained.
+- #115 — Closed without merge; superseded by #117. Original branch and commits retained.
+- #117 — Merged squash after all required CI workflows passed. Merge commit: `e4cadd5c3a66391c0ad58ff59277a47b350836bd`.
+- No pull requests remain open as part of this cleanup. All deferred branches were retained; no branch deletion was performed.
 
-## Still open
-
-- #117 — Rebased commercial-readiness documentation. Based on current `main` at `1031c568ef1f0aaf557e2114bbbc421250202925`; current head `fe5757115eccbe48d5549a7eb39d33fec672f69a`. GitHub reports it mergeable, and fresh CI is running. Merge only after all required checks complete successfully. No license grant was changed.
+The commercial-readiness records are now on `main`, but the documents explicitly keep commercial readiness BLOCKED pending independent rights/chain-of-title review, binary provenance, resolved dependency/license inventories, reproducible customer deliverables, target validation, and operational/legal review. CI success is not commercial or legal clearance. No license grant or release was changed by this merge.
 
 ## Rules for resuming deferred work
 
