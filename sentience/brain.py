@@ -504,6 +504,7 @@ class NPCBrain:
                 step=obs.step,
                 block_hazards=True,
             )
+            frontier_ok = False
             if bfs_res.path is not None and len(bfs_res.path) >= 2:
                 _, available, _ = self._rvk_metrics(obs)
                 frontier_target = bfs_res.path[-1]
@@ -514,20 +515,20 @@ class NPCBrain:
                     if self._active_goal is None or self._active_goal.kind != "frontier":
                         self._commit_active_goal("frontier", frontier_target, obs.step, invalidated=True)
                     next_pos = bfs_res.path[1]
-                action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
-                return self._build_command(
-                    action=action,
-                    target=next_pos,
-                    intent_reason="escape_stuck_bfs_frontier",
-                    is_escaping=True,
-                    algorithm="ESCAPE",
-                    nodes_expanded=bfs_res.nodes_expanded + (plan_res.nodes_expanded if plan_res else 0),
-                    subgoal="frontier",
-                    info_loss=False,
-                    t0=t0,
-                    obs=obs,
-                )
-            else:
+                    action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
+                    return self._build_command(
+                        action=action,
+                        target=next_pos,
+                        intent_reason="escape_stuck_bfs_frontier",
+                        is_escaping=True,
+                        algorithm="ESCAPE",
+                        nodes_expanded=bfs_res.nodes_expanded + (plan_res.nodes_expanded if plan_res else 0),
+                        subgoal="frontier",
+                        info_loss=False,
+                        t0=t0,
+                        obs=obs,
+                    )
+            if not frontier_ok:
                 safe_neighbors = self._safe_neighbors(obs.position, obs.has_key, obs.step)
                 _, available, _ = self._rvk_metrics(obs)
                 safe_neighbors = [cell for cell in safe_neighbors
@@ -585,20 +586,20 @@ class NPCBrain:
                 if self._active_goal is None or self._active_goal.kind != "frontier":
                     self._commit_active_goal("frontier", frontier_target, obs.step, invalidated=True)
                 next_pos = bfs_res.path[1]
-            action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
-            self.beliefs.acknowledge_boundary_change()
-            return self._build_command(
-                action=action,
-                target=next_pos,
-                intent_reason="explore_unknown_frontier",
-                is_escaping=is_escaping,
-                algorithm="BFS",
-                nodes_expanded=bfs_res.nodes_expanded + (plan_res.nodes_expanded if plan_res else 0),
-                subgoal="frontier",
-                info_loss=False,
-                t0=t0,
-                obs=obs,
-            )
+                action = DELTA_TO_ACTION.get((next_pos[0] - px, next_pos[1] - py), ActionType.WAIT)
+                self.beliefs.acknowledge_boundary_change()
+                return self._build_command(
+                    action=action,
+                    target=next_pos,
+                    intent_reason="explore_unknown_frontier",
+                    is_escaping=is_escaping,
+                    algorithm="BFS",
+                    nodes_expanded=bfs_res.nodes_expanded + (plan_res.nodes_expanded if plan_res else 0),
+                    subgoal="frontier",
+                    info_loss=False,
+                    t0=t0,
+                    obs=obs,
+                )
 
         # Safe neighbor or WAIT
         safe_neighbors = self._safe_neighbors(obs.position, obs.has_key, obs.step)
