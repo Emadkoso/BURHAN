@@ -58,6 +58,8 @@ jobs:
         run: python -m pytest tests/test_embodied.py -v
       - name: Run deterministic embodied simulator tests
         run: python -m pytest tests/test_embodied_sim.py -v
+      - name: Run continuous ground robot simulation tests
+        run: python -m pytest tests/test_ground_robot_sim.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe
