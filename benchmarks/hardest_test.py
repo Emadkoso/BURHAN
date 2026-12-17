@@ -295,7 +295,7 @@ def main():
                           timeouts=sum(r["timeout"] for r in rs),
                           mean_steps_when_ok=round(math.fsum(st) / len(st), 1) if st else None,
                           hazard_hits_mean=round(math.fsum(r["haz"] for r in rs) / len(rs), 2),
-                          ms_per_step=round(statistics.mean(r["ms"] for r in rs), 3))
+                          ms_per_step=round(math.fsum(r["ms"] for r in rs) / len(rs), 3))
         print(n, summary[n])
     print()
     if "sentience_py" in res:
