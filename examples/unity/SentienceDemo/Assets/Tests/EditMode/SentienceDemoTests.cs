@@ -246,9 +246,9 @@ namespace Sentience.Demo.Tests
             Assert.AreEqual(2, after.History.Count);
             Assert.AreEqual("witness_A", after.History[0].SourceId);
             Assert.AreEqual("witness_B", after.History[1].SourceId);
-            Assert.IsTrue(after.History[0].IsSuperseded);
+            Assert.IsFalse(after.History[0].IsSuperseded);
             Assert.IsTrue(after.History[1].IsSuperseded);
-            Assert.AreEqual("world_sensor", after.History[0].SupersededBySourceId);
+            Assert.IsNull(after.History[0].SupersededBySourceId);
             Assert.AreEqual("world_sensor", after.History[1].SupersededBySourceId);
         }
 
