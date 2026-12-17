@@ -10,13 +10,14 @@ import json
 import uuid
 from dataclasses import dataclass
 from threading import RLock
-from typing import Any, Dict, Mapping, Optional
+from types import MappingProxyType
+from typing import Any, Mapping, Optional
 
 TERMINAL_FEEDBACK = frozenset({"rejected", "completed", "interrupted", "failed"})
 VALID_FEEDBACK = TERMINAL_FEEDBACK | {"accepted"}
 
 
-def _json_copy(value: Any, *, max_bytes: int) -> Dict[str, Any]:
+def _json_copy(value: Any, *, max_bytes: int) -> dict[str, Any]:
     if not isinstance(value, Mapping):
         raise TypeError("payload must be a mapping")
     try:
@@ -28,18 +29,27 @@ def _json_copy(value: Any, *, max_bytes: int) -> Dict[str, Any]:
     return json.loads(encoded)
 
 
+def _freeze_json(value: Any) -> Any:
+    """Recursively expose JSON data through read-only containers."""
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_json(item) for item in value)
+    return value
+
+
 @dataclass(frozen=True)
 class EmbodiedObservation:
     platform: str
     sequence: int
-    state: Dict[str, Any]
+    state: Mapping[str, Any]
 
 
 @dataclass(frozen=True)
 class EmbodiedDecision:
     decision_id: str
     observation_sequence: int
-    intent: Dict[str, Any]
+    intent: Mapping[str, Any]
     status: str = "issued"
 
 
@@ -72,7 +82,7 @@ class UniversalEmbodiedAdapter:
         self._last_observation_sequence = -1
         self._latest_observation: Optional[EmbodiedObservation] = None
         self._latest_decision: Optional[EmbodiedDecision] = None
-        self._feedback: Dict[str, EmbodiedFeedback] = {}
+        self._latest_feedback: Optional[EmbodiedFeedback] = None
 
     def observe(self, sequence: int, state: Mapping[str, Any]) -> EmbodiedObservation:
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
@@ -81,7 +91,7 @@ class UniversalEmbodiedAdapter:
         with self._lock:
             if sequence <= self._last_observation_sequence:
                 raise ValueError("observation sequence must increase strictly")
-            observation = EmbodiedObservation(self.platform, sequence, copied)
+            observation = EmbodiedObservation(self.platform, sequence, _freeze_json(copied))
             self._last_observation_sequence = sequence
             self._latest_observation = observation
             return observation
@@ -100,31 +110,31 @@ class UniversalEmbodiedAdapter:
             decision = EmbodiedDecision(
                 decision_id=uuid.uuid4().hex,
                 observation_sequence=self._latest_observation.sequence,
-                intent=copied,
+                intent=_freeze_json(copied),
             )
             self._latest_decision = decision
+            self._latest_feedback = None
             return decision
 
     def feedback(self, decision_id: str, status: str,
                  detail: Optional[str] = None) -> EmbodiedFeedback:
-        if status not in VALID_FEEDBACK:
+        if not isinstance(status, str) or status not in VALID_FEEDBACK:
             raise ValueError("unsupported feedback status")
         if detail is not None and not isinstance(detail, str):
             raise TypeError("detail must be a string or None")
+        if detail is not None and len(detail.encode("utf-8")) > self.max_payload_bytes:
+            raise ValueError("feedback detail exceeds max_payload_bytes")
         with self._lock:
             decision = self._latest_decision
             if decision is None or decision.decision_id != decision_id:
                 raise ValueError("unknown or stale decision_id")
-            if decision_id in self._feedback and self._feedback[decision_id].status in TERMINAL_FEEDBACK:
+            previous = self._latest_feedback
+            if previous is not None and previous.status in TERMINAL_FEEDBACK:
                 raise ValueError("decision already has terminal feedback")
-            previous = self._feedback.get(decision_id)
-            if previous is not None and previous.status == "accepted":
-                if status == "accepted":
-                    raise ValueError("duplicate accepted feedback")
-            elif previous is not None:
-                raise ValueError("feedback already recorded")
+            if previous is not None and previous.status == "accepted" and status == "accepted":
+                raise ValueError("duplicate accepted feedback")
             result = EmbodiedFeedback(decision_id, status, detail)
-            self._feedback[decision_id] = result
+            self._latest_feedback = result
             return result
 
     @property
