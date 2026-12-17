@@ -175,8 +175,27 @@ class EvidenceTracker:
         domain = self._domain_key(claim_type)
         if domain is not None:
             alpha, beta, n_obs = src.domain_evidence.get(domain, (1.0, 2.86, 0))
-            src.domain_evidence[domain] = self._decayed_update(
+            alpha, beta, n_obs = self._decayed_update(
                 alpha, beta, n_obs, supported
+            )
+            consecutive_wrong, peak_trust, drift_events = src.domain_drift.get(
+                domain, (0, self.DEFAULT_TRUST, 0)
+            )
+            posterior = alpha / (alpha + beta)
+            peak_trust = max(peak_trust, posterior)
+            consecutive_wrong = 0 if supported else consecutive_wrong + 1
+
+            # A sustained reversal after demonstrated reliability triggers a
+            # domain-local reset. Historical n_obs is retained for confidence.
+            if consecutive_wrong >= 5 and peak_trust > 0.6:
+                alpha, beta = 0.1, 5.0
+                consecutive_wrong = 0
+                peak_trust = self.DEFAULT_TRUST
+                drift_events += 1
+
+            src.domain_evidence[domain] = (alpha, beta, n_obs)
+            src.domain_drift[domain] = (
+                consecutive_wrong, peak_trust, drift_events
             )
         src.trust_score = self._effective_trust(src.alpha, src.beta, src.n_obs)
 
