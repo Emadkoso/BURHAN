@@ -299,3 +299,36 @@ def test_resource_viability_uses_win_first_when_goal_fits_reserve():
     assert (kind, target) == ("goal", (5, 1))
     assert brain._resource_strategy == "WIN"
     assert brain._win_feasible is True
+
+
+def test_resource_viability_does_not_commit_to_far_cache_even_on_initial_selection():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=4, y=4, tile_type=TileType.CACHE.value)]
+    )
+    kind, target = brain._update_active_goal(
+        _observation(step=1, position=(27, 6), energy=24.0), {}
+    )
+    assert brain._active_goal is None
+    assert target is None
+    assert kind == "frontier"
+    assert brain._switch_rejected_reason is None
+
+
+def test_viability_loss_invalidates_commitment_even_during_goal_lock():
+    brain = NPCBrain(ticks_per_game_day=86400)
+    brain.beliefs.update_from_observation(
+        1, [CellPerception(x=4, y=4, tile_type=TileType.CACHE.value)]
+    )
+    brain._active_goal = type("Goal", (), {
+        "kind": "cache", "cell": (4, 4), "priority": 5, "set_at_step": 1
+    })()
+    brain._active_destination = (4, 4)
+    brain._active_subgoal = "cache"
+    brain._goal_lock_until = 100
+    brain._last_viability_check_step = 0
+    brain._update_active_goal(
+        _observation(step=5, position=(27, 6), energy=24.0), {}
+    )
+    assert brain._active_goal is None
+    assert brain._viability_lost_reason == "viability_lost"
