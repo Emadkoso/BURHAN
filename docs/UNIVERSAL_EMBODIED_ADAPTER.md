@@ -45,18 +45,28 @@ Calls on one adapter instance are serialized. This v1 Python contract is
 in-memory only: persistence, transport bindings, sensor schemas, multi-agent
 routing, cancellation negotiation and real-time guarantees are out of scope.
 
-## Ground-robot simulation milestone
+## Deterministic ground-robot contract simulator
 
-The next integration should be a deterministic, offline simulator harness
-that feeds synthetic observations into this contract and checks:
-- monotonic observation sequencing;
-- decision-to-observation attribution;
-- host-side rejection of invalid intents;
-- feedback lifecycle and stale-ID rejection;
-- deterministic replay of the same input trace.
+The repository includes `sentience.embodied_sim`, a deliberately small,
+offline grid-world harness. It is a software contract test, not a physical
+robot model, navigation stack or driver.
 
-No physical robot or drone is required for this milestone. PX4 integration
-remains a separate SITL-only workstream and must not bypass PX4 safety controls.
+- The host simulator validates a strict one-cell cardinal move intent.
+- Out-of-bounds, obstacle, unknown-direction and malformed intents are rejected.
+- Every trace step passes through Observe -> Decide -> host validation -> Feedback.
+- Replay records omit random decision IDs and can be compared deterministically.
+- The simulator has no hardware, network, ROS or PX4 dependencies.
+
+Run it with:
+
+    python -m pytest tests/test_embodied.py tests/test_embodied_sim.py -v
+
+This validates interface behavior and a tiny deterministic host environment;
+it does not establish real-world navigation, collision avoidance, dynamics,
+sensor fidelity, timing guarantees or safety certification.
+
+PX4 integration remains a separate SITL-only workstream and must not bypass
+PX4 safety controls.
 
 ## Example
 
