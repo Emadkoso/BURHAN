@@ -6,8 +6,7 @@ and docs/PROJECT_STATUS.md.
 
 <div align="center">
 
-# SENTIENCE
-
+# SENTIENCE (v1.5.1-rc.1)
 ### A Mind for Every Machine.
 
 **Universal Cognitive Infrastructure for Agents, NPCs, and Embodied Systems**
