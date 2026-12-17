@@ -53,6 +53,7 @@ class EvidenceTracker:
         self.false_trust_events: int = 0
         self.stale_claims_expired: int = 0
         self._total_pending_count: int = 0
+        self.last_verified_claims: List[Dict[str, object]] = []
 
     def get_source(self, source_id: str) -> SourceTrust:
         trust = self.sources.get(source_id)
@@ -242,6 +243,13 @@ class EvidenceTracker:
             else:
                 self.deceptions_encountered += 1
                 self.contradict_source(pc.source_id, pc.claimed_kind)
+            self.last_verified_claims.append({
+                "coord": coord,
+                "claimed_kind": pc.claimed_kind,
+                "source_id": pc.source_id,
+                "supported": supported,
+                "step": current_step,
+            })
             results.append((pc.source_id, supported))
         return results
 
@@ -337,6 +345,7 @@ class BeliefStore:
             self.special_coords[new_type].add(coord)
 
     def update_from_observation(self, step: int, visible_cells: List[CellPerception]) -> Dict[str, int]:
+        self.evidence.last_verified_claims = []
         max_updates = len(visible_cells) if self.budget.unbounded else self.budget.max_belief_updates_per_tick
         updates_applied = 0
         map_contradictions = 0
