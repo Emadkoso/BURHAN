@@ -1,3 +1,8 @@
+## Unreleased — Source-trust calibration diagnostic
+- Add a paired 60-seed component benchmark for the production EvidenceTracker, with two calibrated sources and held-out claims.
+- Separate source-trust calibration evidence from navigation, survival, and end-to-end NPC performance claims.
+- Add focused regression tests and a dedicated GitHub Actions artifact for reproducible results.
+
 ## Unreleased — Consolidated humanoid simulation CI coverage
 - Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
 - Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
