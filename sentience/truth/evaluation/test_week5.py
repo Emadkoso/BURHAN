@@ -17,6 +17,8 @@ def test_generator_is_reproducible_and_balanced():
         realistic = [c for c in first if c["domain"] == domain and c["cohort"] == "prevalence_70_30"]
         assert len(balanced) == 400
         assert len(realistic) == 100
+        assert sum(c["adapter_error"] for c in balanced) == 20
+        assert sum(c["adapter_error"] for c in realistic) == 5
         assert sum(c["ground_truth"] == "TRUE" for c in balanced) == 200
         assert sum(c["ground_truth"] == "FALSE" for c in balanced) == 200
         assert sum(c["ground_truth"] == "TRUE" for c in realistic) == 70
