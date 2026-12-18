@@ -1,0 +1,13 @@
+{
+  "name": "BURHAN.LatestNpcBrain.Tests",
+  "references": [
+    "Sentience.CognitiveAI.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": false
+}
