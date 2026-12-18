@@ -167,7 +167,7 @@ def main() -> None:
     args = parser.parse_args()
     result = run_shadow()
     output = Path(args.output)
-    output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({"output": str(output), "aggregate": result["aggregate"],
                       "domains": result["domains"]}, indent=2, sort_keys=True))
 
