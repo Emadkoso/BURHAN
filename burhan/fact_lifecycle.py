@@ -208,6 +208,10 @@ class FactLifecycleManager:
         if not parsed:
             return None
         existing = self.current(parsed["entity"], parsed["slot"])
-        return self.observe_fact(parsed["entity"],parsed["slot"],parsed["value"],turn_id,
-            source="user_input",confidence=0.9,evidence_level="user_reported",
-            change_type=parsed["kind"] if existing else "assertion")
+        result = self.observe_fact(
+            parsed["entity"], parsed["slot"], parsed["value"], turn_id,
+            source="user_input", confidence=0.9, evidence_level="user_reported",
+            change_type=parsed["kind"] if existing else "assertion",
+        )
+        # Keep the original None contract for unconfirmed conflicting assertions.
+        return None if result.get("status") == "conflict_unconfirmed" else result
