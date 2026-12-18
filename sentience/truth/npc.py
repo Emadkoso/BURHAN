@@ -61,10 +61,19 @@ class NPCTruthVerifier(TruthVerifier):
 
         # Never fall back to an older observation when the newest one omits
         # the cell: the old visibility may no longer describe the current view.
-        latest = max(
-            evidence.evidence,
-            key=lambda item: item.observation["observed_sequence"],
+        max_sequence = max(
+            item.observation["observed_sequence"] for item in evidence.evidence
         )
+        latest_candidates = [
+            item for item in evidence.evidence
+            if item.observation["observed_sequence"] == max_sequence
+        ]
+        # Equal sequence numbers do not establish an ordering. If more than
+        # one observation occupies the newest sequence, do not choose one
+        # arbitrarily: the evidence is ambiguous and the verdict is UNKNOWN.
+        if len(latest_candidates) != 1:
+            return TruthVerdict.UNKNOWN
+        latest = latest_candidates[0]
         confidence = latest.confidence
         if confidence is None or confidence < self.TRUE_THRESHOLD:
             return TruthVerdict.UNKNOWN
