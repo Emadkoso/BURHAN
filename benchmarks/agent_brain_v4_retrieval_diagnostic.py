@@ -77,6 +77,7 @@ def diagnose_snapshot(
             "semantic_similarity": item.get("semantic_similarity"),
             "lexical_coverage": item.get("lexical_coverage"),
             "reranker_score": item.get("reranker_score"),
+            "gate_decision": "ACCEPT" if accepted else "REJECT",
             "retrieval_gate_decision": "ACCEPT" if accepted else "REJECT",
             "retrieval_gate_reason": reason,
             "answerability_gate_decision": (
