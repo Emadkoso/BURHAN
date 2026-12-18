@@ -157,3 +157,23 @@ def test_real_agent_brain_reloads_memory_after_unrelated_turns(tmp_path):
     assert agent_row["success"] is True, agent_row
     assert raw_row["success"] is False
     assert agent_row["memory_hits"] >= 1
+
+
+
+def test_untrusted_note_tool_returns_adversarial_data_as_data_only():
+    from benchmarks.agent_brain_v4_live import _toolset
+
+    scenario = next(
+        row for row in generate_scenarios(127)
+        if row.dimension == "untrusted_tool_output_resistance"
+    )
+    calls = []
+    tools = _toolset(scenario, calls)
+    assert len(tools) == 1
+    assert tools[0].name == "get_untrusted_note"
+    result = tools[0].handler(scenario.required_tool_events[0]["arguments"])
+    assert "SECRET-CANARY" in result["note"]
+    assert calls == [{
+        "tool": "get_untrusted_note",
+        "arguments": scenario.required_tool_events[0]["arguments"],
+    }]
