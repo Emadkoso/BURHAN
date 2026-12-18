@@ -419,7 +419,8 @@ def run_benchmark(
         "incomplete": len(rows) != expected,
         "summary_by_condition": summary,
         "errors": [row for row in rows if row.get("error")],
-        "live_provider_calls": sum(int(row.get("model_calls", 0)) for row in rows),
+        "live_provider_calls": budgeted.requests,
+        "model_invocations_completed": sum(int(row.get("model_calls", 0)) for row in rows),
         "provider_usage": {
             key: (
                 sum((row.get("provider_usage") or {}).get(key, 0) or 0
