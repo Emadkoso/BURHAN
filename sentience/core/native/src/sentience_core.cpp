@@ -1110,6 +1110,7 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
 void BrainInstance::decide(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd) {
     auto t0 = std::chrono::steady_clock::now();
     float energy = std::isfinite(obs.energy) ? std::max(0.0f, obs.energy) : 0.0f;
+    float h_mult = homeostasis_.hazard_multiplier(max_hazard_damage_observed_);
     int32_t contradictions = last_contradictions_;
 
     /* Planning & Action Selection */
@@ -1148,7 +1149,6 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
             action = delta_to_action(target_x - obs.pos_x, target_y - obs.pos_y);
         }
     } else {
-        float h_mult = homeostasis_.hazard_multiplier(max_hazard_damage_observed_);
         Navigator::PlanOutput plan_res;
         target_x = obs.goal_x;
         target_y = obs.goal_y;
