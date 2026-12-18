@@ -288,3 +288,11 @@
 - Reconcile per-request token reservations only when provider usage is available; failed and unmetered calls are not refunded.
 - Record request-attempt states and synthetic retrieved-memory diagnostics in benchmark reports.
 - Add offline regression tests for scoring, budget reconciliation, and attempt auditing.
+
+
+## Unreleased — Cerebras response diagnostics
+
+- Classify empty provider responses as `truncated_by_length`, `refusal`, `empty_response`, or `malformed_payload` instead of collapsing them into a generic adapter error.
+- Persist sanitized response metadata (finish reason, message keys, token usage, and reasoning/refusal presence) without storing reasoning text or raw provider payloads.
+- Raise the causal-memory pilot per-request output cap to 512 tokens while retaining the 15,000-token total budget and 20-request hard cap.
+- Add offline regression coverage for response classification and audit metadata.
