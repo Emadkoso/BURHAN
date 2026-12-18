@@ -168,3 +168,19 @@ def test_low_trust_open_claim_is_not_traversable_and_direct_contradiction_downgr
         assert brain.get_source_trust("spoofed_beacon") < 0.2
     finally:
         del brain
+
+
+def test_frontier_progress_moves_only_through_observed_free_cells():
+    known = {(x, y) for x in range(1, 4) for y in range(0, 3)}
+    cells = [CellPerception(x=x, y=y, tile_type="empty") for x, y in sorted(known)]
+    brain = NativeNPCBrain(seed=25, budget=BudgetConfig(max_belief_size=100))
+    try:
+        command = brain.step(WorldObservation(
+            step=0, position=(1, 1), energy=100, max_energy=100,
+            visible_cells=cells, active_goal=(5, 1),
+        ))
+        assert command.action in (ActionType.MOVE_E, ActionType.MOVE_N, ActionType.MOVE_S, ActionType.MOVE_W)
+        assert command.target in known
+        assert command.target != (4, 1)  # first unknown cell beyond observed frontier
+    finally:
+        del brain
