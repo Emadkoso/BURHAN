@@ -319,6 +319,10 @@ void BeliefStore::update_from_observation(
                 sc.y = cp.sign_y;
                 sc.tile_type = cp.sign_kind;
                 sc.source_type = 1;
+                /* Non-gate claims carry no gate-state assertion. Match the
+                   direct-observation default (open) so an otherwise matching
+                   tile is not falsely counted as a source contradiction. */
+                sc.gate_open = 1;
                 sc.sign_source_id = cp.sign_source_id;
                 sc.first_seen_step = sinserted ? step : sc.first_seen_step;
                 sc.last_seen_step = step;
