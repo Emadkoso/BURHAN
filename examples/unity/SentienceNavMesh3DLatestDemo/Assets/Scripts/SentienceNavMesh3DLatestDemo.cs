@@ -275,7 +275,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         if (NavMesh.SamplePosition(destination, out var navHit, 0.45f, NavMesh.AllAreas) &&
             npc.Agent.SetDestination(navHit.position))
         {
-            npc.PendingPosition = next;
+            npc.PendingPosition = new Vector2Int(next.X, next.Y);
             npc.HasPendingMove = true;
             npc.LastEvent = "moving";
         }
