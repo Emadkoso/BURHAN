@@ -161,6 +161,7 @@ def episode(system,seed,scenario):
             "native_tick_sd_ms":statistics.stdev(native_ticks) if len(native_ticks)>1 else (0.0 if native_ticks else None),
             "native_tick_p50_ms":pct(native_ticks,.5),"native_tick_p95_ms":pct(native_ticks,.95),"native_tick_p99_ms":pct(native_ticks,.99),
             "integration_overhead_estimate_mean_ms":statistics.fmean(integration_ms) if integration_ms else None,
+            "integration_overhead_estimate_sd_ms":statistics.stdev(integration_ms) if len(integration_ms)>1 else (0.0 if integration_ms else None),
             "integration_overhead_estimate_p50_ms":pct(integration_ms,.5),"integration_overhead_estimate_p95_ms":pct(integration_ms,.95),"integration_overhead_estimate_p99_ms":pct(integration_ms,.99),
             "native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
     finally:
@@ -211,8 +212,8 @@ def main():
             fmt=lambda x:"n/a" if x is None else f"{x:.4f}"
             lines.append(f"| {system} | {sc} | {rate:.1f}% | {fmt(statistics.fmean(vals('latency_mean_ms')) if vals('latency_mean_ms') else None)} | {fmt(statistics.fmean(vals('latency_p95_ms')) if vals('latency_p95_ms') else None)} | {fmt(statistics.fmean(vals('latency_p99_ms')) if vals('latency_p99_ms') else None)} | {fmt(statistics.fmean(vals('suboptimality_ratio')) if vals('suboptimality_ratio') else None)} | {sum(r['blocked_action_count'] for r in g)} |")
     lines += ["","## Latency distribution (milliseconds)","",
-        "| System | Scenario | Wrapper mean | Wrapper p50 | Wrapper p95 | Wrapper p99 | Native mean | Native p50 | Native p95 | Native p99 | Est. integration p50 | Est. integration p95 | Est. integration p99 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+        "| System | Scenario | Wrapper mean | Wrapper SD | Wrapper p50 | Wrapper p95 | Wrapper p99 | Native mean | Native SD | Native p50 | Native p95 | Native p99 | Est. integration mean | Est. integration SD | Est. integration p50 | Est. integration p95 | Est. integration p99 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for system in SYSTEMS:
         for sc in SCENARIOS:
             group=[r for r in rows if r["system"]==system and r["scenario"]==sc]
@@ -221,7 +222,7 @@ def main():
                 values=[r[key] for r in group if r[key] is not None]
                 return statistics.fmean(values) if values else None
             fmt=lambda value: "n/a" if value is None else f"{value:.4f}"
-            cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms","native_tick_p50_ms","native_tick_p95_ms","native_tick_p99_ms","integration_overhead_estimate_p50_ms","integration_overhead_estimate_p95_ms","integration_overhead_estimate_p99_ms")]
+            cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_sd_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms","native_tick_sd_ms","native_tick_p50_ms","native_tick_p95_ms","native_tick_p99_ms","integration_overhead_estimate_mean_ms","integration_overhead_estimate_sd_ms","integration_overhead_estimate_p50_ms","integration_overhead_estimate_p95_ms","integration_overhead_estimate_p99_ms")]
             lines.append("| " + system + " | " + sc + " | " + " | ".join(cells) + " |")
     lines += ["","## Paired task-success differences vs SENTIENCE",""]
     for sc in SCENARIOS:
