@@ -115,3 +115,25 @@ def test_declared_confidence_is_not_used_as_provenance_proof():
     )
     _proposal(kernel)
     assert kernel.verify("decision-1", monotonic_time_ns=2).status == "INDETERMINATE"
+
+
+
+def test_returned_records_do_not_mutate_kernel_state():
+    kernel = _kernel()
+    observation = _verified_observation(kernel)
+    observation["provenance"]["integrity_status"] = "FAILED"
+    _proposal(kernel)
+    assert kernel.verify("decision-1", monotonic_time_ns=30).status == "ALLOW"
+
+
+def test_monotonic_timestamp_cannot_move_backwards_or_consume_sequence():
+    kernel = _kernel()
+    _verified_observation(kernel)
+    with pytest.raises(ValueError, match="must not move backwards"):
+        kernel.propose(
+            "decision-1", ["obs-1"], "npc.move", 1, {"direction": "north"},
+            "npc-policy-v1", monotonic_time_ns=9,
+        )
+    _proposal(kernel)
+    assert [event.audit_sequence for event in kernel.audit_events] == [1, 2]
+    assert kernel.verify_audit_chain()
