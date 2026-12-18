@@ -25,7 +25,7 @@ def test_agent_brain_v3_task_set_is_frozen_and_balanced():
     assert all(
         task.get("tool", {}).get("name") == "lookup_status"
         and task.get("prompt")
-        and json.dumps(task["tool"].get("arguments", {}), sort_keys=True) in task["tool"].get("description", "")
+        and json.dumps(task["tool"].get("arguments", {}), sort_keys=True, separators=(",", ":")) in task["tool"].get("description", "")
         for task in tasks if task["category"] == "tool_use"
     )
     assert all(
