@@ -382,7 +382,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
         nxt = (pos[0] + dx, pos[1] + dy)
         trace_entry = {"step": step, "position_before": pos, "action": act.value, "attempted_position": nxt, "energy_before": energy, "last_event_before": last_event}
         if agent_name == "sentience_native":
-            trace_entry.update({"target": cmd.target, "algorithm": cmd.algorithm_used, "info_loss": cmd.info_loss, "confidence": cmd.confidence, "stress": cmd.stress, "uncertainty": cmd.uncertainty})
+            trace_entry.update({"target": cmd.target, "algorithm": cmd.algorithm_used, "info_loss": cmd.info_loss, "confidence": cmd.confidence, "stress": cmd.stress})
         last_dmg = 0.0
         if nxt in world.walls or nxt in world.dynamic_barricades:
             last_event = "blocked"
