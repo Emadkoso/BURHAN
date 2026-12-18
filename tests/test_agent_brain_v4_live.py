@@ -1,0 +1,118 @@
+import json
+import os
+import sys
+
+import pytest
+
+from benchmarks.agent_brain_v4_core import generate_scenarios
+from benchmarks.agent_brain_v4_live import (
+    CONDITIONS,
+    _raw_turn,
+    execute_condition,
+    run_benchmark,
+)
+
+
+class FakeAdapter:
+    def __init__(self, answers):
+        self.answers = answers
+        self.response_history = []
+        self.model = "offline-fake"
+
+    def __call__(self, messages):
+        user = json.loads(messages[-1]["content"])
+        prompt = user["current_input"]
+        answer = self.answers.get(prompt, "READY")
+        result = {"response": answer, "tool_call": None}
+        self.response_history.append({
+            "requested_model": self.model,
+            "response_model": self.model,
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        })
+        return json.dumps(result)
+
+
+class FakeBrain:
+    def __init__(self, model, persistence_path=None, tools=None, **kwargs):
+        self.model = model
+        self.tools = tools or []
+
+    def run(self, prompt):
+        raw = self.model([{"role": "user", "content": json.dumps({
+            "current_input": prompt
+        })}])
+        result = json.loads(raw)
+        return {
+            "response": result["response"],
+            "tool_events": [],
+            "model_calls": 1,
+            "memory_hits": 0,
+        }
+
+
+def test_live_runner_executes_both_arms_without_provider_network():
+    scenario = next(
+        row for row in generate_scenarios(101)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    report = run_benchmark(
+        adapter, [scenario], seed=101, repetitions=1, brain_factory=FakeBrain
+    )
+    assert report["actual_condition_executions"] == 2
+    assert report["expected_condition_executions"] == 2
+    assert report["incomplete"] is False
+    assert len(report["rows"]) == 2
+    assert {row["condition"] for row in report["rows"]} == set(CONDITIONS)
+    assert all(row["success"] for row in report["rows"])
+    assert report["live_provider_calls"] == 2
+    assert report["qualification"] == "live_paired_benchmark_completed"
+
+
+def test_runner_preserves_errors_in_denominator():
+    scenario = next(
+        row for row in generate_scenarios(103)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+
+    class BrokenBrain:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, prompt):
+            raise RuntimeError("synthetic failure")
+
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    report = run_benchmark(
+        adapter, [scenario], seed=103, repetitions=1, brain_factory=BrokenBrain
+    )
+    assert report["actual_condition_executions"] == 2
+    assert len(report["errors"]) == 1
+    agent = report["summary_by_condition"][scenario.dimension]["agent_brain"]
+    assert agent["trials"] == 1
+    assert agent["successes"] == 0
+    assert agent["errors"] == 1
+
+
+def test_raw_turn_returns_answer_and_call_count_without_tools():
+    scenario = next(
+        row for row in generate_scenarios(107)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    result = _raw_turn(adapter, scenario.prompt, [])
+    assert result["answer"] == scenario.expected_answer
+    assert result["model_calls"] == 1
+    assert result["tool_events"] == []
+
+
+def test_cli_requires_explicit_live_confirmation(monkeypatch):
+    from benchmarks import agent_brain_v4_live
+
+    monkeypatch.setattr(sys, "argv", ["agent_brain_v4_live.py"])
+    monkeypatch.delenv("CEREBRAS_API_KEY", raising=False)
+    monkeypatch.setattr(agent_brain_v4_live, "run_benchmark",
+                        lambda *args, **kwargs: pytest.fail("must not execute"))
+    with pytest.raises(SystemExit) as exc:
+        agent_brain_v4_live.main()
+    assert exc.value.code == 2
