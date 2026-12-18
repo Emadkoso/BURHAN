@@ -1,11 +1,13 @@
-"""Truth Verifier contracts; domain-specific verification logic is provided by adapters."""
+"""Truth Verifier contracts with domain-specific adapter implementations."""
 from .types import Claim, Evidence, EvidenceBundle, TruthVerdict
 from .verifier import TruthVerifier
 from .npc import NPCTruthVerifier
+from .agent import AgentTruthVerifier
 
 __all__ = [
     "TruthVerifier",
     "NPCTruthVerifier",
+    "AgentTruthVerifier",
     "TruthVerdict",
     "EvidenceBundle",
     "Evidence",
