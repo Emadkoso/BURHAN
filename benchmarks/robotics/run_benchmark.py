@@ -230,11 +230,33 @@ def main():
         for baseline in baselines:
             ci=paired_success_ci(rows,baseline,sc)
             if ci is not None: lines.append(f"- {sc}, SENTIENCE minus {baseline}: {ci[0]*100:.1f} percentage points (paired bootstrap 95% CI {ci[1]*100:.1f} to {ci[2]*100:.1f}; 5,000 resamples, seed 20261218).")
+    lines += ["","## 2x2 ablation study — spoofed/stale occupancy","",
+        "| Variant | Success | Blocked actions | Mean path/Oracle | Final source trust |",
+        "|---|---:|---:|---:|---:|"]
+    ablation_names=("sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust")
+    ablation_summary=[]
+    for variant in ablation_names:
+        g=[r for r in rows if r["system"]==variant and r["scenario"]=="spoofed_stale_occupancy"]
+        if not g: continue
+        rate=100*sum(r["success"] for r in g)/len(g)
+        blocked=sum(r["blocked_action_count"] for r in g)
+        ratios=[r["suboptimality_ratio"] for r in g if r["suboptimality_ratio"] is not None]
+        trust_values=[r["trust_score_final"] for r in g if r.get("trust_score_final") is not None]
+        trust_mean=statistics.fmean(trust_values) if trust_values else None
+        fmt=lambda value: "n/a" if value is None else f"{value:.4f}"
+        lines.append(f"| {variant} | {rate:.1f}% | {blocked} | {fmt(statistics.fmean(ratios) if ratios else None)} | {fmt(trust_mean)} |")
+        ablation_summary.append((rate,blocked))
+    if len(ablation_summary)==4 and len(set(ablation_summary))==1:
+        lines.append("- Interpretation: this single spoofed-occupancy scenario shows no measurable difference in task success or blocked-action count across the 2×2 ablation. The fail-closed unknown-cell policy is sufficient for this case; incremental benefit from map memory or source trust is not established here.")
+    else:
+        lines.append("- Interpretation: inspect the four variant rows above; do not attribute any difference to a component without considering the paired seed-level outcomes.")
     lines += ["","## Where SENTIENCE Lost",""]
     for sc in SCENARIOS:
-        g=[r for r in rows if r["system"]=="sentience_native" and r["scenario"]==sc]
-        bad=[r for r in g if not r["success"]]
-        lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
+        variants=("sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust") if sc=="spoofed_stale_occupancy" else ("sentience_native",)
+        for variant in variants:
+            g=[r for r in rows if r["system"]==variant and r["scenario"]==sc]
+            bad=[r for r in g if not r["success"]]
+            lines.append(f"- {sc} / {variant}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
     lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- Spoofed/stale occupancy is a deterministic grid abstraction: one source is calibrated by a directly confirmed claim, then issues one false-open claim; it is not a physical radio/beacon model.","- D* Lite + Simple Trust uses an explicit fixed heuristic (prior 0.35, +0.12 on direct confirmation, -0.25 on contradiction, acceptance threshold 0.45); it is a reference baseline, not a production trust algorithm.","- Native 2x2 ablations independently toggle retained map memory and source-trust processing; lite_mode is not used for these ablations.","- SENTIENCE wrapper latency includes Python-to-ctypes marshaling; native tick time is separate. Python planner times are not a same-language comparison to C++ native tick times.","- Unknown, forgotten, or low-confidence claimed cells are non-traversable. The separate direct-obstacle cache is not consolidated; this is a software invariant, not physical collision prevention.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
     try:
         import resource
