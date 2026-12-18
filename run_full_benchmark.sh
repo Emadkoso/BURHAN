@@ -7,7 +7,7 @@ cd "$SCRIPT_DIR"
 export PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:$PYTHONPATH}"
 
 echo "[1/4] Building the native C++ core..."
-make -C sentience/core/native
+make -C burhan/core/native
 
 echo "[2/4] Running SENTIENCE pytest suite..."
 python3 -m pytest tests/ -v
