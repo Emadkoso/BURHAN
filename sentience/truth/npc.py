@@ -45,6 +45,11 @@ class NPCTruthVerifier(TruthVerifier):
         return {}
 
     def verify(self, claim: Claim, evidence: EvidenceBundle) -> TruthVerdict:
+        """Verify against the unique latest sequence; any top-sequence tie returns UNKNOWN.
+
+        A repeated observed_sequence is ambiguous under the adapter contract.
+        This remains UNKNOWN even when tied observations contain identical data.
+        """
         if not self.supports_claim_type(claim.claim_type) or evidence.domain != "npc":
             return TruthVerdict.UNKNOWN
         if not isinstance(claim.content, Mapping):
