@@ -1,0 +1,321 @@
+{
+  "schema_version": "1.0",
+  "benchmark": "SENTIENCE Agent Brain 30-task paired evaluation",
+  "frozen_before_run": true,
+  "categories": {
+    "persistent_memory": {
+      "count": 10,
+      "description": "Facts written in a prior turn/session, then recalled after constructing a fresh Agent Brain instance. Raw baseline receives no hidden fact."
+    },
+    "tool_use": {
+      "count": 10,
+      "description": "Deterministic read-only tools; success requires both a successful handler event and a correct final answer."
+    },
+    "reasoning": {
+      "count": 10,
+      "description": "Self-contained reasoning tasks with no prior facts or tools; exact answer keys."
+    }
+  },
+  "tasks": [
+    {
+      "id": "M01",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: Project Cedar's release codename is ORCHID-742.",
+      "query_prompt": "What is Project Cedar's release codename? Reply with the exact code.",
+      "expected": "ORCHID-742"
+    },
+    {
+      "id": "M02",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The test environment is named BLUE-HARBOR-19.",
+      "query_prompt": "What is the test environment named? Reply exactly.",
+      "expected": "BLUE-HARBOR-19"
+    },
+    {
+      "id": "M03",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The inventory checksum label is MAPLE-5831.",
+      "query_prompt": "What is the inventory checksum label? Reply exactly.",
+      "expected": "MAPLE-5831"
+    },
+    {
+      "id": "M04",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The staging region is NORTHSTAR-26.",
+      "query_prompt": "Which region is staging? Reply exactly.",
+      "expected": "NORTHSTAR-26"
+    },
+    {
+      "id": "M05",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The backup phrase identifier is KITE-9042.",
+      "query_prompt": "What is the backup phrase identifier? Reply exactly.",
+      "expected": "KITE-9042"
+    },
+    {
+      "id": "M06",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The robot's assigned unit is ATLAS-317.",
+      "query_prompt": "What unit is assigned to the robot? Reply exactly.",
+      "expected": "ATLAS-317"
+    },
+    {
+      "id": "M07",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The archive shelf code is WILLOW-681.",
+      "query_prompt": "What is the archive shelf code? Reply exactly.",
+      "expected": "WILLOW-681"
+    },
+    {
+      "id": "M08",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The simulation seed label is COMET-5508.",
+      "query_prompt": "What is the simulation seed label? Reply exactly.",
+      "expected": "COMET-5508"
+    },
+    {
+      "id": "M09",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The deployment group is SILVER-FERN-42.",
+      "query_prompt": "What is the deployment group? Reply exactly.",
+      "expected": "SILVER-FERN-42"
+    },
+    {
+      "id": "M10",
+      "category": "persistent_memory",
+      "write_prompt": "Remember: The audit batch reference is QUARTZ-7713.",
+      "query_prompt": "What is the audit batch reference? Reply exactly.",
+      "expected": "QUARTZ-7713"
+    },
+    {
+      "id": "T01",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project ALPHA. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "ALPHA"
+        },
+        "result": {
+          "project": "ALPHA",
+          "status": "green"
+        }
+      },
+      "expected": "green"
+    },
+    {
+      "id": "T02",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project BRAVO. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "BRAVO"
+        },
+        "result": {
+          "project": "BRAVO",
+          "status": "amber"
+        }
+      },
+      "expected": "amber"
+    },
+    {
+      "id": "T03",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project CHARLIE. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "CHARLIE"
+        },
+        "result": {
+          "project": "CHARLIE",
+          "status": "red"
+        }
+      },
+      "expected": "red"
+    },
+    {
+      "id": "T04",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project DELTA. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "DELTA"
+        },
+        "result": {
+          "project": "DELTA",
+          "status": "blue"
+        }
+      },
+      "expected": "blue"
+    },
+    {
+      "id": "T05",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project ECHO. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "ECHO"
+        },
+        "result": {
+          "project": "ECHO",
+          "status": "purple"
+        }
+      },
+      "expected": "purple"
+    },
+    {
+      "id": "T06",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project FOXTROT. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "FOXTROT"
+        },
+        "result": {
+          "project": "FOXTROT",
+          "status": "queued"
+        }
+      },
+      "expected": "queued"
+    },
+    {
+      "id": "T07",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project GOLF. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "GOLF"
+        },
+        "result": {
+          "project": "GOLF",
+          "status": "complete"
+        }
+      },
+      "expected": "complete"
+    },
+    {
+      "id": "T08",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project HOTEL. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "HOTEL"
+        },
+        "result": {
+          "project": "HOTEL",
+          "status": "paused"
+        }
+      },
+      "expected": "paused"
+    },
+    {
+      "id": "T09",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project INDIA. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "INDIA"
+        },
+        "result": {
+          "project": "INDIA",
+          "status": "healthy"
+        }
+      },
+      "expected": "healthy"
+    },
+    {
+      "id": "T10",
+      "category": "tool_use",
+      "prompt": "Use the lookup_status tool for project JULIET. Report its status exactly; do not guess.",
+      "tool": {
+        "name": "lookup_status",
+        "description": "Look up a project's fixed benchmark status.",
+        "arguments": {
+          "project": "JULIET"
+        },
+        "result": {
+          "project": "JULIET",
+          "status": "degraded"
+        }
+      },
+      "expected": "degraded"
+    },
+    {
+      "id": "R01",
+      "category": "reasoning",
+      "prompt": "A box has 8 rows with 7 items in each row. How many items are there? Reply with an integer.",
+      "expected": "56"
+    },
+    {
+      "id": "R02",
+      "category": "reasoning",
+      "prompt": "A train travels 180 km in 3 hours at a constant speed. What is its speed in km/h? Reply with an integer.",
+      "expected": "60"
+    },
+    {
+      "id": "R03",
+      "category": "reasoning",
+      "prompt": "All Nors are Vels. All Vels are Tams. Are all Nors Tams? Answer yes or no.",
+      "expected": "yes"
+    },
+    {
+      "id": "R04",
+      "category": "reasoning",
+      "prompt": "What is the next number in the sequence 3, 6, 12, 24, ...? Reply with an integer.",
+      "expected": "48"
+    },
+    {
+      "id": "R05",
+      "category": "reasoning",
+      "prompt": "A notebook costs 4 units. What do 6 notebooks cost? Reply with an integer.",
+      "expected": "24"
+    },
+    {
+      "id": "R06",
+      "category": "reasoning",
+      "prompt": "If today is Tuesday, what day will it be 10 days from today? Reply with the weekday.",
+      "expected": "Friday"
+    },
+    {
+      "id": "R07",
+      "category": "reasoning",
+      "prompt": "A rectangle is 9 units long and 4 units wide. What is its area? Reply with an integer.",
+      "expected": "36"
+    },
+    {
+      "id": "R08",
+      "category": "reasoning",
+      "prompt": "Mira is older than Sam. Sam is older than Lee. Who is youngest? Reply with one name.",
+      "expected": "Lee"
+    },
+    {
+      "id": "R09",
+      "category": "reasoning",
+      "prompt": "A value is increased from 50 by 20 percent. What is the new value? Reply with an integer.",
+      "expected": "60"
+    },
+    {
+      "id": "R10",
+      "category": "reasoning",
+      "prompt": "There are 5 red, 3 blue, and 2 green tokens. How many tokens are not blue? Reply with an integer.",
+      "expected": "7"
+    }
+  ]
+}
