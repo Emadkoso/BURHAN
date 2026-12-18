@@ -86,7 +86,14 @@ def extract_fact_query(query: str) -> Optional[Tuple[str, str]]:
         for slot in ("password", "date", "location", "owner", "name"):
             if slot in words:
                 return ("archive", "archive_" + slot)
-    lowered = query.lower()
+    import unicodedata
+    lowered = unicodedata.normalize("NFKC", query).lower()
+    lowered = "".join(
+        char for char in lowered
+        if unicodedata.category(char) != "Mn" and char != "\\u0640"
+    )
+    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
+    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
     if any(x in lowered for x in (
         "اسم قطتي", "اسم قطتك", "اسم حيواني الاليف",
         "what is my cat name", "what is my cat called", "what is my pet name",
