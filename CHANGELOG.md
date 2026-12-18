@@ -1,3 +1,11 @@
+## Unreleased — General canonical fact lifecycle and slot retrieval
+
+- Generalize canonical fact storage from a pet-name-only record to (entity, slot, value) records with ACTIVE / SUPERSEDED lifecycle, source provenance, timestamps, and retained supersession history.
+- Add an exact entity/slot retrieval path for supported canonical questions; canonical matches bypass the generic lexical relevance floor but still pass through AL-MIZAN evidence and provenance checks.
+- Preserve the generic conversation-memory lexical fallback and its existing 0.35 threshold unchanged. A recognized but unstored slot abstains instead of falling through to a related canonical fact.
+- Add offline regression coverage for long-paraphrased archive-code recall, AL-MIZAN acceptance, fact correction/supersession, unknown-slot negative control, and explicit-source extraction.
+- Preserve the existing pet-name storage key and legacy records for backward compatibility. No Native C++ ABI changes.
+
 ## Unreleased — Agent Brain V4 retrieval diagnostics
 
 - Add a read-only offline snapshot diagnostic reporting storage-file existence, expected-value presence, ranked retrieval candidates, lexical/semantic scores, and per-candidate gate decisions/reasons. The diagnostic uses a no-op model and does not alter memory, thresholds, retrieval behavior, or call a provider.
