@@ -52,7 +52,7 @@ def diagnose_snapshot(
     selected = brain._recall(query, diagnostics=scored)
     scored.sort(
         key=lambda item: (
-            float(item.get("relevance", 0.0)),
+            float(item.get("candidate_rank_score", item.get("relevance", 0.0))),
             str(item.get("id", "")),
         ),
         reverse=True,
@@ -72,17 +72,41 @@ def diagnose_snapshot(
             "rank": rank,
             "candidate_id": item.get("id"),
             "score": relevance,
+            "candidate_rank_score": item.get("candidate_rank_score"),
             "threshold": threshold,
             "semantic_similarity": item.get("semantic_similarity"),
             "lexical_coverage": item.get("lexical_coverage"),
             "reranker_score": item.get("reranker_score"),
-            "gate_decision": "ACCEPT" if accepted else "REJECT",
+            "retrieval_gate_decision": "ACCEPT" if accepted else "REJECT",
+            "retrieval_gate_reason": reason,
+            "answerability_gate_decision": (
+                "ACCEPT" if item.get("answerability_accepted") is True
+                else "REJECT" if item.get("answerability_accepted") is False
+                else "NOT_REACHED_OR_NOT_APPLICABLE"
+            ),
             "reason": reason,
         })
 
+    recall_trace = getattr(brain, "_last_recall_diagnostics", {})
+    mizan_decision = recall_trace.get("mizan_decision")
     report.update({
         "status": "diagnosed",
         "candidate_top_k": trace,
+        "answerability_gate": {
+            "gate": "AL_MIZAN",
+            "decision": (
+                "ACCEPT" if isinstance(mizan_decision, dict)
+                and mizan_decision.get("accept") is True
+                else "REJECT" if isinstance(mizan_decision, dict)
+                and mizan_decision.get("accept") is False
+                else "NOT_REACHED"
+            ),
+            "reason": recall_trace.get("mizan_reason"),
+            "rejection_reason": recall_trace.get("mizan_rejection_reason"),
+            "final_decision": recall_trace.get("final_decision"),
+            "raw_candidates_count": recall_trace.get("raw_candidates_count", 0),
+            "fact_query": recall_trace.get("fact_query"),
+        },
         "selected_candidate_ids": [
             str(item.get("id"))
             for item in selected if isinstance(item, dict) and item.get("id") is not None
