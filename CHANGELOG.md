@@ -1,3 +1,13 @@
+## Unreleased — Agent Brain v3 benchmark infrastructure
+
+- Add a frozen 30-task paired evaluation dataset covering persistent memory, deterministic tool use, and self-contained reasoning.
+- Add a live runner with isolated per-task stores, three repetitions by default, seeded ordering, per-task outcomes, and paired comparisons.
+- Extend the OpenAI-compatible adapter to retain provider response metadata (response model identifier, usage, finish reason, request ID) where returned, while preserving its text-only callable contract.
+- Add a manually dispatched Cerebras workflow gated by explicit live-run confirmation. No live v3 benchmark is claimed by this change.
+- Report provider tokens and model identity only when returned; do not infer cost or server-confirmed model identity from requested settings.
+
+**Limitations:** The 30 tasks are a fixed benchmark sample; repetitions are clustered within tasks and do not create independent task designs. The runner does not establish broad reasoning improvement, deception resistance, production readiness, or commercial value.
+
 ## v1.7.0 — Provenance-aware Runtime + Truth Verifier (synthetic validation; Week 6 pending)
 
 - Add the shared `TruthVerifier` contract with `TRUE`, `FALSE`, and `UNKNOWN` verdicts, typed claims, and explicit evidence bundles.
