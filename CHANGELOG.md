@@ -1,3 +1,9 @@
+## Unreleased — Unity NavMesh stationary-agent diagnostics
+
+- Add per-NPC HUD diagnostics for the latest NPCBrain command and target, NavMesh attachment, spawn sampling/Warp result, path status, velocity, and remaining distance.
+- Use the diagnostics to distinguish brain-side waiting or missing movement targets from NavMeshAgent placement and path-execution failures.
+- Keep the demo on the managed C# runtime path; this change does not qualify the Windows native plugin or claim a verified runtime movement fix.
+
 ## Unreleased — latest NPCBrain Unity 3D NavMesh qualification demo
 
 - Add a standalone Unity 2021.3.45f1 NavMesh3D demo that resolves the current C# NPCBrain package directly from the canonical in-repository Unity package path.
