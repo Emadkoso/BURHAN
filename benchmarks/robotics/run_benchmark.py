@@ -124,13 +124,14 @@ def episode(system,seed,scenario):
             else:
                 nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick,scenario,last_event)
                 native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
-            elapsed=wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6
+            elapsed=wrapper_ms if system.startswith("sentience_") else (time.perf_counter_ns()-t)/1e6
             if system in ("dstar_lite","dstar_lite_trust"):
                 elapsed+=pending_ms; pending_ms=0.0
             times.append(elapsed)
             if nxt is None:
                 failure="no_path"; break
             attempted_block = nxt in blocked and nxt != pos
+            attempted_move = nxt != pos
             if nxt==pos:
                 stalls+=1
             elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1:
@@ -141,7 +142,7 @@ def episode(system,seed,scenario):
                         "algorithm":native_cmd.algorithm_used,"nodes_expanded":native_cmd.nodes_expanded})
             else:
                 pos=nxt; length+=1
-            last_event="blocked" if attempted_block else "moved" if nxt!=pos else "none"
+            last_event="blocked" if attempted_block else "moved" if attempted_move else "none"
             tick+=1
             if stalls>=20:
                 failure="repeated_no_progress"; break
