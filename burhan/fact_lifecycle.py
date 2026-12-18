@@ -1,165 +1,287 @@
-"""Conservative, provenance-aware fact extraction for UniversalAgentBrain.
-
-Only explicit user statements are accepted. Ambiguous negation/contrast is never
-interpreted as a correction. This is intentionally a narrow first implementation.
-"""
+"""General provenance-aware canonical fact lifecycle."""
 from __future__ import annotations
-
 import hashlib
 import re
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Iterable, Optional, Tuple
 
+ACTIVE = "ACTIVE"
+SUPERSEDED = "SUPERSEDED"
 
 def _clean_value(value: str) -> str:
     return re.sub(r"^[\s،,:؛.!؟?]+|[\s،,:؛.!؟?]+$", "", value).strip()
 
+def _storage_key(entity: str, slot: str) -> str:
+    return "pet_name" if entity == "pet" and slot == "pet_name" else "%s::%s" % (entity, slot)
+
+def _norm(value: str) -> str:
+    # Keep Unicode letters (including Arabic identifiers) while making a
+    # deterministic storage key from whitespace and punctuation.
+    return re.sub(r"[^\w]+", "_", str(value).strip().lower(), flags=re.UNICODE).strip("_")
 
 def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional[Dict[str, Any]]:
-    """Extract a cat name only from explicit, conservative Arabic/English forms."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    raw = text.strip()
+    for pattern in (
+        r"^(?:اسم\s+قطتي|اسم\s+القطة)\s+(?:هو\s+|هي\s+)?(.+?)\s*[.!؟?،]?$",
+        r"^(?:my\s+cat\s+is\s+called|my\s+cat'?s\s+name\s+is)\s+(.+?)\s*[.!?]?$",
+    ):
+        match = re.match(pattern, raw, flags=re.IGNORECASE)
+        if match:
+            value = _clean_value(match.group(1))
+            if value and len(value) <= 80 and not re.match(r"^(?:ليس|مش|مو|الصحيح|isn't|is not)\b", value, re.I):
+                return {"entity":"pet","slot":"pet_name","key":"pet_name","value":value,"kind":"assertion"}
+    if current_value:
+        patterns = (
+            r"^اسم\s+قطتي\s+ليس\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            r"^اسم\s+قطتي\s+مش\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            r"^اسم\s+قطتي\s+مو\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
+            r"^(?:لا\s*[،,]?\s*)?(?:الاسم\s+الصحيح\s+لقطتي|اسم\s+قطتي\s+الصحيح(?:\s+هو)?)\s+(.+?)\s*[.!؟?،]?$",
+            r"^(?:no\s*,?\s*)?(?:my\s+cat'?s\s+correct\s+name\s+is|the\s+correct\s+name\s+of\s+my\s+cat\s+is)\s+(.+?)\s*[.!?]?$",
+            r"^(?:لا\s*[،,]?\s*)?(?:بل\s+|أقصد\s+|اقصد\s+|اسمها\s+)(.+?)\s*[.!؟?،]?$",
+            r"^(?:no\s*,?\s*)?(?:i mean\s+|rather\s+|her name is\s+)(.+?)\s*[.!?]?$",
+            r"^لا\s*[،,]?\s*اسم\s+(?:قطتي|القطة)\s+(?:هو\s+|هي\s+)?(.+?)\s*[.!؟?،]?$",
+        )
+        for pattern in patterns:
+            match = re.match(pattern, raw, flags=re.IGNORECASE)
+            if match:
+                value = _clean_value(match.group(1))
+                if value and len(value) <= 80 and value != current_value:
+                    return {"entity":"pet","slot":"pet_name","key":"pet_name","value":value,"kind":"correction"}
+    return None
+
+FACT_SCHEMA: Dict[str, Dict[str, Any]] = {}
+
+def register_fact_schema(
+    entity: str,
+    slot: str,
+    *,
+    query_patterns: Tuple[str, ...] = (),
+    assertion_patterns: Tuple[str, ...] = (),
+    correction_patterns: Tuple[str, ...] = (),
+    extractor: Any = None,
+    max_value_length: int = 256,
+) -> None:
+    """Register one typed fact field; extraction and query routing are schema-driven."""
+    entity_key, slot_key = _norm(entity), _norm(slot)
+    if not entity_key or not slot_key:
+        raise ValueError("fact schema entity and slot must be non-empty")
+    if not query_patterns and not extractor and not assertion_patterns:
+        raise ValueError("fact schema requires a query or extraction rule")
+    key = _storage_key(entity_key, slot_key)
+    FACT_SCHEMA[key] = {
+        "entity": entity_key,
+        "slot": slot_key,
+        "query_patterns": tuple(query_patterns),
+        "assertion_patterns": tuple(assertion_patterns),
+        "correction_patterns": tuple(correction_patterns),
+        "extractor": extractor,
+        "max_value_length": int(max_value_length),
+    }
+
+
+# Field definitions live in this registry. Adding a field requires a schema
+# entry, not another branch in the lifecycle or retrieval implementation.
+register_fact_schema(
+    "pet", "pet_name",
+    query_patterns=(
+        r"اسم\s+(?:قطتي|قطتك|حيواني\s+الاليف)",
+        r"\bwhat(?:'s|\s+is)\s+(?:my\s+)?(?:cat|pet)\s+(?:name|called)\b",
+        r"\bwhat(?:'s|\s+is)\s+the\s+name\s+of\s+my\s+(?:cat|pet)\b",
+    ),
+    extractor=extract_pet_name,
+    max_value_length=80,
+)
+register_fact_schema(
+    "archive", "archive_code",
+    query_patterns=(
+        r"\barchive\b.*\b(?:code|identifier|reference)\b",
+        r"\b(?:code|identifier|reference)\b.*\barchive\b",
+    ),
+    assertion_patterns=(
+        r"^remember\s+(?:this\s+)?(?:synthetic\s+)?archive\s+code\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+        r"^(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+    ),
+    correction_patterns=(
+        r"^(?:correction|correct(?:ion)?|update)\s*[:,-]?\s*(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+        r"^(?:the\s+)?correct\s+archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+    ),
+    max_value_length=64,
+)
+register_fact_schema(
+    "archive", "archive_date",
+    query_patterns=(
+        r"\barchive\b.*\bdate\b",
+        r"\bdate\b.*\barchive\b",
+    ),
+)
+
+def _normalize_fact_query(query: str) -> str:
+    import unicodedata
+    lowered = unicodedata.normalize("NFKC", query).lower()
+    lowered = "".join(
+        char for char in lowered
+        if unicodedata.category(char) != "Mn" and char != "\u0640"
+    )
+    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
+    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
+    return lowered
+
+def extract_user_fact(text: str, current_facts: Optional[Dict[str, Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(text, str):
         return None
     raw = text.strip()
     if not raw:
         return None
-
-    # Initial explicit assertions.
-    patterns = [
-        r"^(?:اسم\s+قطتي|اسم\s+القطة)\s+(?:هو\s+|هي\s+)?(.+?)\s*[.!؟?،]?$",
-        r"^(?:my\s+cat\s+is\s+called|my\s+cat'?s\s+name\s+is)\s+(.+?)\s*[.!?]?$",
-    ]
-    for pattern in patterns:
-        match = re.match(pattern, raw, flags=re.IGNORECASE)
-        if match:
-            value = _clean_value(match.group(1))
-            # A negated statement is not an initial name assertion. Check
-            # from the beginning as well as within the phrase; otherwise
-            # "اسم قطتي ليس X بل Y" could be swallowed as one literal name.
-            negated = re.match(
-                r"^(?:ليس|مش|مو|الصحيح)\b|^(?:isn't|is not)\b",
-                value,
-                flags=re.IGNORECASE,
-            )
-            if value and len(value) <= 80 and not negated:
-                return {"key": "pet_name", "value": value, "kind": "assertion"}
-
-    # Corrections require an explicit correction marker and an existing fact.
-    if current_value:
-        correction_patterns = [
-            # A negated old value followed by an explicit replacement is a correction.
-            r"^اسم\s+قطتي\s+ليس\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
-            r"^اسم\s+قطتي\s+مش\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
-            r"^اسم\s+قطتي\s+مو\s+.+?\s+بل\s+(.+?)\s*[.!؟?،]?$",
-            # Require the subject (my cat) for "correct name" forms; bare
-            # "the correct one is X" is intentionally ambiguous and rejected.
-            r"^(?:لا\s*[،,]?\s*)?(?:الاسم\s+الصحيح\s+لقطتي|اسم\s+قطتي\s+الصحيح(?:\s+هو)?)\s+(.+?)\s*[.!؟?،]?$",
-            r"^(?:no\s*,?\s*)?(?:my\s+cat'?s\s+correct\s+name\s+is|the\s+correct\s+name\s+of\s+my\s+cat\s+is)\s+(.+?)\s*[.!?]?$",
-            r"^(?:لا\s*[،,]?\s*)?(?:بل\s+|أقصد\s+|اقصد\s+|اسمها\s+)(.+?)\s*[.!؟?،]?$",
-            r"^(?:no\s*,?\s*)?(?:i mean\s+|rather\s+|her name is\s+)(.+?)\s*[.!?]?$",
-        ]
-        for pattern in correction_patterns:
-            match = re.match(pattern, raw, flags=re.IGNORECASE)
-            if match:
+    current_facts = current_facts or {}
+    for key, schema in FACT_SCHEMA.items():
+        current = current_facts.get(key)
+        extractor = schema.get("extractor")
+        if callable(extractor):
+            parsed = extractor(raw, str(current.get("value")) if current else None)
+            if parsed:
+                return parsed
+        for kind, field_name in (("assertion", "assertion_patterns"), ("correction", "correction_patterns")):
+            if kind == "correction" and not current:
+                continue
+            for pattern in schema.get(field_name, ()):
+                match = re.match(pattern, raw, flags=re.IGNORECASE)
+                if not match:
+                    continue
                 value = _clean_value(match.group(1))
-                if value and len(value) <= 80 and value != current_value:
-                    return {"key": "pet_name", "value": value, "kind": "correction"}
-
-        # Explicit complete correction form: "لا، اسم قطتي X".
-        correction_full = re.match(
-            r"^لا\s*[،,]?\s*اسم\s+(?:قطتي|القطة)\s+(?:هو\s+|هي\s+)?(.+?)\s*[.!؟?،]?$",
-            raw,
-        )
-        if correction_full:
-            value = _clean_value(correction_full.group(1))
-            if value and value != current_value and len(value) <= 80:
-                return {"key": "pet_name", "value": value, "kind": "correction"}
-
+                if not value or len(value) > schema["max_value_length"]:
+                    continue
+                if kind == "correction" and value == str(current.get("value")):
+                    continue
+                return {
+                    "entity": schema["entity"],
+                    "slot": schema["slot"],
+                    "key": key,
+                    "value": value,
+                    "kind": kind,
+                }
     return None
 
+def extract_fact_query(query: str) -> Optional[Tuple[str, str]]:
+    if not isinstance(query, str):
+        return None
+    normalized = _normalize_fact_query(query)
+    for schema in FACT_SCHEMA.values():
+        for pattern in schema.get("query_patterns", ()):
+            if re.search(pattern, normalized, flags=re.IGNORECASE):
+                return (schema["entity"], schema["slot"])
+    return None
 
 class FactLifecycleManager:
-    """Own current fact values; TII nodes are versioned, evidence-only records.
-
-    FactLifecycle is the sole read authority for the current value. Each accepted
-    version receives a distinct TII node. Superseded nodes remain as audit
-    evidence and are excluded from current-value recall by exact node identity.
-    """
-
+    """Canonical entity/slot facts with one ACTIVE version and retained history."""
     STORAGE_KEY = "fact_lifecycle_v1"
-
-    @staticmethod
-    def _node_id(turn_id: str) -> str:
-        digest = hashlib.sha256(str(turn_id).encode("utf-8")).hexdigest()[:20]
-        return "user_fact:pet_name:" + digest
 
     def __init__(self, memory: Any) -> None:
         self.memory = memory
 
-    def current(self, key: str) -> Optional[Dict[str, Any]]:
-        state = self.memory.working_memory.get(self.STORAGE_KEY, {})
-        fact = state.get(key) if isinstance(state, dict) else None
-        return dict(fact) if isinstance(fact, dict) else None
+    @staticmethod
+    def _node_id(turn_id: str, entity: str = "pet", slot: str = "pet_name") -> str:
+        digest = hashlib.sha256(str(turn_id).encode("utf-8")).hexdigest()[:20]
+        return "user_fact:%s:%s:%s" % (entity, slot, digest)
 
-    def observe_user_text(self, text: str, turn_id: str) -> Optional[Dict[str, Any]]:
-        existing = self.current("pet_name")
-        parsed = extract_pet_name(text, existing.get("value") if existing else None)
-        if not parsed:
+    def _state(self) -> Dict[str, Any]:
+        state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
+        return state if isinstance(state, dict) else {}
+
+    def current(self, key: str, slot: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        storage_key = key if slot is None else _storage_key(_norm(key), _norm(slot))
+        fact = self._state().get(storage_key)
+        if not isinstance(fact, dict) or fact.get("status", ACTIVE) != ACTIVE:
             return None
+        return dict(fact)
+
+    def get(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
+        return self.current(entity, slot)
+
+    def active_facts(self) -> Iterable[Dict[str, Any]]:
+        for fact in self._state().values():
+            if isinstance(fact, dict) and fact.get("status", ACTIVE) == ACTIVE:
+                yield dict(fact)
+
+    def observe_fact(self, entity: str, slot: str, value: Any, turn_id: str, *,
+                     source: str = "user_input", confidence: float = 0.9,
+                     evidence_level: str = "user_reported", change_type: str = "assertion") -> Dict[str, Any]:
+        entity, slot = _norm(entity), _norm(slot)
+        if not entity or not slot:
+            raise ValueError("entity and slot must be non-empty")
+        if not isinstance(value, (str, int, float, bool)) or not str(value).strip():
+            raise ValueError("fact value must be a non-empty scalar")
+        if source not in {"user_input","user_saved_memory","host_verified_feedback","verified_tool"}:
+            raise ValueError("untrusted source cannot be promoted to a canonical fact")
+        if isinstance(confidence, bool) or not 0.0 <= float(confidence) <= 1.0:
+            raise ValueError("confidence must be between 0 and 1")
+        key = _storage_key(entity, slot)
+        state = self._state()
+        existing = state.get(key)
+        if not isinstance(existing, dict) or existing.get("status", ACTIVE) != ACTIVE:
+            existing = None
+        if existing and str(existing.get("value")) == str(value):
+            return {"status":"unchanged","entity":entity,"slot":slot,"value":value}
+        if existing and change_type != "correction":
+            return {"status":"conflict_unconfirmed","entity":entity,"slot":slot}
         now = time.time()
         history = list(existing.get("history", [])) if existing else []
-        if existing and parsed["kind"] == "assertion" and parsed["value"] != existing.get("value"):
-            # A conflicting assertion without an explicit correction is retained
-            # as an unconfirmed candidate; it cannot silently replace the canonical fact.
-            return None
-        previous = existing.get("value") if existing else None
-        if previous == parsed["value"]:
-            return {"status": "unchanged", "key": "pet_name", "value": previous}
-        previous_node_id = existing.get("evidence_node_id") if existing else None
-        if existing and not previous_node_id:
-            # Backward compatibility for snapshots written before evidence nodes
-            # became versioned: preserve and supersede the legacy node if present.
-            legacy_id = "user_fact:pet_name"
-            if legacy_id in self.memory.knowledge_nodes:
-                previous_node_id = legacy_id
-        if previous is not None:
-            history.append({
-                "value": previous, "evidence_node_id": previous_node_id,
-                "superseded_at": now, "superseded_by_turn": turn_id,
+        previous_id = existing.get("evidence_node_id") if existing else None
+        if existing:
+            # Store a flat historical version; never recursively nest prior
+            # histories inside histories as corrections accumulate.
+            old = {
+                name: existing.get(name)
+                for name in (
+                    "entity", "slot", "key", "value", "source", "evidence_level",
+                    "confidence", "created_at", "updated_at", "timestamp",
+                    "turn_id", "evidence_node_id", "change_type",
+                )
+            }
+            old.update({
+                "status": SUPERSEDED, "superseded_at": now,
+                "superseded_by_turn": str(turn_id),
             })
-        evidence_node_id = self._node_id(turn_id)
-        if previous_node_id:
-            # Preserve the old value and provenance; append explicit
-            # supersession metadata instead of replacing the old node.
-            self.memory.observe(
-                previous_node_id,
-                {"superseded": True, "superseded_by_node_id": evidence_node_id,
-                 "superseded_at": now},
-                source="fact_lifecycle_supersession",
-                evidence_level="user_reported", confidence=0.9,
-                node_type="UserFact",
-            )
-        fact = {
-            "key": "pet_name", "value": parsed["value"],
-            "source": "user_input", "evidence_level": "user_reported",
-            "confidence": 0.9, "created_at": existing.get("created_at", now) if existing else now,
-            "updated_at": now, "turn_id": turn_id,
-            "evidence_node_id": evidence_node_id,
-            "retrieval_text": "اسم قطتي هو %s (my cat's name is %s)" % (parsed["value"], parsed["value"]),
-            "change_type": parsed["kind"], "history": history[-100:],
+            history.append(old)
+        node_id = self._node_id(turn_id, entity, slot)
+        if previous_id:
+            self.memory.observe(previous_id, {"superseded":True,"status":SUPERSEDED,
+                "superseded_by_node_id":node_id,"superseded_at":now},
+                source="fact_lifecycle_supersession", evidence_level="user_reported",
+                confidence=float(confidence), node_type="UserFact")
+        retrieval_text = "%s %s %s" % (entity, slot, value)
+        fact = {"entity":entity,"slot":slot,"key":key,"value":value,"status":ACTIVE,
+            "source":source,"evidence_level":evidence_level,"confidence":float(confidence),
+            "created_at":existing.get("created_at",now) if existing else now,
+            "updated_at":now,"timestamp":now,"turn_id":str(turn_id),
+            "evidence_node_id":node_id,"retrieval_text":retrieval_text,
+            "change_type":change_type,"history":history[-100:]}
+        state[key] = fact
+        self.memory.observe(node_id, {"fact_key":key,"entity":entity,"slot":slot,
+            "value":value,"text":retrieval_text,"status":ACTIVE,
+            "source_turn_id":str(turn_id),"change_type":change_type,
+            "supersedes_node_id":previous_id,"superseded":False},
+            source=source,evidence_level=evidence_level,confidence=float(confidence),
+            node_type="UserFact")
+        return {"status":"recorded","entity":entity,"slot":slot,"key":key,
+            "value":value,"change_type":change_type}
+
+    def observe_user_text(self, text: str, turn_id: str) -> Optional[Dict[str, Any]]:
+        current_facts = {
+            key: fact for key, fact in (
+                (key, self.current(schema["entity"], schema["slot"]))
+                for key, schema in FACT_SCHEMA.items()
+            ) if fact is not None
         }
-        state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
-        state["pet_name"] = fact
-        self.memory.observe(
-            evidence_node_id,
-            {
-                "fact_key": "pet_name", "value": fact["value"],
-                "text": "اسم قطتي هو %s (my cat's name is %s)" % (fact["value"], fact["value"]),
-                "source_turn_id": turn_id, "change_type": parsed["kind"],
-                "supersedes_node_id": previous_node_id,
-                "superseded": False,
-            },
-            source="user_input", evidence_level="user_reported",
-            confidence=0.9, node_type="UserFact",
+        parsed = extract_user_fact(text, current_facts)
+        if not parsed:
+            return None
+        existing = self.current(parsed["entity"], parsed["slot"])
+        result = self.observe_fact(
+            parsed["entity"], parsed["slot"], parsed["value"], turn_id,
+            source="user_input", confidence=0.9, evidence_level="user_reported",
+            change_type=parsed["kind"] if existing else "assertion",
         )
-        return {"status": "recorded", "key": "pet_name", "value": fact["value"],
-                "change_type": parsed["kind"]}
+        # Keep the original None contract for unconfirmed conflicting assertions.
+        return None if result.get("status") == "conflict_unconfirmed" else result

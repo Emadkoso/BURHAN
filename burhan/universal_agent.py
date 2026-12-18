@@ -22,7 +22,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence
 from burhan.tii import TIIEngine
 from burhan.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from burhan.agent_storage import FileLock, namespaced_path
-from burhan.fact_lifecycle import FactLifecycleManager
+from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -455,22 +455,8 @@ class UniversalAgentBrain:
 
     @classmethod
     def _is_canonical_fact_query(cls, query: str, fact_state: Any) -> bool:
-        """Recognize only the narrow pet-name fact currently owned by FactLifecycle."""
-        if not isinstance(fact_state, dict) or not isinstance(fact_state.get("pet_name"), dict):
-            return False
-        normalized = re.sub(r"[^\w\s']", " ", cls._normalize_retrieval_text(query))
-        normalized = " ".join(normalized.split())
-        arabic_patterns = (
-            "ما اسم قطتي", "اسم قطتي", "ما اسم قطتك", "اسم قطتك",
-            "ما اسم حيواني الاليف", "اسم حيواني الاليف",
-        )
-        english_patterns = (
-            "what is my cat name", "what's my cat name",
-            "what is my cat called", "what's my cat called",
-            "what is my pet name", "what's my pet name",
-            "what is the name of my cat", "what is the name of my pet",
-        )
-        return any(pattern in normalized for pattern in arabic_patterns + english_patterns)
+        """Recognize an entity/slot question even when that slot is not stored."""
+        return extract_fact_query(query) is not None
 
     def _recall(self, query: str, exclude_turn_id: Optional[str] = None,
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
@@ -481,12 +467,30 @@ class UniversalAgentBrain:
             "mizan_decision": None, "mizan_reason": None,
             "candidate_id_checks": [],
         }
+        fact_query_target = extract_fact_query(query)
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        canonical_slot_target = None
+        if fact_query_target is not None and isinstance(fact_state, dict):
+            # A canonical entity namespace, including superseded history, owns
+            # the slot query. Without such a namespace, preserve legacy lexical
+            # recall of older unstructured UserFact nodes.
+            for fact_key, fact in fact_state.items():
+                if not isinstance(fact, dict):
+                    continue
+                known_entity = str(
+                    fact.get("entity") or ("pet" if fact_key == "pet_name" else "")
+                )
+                if known_entity == fact_query_target[0]:
+                    canonical_slot_target = fact_query_target
+                    break
         if not terms and self.embedding_fn is None:
             self._last_recall_diagnostics["early_return"] = "empty_query_terms"
             return []
         candidates = []
         query_vector = None
-        if self.embedding_fn:
+        # Exact typed-slot queries do not invoke embeddings; they go directly
+        # through canonical evidence checks and AL-MIZAN.
+        if self.embedding_fn and canonical_slot_target is None:
             try:
                 query_vector = self._embed(query, role="query")
             except Exception as exc:
@@ -565,26 +569,27 @@ class UniversalAgentBrain:
                 return 0.0
             return candidate_rank_score
 
-        # Canonical user facts have a dedicated retrieval path. This avoids
-        # losing a structured fact when generic lexical ranking sees only a
-        # short Arabic query, while retaining provenance and normal ranking.
-        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        # Canonical facts use exact entity/slot matching when the query names
+        # a known slot. This path deliberately bypasses lexical similarity;
+        # generic conversation retrieval keeps the unchanged 0.35 threshold.
         canonical_fact_evidence_node_ids = set()
         if isinstance(fact_state, dict):
             for fact_key, fact in fact_state.items():
-                if not isinstance(fact, dict):
+                if not isinstance(fact, dict) or fact.get("status", "ACTIVE") != "ACTIVE":
                     continue
-                fact_text = str(fact.get("retrieval_text") or fact.get("text") or fact.get("value") or "")
-                if not fact_text:
+                # A fact written in this same user turn is not eligible for
+                # retrieval into its own prompt, even on the canonical path.
+                if exclude_turn_id and fact.get("turn_id") == exclude_turn_id:
                     continue
-                # Deduplicate by exact evidence-node identity, never by text.
-                # The current record and its history own every fact evidence node.
+                entity = str(fact.get("entity") or ("pet" if fact_key == "pet_name" else ""))
+                slot = str(fact.get("slot") or ("pet_name" if fact_key == "pet_name" else ""))
+                if not entity or not slot:
+                    continue
                 current_evidence_id = fact.get("evidence_node_id")
                 if isinstance(current_evidence_id, str) and current_evidence_id:
                     canonical_fact_evidence_node_ids.add(current_evidence_id)
                     candidate_id = current_evidence_id
                 else:
-                    # Backward compatibility for pre-versioning snapshots.
                     legacy_id = "user_fact:%s" % fact_key
                     if legacy_id in self.memory.knowledge_nodes:
                         canonical_fact_evidence_node_ids.add(legacy_id)
@@ -596,18 +601,40 @@ class UniversalAgentBrain:
                         historical_id = historical.get("evidence_node_id")
                         if isinstance(historical_id, str) and historical_id:
                             canonical_fact_evidence_node_ids.add(historical_id)
-                # Use the evidence node's exact ID so AL-MIZAN can resolve its
-                # provenance and evidence records for the canonical candidate.
-                score = rank(
-                    fact_text, float(fact.get("confidence", 0.9)),
-                    int(fact.get("updated_tick", 0)),
-                    str(fact.get("source", "user_input")),
-                    False, candidate_id,
-                )
+
+                if canonical_slot_target is not None:
+                    if (entity, slot) != canonical_slot_target:
+                        continue
+                    # A canonical slot match is an exact typed-key match, not
+                    # a fuzzy score. It still must pass AL-MIZAN provenance checks.
+                    score = 1.0
+                    if diagnostics is not None:
+                        diagnostics.append({
+                            "id": candidate_id, "relevance": 1.0,
+                            "semantic_similarity": None, "reranker_score": None,
+                            "lexical_coverage": None, "threshold": None,
+                            "accepted": True, "candidate_rank_score": 1.0,
+                            "gate_decision": "CANONICAL_SLOT_MATCH",
+                            "reason": "exact_entity_slot_match",
+                        })
+                else:
+                    fact_text = str(
+                        fact.get("retrieval_text") or fact.get("text")
+                        or fact.get("value") or ""
+                    )
+                    if not fact_text:
+                        continue
+                    score = rank(
+                        fact_text, float(fact.get("confidence", 0.9)),
+                        int(fact.get("updated_tick", 0)),
+                        str(fact.get("source", "user_input")), False, candidate_id,
+                    )
                 if score:
                     candidate = {
                         "kind": "user_fact", "id": candidate_id,
-                        "key": fact_key, "value": fact.get("value"),
+                        "canonical_slot_match": canonical_slot_target is not None,
+                        "key": fact_key, "entity": entity, "slot": slot,
+                        "value": fact.get("value"), "status": "ACTIVE",
                         "source": fact.get("source", "user_input"),
                         "evidence_level": fact.get("evidence_level", "user_reported"),
                         "confidence": fact.get("confidence", 0.9),
@@ -615,7 +642,15 @@ class UniversalAgentBrain:
                     node = self.memory.knowledge_nodes.get(candidate_id)
                     if node is not None and node.node_id == candidate_id:
                         candidate["properties"] = dict(node.properties)
-                    candidates.append((score, (int(fact.get("updated_tick", 0)), 0), candidate, fact_text))
+                    else:
+                        candidate["properties"] = {
+                            "entity": entity, "slot": slot, "value": fact.get("value"),
+                            "status": "ACTIVE", "source": fact.get("source", "user_input"),
+                        }
+                    candidates.append((
+                        score, (int(fact.get("updated_tick", 0)), 0),
+                        candidate, str(fact.get("retrieval_text") or fact.get("value") or ""),
+                    ))
 
         for node in self.memory.knowledge_nodes.values():
             # FactLifecycle owns current-value recall. TII nodes referenced by
@@ -671,8 +706,7 @@ class UniversalAgentBrain:
         # Canonical fact queries are answered from FactLifecycle's current value
         # only. Historical/generic knowledge and episode records remain available
         # for other queries, but cannot compete with the canonical fact record.
-        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
-        fact_query = self._is_canonical_fact_query(query, fact_state)
+        fact_query = canonical_slot_target is not None
         if fact_query:
             candidates = [
                 item for item in candidates if item[2].get("kind") == "user_fact"
@@ -695,7 +729,7 @@ class UniversalAgentBrain:
             for item in candidates if item[2].get("kind") == "user_fact"
         ]
 
-        if self.reranker_fn is not None and candidates:
+        if self.reranker_fn is not None and candidates and canonical_slot_target is None:
             # Retrieve broadly with E5, then verify the shortlist in a single model batch.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             shortlist = candidates[:max(50, self.recall_limit * 10)]
