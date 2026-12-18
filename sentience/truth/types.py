@@ -9,7 +9,7 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Mapping, Optional, Tuple
+from typing import Any, Mapping, Optional, Sequence, Tuple
 
 
 SUPPORTED_DOMAINS = frozenset({"npc", "agent", "robot"})
@@ -113,7 +113,7 @@ class EvidenceBundle:
     domain: str
     adapter_id: str
 
-    def __init__(self, evidence: Any, domain: str, adapter_id: str) -> None:
+    def __init__(self, evidence: Sequence[Evidence], domain: str, adapter_id: str) -> None:
         if not isinstance(domain, str) or domain not in SUPPORTED_DOMAINS:
             raise ValueError(
                 "domain must be one of: %s" % ", ".join(sorted(SUPPORTED_DOMAINS))
@@ -128,6 +128,10 @@ class EvidenceBundle:
             raise TypeError("evidence must be an iterable of Evidence objects") from exc
         if any(not isinstance(item, Evidence) for item in items):
             raise TypeError("every evidence item must wrap a Covenant observation")
+        for item in items:
+            observation_domain = item.observation.get("domain")
+            if observation_domain is not None and observation_domain != domain:
+                raise ValueError("evidence observation domain does not match bundle domain")
         object.__setattr__(self, "evidence", items)
         object.__setattr__(self, "domain", domain)
         object.__setattr__(self, "adapter_id", adapter_id.strip())
