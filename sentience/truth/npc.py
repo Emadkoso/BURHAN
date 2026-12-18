@@ -16,7 +16,6 @@ class NPCTruthVerifier(TruthVerifier):
     """Assess cell_state claims against the newest observation in a bundle."""
 
     TRUE_THRESHOLD = 0.75
-    FALSE_THRESHOLD = 0.25
 
     def supports_claim_type(self, claim_type: str) -> bool:
         return claim_type == "cell_state"
