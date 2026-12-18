@@ -45,7 +45,7 @@ namespace Sentience.CognitiveAI
 
             float maxEnergy = config != null ? config.maxEnergy : 100.0f;
             SentienceBudgetConfig budget = config != null
-                ? config.ToBudgetConfig()
+                ? config.ToNativeBudgetConfig()
                 : SentienceNative.sentience_default_config();
             SentienceAdapterConfig nativeConfig =
                 SentienceAdapterConfig.Create((ulong)(uint)seed, maxEnergy, budget);
