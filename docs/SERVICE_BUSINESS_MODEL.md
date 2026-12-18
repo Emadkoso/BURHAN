@@ -1,19 +1,20 @@
-# SENTIENCE — Open Source + Paid Services Model
+# BURHAN — Open Source + Paid Services Model
 
 **Decision status:** adopted by the project owner on 2026-12-18.  
-**Commercial posture:** services-led; no paid proprietary software release is authorized by this decision.
+**Commercial posture:** services-led; no paid proprietary software release is authorized by this decision.  
+**Legacy identity:** BURHAN was previously named SENTIENCE; historical license notices and source identifiers retain their original names.
 
 ## 1. Core model
 
 The adopted product, licensing, packaging, service, and release decisions are recorded in [Commercial Decisions](COMMERCIAL_DECISIONS.md). The Unity package's future MIT direction remains conditional on verified rights and qualified legal review.
 
-SENTIENCE is developed as an open-source project. The repository-root LICENSE and Python package metadata declare MIT for project-owned material. Third-party components, bundled binaries, assets, and files with separate notices remain governed by their own terms. The Unity package currently contains a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions is unresolved. The repository is therefore not yet confirmed to be uniformly open source at every component boundary. The MIT grant permits commercial use and redistribution subject to its conditions; it does not create exclusivity over MIT-covered code.
+BURHAN is developed as an open-source project. The repository-root LICENSE and Python package metadata declare MIT for project-owned material. Third-party components, bundled binaries, assets, and files with separate notices remain governed by their own terms. The Unity package currently contains a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions is unresolved. The repository is therefore not yet confirmed to be uniformly open source at every component boundary. The MIT grant permits commercial use and redistribution subject to its conditions; it does not create exclusivity over MIT-covered code.
 
-Revenue is earned by providing professional services around the project—not by charging for access to MIT-covered source code or claiming exclusive ownership of it.
+Revenue is intended to come from providing engineering services around the project—not by charging for access to MIT-covered source code or claiming exclusive ownership of it.
 
 ## 2. Services that may be offered after operational and legal setup
 
-- **Unity/game integration:** scoped help adapting a game's observation and action interfaces to the NPC Brain.
+- **Unity/game integration:** scoped help adapting a game's observation and action interfaces to NPC Brain.
 - **Custom adapters:** implementation of customer-specific bridges, provided the resulting code's ownership and license are stated clearly.
 - **Engineering and customization:** agreed feature work, profiling, debugging, and integration support.
 - **Maintenance and support:** version upgrades, compatibility assistance, issue triage, and agreed response windows.
@@ -57,25 +58,6 @@ Before any customer engagement that includes transferring code, binaries, assets
 
 No paid proprietary software release, exclusive license, or closed-source package may be offered on the basis of this model. A future separate proprietary component would require a new explicit decision and its own verified chain-of-title and legal review.
 
-## 6. Product and evidence boundaries
+## 6. Product and evidence
 
-- NPC Brain is a local decision runtime; the host game remains responsible for validating and executing actions.
-- Agent Brain is middleware around a model supplied by the host application; it is not itself an LLM.
-- AL-MIZAN is an evidence-assessment component with documented integration boundaries, not a universal truth verifier.
-- Do not promise consciousness, general intelligence, GPT/Claude/Gemini equivalence, or universal performance.
-- Report only tests and runtime environments actually evidenced. Owner-reported Unity Editor/Play Mode completion may be recorded as owner-reported, not as independently audited CI evidence.
-
-## 7. Launch status and no-go rules
-
-**Current status: services model selected; commercial operations and rights review are not yet complete. The Unity package license boundary is unresolved, so do not claim that the entire repository or Unity package is uniformly open source until reviewed.**
-
-Permitted preparation includes documentation, public project maintenance, customer discovery without commitments, service-scope drafting, use of the [Service Intake Checklist](SERVICE_INTAKE_CHECKLIST.md) and [Non-binding Service Scope Template](SERVICE_SCOPE_TEMPLATE.md), and non-confidential technical demonstrations using rights-cleared materials. Track unresolved blockers in the [Commercial Readiness Root-Cause Register](COMMERCIAL_READINESS_ROOT_CAUSE_REGISTER.md).
-
-Do not:
-- Publish a paid proprietary release or claim an exclusive license to the MIT-covered project.
-- Sell or distribute an unreviewed compiled customer package.
-- Promise source exclusion or closed-source delivery as part of a service.
-- Publish customer names, logos, quotes, or results without permission.
-- Claim that checkout, invoicing, support operations, or a service contract is ready unless actually configured and reviewed.
-
-A commercial service launch is ready only when legal/business authorization, service capacity, rights for the exact work materials, customer terms, billing/invoicing, support process, and truthful product documentation are in place.
+Use [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), and [Known Limitations](KNOWN_LIMITATIONS.md) for current technical claims. Unity and Godot demonstrations are evidence for specific runs, not blanket production certification. Do not promise support for an engine version, platform, or feature that has not been qualified.

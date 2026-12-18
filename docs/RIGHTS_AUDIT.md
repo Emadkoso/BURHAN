@@ -1,4 +1,6 @@
-# SENTIENCE Rights and Distribution Audit
+# BURHAN Rights and Distribution Audit
+
+BURHAN was previously named SENTIENCE. Historical license notices, package identifiers, and source paths retain their original names where applicable.
 
 **Audit date:** 2026-12-18  
 **Status:** INCOMPLETE — no commercial deliverable has been cleared for customer transfer.  

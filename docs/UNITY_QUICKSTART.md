@@ -1,43 +1,54 @@
-# Unity Quickstart, Performance & Troubleshooting Guide
+# BURHAN Unity Quickstart, Performance & Troubleshooting
 
-Unity package and runtime bridge source are present. The project owner reports Unity Editor/Play Mode issues resolved; independent Editor/Play Mode artifacts and built-player qualification are not attached to this guide.
+BURHAN was previously named SENTIENCE. The Unity package, C# namespaces, and repository paths still contain legacy `Sentience` identifiers.
 
-## 1. Python Quickstart (30 Seconds)
-```python
-from sentience import NPCBrain
-from sentience.types import CellPerception, TileType, WorldObservation
+**Demo evidence:** the project owner supplied a Unity 2021.3.45f1 screenshot showing a 15-NPC stress test reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains. This is one owner-reported demo run, not an independently reproduced benchmark or universal performance guarantee.
 
-brain = NPCBrain(seed=0, max_energy=100.0)
-obs = WorldObservation(
-    step=0,
-    position=(1, 1),
-    energy=100.0,
-    max_energy=100.0,
-    visible_cells=[CellPerception(x=1, y=1, tile_type=TileType.EMPTY.value)],
-    active_goal=(8, 8),
-)
-cmd = brain.step(obs)
-print(cmd.action, cmd.target, cmd.subgoal)
+## 1. Python quickstart
+
+The Python package quickstart is documented in [Python Quickstart](PYTHON_QUICKSTART.md). Do not use this Unity guide as the authoritative Python API reference.
+
+## 2. Unity 2021.3 LTS quickstart
+
+1. Open `examples/unity/SentienceDemo/` in Unity Hub.
+2. Use Unity 2021.3.45f1 or a compatible Unity 2021.3 LTS editor.
+3. Allow the local UPM dependency to resolve from `sentience/bridges/unity/SentienceCognitiveAI/`.
+4. Open `Assets/Scenes/SentienceDemo.unity`.
+5. Run the Edit Mode tests through **Window → General → Test Runner**.
+6. Press **Play** and inspect the Console for initialization, native-library loading, and runtime errors.
+7. For an existing NPC, follow [Unity Developer Onboarding](UNITY_DEVELOPER_ONBOARDING.md) and retain the host controller as the only movement/action executor.
+
+## 3. Portable C# checks (not Unity tests)
+
+To compile-check the portable C# core and native ABI bindings without Unity:
+
+```sh
+dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj
 ```
 
-## 2. Unity 2021.3 LTS+ Quickstart
-1. Open `examples/unity/SentienceDemo/` in Unity Hub (references `sentience/bridges/unity/SentienceCognitiveAI/` via UPM).
-2. Open `Assets/Scenes/SentienceDemo.unity` and press **Play**.
-3. For custom scenes, add `SentienceAgent` to any GameObject and assign a `SentienceConfig` ScriptableObject.
-4. The Unity integration source is present; owner-reported Editor/Play Mode completion is not a substitute for release-specific validation.
-5. To compile-check the portable C# core and native ABI bindings without Unity, run `dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj`.
-6. To run C# regression checks for low-energy cache diversion and hazard-triggered replanning, run `dotnet run --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net11.0`.
+The portable harness can exercise the managed/native ABI and fallback checks. It does **not** compile the full Unity MonoBehaviour integration, open Unity Editor, execute Play Mode, or validate an exported player.
 
-## 3. Performance Optimization Guidance
-- Keep `BudgetConfig.max_tick_history`, `max_error_history`, and `max_prediction_outcomes` bounded (defaults: `1000 / 500 / 2000`) for long-running servers.
-- Set `thread_safe=False` (default) when each NPC is ticked on a single thread; enable `thread_safe=True` only when sharing an `NPCBrain` across threads.
-- In pure Python, 100 NPCs run at ~`14–78 FPS` depending on grid/tracing overhead, and 200 NPCs at ~`38.09 FPS` (without `tracemalloc`). For 200+ real-time action NPCs at 60 FPS, use the C# Unity port or frame-slice updates.
+## 4. Performance interpretation
 
-## 4. Troubleshooting
-- **`ModuleNotFoundError: No module named 'sentience'`**: Run `pip install -e .` or invoke scripts with `python3 -m <module>` from the repo root.
-- **NPC keeps exploring instead of trusting a sign**: New sources start at `DEFAULT_TRUST = 0.35` (< `0.45` threshold) until at least one claim is verified (`support_source()`).
-- **JSON Bridge errors**: `examples/python/headless/runner.py` returns `{"status": "error", "error_type": "...", "error": "..."}` on malformed lines without terminating the process.
+The screenshot's 0.28 ms value is the total frame tick reported by that particular 15-brain demo run. It is not a per-NPC guarantee, a benchmark across hardware, or a guarantee at another NPC count, scene complexity, tick cadence, or build configuration.
+
+For a reproducible performance claim, publish:
+- CPU, GPU, memory, OS, Unity version, and build configuration;
+- NPC count, scene geometry, observation size, and tick cadence;
+- warm-up duration, number of samples, and percentile methodology;
+- main-thread and worker-thread costs, memory use, and worst-case spikes.
+
+Historical Python throughput figures belong to their original benchmark context and should not be interpreted as Unity FPS.
+
+## 5. Troubleshooting
+
+- **Native library not found:** verify the exact OS/architecture plugin path and Unity import settings; test the Editor and exported player separately.
+- **Package resolution fails:** confirm the local UPM path in `Packages/manifest.json` is correct relative to the demo project.
+- **NPC does not move:** inspect the game-owned `ISentienceActionExecutor`; BURHAN proposes decisions but does not replace the NPC's controller.
+- **Unexpected grid observations:** verify cell size, grid origin, world X/Z mapping, and obstacle/hazard layer masks.
+- **No terminal outcome:** ensure the executor reports actual completion, rejection, interruption, or failure for the matching decision ID.
+- **Fallback issue:** remove or rename the native library in a test build and verify the host NPC remains controlled by its original game systems.
 
 ## العربية
 
-تشرح هذه الصفحة إعداد مشروع Unity التجريبي وإرشادات الأداء واستكشاف الأخطاء. وجود الجسر في المصدر وإبلاغ المالك عن حل مشكلات Editor/Play Mode لا يعني اعتماد كل منصة أو إصدار أو بناء نهائي.
+الصورة المقدمة توثق عرضاً تجريبياً على Unity 2021.3.45f1، لكنها لا تغني عن اختبار نسخة نظيفة، وEdit Mode، وPlay Mode، وبناء لعبة مستقلة. اختبارات .NET المحمولة لا تُعد بديلاً عن اختبارات Unity نفسها.

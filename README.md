@@ -1,17 +1,19 @@
 # BURHAN — The Evidence Kernel (v2.0.0)
 
-**Release notes:** [v2.0.0](release/v2.0.0.md)
-**Local cognitive runtime for game NPCs and structured agents.**
+**Release notes:** [v2.0.0](release/v2.0.0.md)  
+**Local-first cognitive runtime for game NPCs and structured agents.**
 
-BURHAN adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Your game or application remains responsible for validating and executing actions.
+BURHAN (formerly SENTIENCE) adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Legacy `sentience` package names, namespaces, and source paths may remain for compatibility. Your game or application remains responsible for validating and executing actions.
 
 ## Install
 
-Requires Python 3.9+. The v2.0.0 GitHub source release is published and can be installed directly from GitHub main; it is not published to PyPI.
+Requires Python 3.9+. The v2.0.0 GitHub source release is published and can be installed directly from GitHub:
 
 ```bash
 python -m pip install "git+https://github.com/Emadkoso/BURHAN.git@main"
 ```
+
+The package is not published to PyPI.
 
 ## Run in seconds
 
@@ -27,6 +29,15 @@ BURHAN quickstart: PASS (3/3); checks: deception-feedback, temporal-memory, deci
 
 The quickstart runs locally, uses only the Python standard library, and requires no API key. It is a smoke demonstration—not the Spy Navigation benchmark and not a claim of 78/100 navigation performance.
 
+## Unity and Godot integrations
+
+BURHAN includes implemented integration code and owner-demonstrated runtime samples for both engines:
+
+- **Unity:** the owner-provided Unity 2021.3.45f1 screenshot shows a 15-NPC stress-test run reporting 15/15 goals, 15/15 keys, and zero failures. The repository includes a Unity package, bridge, existing-NPC sample, and portable C# tests.
+- **Godot:** the owner-provided Godot 4 screenshot shows a running three-NPC demo. The repository includes a GDExtension and GDScript bridge; the documented typed bridge is currently 2D-oriented (`Node2D` / `CharacterBody2D`).
+
+These are meaningful runtime demonstrations, not blanket production certifications. Clean Editor/Play Mode, exported-player, target-platform, native loading/fallback, and reproducible performance qualification must be checked for the exact release target. See [Unity onboarding](docs/UNITY_DEVELOPER_ONBOARDING.md), [Godot integration](docs/community/GODOT_EXISTING_NPC_TUTORIAL.md), and [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md).
+
 ## Use the NPC runtime
 
 ```python
@@ -39,9 +50,9 @@ brain = NPCBrain(ticks_per_game_day=86400, seed=0)
 
 See [API Reference](docs/API_REFERENCE.md), [Architecture](docs/ARCHITECTURE.md), and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
-## Truth Verifier (synthetic validation; Week 6 pending)
+## Truth Verifier (synthetic validation; runtime shadow evaluation pending)
 
-The opt-in Truth Verifier evaluates a claim against the evidence explicitly supplied by its adapter. It does not independently establish that a source is authentic or reliable.
+The opt-in Truth Verifier evaluates a claim against evidence explicitly supplied by its adapter. It does not independently establish that a source is authentic or reliable.
 
 ### Implemented adapter scope
 
@@ -51,17 +62,17 @@ The opt-in Truth Verifier evaluates a claim against the evidence explicitly supp
 
 ### Verdicts
 
-- `TRUE`: the supplied, supported evidence meets the adapter's support rule.
-- `FALSE`: the supplied, supported evidence contradicts the claim.
+- `TRUE`: supplied, supported evidence meets the adapter's support rule.
+- `FALSE`: supplied, supported evidence contradicts the claim.
 - `UNKNOWN`: evidence is missing, insufficient, low-confidence, unsupported, or ambiguous.
 
-NPC and Agent return `UNKNOWN` when more than one observation shares the highest `observed_sequence`, even if the tied observations agree. Robot evaluates all claim-scoped readings: agreement can support `TRUE`; disagreement returns `UNKNOWN`.
+NPC and Agent return `UNKNOWN` when more than one observation shares the highest `observed_sequence`, even if tied observations agree. Robot evaluates all claim-scoped readings: agreement can support `TRUE`; disagreement returns `UNKNOWN`.
 
 ### Synthetic validation
 
 The frozen Al-Mudarra'a regression matched all 400 expected verdicts (400/400), and all 7 scored subcases passed their predeclared gates. The post-fix timing-attack tie case returned `UNKNOWN` in 8/8 cases. A 30-case sample agreed 30/30 with one reviewer's judgments; 370/400 cases were not human-reviewed.
 
-These are synthetic conformance results, not production accuracy, independent ground truth, or production certification. The confidence floor is not a universally calibrated probability. Week 6 runtime shadow evaluation remains pending, as does live GPT acceptance (skipped in CI because credentials were not configured).
+These are synthetic conformance results, not production accuracy, independent ground truth, or production certification. Week 6 runtime shadow evaluation remains pending, as does live GPT acceptance (skipped in CI when credentials are not configured).
 
 ### Out of scope
 
@@ -77,8 +88,8 @@ Benchmark results are workload-specific. The reported synthetic Spy Navigation c
 
 A returned `ALLOW` verdict means only that the configured provenance checks passed for that proposal. It does **not** establish semantic truth, calibrated trust, action safety, policy compliance beyond the checks actually implemented, or authorization to execute the action. The host application remains responsible for its own validation and execution controls.
 
-SQLite persistence and hash-chain verification after reopening are implemented, with database triggers blocking ordinary updates/deletes. This is not tamper-proof: a party able to alter the database schema or replace the database can rewrite local history. Full payload persistence, kernel-state restoration and deterministic replay are not implemented. External signed checkpoints, the complete Decision/Safety/Trust/Tabayyun contracts, a stable C ABI, and an enforced host execution gateway are also not implemented. Do not treat this reference implementation as tamper-proof, compliance-ready, or production-certified.
+SQLite persistence and hash-chain verification after reopening are implemented, with database triggers blocking ordinary updates/deletes. This is not tamper-proof: a party able to alter the database schema or replace the database can rewrite local history. Full payload persistence, kernel-state restoration and deterministic replay are not implemented. External signed checkpoints, the complete Decision/Safety/Trust/Tabayyun contracts, a stable C ABI, and an enforced host execution gateway are also not implemented. Do not treat this reference implementation as a completed tamper-proof audit system.
 
-## License and services
+## Licensing
 
-BURHAN follows an **open-source + paid-services** business model. The root project and Python package declare MIT for project-owned materials, while third-party components and separately noticed files retain their own terms. Important: the Unity package currently contains a separate proprietary notice whose relationship to the root MIT grant and historical grants remains unresolved; do not assume the entire repository or Unity package is uniformly open source until the rights review is complete. Planned paid services include integration, custom adapters, engineering, maintenance/support, training, and consulting—not exclusive access to MIT-covered code. Services are not yet commercially launched. See [LICENSE](LICENSE), [NOTICE](NOTICE), [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md), [Service Intake Checklist](docs/SERVICE_INTAKE_CHECKLIST.md), [Service Scope Template](docs/SERVICE_SCOPE_TEMPLATE.md), and [Rights Audit](docs/RIGHTS_AUDIT.md).
+The root project and Python package declare MIT for project-owned material. The Unity package has a separate proprietary notice whose relationship to root MIT and historical grants remains under review. Third-party components and separately noticed files retain their own terms. See [Rights Audit](docs/RIGHTS_AUDIT.md) before redistribution or commercial commitments.

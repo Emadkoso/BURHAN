@@ -1,106 +1,111 @@
 # BURHAN Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-18  
+**Product identity:** BURHAN (formerly SENTIENCE; legacy package, namespace, and source paths may still use `sentience`).  
 **Canonical branch:** `main`  
-**Main HEAD reviewed:** `58472eb84d92f772373a1c30055d22475f56ab60`  
-**Latest completed main CI inspected:** [Run #968](https://github.com/Emadkoso/Npc-brain-/actions/runs/50159547606) on the main HEAD above. Eight executable jobs passed; live GPT acceptance was skipped.  
-**Documentation candidate:** [PR #114](https://github.com/Emadkoso/Npc-brain-/pull/114), head `8f863e6f47f8ccd94b930c47e616c39a4c52d8f9). Its latest inspected SENTIENCE CI run [#989](https://github.com/Emadkoso/Npc-brain-/actions/runs/50171164513) passed eight executable jobs; live GPT acceptance was skipped. Its Spy benchmark run [#108](https://github.com/Emadkoso/Npc-brain-/actions/runs/50171165144) passed. These are PR-branch checks, not main-branch results. PR #114 remains open and draft.
+**Current release:** [v2.0.0](https://github.com/Emadkoso/BURHAN/releases/tag/v2.0.0)  
+**Latest verified main baseline available to this documentation update:** `e049d279d3bed9111c7efc54a9ae90526030d0b8` (merge of PR #140).  
+**Latest inspected CI evidence:** PR #140 head `9dd82b7...` passed BURHAN CI, Offline Validation, and the causal-pilot workflow's PR checks. The live-provider job was skipped for the PR event, as expected. These are checks on the PR head, not a new live-provider execution on the current main commit.
 
 ## ملخص بالعربية
 
-هذه الصفحة هي المرجع الموحد لحالة المشروع والأدلة. يجب التمييز بين الكود الموجود، واختبارات CI، والاختبارات التي أبلغ عنها مالك المشروع، واعتماد الإصدار الفعلي. نجاح CI لا يعني اعتمادًا إنتاجيًا أو تحسنًا مثبتًا في قدرات نموذج لغوي.
+هذه الصفحة هي المرجع الموحد لحالة BURHAN. تفرّق بين وجود الشيفرة، ونجاح الاختبارات الآلية، والعروض التي شغّلها مالك المشروع، واعتماد التكامل داخل محرك اللعبة. لا يُعدّ نجاح CI أو وجود صورة تشغيل اعتماداً إنتاجياً شاملاً.
 
 ## Product definition
 
-BURHAN contains two distinct runtimes:
+BURHAN is a local-first cognitive runtime and evidence-oriented toolkit with two distinct integration paths:
 
-1. **NPC Brain:** local decision runtime for game NPCs. It processes structured observations and returns proposed decisions; the host game validates and executes actions.
-2. **Universal Agent Brain:** middleware around a model supplied by the host application. It adds persistent TII-backed memory, retrieval, bounded tool orchestration, approval controls, and audit records. It is not itself a language model.
+1. **NPC Brain:** a local decision runtime for game NPCs. It consumes structured observations and proposes decisions; the host game validates and executes actions.
+2. **Universal Agent Brain:** middleware around a model supplied by the host application. It adds persistent memory, retrieval, bounded tool orchestration, approval controls, and audit records. It is not itself a foundation model.
 
-AL-MIZAN is an evidence-assessment component in the Python NPCBrain path. It does not independently authenticate sources or establish objective truth, and it is not a universal governance layer across every runtime.
+**AL-MIZAN** evaluates supplied evidence and provenance metadata under configured policy. It does not independently authenticate sources, establish objective truth, or operate as a universal governance layer across every runtime.
 
-Do not describe NPC Brain and Agent Brain as one model or claim that Agent Brain is equivalent to GPT, Claude, Gemini, or another foundation model.
+Do not describe BURHAN as a replacement for GPT, Claude, Gemini, or another foundation model.
 
 ## Current validation baseline
 
 | Area | Current evidence | Classification / boundary |
 |---|---|---|
-| Python SDK | Main CI #968 passed Python 3.9, 3.10, 3.11 and 3.12 jobs | CI-tested on the named versions |
-| Python distribution | Main CI #968 wheel/build and isolated install checks passed | Build/install tested; not every environment |
-| Agent Brain offline runtime | Main CI #968 includes focused tests, deterministic 1,000-task suite, and verified-feedback transfer benchmark | Scripted/offline contract evidence; not live-model uplift |
-| Agent Brain live model | Live GPT acceptance was skipped in main CI #968 | Live acceptance not established by that run |
-| Native C++ / C ABI | Native source, consumer tests, and lifecycle checks exist | Exact platform release qualification must be recorded separately |
-| Unity portable C# | C# semantic-memory lifecycle test passed in main CI #968 | Portable C# test; not Editor/Play Mode or built-player qualification |
-| Unity Editor / Play Mode | Project owner reports the earlier Editor/Play Mode issues resolved | Owner-reported completion; independent logs/artifacts and built-player qualification are not attached here |
-| Godot | Godot 2D bridge and extension source are present | Per-version/platform runtime and release qualification remain required |
-| Unreal Engine 5 | Community plugin/source material exists | No UBT/UHT or runtime qualification established |
-| NPC C# semantic memory | Bounded in-process structured facts | Do not claim persistence across process restarts without a verified serializer/restore contract |
-| Python NPC save/load | Python NPCBrain `to_dict()/from_dict()` path exists | Separate implementation-specific persistence path |
+| Python SDK | CI checks cover supported Python versions, including 3.9 and 3.12 | Automated CI evidence for the tested matrix |
+| Python distribution | Wheel/source build and isolated installation checks have passed in CI | Build/install tested; not every environment |
+| Agent Brain offline runtime | Offline suites and runtime contract tests are maintained | Scripted contract evidence; not general live-model uplift |
+| Agent Brain live model | Causal-memory pilot run #12 reported 20/20 PASS (A/B/C/D 5/5 each), Qwen 3.8 27B via Cerebras, 8,882 tokens | One bounded live pilot; not broad held-out generalization or proof of causal internal use |
+| Native C++ / C ABI | Native source, consumer tests, and lifecycle checks exist | Native test evidence; target-specific release qualification remains separate |
+| Unity portable C# | C# lifecycle and snapshot tests pass in CI | Portable .NET evidence; not equivalent to Unity Editor, Play Mode, or exported-player validation |
+| Unity runtime demo | Owner-provided Unity 2021.3.45f1 screenshot shows a 15-NPC stress-test run reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains | Owner-provided visual runtime evidence for that demo run; not an independently reproduced benchmark or production guarantee |
+| Unity package/integration | Unity package, bridge, and existing-NPC sample source are present | Integration implemented; exact Editor/Play Mode/export matrix still requires reproducible release evidence |
+| Godot runtime demo | Owner-provided Godot 4 demo screenshot shows three NPC status panels and a running scene | Owner-provided visual runtime evidence for that demo; not platform-wide or 3D qualification |
+| Godot integration | GDExtension and GDScript bridge source are present; documented bridge targets Node2D / CharacterBody2D | 2D integration path present; 3D path and target matrix are not established |
+| Unreal Engine | Community source/tutorial material exists | Source-level only; no engine build/runtime qualification established |
 
-### Main CI #968
+### Agent Brain live pilot boundary
 
-The inspected main-branch workflow run completed successfully on commit `58472eb84d92f772373a1c30055d22475f56ab60`. Eight executable jobs passed, covering the Python SDK matrix, distribution build/install checks, and the C# semantic-memory lifecycle check.
+The reported 20-trial pilot tested four bounded arms:
+- A: trusted stored-and-reloaded fact recall.
+- B: empty-memory abstention control.
+- C: explicit correction/supersession.
+- D: rejection of provenance-tagged untrusted evidence by the configured AL-MIZAN gate.
 
-The live GPT acceptance job was **skipped** because live credentials were not available to that workflow. A skipped job is not a pass and does not establish live-model behavior.
+The result was reported as 20/20 passing, with five trials per arm. It does **not** establish autonomous source-authenticity discovery, dense semantic retrieval quality, broad model uplift, or independently observable causal use of a memory record. The pilot's D arm tests an existing provenance gate.
 
-### Pull request evidence policy
+## Unity and Godot release status
 
-Checks on open pull requests apply only to the exact head commit tested. They do not change the main-branch evidence baseline until the corresponding changes are merged. Read each PR's latest workflow runs and skipped jobs before using its results.
+The project has working engine integration implementations and owner-provided runtime demonstrations. The images are valid evidence that those particular demos ran; they do not establish a complete production support matrix.
 
-### Engine runtime status
+**Unity:** the owner-provided screenshot identifies Unity 2021.3.45f1 and reports a 15-NPC scenario passing. The repository also contains a Unity package, runtime bridge, sample adapter, portable C# tests, and snapshot DTO contract. Production qualification still requires clean-project package installation, Edit Mode and Play Mode logs, an existing-NPC integration test, native plugin loading/fallback checks, exported-player execution, lifecycle/error tests, and reproducible performance measurements on declared hardware.
 
-The project owner reports that Unity Editor and Play Mode issues have been resolved. This is recorded as owner-reported completion; it is not represented as an independently inspected test artifact. Built-player and platform-specific release qualification remain separate gates.
+**Godot:** the owner-provided screenshot shows a Godot 4 demo with Guard, Scout, and Runner status. The repository contains a GDExtension and GDScript bridge. The documented typed attachment is 2D-oriented (`Node2D` / `CharacterBody2D`); a `Node3D` / `CharacterBody3D` adapter is not established. Production qualification requires a clean import, headless and graphical run, exported-project execution, native extension loading/fallback, lifecycle tests, and a declared OS/architecture/version matrix.
 
-The Godot 2D bridge and extension source are present, but this does not establish qualification for every Godot version, platform, or 3D integration. Unreal remains source-only without engine build/runtime evidence.
+Do not claim all Unity or Godot versions, platforms, 3D workflows, or exported builds are supported until each is tested and its artifacts are retained.
 
-## Open-source licensing and paid-services model
+## CI evidence policy
 
-The project owner selected **open source + paid services** on 2026-12-18. The repository-root LICENSE and Python package metadata declare MIT for project-owned material. Third-party components, bundled binaries, assets, and separately noticed files remain under their own terms.
+- A CI result applies to the exact commit and jobs that ran.
+- A skipped job is not a pass.
+- Portable .NET tests do not prove Unity Editor or Play Mode behavior.
+- A Godot extension compile does not prove that a project imports, loads, and runs correctly in the target editor and exported game.
+- Owner-provided screenshots are labeled as owner-provided runtime evidence, not independent qualification.
+- Historical benchmark results retain their original scenarios, hardware, seeds, source revision, and measurement method.
 
-The Unity package currently carries a separate proprietary LICENSE/NOTICE. Its relationship to root MIT, historical Apache-2.0 grants, public source availability, and previous distributions remains unresolved. Do not claim the entire repository or Unity package is uniformly open source until qualified review resolves the boundary. Do not remove or rewrite existing license notices as a shortcut.
+## Licensing and distribution
 
-The intended revenue streams are integration, custom adapters, engineering/customization, maintenance/support, training, and consulting—not exclusive access to MIT-covered code. These services are not yet commercially launched; contracting, invoicing, support operations, and service capacity are not established by the available evidence. Any future customer contract and financial/legal commitments require a legally authorized adult/business operator and qualified legal review.
+The root project and Python package declare MIT for project-owned material. The Unity package has a separate proprietary LICENSE/NOTICE whose relationship to root MIT, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved. Third-party components, assets, binaries, and separately noticed files retain their own terms.
 
-The full rights audit remains incomplete: file-level chain-of-title, historical distribution review, native binary provenance, dependency/SBOM resolution, and exact deliverable inspection remain open. No paid proprietary software release, exclusive license, or closed-source package is authorized under the adopted model.
+The adopted direction is open source plus paid engineering services, not exclusive control over MIT-covered source. The rights audit remains incomplete: file-level chain of title, historical distribution review, native binary provenance, resolved dependency/SBOM inventory, and exact deliverable inspection remain open. Do not promise a commercial deliverable, exclusive license, production SLA, or paid support before the legal, technical, and operational gates are closed. Any commercial arrangement requires a legally authorized business operator and qualified legal review.
 
-See [Service Business Model](SERVICE_BUSINESS_MODEL.md), [Commercial Product Plan](COMMERCIAL_PRODUCT_PLAN.md), and [Rights Audit](RIGHTS_AUDIT.md).
+See [Rights Audit](RIGHTS_AUDIT.md), [Commercial Technical Audit](COMMERCIAL_TECHNICAL_AUDIT.md), and [Service Business Model](SERVICE_BUSINESS_MODEL.md).
 
 ## Published release inventory
 
-- `v1.5.2` is published as a GitHub release without attached binary assets.
-- `v1.0.1` is a historical release with a ZIP asset. Its old title and included commercial-license materials do not establish that the archive is rights-cleared under the current model. Preserve the artifact and prior recipient rights; include it in the historical distribution and rights review.
-- The current release manifest remains `publish_ready: false`.
+- [v2.0.0](https://github.com/Emadkoso/BURHAN/releases/tag/v2.0.0) is the current public release.
+- Do not infer that a source release includes ready-to-use binaries for every OS, architecture, or engine.
+- Historical releases and archives remain subject to the rights and provenance review.
+- The current release manifest and commercial readiness gates must be checked before promising downloadable production packages.
 
-## Claims that are not established
+## Claims not established
 
 - BURHAN is not a standalone language model and has not been shown to outperform general-purpose LLMs.
-- No broad held-out paired live-model evaluation currently establishes that Agent Brain improves a model's general reasoning or task success.
-- A deterministic offline benchmark validates only the runtime contracts it covers, not live provider behavior or autonomous learning.
-- Historical benchmark figures are specific to their source revision, scenarios, hardware, seeds, and methodology; they are not universal performance guarantees.
-- The synthetic 200-NPC measurement is group simulation throughput, not rendered Unity FPS.
+- The bounded 20/20 live pilot is not broad evidence of general Agent Brain uplift.
+- AL-MIZAN does not independently prove source authenticity or objective truth.
+- A Unity screenshot does not establish a production-ready package for all Unity targets.
+- A Godot 4 screenshot does not establish all Godot versions, platforms, or 3D support.
+- The Unity 15-NPC timing is a result shown by that demo run, not a hardware-independent performance guarantee.
 - Portable C# compilation is not Unity Editor, Play Mode, or built-player acceptance.
-- Godot source is not proof of 3D support or cross-platform release qualification.
-- Unreal source files are not proof of a working engine integration.
 - A successful CI run is not production-readiness certification.
-- A public repository or a release asset is not proof of complete rights clearance.
+- Public availability is not proof of complete rights clearance.
 
 ## Documentation authority
 
-Use these files as canonical references:
-
-- [Architecture](ARCHITECTURE.md) — system boundaries and component relationships.
+- [Architecture](ARCHITECTURE.md) — system boundaries.
 - [API Reference](API_REFERENCE.md) — public API contracts.
-- [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — Agent runtime behavior and host responsibilities.
-- [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
-- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and validation evidence.
-- [Known Limitations](KNOWN_LIMITATIONS.md) — current limitations and unverified work.
+- [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and evidence classes.
+- [Known Limitations](KNOWN_LIMITATIONS.md) — limitations and unverified work.
+- [Unity Developer Onboarding](UNITY_DEVELOPER_ONBOARDING.md) — Unity integration path.
+- [Godot Existing-NPC Tutorial](community/GODOT_EXISTING_NPC_TUTORIAL.md) — Godot integration path.
 - [Rights Audit](RIGHTS_AUDIT.md) — component licensing and distribution constraints.
-- [Service Business Model](SERVICE_BUSINESS_MODEL.md) — adopted commercial model.
-- [Performance and Scalability Report](PERFORMANCE_SCALABILITY_REPORT.md) — historical measurements and methodology.
-- [ABI and Lifecycle Reference](ABI_LIFECYCLE_REFERENCE.md) — native ABI and decision lifecycle.
 
-The root CHANGELOG.md is the canonical change history. docs/CHANGELOG.md is historical material and must not become a competing source of release truth.
+The root CHANGELOG.md is the canonical change history. `docs/CHANGELOG.md` is historical material.
 
 ## Update policy
 
-When a validation claim changes, update this page and the relevant detailed reference in the same change set. Record the exact commit SHA, workflow run, job outcome, target, and whether a check was skipped. Keep owner-reported checks distinct from independent evidence. Keep historical measurements labeled as historical; do not silently promote them to current results.
+When evidence changes, update this page and the affected engine guide/matrix in the same change set. Record exact commit, engine version, OS/architecture, test command, exit code, and retained artifacts. Keep owner-reported evidence separate from independently reproducible results.
