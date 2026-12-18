@@ -58,7 +58,7 @@ def test_low_confidence_tool_result_returns_unknown():
 
 
 def test_confidence_above_threshold_allows_comparison():
-    evidence = _bundle(_evidence(1, {"file": "X", "content": "Y"}, 0.8))
+    evidence = _bundle(_evidence(1, {"status": "success", "result": {"file": "X", "content": "Y"}}, 0.8))
     assert AgentTruthVerifier().verify(_claim(), evidence) is TruthVerdict.TRUE
 
 
