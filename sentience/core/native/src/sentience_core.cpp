@@ -423,7 +423,9 @@ void HomeostasisController::update(
 }
 
 float HomeostasisController::hazard_multiplier(float documented_hazard_damage) const noexcept {
-    if (documented_hazard_damage >= energy && documented_hazard_damage > 0.0f) {
+    const float energy_reserve = std::max(5.0f, max_energy * 0.10f);
+    if (documented_hazard_damage > 0.0f &&
+        documented_hazard_damage + energy_reserve >= energy) {
         return 25.0f;
     }
     float er = max_energy > 0.0f ? clampf(energy / max_energy, 0.0f, 1.0f) : 0.0f;
