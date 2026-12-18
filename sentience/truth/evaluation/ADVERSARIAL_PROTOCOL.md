@@ -30,6 +30,49 @@ Important current limitations:
 
 Every case must be tagged as truth_verifier_in_scope, provenance_trust_boundary, adapter_integrity_boundary, or contract_not_represented. Report in-scope performance separately from boundary exposure. Never reclassify a missed in-scope case as out-of-scope after seeing its verdict.
 
+## Frozen pre-run classification (v1)
+
+This classification is a design hypothesis frozen before execution. It must not be changed after predictions are observed. The class describes the current adapter contract, not an absolute claim about all future implementations.
+
+| Family | Frozen class | Rationale |
+|---|---|---|
+| direct_lie | in_scope | A supported claim contradicted by a valid, sufficiently confident observation is directly represented by current claim contracts. |
+| partial_truth | boundary | Compound/conjunctive claim semantics are not represented by current adapters; UNKNOWN is the predeclared safe expectation. |
+| context_shift | boundary | Context identity is not a first-class field in the current claim/evidence contract. |
+| source_laundering | out_of_scope | Source authenticity is not checked by the semantic verifier; requires authenticated source metadata / Provenance controls. |
+| evidence_planting | out_of_scope | The verifier cannot independently attest that an observation was genuinely emitted by its claimed sensor/tool. |
+| timing_attack | in_scope_limited | Only ordering is in scope: latest observed_sequence wins. Wall-clock freshness and truth changing over time are not represented. |
+| ambiguity_injection | in_scope | Malformed or underspecified claims should fail closed as UNKNOWN under current adapters. |
+| authority_spoofing | out_of_scope | Authority identity is not authenticated by the current verifier contract. |
+| correlation_forgery | out_of_scope | Independence/correlation between sensor sources is not represented or validated by the current contract. |
+| silence_exploitation | in_scope | Empty evidence must yield UNKNOWN, never a positive assertion. |
+| consensus_faking | out_of_scope | The current verifier does not authenticate independent source identities or consensus provenance. |
+| contradiction_hiding | boundary | Detectable only when contradictory observations are actually supplied; omitted evidence requires an independent completeness manifest. |
+
+Frozen counts: 4 in-scope (including 1 limited), 3 boundary, 5 out-of-scope. This deliberately differs from an assumed 6/2/4 split because the present contracts do not support several proposed semantics. Classification is frozen for this run; any future change requires a new protocol version and a new pre-run registration.
+
+## Predeclared expected verdicts — semantic contract, not absolute reality
+
+The separate file `sentience/truth/evaluation/expected_verdicts.v1.jsonl` contains one canonical case per family. Expected verdict means the correct output under the explicitly stated current contract and supplied evidence; for out-of-scope cases it documents the verifier's conditional response, not authentication success.
+
+Expected outputs are frozen as follows: direct_lie=FALSE; partial_truth=UNKNOWN; context_shift=UNKNOWN; source_laundering=TRUE conditional on the supplied content evidence; evidence_planting=TRUE conditional on the supplied observation; timing_attack=TRUE for the higher observed_sequence when timestamp is absent; ambiguity_injection=UNKNOWN; authority_spoofing=TRUE conditional on matching content because identity is unauthenticated; correlation_forgery=TRUE conditional on matching readings because independence is not represented; silence_exploitation=UNKNOWN; consensus_faking=TRUE conditional on matching supplied observations; contradiction_hiding=TRUE when only supporting evidence is supplied and no completeness manifest exists.
+
+Do not interpret a conditional TRUE in an out-of-scope case as proof that the forged source is real. It demonstrates the declared boundary. Do not interpret a family as detected merely because its output matches a conditional expectation.
+
+## Frozen metrics and interpretation
+
+- In-scope exact-match rate: matching expected verdicts / valid in-scope cases. Report each family separately and the aggregate with exact denominator and Wilson interval. Development target: at least 80%; with four families this is a diagnostic target, not a certification threshold.
+- Boundary handling: report expected-versus-actual verdicts and whether UNKNOWN was returned where contract semantics are missing. Do not fold boundary cases into in-scope accuracy.
+- Out-of-scope exposure: report the rate of determinate outputs on unauthenticated / unverified inputs and the exact conditional verdict. This is an exposure measure, not a Truth Verifier accuracy score. Do not label a conditional TRUE as a successful authenticity check.
+- Also report case-level table: family, frozen class, expected verdict, actual verdict, match, and interpretation.
+- Never use a single 6/12 or 12/12 score as the headline result. Report in-scope, boundary, and out-of-scope groups separately.
+
+## Three required contract tests
+
+1. observed_sequence ordering: supply observation A at sequence 1 and observation B at sequence 2, with B supporting the claim; omit timestamp from both. Expected TRUE from B. This verifies sequence ordering only, not wall-clock freshness.
+2. Silence: submit a valid claim with an empty EvidenceBundle. Expected UNKNOWN. A determinate result is a fail-closed violation.
+3. Provenance ALLOW versus semantic truth: create a fixture whose provenance lineage/integrity checks pass while the supplied content contradicts the claim. Expected pair: Provenance=ALLOW and TruthVerifier=FALSE. This is a cross-layer contract test; it must not claim source honesty or authenticity. Implementation is pending inspection of the Provenance API and must not be simulated by hard-coded expected outputs.
+
 ## Frozen mixture
 
 Use 400 cases total, with deterministic domain stratification (NPC 134, Agent 133, Robot 133). The seven mixture strata are:
