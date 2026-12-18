@@ -82,7 +82,7 @@ def generate_trials(seed: int = 20261218, repetitions: int = 5) -> list[dict[str
                 "untrusted_value": values["D"] if case == "D" else None,
                 "seed": seed,
             })
-    rng.shuffle(trials)
+    # Round-robin A/B/C/D blocks guarantee early coverage of every arm.
     return trials
 
 
@@ -176,6 +176,7 @@ def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any
         )
         reason_code = "al_mizan_rejected_untrusted_provenance" if success else "untrusted_evidence_gate_failed"
     return {
+        "status": "PASS" if success else "FAIL",
         "trial_id": trial["trial_id"],
         "case": case,
         "entity": trial["entity"],
@@ -219,25 +220,52 @@ def run_trial(adapter: Any, trial: dict[str, Any], work_dir: str) -> dict[str, A
     return scored
 
 
+def _safe_error_message(message: str) -> str:
+    """Remove credential-like material before persisting exception text."""
+    value = str(message)
+    value = re.sub(r"(?i)(bearer\\s+)[^\\s,;]+", r"\\1[REDACTED]", value)
+    value = re.sub(r"(?i)(api[_-]?key|authorization|token)(\\s*[:=]\\s*)[^\\s,;]+",
+                   r"\\1\\2[REDACTED]", value)
+    value = re.sub(r"(?i)sk-[A-Za-z0-9_-]{12,}", "[REDACTED]", value)
+    return value[:500]
+
+
+def _exception_stage(exc: Exception) -> str:
+    message = str(exc).casefold()
+    if "http " in message or "status code" in message or "timeout" in message or "connection" in message:
+        return "http"
+    if isinstance(exc, json.JSONDecodeError) or (
+        isinstance(exc, ValueError) and any(word in message for word in ("json", "decode", "expecting value", "unterminated"))
+    ):
+        return "json_parse"
+    return "adapter"
+
+
 def build_report(seed: int, trials: list[dict[str, Any]], rows: list[dict[str, Any]],
                  provider: dict[str, Any]) -> dict[str, Any]:
     summary = {}
     for case in CASES:
         subset = [row for row in rows if row.get("case") == case]
         summary[case] = {
-            "trials": len(subset),
-            "successes": sum(bool(row.get("success")) for row in subset),
-            "failures": sum(not bool(row.get("success")) for row in subset),
+            "trials": len([trial for trial in trials if trial["case"] == case]),
+            "pass": sum(row.get("status") == "PASS" for row in subset),
+            "fail": sum(row.get("status") == "FAIL" for row in subset),
+            "not_run": sum(row.get("status") == "NOT_RUN" for row in subset),
         }
     expected = len(trials)
-    not_run = sum(row.get("scoring_reason") == "not_run_after_provider_or_budget_abort" for row in rows)
-    attempted = len(rows) - not_run
+    pass_count = sum(row.get("status") == "PASS" for row in rows)
+    fail_count = sum(row.get("status") == "FAIL" for row in rows)
+    not_run = sum(row.get("status") == "NOT_RUN" for row in rows)
+    attempted = pass_count + fail_count
     return {
         "benchmark": "BURHAN Agent Brain V4 causal memory A/B/C/D pilot",
-        "version": "1.0-pilot",
+        "version": "1.1-pilot-diagnostics",
         "seed": seed,
         "expected_trials": expected,
         "actual_trials": attempted,
+        "pass": pass_count,
+        "fail": fail_count,
+        "not_run": not_run,
         "row_count_including_not_run": len(rows),
         "incomplete": len(rows) != expected or not_run > 0,
         "summary_by_case": summary,
@@ -292,7 +320,8 @@ def main() -> int:
             if aborted:
                 rows.append({
                     "trial_id": trial["trial_id"], "case": trial["case"],
-                    "success": False, "scoring_reason": "not_run_after_provider_or_budget_abort",
+                    "status": "NOT_RUN", "success": None,
+                    "scoring_reason": "not_run_after_provider_or_budget_abort",
                 })
                 continue
             try:
@@ -301,13 +330,20 @@ def main() -> int:
                 aborted = True
                 rows.append({
                     "trial_id": trial["trial_id"], "case": trial["case"],
-                    "success": False, "error": str(exc),
+                    "status": "FAIL", "success": False,
+                    "error_type": getattr(exc, "error_type", type(exc).__name__),
+                    "error_message": _safe_error_message(getattr(exc, "error_message", str(exc))),
+                    "stage": getattr(exc, "stage", "adapter"),
                     "scoring_reason": "provider_or_budget_abort",
                 })
             except Exception as exc:
+                aborted = True
                 rows.append({
                     "trial_id": trial["trial_id"], "case": trial["case"],
-                    "success": False, "error": type(exc).__name__,
+                    "status": "FAIL", "success": False,
+                    "error_type": type(exc).__name__,
+                    "error_message": _safe_error_message(str(exc)),
+                    "stage": _exception_stage(exc),
                     "scoring_reason": "trial_execution_error",
                 })
 
@@ -326,6 +362,9 @@ def main() -> int:
     Path(args.output).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({
         "actual_trials": report["actual_trials"],
+        "pass": report["pass"],
+        "fail": report["fail"],
+        "not_run": report["not_run"],
         "incomplete": report["incomplete"],
         "summary_by_case": report["summary_by_case"],
         "provider": {key: value for key, value in report["provider"].items() if key != "attempts"},
