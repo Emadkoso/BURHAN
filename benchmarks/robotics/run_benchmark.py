@@ -179,7 +179,7 @@ def paired_success_ci(rows, baseline, scenario):
     return (sum(diffs)/len(diffs),pct(boot,.025),pct(boot,.975))
 
 def main():
-    lib=ROOT/"sentience/core/native/build/libsentience_core.so"
+    lib=ROOT/"burhan/core/native/build/libsentience_core.so"
     if not lib.is_file(): raise SystemExit(f"Native library missing: {lib}")
     started=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     try: commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
