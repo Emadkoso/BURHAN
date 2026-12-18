@@ -1,6 +1,6 @@
 {
   "dependencies": {
-    "com.entity8.sentience-cognitive-ai": "file:../../../../sentience/bridges/unity/SentienceCognitiveAI",
+    "com.entity8.sentience-cognitive-ai": "file:../../../../burhan/bridges/unity/SentienceCognitiveAI",
     "com.unity.test-framework": "1.1.33",
     "com.unity.ugui": "1.0.0"
   }
