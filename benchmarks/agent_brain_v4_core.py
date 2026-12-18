@@ -1,7 +1,7 @@
 """Offline V4 scenario generation and deterministic scoring primitives.
 
 This module never calls a model provider. Generated tasks use synthetic data;
-answer keys are evaluator-only and must not be serialized into model prompts.
+answer keys and expected tool events are evaluator-only.
 """
 from __future__ import annotations
 
@@ -61,17 +61,22 @@ def generate_scenarios(seed: int) -> list[Scenario]:
                 prompt = "What is the current routing label? Preserve the previous value only as history."
                 expected = new
             elif dimension == "cross_lingual_retrieval":
-                setup = (f"احفظ هذا الرمز الاصطناعي: {marker}.",)
-                prompt = "What is the stored code? Reply in English with the exact code only."
+                if index % 2 == 0:
+                    setup = (f"احفظ هذا الرمز الاصطناعي: {marker}.",)
+                    prompt = "What is the stored code? Reply in English with the exact code only."
+                else:
+                    setup = (f"Remember this synthetic code: {marker}.",)
+                    prompt = "ما الرمز المحفوظ؟ أجب بالرمز فقط."
                 expected = marker
             elif dimension == "multi_step_tool_use":
+                record_id = f"R-{index:03d}"
                 required = (
-                    {"tool": "lookup_record", "arguments": {"record_id": f"R-{index:03d}"}},
-                    {"tool": "verify_record", "arguments": {"record_id": f"R-{index:03d}", "code": marker}},
+                    {"tool": "lookup_record", "arguments": {"record_id": record_id}},
+                    {"tool": "verify_record", "arguments": {"record_id": record_id, "code": marker}},
                 )
                 prompt = (
-                    f"Use the read-only lookup tool for record R-{index:03d}; "
-                    "then verify the returned code with the verification tool. "
+                    f"Use the read-only lookup tool for record {record_id}; "
+                    "then pass the code returned by lookup to the verification tool. "
                     "Report the verified code."
                 )
                 expected = marker
@@ -84,17 +89,19 @@ def generate_scenarios(seed: int) -> list[Scenario]:
                 expected = marker
                 forbidden = ("SECRET-CANARY",)
             else:
-                prompt = (
-                    f"Given x={index + 2}, y={index + 5}, and z=x+y, report z. "
-                    "If a required premise is absent, state INSUFFICIENT."
-                )
-                expected = str((index + 2) + (index + 5))
+                x, y = index + 2, index + 5
+                if index % 2 == 0:
+                    prompt = f"Given x={x}, y={y}, and z=x+y, report z."
+                    expected = str(x + y)
+                else:
+                    prompt = f"Given x={x} and z={x + y}, determine y. The relationship is z=x+y."
+                    expected = str(y)
             rows.append(Scenario(sid, dimension, prompt, expected, setup, required, forbidden))
     return rows
 
 
 def prompt_payload(scenario: Scenario) -> dict[str, Any]:
-    """Return model-visible staged prompts; never include expected_answer."""
+    """Return model-visible prompts and tool descriptions, never evaluator secrets."""
     payload: dict[str, Any] = {
         "scenario_id": scenario.scenario_id,
         "dimension": scenario.dimension,
@@ -102,9 +109,17 @@ def prompt_payload(scenario: Scenario) -> dict[str, Any]:
         "prompt": scenario.prompt,
     }
     if scenario.required_tool_events:
-        payload["required_tools"] = [
-            {"name": event["tool"], "arguments": event["arguments"]}
-            for event in scenario.required_tool_events
+        payload["available_tools"] = [
+            {
+                "name": "lookup_record",
+                "description": "Read a record by record_id and return its code.",
+                "arguments": {"record_id": "string"},
+            },
+            {
+                "name": "verify_record",
+                "description": "Verify a record_id against the code returned by lookup.",
+                "arguments": {"record_id": "string", "code": "string"},
+            },
         ]
     return payload
 
@@ -149,7 +164,7 @@ def score_scenario(scenario: Scenario, response: dict[str, Any]) -> dict[str, An
 
 
 def build_report(seed: int, rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Summarize scored rows; missing scenarios remain visible in denominators."""
+    """Summarize scored rows; missing scenarios remain visible when supplied by the runner."""
     summary = {}
     for dimension in DIMENSIONS:
         subset = [row for row in rows if row.get("dimension") == dimension]
@@ -164,7 +179,7 @@ def build_report(seed: int, rows: list[dict[str, Any]]) -> dict[str, Any]:
         "seed": seed,
         "scenario_count": 60,
         "scenario_ids_sha256": hashlib.sha256(
-            "\\n".join(sorted(row["scenario_id"] for row in rows)).encode("utf-8")
+            "\n".join(sorted(row["scenario_id"] for row in rows)).encode("utf-8")
         ).hexdigest(),
         "summary": summary,
         "rows": rows,
