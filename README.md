@@ -1,4 +1,6 @@
-# SENTIENCE (v1.5.2)
+# SENTIENCE (v1.7.0)
+
+**Release notes:** [v1.7.0](release/v1.7.0.md)
 **Local cognitive runtime for game NPCs and structured agents.**
 
 SENTIENCE adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Your game or application remains responsible for validating and executing actions.

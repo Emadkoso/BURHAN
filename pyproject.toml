@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sentience-npc"
-version = "1.5.2"
+version = "1.7.0"
 description = "Open-source cognitive runtime for game NPCs and structured agents, with paid integration and engineering services offered separately."
 readme = "README.md"
 requires-python = ">=3.9"

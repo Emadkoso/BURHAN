@@ -1,4 +1,4 @@
-## Unreleased — Truth Verifier (synthetic validation; Week 6 pending)
+## v1.7.0 — Provenance-aware Runtime + Truth Verifier (synthetic validation; Week 6 pending)
 
 - Add the shared `TruthVerifier` contract with `TRUE`, `FALSE`, and `UNKNOWN` verdicts, typed claims, and explicit evidence bundles.
 - Add NPC (`cell_state`), Agent (`file_content`), and Robot (`cell_state` / `obstacle_present`) adapters. The verifier is opt-in and evaluates only the evidence supplied to it.

@@ -1,7 +1,7 @@
 {
   "FileVersion": 3,
   "Version": 1,
-  "VersionName": "1.5.2",
+  "VersionName": "1.7.0",
   "FriendlyName": "SENTIENCE Cognitive AI",
   "Description": "Zero-dependency C++17 AAA NPC cognitive architecture (Beliefs, Homeostasis, Anti-Stuck, Budgeted A*/BFS, Lite Mode, Time-Slicing).",
   "Category": "AI",

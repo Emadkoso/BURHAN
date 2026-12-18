@@ -1,4 +1,4 @@
-# Limitations & Honest Scope (v1.5.2)
+# Limitations & Honest Scope (v1.7.0)
 
 **Evidence baseline:** see [Project Status](PROJECT_STATUS.md). Performance figures in this report are historical measurements tied to the named harness and hardware; they are not current release guarantees.
 
