@@ -1,3 +1,10 @@
+## Unreleased — Al-Mudarra'a adversarial generator
+
+- Freeze the Truth Verifier adversarial scope at 4 in-scope families, 0 boundary families, and 8 diagnostic-only out-of-scope families.
+- Add seven independently scored in-scope subcases, including four explicit timing-order cases; a subcase passes at 80% exact-match and the development gate is at least 5/7 passing subcases.
+- Add a deterministic 400-case blind-input generator, separate construction-facts sidecar, and independent expected-label derivation; preserve SHA-256 manifests and a pre-prediction 30-case review sample.
+- Keep generator isolated from Truth Verifier imports and expected labels. CI checks reproducibility and label separation only; it does not run adversarial predictions or claim verifier success.
+
 - Expand Week 5 synthetic Truth Verifier evaluation to 1,500 cases (400 balanced + 100 prevalence cases per domain), add 95% Wilson intervals, per-case failure taxonomy, and a predeclared coverage-first threshold tradeoff under precision/FPR gates. Synthetic results remain distinct from production claims.\n\n- Add a reproducible Week 5 synthetic Truth Verifier evaluation harness: 600 cases across balanced and 70/30 cohorts, frozen seed, per-case JSONL, SHA-256 dataset hash, three evidence-confidence-floor sensitivity points, and explicit coverage/decided-accuracy/FPR metrics. Synthetic results are not production accuracy claims.
 
 - Add a Robot Truth Verifier that evaluates multiple normalized cell-reading observations, returns UNKNOWN on credible disagreement or low-confidence readings, and fails closed if non-cell modalities (for example IMU) enter a claim-scoped bundle; the domain adapter must filter modalities before bundling. The shared ABC and EvidenceBundle remain unchanged; add fourteen focused acceptance tests.
