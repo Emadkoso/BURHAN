@@ -225,7 +225,7 @@ def test_known_lethal_hazard_is_not_a_planning_or_cached_path_target():
     brain = NativeNPCBrain(seed=27, budget=BudgetConfig(max_belief_size=100))
     try:
         command = brain.step(WorldObservation(
-            step=0, position=start, energy=35, max_energy=100,
+            step=0, position=start, energy=46.6, max_energy=100,
             visible_cells=cells, active_goal=goal,
         ))
         assert command.target != hazard
