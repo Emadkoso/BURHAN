@@ -92,3 +92,18 @@ The host retains authority over game actions, user identity, provider credential
 - **Agent Brain:** development preview; no production certification and no broad real-model capability claim.
 
 For exact current CI and component classifications, see [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), and [Known Limitations](KNOWN_LIMITATIONS.md).
+
+
+## Robotics v1.1 fail-closed navigation and ablation controls
+
+The native BeliefStore treats absent and explicitly UNKNOWN cells as non-traversable. Frontier exploration can move only to a known-free cell adjacent to unknown space; it never emits the unknown neighbor as the movement target. If no known-safe frontier is reachable, the planner waits rather than assuming unknown space is open.
+
+Directly observed hard obstacles are retained in a sparse safety-obstacle cache outside belief consolidation. A direct later observation may clear a dynamic obstacle entry. If the cache reaches its configured capacity, a safety-overflow latch blocks navigation until episode reset. Known hazards are treated as non-traversable when documented damage plus a conservative energy reserve reaches current energy.
+
+The C ABI size is unchanged; two previously reserved config bytes now control independent ablations:
+- reserved[0]: disable retained map memory (current observation frame only).
+- reserved[1]: disable source-trust claim processing and source calibration.
+
+Python BudgetConfig exposes these as enable_memory and enable_trust. These controls are independent; lite_mode is not an ablation. Disabling map memory does not disable source-trust state.
+
+These controls do not create a complete robot safety controller. The game/robot host still owns sensing, localization, footprint-aware collision checking, braking, emergency stop, and actuation. The v1.1 benchmark is deterministic grid simulation only.
