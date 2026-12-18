@@ -1,5 +1,6 @@
 ## Unreleased — Agent Brain V4 offline evaluation core
 
+- Add a paired V4 live runner for Agent Brain versus raw-model control, including staged memory writes, unrelated turns, fresh-instance recall, deterministic tool handlers, provider usage capture, failure-preserving denominators, and an explicit `--confirm-live-run` gate. Its tests use fake adapters and make no provider calls.
 - Harden V4 model-visible tool metadata so expected verification codes remain evaluator-only; add bidirectional Arabic/English retrieval cases and varied constrained-reasoning tasks.
 - Add deterministic generation of 60 synthetic scenarios across six evaluation dimensions, with evaluator-only answer keys and separate memory setup/recall stages.
 - Add offline prompt export and response scoring, including ordered tool-event checks, critical-failure markers, and explicit missing-response accounting.
