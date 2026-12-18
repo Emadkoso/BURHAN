@@ -230,7 +230,7 @@ def test_provider_429_aborts_pair_without_retrying_other_cases():
     )
     assert report["budget"]["requests_used"] == 1
     assert report["budget"]["abort_reason"].startswith("provider rate/quota error")
-    assert report["live_provider_calls"] == 0
+    assert report["live_provider_calls"] == 1
     assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
 
 
