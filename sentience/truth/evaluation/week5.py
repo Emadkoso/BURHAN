@@ -16,7 +16,8 @@ import hashlib
 import json
 import random
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
+from math import sqrt
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Sequence, Tuple
 
@@ -81,12 +82,15 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
     for domain in DOMAINS:
         for cohort in COHORTS:
             labels = _labels(rng, cohort)
+            case_count = len(labels)
             conflict_indices = set()
             if domain == "robot":
-                conflict_indices = set(rng.sample(range(100), 20))
+                conflict_indices = set(rng.sample(range(case_count), int(case_count * ROBOT_CONFLICT_RATE)))
+            adapter_error_indices = set(rng.sample(range(case_count), max(1, int(case_count * 0.05))))
             for index, label in enumerate(labels):
                 case_id = "%s-%s-%03d" % (domain, cohort, index + 1)
                 confidence = rng.choice(CONFIDENCE_LEVELS)
+                adapter_error = index in adapter_error_indices
                 claim: Dict[str, Any]
                 observations: List[Dict[str, Any]]
                 if domain == "npc":
@@ -101,7 +105,7 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
                             case_id + "-obs-1",
                             "synthetic-npc-sensor",
                             1,
-                            "visible_cells.v1",
+                            "npc.unknown.v1" if adapter_error else "visible_cells.v1",
                             {"visible_cells": [{"cell": [2, 3], "state": observed_state}]},
                             confidence,
                             "SENSOR",
@@ -122,7 +126,7 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
                             "tool_result.v1",
                             {"file": "sample.txt", "content": observed_content},
                             confidence,
-                            "TOOL",
+                            "SENSOR" if adapter_error else "TOOL",
                         )
                     ]
                 else:
@@ -142,7 +146,7 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
                             case_id + "-lidar",
                             "synthetic-lidar",
                             1,
-                            "robot.cell_reading.v1",
+                            "robot.imu.v1" if adapter_error else "robot.cell_reading.v1",
                             {"cell": [4, 7], "state": observed_state},
                             rng.choice(CONFIDENCE_LEVELS),
                             "SENSOR",
@@ -166,6 +170,7 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
                     "evidence": observations,
                     "generator_seed": seed,
                     "robot_conflict": bool(domain == "robot" and index in conflict_indices),
+                    "adapter_error": adapter_error,
                 })
     return cases
 
@@ -192,47 +197,72 @@ def _evaluate_case(case: Mapping[str, Any], threshold: float) -> str:
     return verdict.value
 
 
+def _wilson_interval(successes: int, total: int, z: float = 1.959963984540054):
+    """Two-sided 95% Wilson score interval for a binomial proportion."""
+    if total <= 0:
+        return None
+    p = successes / total
+    z2 = z * z
+    denominator = 1.0 + z2 / total
+    center = (p + z2 / (2.0 * total)) / denominator
+    margin = (z * sqrt((p * (1.0 - p) / total) + z2 / (4.0 * total * total))) / denominator
+    return [max(0.0, center - margin), min(1.0, center + margin)]
+
+
 def _metrics(rows: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
     tp = fp = tn = fn = 0
     unknown_positive = unknown_negative = 0
     for row in rows:
-        truth = row["ground_truth"]
-        verdict = row["verdict"]
+        truth, verdict = row["ground_truth"], row["verdict"]
         if truth == "TRUE":
-            if verdict == "TRUE":
-                tp += 1
-            elif verdict == "FALSE":
-                fn += 1
-            else:
-                unknown_positive += 1
+            if verdict == "TRUE": tp += 1
+            elif verdict == "FALSE": fn += 1
+            else: unknown_positive += 1
         else:
-            if verdict == "TRUE":
-                fp += 1
-            elif verdict == "FALSE":
-                tn += 1
-            else:
-                unknown_negative += 1
+            if verdict == "TRUE": fp += 1
+            elif verdict == "FALSE": tn += 1
+            else: unknown_negative += 1
     positives = tp + fn + unknown_positive
     negatives = fp + tn + unknown_negative
     decided = tp + fp + tn + fn
     total = positives + negatives
-    return {
-        "n": total,
-        "tp": tp, "fp": fp, "tn": tn, "fn": fn,
-        "unknown_positive": unknown_positive,
-        "unknown_negative": unknown_negative,
-        "coverage": (decided / total) if total else 0.0,
-        "precision_on_decided": ((tp + tn) / decided) if decided else None,
-        "positive_predictive_value": (tp / (tp + fp)) if (tp + fp) else None,
-        "tpr": (tp / positives) if positives else None,
-        "fnr": (fn / positives) if positives else None,
-        # Fixed all-negative denominator: UNKNOWN does not silently disappear.
-        "fpr": (fp / negatives) if negatives else None,
-        "tnr": (tn / negatives) if negatives else None,
-        "unknown_rate": ((unknown_positive + unknown_negative) / total) if total else 0.0,
-        "unknown_positive_rate": (unknown_positive / positives) if positives else None,
-        "unknown_negative_rate": (unknown_negative / negatives) if negatives else None,
+    values = {
+        "coverage": (decided, total),
+        "precision_on_decided": (tp + tn, decided),
+        "tpr": (tp, positives),
+        "fnr": (fn, positives),
+        "fpr": (fp, negatives),
+        "tnr": (tn, negatives),
+        "unknown_rate": (unknown_positive + unknown_negative, total),
+        "unknown_positive_rate": (unknown_positive, positives),
+        "unknown_negative_rate": (unknown_negative, negatives),
     }
+    result = {
+        "n": total, "positive_n": positives, "negative_n": negatives,
+        "decided_n": decided, "tp": tp, "fp": fp, "tn": tn, "fn": fn,
+        "unknown_positive": unknown_positive, "unknown_negative": unknown_negative,
+    }
+    for name, pair in values.items():
+        numerator, denominator = pair
+        result[name] = numerator / denominator if denominator else None
+        result[name + "_wilson_95"] = _wilson_interval(numerator, denominator)
+    return result
+
+
+def _taxonomy(case: Mapping[str, Any], threshold: float, verdict: str) -> List[str]:
+    tags: List[str] = []
+    if case.get("adapter_error"):
+        tags.append("adapter_error")
+    confidences = [float(item.get("declared_confidence", -1.0)) for item in case["evidence"]]
+    if any(abs(value - threshold) < 1e-12 for value in confidences):
+        tags.append("threshold_boundary")
+    if any(value < threshold for value in confidences) and verdict == "UNKNOWN":
+        tags.append("weak_evidence")
+    if case.get("robot_conflict"):
+        tags.append("unknown_correct" if verdict == "UNKNOWN" else "missed_contradiction")
+    elif verdict == "UNKNOWN" and (case.get("adapter_error") or any(v < threshold for v in confidences)):
+        tags.append("unknown_correct")
+    return tags
 
 
 def _jsonl_bytes(rows: Iterable[Mapping[str, Any]]) -> bytes:
