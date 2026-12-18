@@ -16,11 +16,23 @@ def test_generator_is_deterministic_and_balanced():
             for dimension in DIMENSIONS} == {dimension: 10 for dimension in DIMENSIONS}
 
 
-def test_model_payload_never_contains_answer_key():
+def test_memory_scenarios_separate_setup_from_recall_prompt():
+    scenarios = generate_scenarios(17)
+    for dimension in ("long_horizon_persistence", "knowledge_updates_conflicts",
+                      "cross_lingual_retrieval"):
+        scenario = next(row for row in scenarios if row.dimension == dimension)
+        payload = prompt_payload(scenario)
+        assert scenario.setup_prompts
+        assert payload["setup_prompts"] == list(scenario.setup_prompts)
+        assert scenario.expected_answer not in scenario.prompt
+        assert "expected_answer" not in payload
+
+
+def test_model_payload_never_contains_answer_key_field():
     scenario = generate_scenarios(17)[0]
     payload = prompt_payload(scenario)
     assert "expected_answer" not in payload
-    assert scenario.expected_answer not in str(payload)
+    assert set(payload) == {"scenario_id", "dimension", "setup_prompts", "prompt"}
 
 
 def test_tool_use_requires_exact_order_and_arguments():
