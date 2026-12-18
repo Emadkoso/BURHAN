@@ -202,7 +202,7 @@ def test_openai_compatible_adapter_normalizes_legacy_function_call(monkeypatch):
         def read(self, size=-1):
             return json.dumps({"choices": [{
                 "message": {"content": None, "function_call": {
-                    "name": "lookup_status", "arguments": "{\\"key\\": \\"value\\"}",
+                    "name": "lookup_status", "arguments": '{"key": "value"}',
                 }}
             }]}).encode()
 
