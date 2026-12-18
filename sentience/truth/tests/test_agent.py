@@ -74,3 +74,17 @@ def test_contract_and_verdict_ignore_claim_source_and_provenance():
     assert verifier.supports_claim_type("cell_state") is False
     evidence = _bundle(_evidence(1, {"file": "X", "content": "Y"}, source_id="untrusted-tool"))
     assert verifier.verify(_claim(source_id="liar"), evidence) is TruthVerdict.TRUE
+
+
+def test_conflicting_observations_with_equal_latest_sequence_return_unknown():
+    first = _evidence(5, {"file": "X", "content": "Y"})
+    second = _evidence(5, {"file": "X", "content": "Z"}, source_id="other-tool-run")
+    assert AgentTruthVerifier().verify(_claim(), _bundle(first, second)) is TruthVerdict.UNKNOWN
+
+
+def test_equal_latest_sequence_is_ambiguous_even_if_input_order_is_reversed():
+    first = _evidence(5, {"file": "X", "content": "Y"})
+    second = _evidence(5, {"file": "X", "content": "Z"}, source_id="other-tool-run")
+    verifier = AgentTruthVerifier()
+    assert verifier.verify(_claim(), _bundle(first, second)) is TruthVerdict.UNKNOWN
+    assert verifier.verify(_claim(), _bundle(second, first)) is TruthVerdict.UNKNOWN
