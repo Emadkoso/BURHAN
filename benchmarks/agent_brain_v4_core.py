@@ -154,7 +154,7 @@ def _answer_match_diagnostics(answer: str, expected: str) -> dict[str, Any]:
             reason = "negation_detected"
         elif re.fullmatch(r"[A-Z0-9]+(?:-[A-Z0-9]+)*", expected_clean, re.IGNORECASE):
             tokens = re.findall(r"(?<![A-Za-z0-9-])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?![A-Za-z0-9-])", cleaned)
-            codes = [token for token in tokens if any(ch.isdigit() for ch in token) or "-" in token]
+            codes = [token for token in tokens if any(ch.isdigit() for ch in token) or "-" in token or token.isupper()]
             if len(codes) != 1:
                 reason = "multiple_or_missing_code_tokens"
             elif codes[0].casefold() != expected_clean.casefold():

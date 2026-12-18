@@ -177,3 +177,14 @@ def test_normalized_answer_match_rejects_negation_and_conflicting_codes():
     assert negated["answer_match_reason"] == "negation_detected"
     assert not conflicting["normalized_match"]
     assert conflicting["answer_match_reason"] == "negation_detected"
+
+
+def test_normalized_answer_match_rejects_alternative_uppercase_code_without_negation():
+    scenario = next(row for row in generate_scenarios(20261218)
+                    if row.scenario_id == "long_horizon_persistence-01")
+    result = score_scenario(
+        scenario,
+        {"answer": f"The archive code is {scenario.expected_answer}; alternate: ABC."},
+    )
+    assert not result["normalized_match"]
+    assert result["answer_match_reason"] == "multiple_or_missing_code_tokens"
