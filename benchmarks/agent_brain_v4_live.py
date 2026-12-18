@@ -376,8 +376,14 @@ def run_benchmark(
             "critical_failure": row.get("critical_failure", False),
         } for row in rows if row["condition"] == "agent_brain"
     ])
+    is_live_adapter = isinstance(budgeted.adapter, OpenAICompatibleChatAdapter)
     report.update({
-        "benchmark": "BURHAN Agent Brain V4 paired live benchmark",
+        "benchmark": "BURHAN Agent Brain V4 paired benchmark",
+        "evaluation_mode": "live_provider" if is_live_adapter else "offline_fake_adapter",
+        "benchmark_evidence_class": (
+            "live_model_evaluation" if is_live_adapter
+            else "offline_smoke_wiring_check_not_scientific_quality_evidence"
+        ),
         "qualification_note": "Live provider evaluation only; fake-adapter tests are offline smoke/wiring checks, not scientific quality evidence.",
         "query_type_summary": {
             query_type: {
@@ -398,6 +404,15 @@ def run_benchmark(
             "abort_reason": abort_reason,
         },
         "conditions": list(CONDITIONS),
+        "model_fairness": {
+            "single_shared_adapter": True,
+            "same_model_id": True,
+            "same_temperature": getattr(budgeted.adapter, "temperature", None),
+            "same_per_request_output_token_cap": getattr(budgeted.adapter, "max_tokens", None),
+            "same_allowlisted_tool_fixtures": True,
+            "same_global_request_and_token_budget": True,
+        },
+        "issue_80_status": "open_and_unresolved_by_this_benchmark",
         "repetitions": repetitions,
         "expected_condition_executions": expected,
         "actual_condition_executions": len(rows),
@@ -415,9 +430,12 @@ def run_benchmark(
             for key in ("prompt_tokens", "completion_tokens", "total_tokens")
         },
         "rows": rows,
-        "qualification": "live_paired_benchmark_completed" if len(rows) == expected
-            and not any(row.get("error") for row in rows)
-            else "live_paired_benchmark_incomplete_or_errors",
+        "qualification": (
+            "live_paired_benchmark_completed" if is_live_adapter
+            and len(rows) == expected and not any(row.get("error") for row in rows)
+            else "offline_smoke_wiring_check_only" if not is_live_adapter
+            else "live_paired_benchmark_incomplete_or_errors"
+        ),
     })
     return report
 
