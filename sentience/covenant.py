@@ -16,6 +16,7 @@ ABI_VERSION = 2
 SOURCE_KINDS = frozenset({"SENSOR", "MODEL", "TOOL", "MEMORY", "HUMAN", "SIMULATOR"})
 INTEGRITY_STATES = frozenset({"UNKNOWN", "VERIFIED", "FAILED"})
 VERDICT_STATES = frozenset({"ALLOW", "REJECT", "REVISE", "INDETERMINATE"})
+MAX_PROVENANCE_DEPTH = 10
 
 
 def _nonempty(value: str, name: str) -> str:
@@ -191,6 +192,20 @@ class CovenantKernel:
         integrity = prov.get("integrity_status", "UNKNOWN")
         if integrity not in INTEGRITY_STATES:
             raise ValueError("invalid provenance integrity_status")
+        parents = prov.get("parent_observation_ids", [])
+        if not isinstance(parents, list) or any(not isinstance(parent, str) or not parent.strip() for parent in parents):
+            raise ValueError("parent_observation_ids must be a list of non-empty observation IDs")
+        if len(set(parents)) != len(parents):
+            raise ValueError("duplicate provenance parent reference")
+        if oid in parents:
+            raise ValueError("provenance cycle detected")
+        if any(parent not in self._observations for parent in parents):
+            raise ValueError("provenance parent reference does not resolve")
+        parent_depths = [self._provenance_depth(parent, set()) for parent in parents]
+        provenance_depth = 1 + max(parent_depths, default=0)
+        if provenance_depth > MAX_PROVENANCE_DEPTH:
+            raise ValueError("provenance chain exceeds maximum depth of 10")
+        prov["parent_observation_ids"] = list(parents)
         record = {
             "observation_id": oid,
             "source_id": source,
@@ -205,6 +220,22 @@ class CovenantKernel:
         self._record("OBSERVATION", record, monotonic_time_ns)
         self._observations[oid] = record
         return json.loads(json.dumps(record, ensure_ascii=False, allow_nan=False))
+
+
+    def _provenance_depth(self, observation_id: str, visiting: set) -> int:
+        """Return graph depth while defensively detecting cycles in stored state."""
+        if observation_id in visiting:
+            raise ValueError("provenance cycle detected")
+        observation = self._observations.get(observation_id)
+        if observation is None:
+            raise ValueError("provenance parent reference does not resolve")
+        next_visiting = set(visiting)
+        next_visiting.add(observation_id)
+        parents = observation["provenance"].get("parent_observation_ids", [])
+        return 1 + max(
+            (self._provenance_depth(parent, next_visiting) for parent in parents),
+            default=0,
+        )
 
     def propose(
         self,
