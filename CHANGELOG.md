@@ -1,3 +1,11 @@
+## Unreleased — Agent Brain provider response normalization
+
+- Normalize OpenAI-compatible native `tool_calls` and legacy `function_call` response envelopes when message text content is absent.
+- Add regression coverage for native and legacy tool-call response shapes.
+- Preserve explicit failure for responses containing neither text nor a usable tool call.
+
+**Limitations:** Historical Cerebras schema failures have not yet been tied to these exact response shapes. The Agent Brain T03 empty-arguments issue remains under investigation; no live provider requests were made.
+
 ## Unreleased — Agent Brain v3 benchmark infrastructure
 
 - Add a frozen 30-task paired evaluation dataset covering persistent memory, deterministic tool use, and self-contained reasoning.
