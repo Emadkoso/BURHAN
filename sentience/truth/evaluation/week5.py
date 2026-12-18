@@ -30,10 +30,11 @@ from sentience.truth import (
 )
 
 SEED = 20261218
+# These are evidence-confidence floors, not calibrated claim-probability cutoffs.
 THRESHOLDS: Tuple[Tuple[str, float], ...] = (
-    ("lenient_0.65_0.35", 0.65),
-    ("baseline_0.75_0.25", 0.75),
-    ("strict_0.85_0.15", 0.85),
+    ("confidence_floor_0.65", 0.65),
+    ("confidence_floor_0.75", 0.75),
+    ("confidence_floor_0.85", 0.85),
 )
 DOMAINS = ("npc", "agent", "robot")
 COHORTS = ("balanced_50_50", "realistic_70_30")
@@ -257,7 +258,7 @@ def _write_svg(path: Path, metrics: Mapping[str, Mapping[str, Any]]) -> None:
         points.append((x, y, label))
     parts = [
         '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">' % (width, height, width, height),
-        '<rect width="100%%" height="100%%" fill="white"/>',
+        '<rect width="100%" height="100%" fill="white"/>',
         '<text x="360" y="28" text-anchor="middle" font-family="sans-serif" font-size="18">Coverage vs precision on decided cases</text>',
         '<path d="M %d %d V %d H %d" fill="none" stroke="black"/>' % (left, top, top + plot_h, left + plot_w),
     ]
@@ -331,6 +332,8 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
         "cases_per_domain_per_cohort": 100,
         "thresholds": [{"name": n, "value": v} for n, v in THRESHOLDS],
         "robot_conflict_rate_per_cohort": ROBOT_CONFLICT_RATE,
+        "threshold_semantics": "minimum per-observation declared_confidence; not calibrated claim probability and no separate TRUE/FALSE probability thresholds",
+        "blind_review": "not performed; requires an independent reviewer",
         "metrics": {},
     }
     for domain in DOMAINS:
@@ -344,7 +347,7 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
 
     # Acceptance gates apply to the predeclared balanced discrimination cohort
     # at the baseline threshold. Sensitivity thresholds are reported separately.
-    baseline = "baseline_0.75_0.25"
+    baseline = "confidence_floor_0.75"
     gates = {}
     for domain in DOMAINS:
         m = report["metrics"][domain]["balanced_50_50"][baseline]
