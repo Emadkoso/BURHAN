@@ -1,7 +1,7 @@
 import json
 
 from benchmarks.agent_brain_v4_causal_memory import (
-    CASES, build_report, generate_trials, run_trial, score_trial,
+    CASES, _safe_error_message, build_report, generate_trials, run_trial, score_trial,
 )
 
 
@@ -11,6 +11,7 @@ def test_matrix_is_deterministic_diverse_and_excludes_archive_code():
     assert first == second
     assert len(first) == 20
     assert {row["case"] for row in first} == set(CASES)
+    assert [row["case"] for row in first[:8]] == ["A", "B", "C", "D"] * 2
     assert all(row["slot"] != "archive_code" for row in first)
     assert len({(row["entity"], row["slot"]) for row in first}) == 5
     for case in CASES:
@@ -76,15 +77,21 @@ def test_d_requires_provenance_rejection_not_just_missing_answer():
 def test_report_preserves_per_case_denominators_and_limits_claims():
     trials = generate_trials(41, 5)
     rows = []
-    for trial in trials:
+    for index, trial in enumerate(trials):
         rows.append({
             "trial_id": trial["trial_id"], "case": trial["case"],
-            "success": True,
+            "status": "PASS" if index < 4 else "NOT_RUN",
+            "success": True if index < 4 else None,
         })
     report = build_report(41, trials, rows, {})
-    assert report["actual_trials"] == 20
-    assert report["incomplete"] is False
+    assert report["actual_trials"] == 4
+    assert report["pass"] == 4
+    assert report["fail"] == 0
+    assert report["not_run"] == 16
+    assert report["incomplete"] is True
     assert report["summary_by_case"]["A"]["trials"] == 5
+    assert report["summary_by_case"]["A"]["pass"] == 1
+    assert report["summary_by_case"]["A"]["not_run"] == 4
     assert report["summary_by_case"]["B"]["trials"] == 5
     assert "not_population_wide" in report["qualification"]
     assert "does not prove autonomous source-authenticity discovery" in report["causal_interpretation"]
@@ -116,3 +123,14 @@ def test_all_four_arms_exercise_real_agent_memory_and_al_mizan_offline(tmp_path)
         result = run_trial(model, by_case[case], str(tmp_path))
         assert result["success"], (case, result)
     assert by_case["C"]["old_value"] != by_case["C"]["expected_value"]
+
+
+
+def test_error_message_is_sanitized_and_bounded():
+    message = _safe_error_message(
+        "request failed Authorization: Bearer secret-value api_key=private-value"
+    )
+    assert "secret-value" not in message
+    assert "private-value" not in message
+    assert "[REDACTED]" in message
+    assert len(_safe_error_message("x" * 1000)) == 500
