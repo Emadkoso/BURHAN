@@ -1,0 +1,10 @@
+{
+  "name": "BURHAN.MovementExecutor.PlayModeTests",
+  "references": [
+    "Sentience.CognitiveAI.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
