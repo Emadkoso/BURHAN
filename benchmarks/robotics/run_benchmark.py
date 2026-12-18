@@ -82,7 +82,7 @@ def episode(system,seed,scenario):
     is_sentience=system.startswith("sentience_")
     brain=NativeNPCBrain(seed=seed,budget=native_budget) if is_sentience else None
     pos=START; gi=tick=length=blocked_n=stalls=replans=0
-    times=[]; native_ticks=[]; native_nodes=[]; blocked_events=[]; failure=None
+    times=[]; native_ticks=[]; integration_ms=[]; native_nodes=[]; blocked_events=[]; failure=None
     ds=None; pending_ms=0.0; last_event="none"; trust_score=0.35
     planning_blocked=set(blocked)
     if system=="dstar_lite_trust" and scenario=="spoofed_stale_occupancy":
@@ -123,7 +123,7 @@ def episode(system,seed,scenario):
                 p=shortest_path(pos,goal,blocked,W,H,True); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             else:
                 nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick,scenario,last_event)
-                native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
+                native_ticks.append(float(native_cmd.tick_time_ms)); integration_ms.append(max(0.0,wrapper_ms-float(native_cmd.tick_time_ms))); native_nodes.append(int(native_cmd.nodes_expanded))
             elapsed=wrapper_ms if system.startswith("sentience_") else (time.perf_counter_ns()-t)/1e6
             if system in ("dstar_lite","dstar_lite_trust"):
                 elapsed+=pending_ms; pending_ms=0.0
@@ -158,6 +158,10 @@ def episode(system,seed,scenario):
             "latency_p50_ms":pct(times,.5),"latency_p95_ms":pct(times,.95),
             "latency_p99_ms":pct(times,.99),"decision_count":len(times),
             "native_tick_mean_ms":statistics.fmean(native_ticks) if native_ticks else None,
+            "native_tick_sd_ms":statistics.stdev(native_ticks) if len(native_ticks)>1 else (0.0 if native_ticks else None),
+            "native_tick_p50_ms":pct(native_ticks,.5),"native_tick_p95_ms":pct(native_ticks,.95),"native_tick_p99_ms":pct(native_ticks,.99),
+            "integration_overhead_estimate_mean_ms":statistics.fmean(integration_ms) if integration_ms else None,
+            "integration_overhead_estimate_p50_ms":pct(integration_ms,.5),"integration_overhead_estimate_p95_ms":pct(integration_ms,.95),"integration_overhead_estimate_p99_ms":pct(integration_ms,.99),
             "native_nodes_expanded_total":sum(native_nodes) if native_nodes else None}
     finally:
         if brain is not None: del brain
@@ -207,8 +211,8 @@ def main():
             fmt=lambda x:"n/a" if x is None else f"{x:.4f}"
             lines.append(f"| {system} | {sc} | {rate:.1f}% | {fmt(statistics.fmean(vals('latency_mean_ms')) if vals('latency_mean_ms') else None)} | {fmt(statistics.fmean(vals('latency_p95_ms')) if vals('latency_p95_ms') else None)} | {fmt(statistics.fmean(vals('latency_p99_ms')) if vals('latency_p99_ms') else None)} | {fmt(statistics.fmean(vals('suboptimality_ratio')) if vals('suboptimality_ratio') else None)} | {sum(r['blocked_action_count'] for r in g)} |")
     lines += ["","## Latency distribution (milliseconds)","",
-        "| System | Scenario | Mean | SD | p50 | p95 | p99 | Native core tick mean |",
-        "|---|---|---:|---:|---:|---:|---:|---:|"]
+        "| System | Scenario | Wrapper mean | Wrapper p50 | Wrapper p95 | Wrapper p99 | Native mean | Native p50 | Native p95 | Native p99 | Est. integration p50 | Est. integration p95 | Est. integration p99 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for system in SYSTEMS:
         for sc in SCENARIOS:
             group=[r for r in rows if r["system"]==system and r["scenario"]==sc]
@@ -217,7 +221,7 @@ def main():
                 values=[r[key] for r in group if r[key] is not None]
                 return statistics.fmean(values) if values else None
             fmt=lambda value: "n/a" if value is None else f"{value:.4f}"
-            cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_sd_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms")]
+            cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms","native_tick_p50_ms","native_tick_p95_ms","native_tick_p99_ms","integration_overhead_estimate_p50_ms","integration_overhead_estimate_p95_ms","integration_overhead_estimate_p99_ms")]
             lines.append("| " + system + " | " + sc + " | " + " | ".join(cells) + " |")
     lines += ["","## Paired task-success differences vs SENTIENCE",""]
     for sc in SCENARIOS:
