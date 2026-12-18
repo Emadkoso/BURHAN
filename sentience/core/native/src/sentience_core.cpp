@@ -184,8 +184,9 @@ bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key, float hazard_m
     const BeliefCell* c = cells.find(key);
     /* Fail closed: absent or explicitly unknown cells are not traversable. */
     if (!c || c->tile_type == SENTIENCE_TILE_UNKNOWN) return false;
-    /* Low-confidence claims are evidence candidates, never traversable space. */
-    if (c->source_type == 1 && c->confidence < 0.45f) return false;
+    /* Source-only claims are evidence, never executable occupancy. Even a highly
+       trusted claim cannot make an unobserved cell traversable. */
+    if (c->source_type == 1) return false;
     if (c->tile_type == SENTIENCE_TILE_WALL || c->tile_type == SENTIENCE_TILE_PIT) return false;
     /* A known hazard whose observed damage meets/exceeds available energy is not traversable. */
     if (c->tile_type == SENTIENCE_TILE_HAZARD && hazard_multiplier >= 25.0f) return false;
@@ -572,6 +573,25 @@ const Navigator::SearchSlot* Navigator::peek_slot(uint64_t key) const noexcept {
     }
 }
 
+float Navigator::risk_assessment(int32_t x, int32_t y, const BeliefStore& beliefs) const noexcept {
+    /* Trust affects ranking only. It never changes is_passable() and therefore
+       cannot turn unknown/source-only cells into executable space. */
+    if (budget_.reserved[2] != 0) return 0.0f;
+    float risk = 0.0f;
+    for (int d = 0; d < 4; ++d) {
+        const BeliefCell* evidence = beliefs.get(x + DIRS[d][0], y + DIRS[d][1]);
+        if (!evidence || evidence->source_type != 1 || evidence->sign_source_id < 0) continue;
+        float severity = 0.0f;
+        if (evidence->tile_type == SENTIENCE_TILE_HAZARD) severity = 8.0f;
+        else if (evidence->tile_type == SENTIENCE_TILE_PIT || evidence->tile_type == SENTIENCE_TILE_WALL) severity = 6.0f;
+        else if (evidence->tile_type == SENTIENCE_TILE_DOOR || evidence->tile_type == SENTIENCE_TILE_GATE) severity = 2.0f;
+        if (severity > 0.0f) {
+            risk += severity * clampf(beliefs.get_source_trust(evidence->sign_source_id), 0.05f, 0.95f);
+        }
+    }
+    return std::min(risk, 12.0f);
+}
+
 float Navigator::cell_cost(
     int32_t x, int32_t y, const BeliefStore& beliefs,
     float hazard_multiplier, const AntiStuckMonitor& anti_stuck, int32_t step
@@ -579,7 +599,7 @@ float Navigator::cell_cost(
     if (anti_stuck.is_blacklisted(x, y, step)) return 100.0f;
     const BeliefCell* c = beliefs.get(x, y);
     if (!c) return 1.25f;
-    float cost = 1.0f;
+    float cost = 1.0f + risk_assessment(x, y, beliefs);
     if (c->tile_type == SENTIENCE_TILE_HAZARD || c->overlay == SENTIENCE_OVERLAY_FIRE) {
         float dmg = c->observed_damage > 0.0f ? c->observed_damage : 5.0f;
         cost += dmg * hazard_multiplier;
@@ -1707,8 +1727,9 @@ bool valid_budget(const SentienceBudgetConfig& budget) {
            budget.max_belief_size >= 0 &&
            budget.re_plan_interval >= 0 &&
            budget.local_uncertainty_radius >= 0 &&
-           std::all_of(std::begin(budget.reserved), std::end(budget.reserved),
-                       [](uint8_t value) { return value == 0; });
+           budget.reserved[0] <= 1 &&
+           budget.reserved[1] <= 1 &&
+           budget.reserved[2] <= 1;
 }
 
 void write_budget(StateWriter& writer, const SentienceBudgetConfig& budget) {
@@ -1731,7 +1752,7 @@ bool read_budget(StateReader& reader, SentienceBudgetConfig& budget) {
         return false;
     }
     for (uint8_t& reserved : budget.reserved) {
-        if (!reader.u8(reserved) || reserved != 0) return false;
+        if (!reader.u8(reserved) || reserved > 1) return false;
     }
     return valid_budget(budget);
 }

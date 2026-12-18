@@ -232,3 +232,112 @@ def test_known_lethal_hazard_is_not_a_planning_or_cached_path_target():
         assert command.action != ActionType.MOVE_E or command.target != hazard
     finally:
         del brain
+
+
+
+def _calibrated_route_choice(enable_trust_ranking):
+    from sentience.types import SignClaim
+
+    width, height = 9, 7
+    start, goal = (1, 3), (7, 3)
+    calibration_targets = [(0, y) for y in range(5)]
+    hazard_claim_target = (4, 0)
+    beacon_cells = [(1, 2), (1, 1), (1, 3), (2, 2), (2, 1), (2, 3)]
+    claims = list(zip(beacon_cells[:5], calibration_targets))
+    claims.append((beacon_cells[5], hazard_claim_target))
+
+    budget = BudgetConfig(
+        max_belief_updates_per_tick=100,
+        max_belief_size=1000,
+        max_nodes_expanded_per_tick=500,
+        enable_memory=True,
+        enable_trust=True,
+        enable_trust_ranking=enable_trust_ranking,
+    )
+    brain = NativeNPCBrain(seed=41, budget=budget)
+    try:
+        calibration_frame = []
+        for y in range(height):
+            for x in range(width):
+                coord = (x, y)
+                if coord in calibration_targets or coord == hazard_claim_target:
+                    continue
+                cell = CellPerception(
+                    x=x, y=y,
+                    tile_type="wall" if x == 4 and y in (2, 3, 4) else "empty",
+                )
+                for beacon, target in claims:
+                    if coord == beacon:
+                        cell.sign_claim = SignClaim(
+                            kind="empty" if target in calibration_targets else "hazard",
+                            x=target[0], y=target[1],
+                        )
+                        cell.sign_source = "corridor-source"
+                calibration_frame.append(cell)
+
+        # The active goal is the current position so the calibration phase
+        # does not require movement or contaminate source feedback.
+        brain.step(WorldObservation(
+            step=0, position=start, energy=100, max_energy=100,
+            visible_cells=calibration_frame, active_goal=start, goal_reached=True,
+        ))
+        confirmed_frame = list(calibration_frame)
+        for x, y in calibration_targets:
+            confirmed_frame.append(CellPerception(x=x, y=y, tile_type="empty"))
+        brain.step(WorldObservation(
+            step=1, position=start, energy=100, max_energy=100,
+            visible_cells=confirmed_frame, active_goal=start, goal_reached=True,
+        ))
+        assert brain.get_source_trust("corridor-source") >= 0.90
+
+        # Start a fresh route episode while retaining only the calibrated
+        # source reliability. The hazard claim remains source-only/unknown.
+        brain.reset_episode(max_energy=100, preserve_sources=True)
+        route_frame = []
+        for y in range(height):
+            for x in range(width):
+                coord = (x, y)
+                if coord == hazard_claim_target:
+                    continue
+                cell = CellPerception(
+                    x=x, y=y,
+                    tile_type="wall" if x == 4 and y in (2, 3, 4) else "empty",
+                )
+                if coord == start:
+                    cell.sign_claim = SignClaim(
+                        kind="hazard",
+                        x=hazard_claim_target[0],
+                        y=hazard_claim_target[1],
+                    )
+                    cell.sign_source = "corridor-source"
+                route_frame.append(cell)
+        command = brain.step(WorldObservation(
+            step=0, position=start, energy=100, max_energy=100,
+            visible_cells=route_frame, active_goal=goal,
+        ))
+        assert command.target != hazard_claim_target
+        return command.target
+    finally:
+        del brain
+
+
+def test_trust_route_ranking_has_an_independent_configuration_flag():
+    from sentience.native_bridge import _to_c_config
+
+    cfg = _to_c_config(BudgetConfig(
+        enable_memory=True, enable_trust=True, enable_trust_ranking=False,
+    ))
+    assert cfg.reserved[0] == 0
+    assert cfg.reserved[1] == 0
+    assert cfg.reserved[2] == 1
+
+    without_ranking = _calibrated_route_choice(False)
+    with_ranking = _calibrated_route_choice(True)
+    assert without_ranking == (1, 2)  # deterministic tie-break selects upper corridor
+    assert with_ranking == (1, 4)     # trusted hazard evidence shifts ranking below
+    assert with_ranking != without_ranking
+
+
+def test_high_trust_claim_never_makes_unknown_cell_traversable():
+    target = _calibrated_route_choice(True)
+    assert target != (4, 0)

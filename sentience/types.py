@@ -153,6 +153,7 @@ class BudgetConfig:
     local_uncertainty_radius: int = 5
     enable_memory: bool = True
     enable_trust: bool = True
+    enable_trust_ranking: bool = True
 
 
 @dataclass

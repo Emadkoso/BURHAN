@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Separate source-trust calibration from trust-based route-risk ranking with a third native configuration flag; source-only claims remain non-traversable even at high trust. Add a deterministic corridor regression test proving trust can alter route ranking without changing the unknown-cell safety invariant.
+
 - Robotics benchmark v1.1 work in progress: fail-closed handling for unknown/forgotten/low-confidence cells, a sparse non-consolidated obstacle cache with fail-closed capacity latch, independent map-memory and source-trust ablation flags, and a spoofed occupancy evaluation protocol with a D* Lite + Simple Trust baseline. Not yet qualified for merge or release.
 
 

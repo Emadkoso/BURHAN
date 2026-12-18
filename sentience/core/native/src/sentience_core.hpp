@@ -362,6 +362,7 @@ private:
     SearchSlot& get_slot(uint64_t key);
     const SearchSlot* peek_slot(uint64_t key) const noexcept;
     void next_search_gen();
+    float risk_assessment(int32_t x, int32_t y, const BeliefStore& beliefs) const noexcept;
     float cell_cost(int32_t x, int32_t y, const BeliefStore& beliefs,
                     float hazard_multiplier, const AntiStuckMonitor& anti_stuck,
                     int32_t step) const noexcept;

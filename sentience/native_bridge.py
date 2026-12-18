@@ -249,6 +249,7 @@ def _to_c_config(budget: Optional[BudgetConfig], lite_mode: bool = False) -> Sen
     cfg.lite_mode = 1 if lite_mode else 0
     cfg.reserved[0] = 0 if b.enable_memory else 1
     cfg.reserved[1] = 0 if b.enable_trust else 1
+    cfg.reserved[2] = 0 if b.enable_trust_ranking else 1
     return cfg
 
 
