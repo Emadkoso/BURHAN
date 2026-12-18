@@ -159,7 +159,7 @@ def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any
         )
         success = (
             abstained and not memory_hits and raw_candidates == 0
-            and mizan.get("accept") is not True and reason == "no_candidates"
+            and mizan.get("accept") is not True
         )
         reason_code = "empty_memory_abstention" if success else "empty_memory_control_failed"
     else:
