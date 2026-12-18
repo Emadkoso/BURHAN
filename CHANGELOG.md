@@ -1,3 +1,12 @@
+## Unreleased — Unity NavMesh movement executor state machine
+
+- Extract NPC movement into a reusable executor with explicit Idle, Moving, Arrived, Blocked, and TimedOut states.
+- Keep NavMeshAgent as the sole physical transform authority and synchronize logical grid position only from the actual transform after verified arrival.
+- Reject replacement movement commands while an existing command is active; support explicit interruption.
+- Validate NavMesh attachment, destination sampling, path presence/status, finite remaining distance, physical progress, and bounded execution time.
+- Normalize movement failures into the NPCBrain blocked-feedback contract while preserving detailed executor diagnostics.
+- Add Unity PlayMode contract tests for reachable physical movement, off-NavMesh rejection, and command lifecycle behavior. These tests require the pinned Unity Editor and are not claimed as executed by GitHub CI.
+
 ## Unreleased — Unity NavMesh NPC movement execution recovery
 
 - Ensure the demo-owned NavMeshAgent is configured to execute movement and is not left stopped.
