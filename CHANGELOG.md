@@ -1,9 +1,17 @@
+## Unreleased — Unity semantic-memory snapshot persistence contract
+
+- Add versioned, Unity-serializable snapshot DTOs plus `CaptureSnapshot()` / `FromSnapshot()` for the C# `SemanticMemoryStore`.
+- Preserve active facts, bounded supersession history, provenance, confidence, conflict state, and competing evidence across host-managed save/reload.
+- Reject unsupported versions, malformed records, duplicate keys, and inconsistent conflict metadata rather than silently accepting corrupted state.
+- Keep durable file I/O host-owned; the runtime store performs no file or network access. Native C++ ABI and NPC action/planning behavior remain unchanged.
+- Extend the portable .NET C# harness with snapshot round-trip, conflict restoration, and invalid-version rejection checks. Unity Editor/Play Mode validation remains separate.
+
 ## Unreleased — NPC Brain canonical fact lifecycle parity
 
 - Expose the shared schema-driven canonical fact lifecycle through the Python NPCBrain API: remember, explicitly correct, retrieve by exact entity/slot, query registered slots, and conservatively extract registered facts from text.
 - Preserve the active fact registry across Python NPCBrain episode resets and include it in the existing TII checkpoint save/restore path.
 - Add NPC regression tests for persistence/reload, episode reset, correction history, conflicting assertions, unknown-slot abstention, and untrusted-source rejection.
-- Keep Unity C# SemanticMemoryStore and Native C++ ABI unchanged; Unity persistence parity remains unimplemented and is not claimed.
+- Keep Unity C# SemanticMemoryStore and Native C++ ABI unchanged in the Python parity change; Unity persistence is handled separately by a versioned snapshot contract.
 
 ## Unreleased — General canonical fact lifecycle and slot retrieval
 
