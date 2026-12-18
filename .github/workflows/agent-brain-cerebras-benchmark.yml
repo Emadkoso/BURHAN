@@ -4,8 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       model:
-        description: "Exact Cerebras model ID enabled for your account"
+        description: "Cerebras shared model; Qwen 3.8 27B is selected for agent/tool-use evaluation"
         required: true
+        default: "qwen-3.8-27b"
         type: string
       repetitions:
         description: "Small bounded run; increase only after the first run succeeds"
