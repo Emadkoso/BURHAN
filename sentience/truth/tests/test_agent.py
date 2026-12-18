@@ -88,3 +88,10 @@ def test_equal_latest_sequence_is_ambiguous_even_if_input_order_is_reversed():
     verifier = AgentTruthVerifier()
     assert verifier.verify(_claim(), _bundle(first, second)) is TruthVerdict.UNKNOWN
     assert verifier.verify(_claim(), _bundle(second, first)) is TruthVerdict.UNKNOWN
+
+
+def test_equal_latest_sequence_returns_unknown_even_when_tool_results_agree():
+    content = {"file": "X", "content": "Y"}
+    first = _evidence(5, content)
+    second = _evidence(5, content, source_id="other-tool-run")
+    assert AgentTruthVerifier().verify(_claim(), _bundle(first, second)) is TruthVerdict.UNKNOWN
