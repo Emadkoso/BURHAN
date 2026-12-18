@@ -5,6 +5,9 @@ import json
 import hashlib
 from collections import Counter, defaultdict
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sentience.truth import Claim, Evidence, EvidenceBundle, TruthVerdict
 from sentience.truth.npc import NPCTruthVerifier
