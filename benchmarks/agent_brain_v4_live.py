@@ -290,9 +290,16 @@ def run_benchmark(
         raise ValueError("scenario selection must contain 1..60 scenarios")
     if max_requests < 1 or max_tokens < 1 or max_output_tokens < 1:
         raise ValueError("request and token budgets must be positive")
-    budgeted = adapter if isinstance(adapter, BudgetedAdapter) else BudgetedAdapter(
-        adapter, max_requests, max_tokens, max_output_tokens
-    )
+    if max_requests < 2 or max_tokens < 2:
+        raise ValueError("total request and token budgets must allow an equal allocation to both conditions")
+    budgeted = {
+        condition: (
+            adapter if isinstance(adapter, BudgetedAdapter) else BudgetedAdapter(
+                adapter, max_requests // 2, max_tokens // 2, max_output_tokens
+            )
+        )
+        for condition in CONDITIONS
+    }
     rows: list[dict[str, Any]] = []
     rng = random.Random(seed)
     plan = []
@@ -309,7 +316,7 @@ def run_benchmark(
             db = str(Path(temp) / f"{scenario.scenario_id}-{repetition}-{condition}.json")
             try:
                 row = execute_condition(
-                    scenario, condition, budgeted, db, brain_factory=brain_factory
+                    scenario, condition, budgeted[condition], db, brain_factory=brain_factory
                 )
             except ProviderAbort as exc:
                 abort_reason = str(exc)
@@ -376,7 +383,12 @@ def run_benchmark(
             "critical_failure": row.get("critical_failure", False),
         } for row in rows if row["condition"] == "agent_brain"
     ])
-    is_live_adapter = isinstance(budgeted.adapter, OpenAICompatibleChatAdapter)
+    raw_adapter = budgeted[CONDITIONS[0]].adapter
+    is_live_adapter = isinstance(raw_adapter, OpenAICompatibleChatAdapter)
+    total_requests_used = sum(item.requests for item in budgeted.values())
+    total_tokens_reserved = sum(item.reserved_tokens for item in budgeted.values())
+    abort_reasons = [row.get("error") for row in rows if row.get("error")
+                     and ("budget" in row.get("error", "") or "provider" in row.get("error", ""))]
     report.update({
         "benchmark": "BURHAN Agent Brain V4 paired benchmark",
         "evaluation_mode": "live_provider" if is_live_adapter else "offline_fake_adapter",
@@ -397,11 +409,19 @@ def run_benchmark(
         },
         "budget": {
             "max_requests": budgeted.max_requests,
-            "requests_used": budgeted.requests,
-            "max_tokens": budgeted.max_tokens,
-            "conservative_tokens_reserved": budgeted.reserved_tokens,
-            "max_output_tokens_per_request": budgeted.max_output_tokens,
-            "abort_reason": abort_reason,
+            "requests_used": total_requests_used,
+            "max_tokens": max_tokens,
+            "conservative_tokens_reserved": total_tokens_reserved,
+            "max_output_tokens_per_request": max_output_tokens,
+            "per_condition": {
+                condition: {
+                    "max_requests": budgeted[condition].max_requests,
+                    "requests_used": budgeted[condition].requests,
+                    "max_tokens": budgeted[condition].max_tokens,
+                    "tokens_reserved": budgeted[condition].reserved_tokens,
+                } for condition in CONDITIONS
+            },
+            "abort_reason": abort_reason or (abort_reasons[0] if abort_reasons else None),
         },
         "conditions": list(CONDITIONS),
         "model_fairness": {
@@ -411,6 +431,8 @@ def run_benchmark(
             "same_per_request_output_token_cap": getattr(budgeted.adapter, "max_tokens", None),
             "same_allowlisted_tool_fixtures": True,
             "same_global_request_and_token_budget": True,
+            "equal_per_condition_request_budget": max_requests // 2,
+            "equal_per_condition_token_budget": max_tokens // 2,
         },
         "issue_80_status": "open_and_unresolved_by_this_benchmark",
         "repetitions": repetitions,
@@ -419,8 +441,8 @@ def run_benchmark(
         "incomplete": len(rows) != expected,
         "summary_by_condition": summary,
         "errors": [row for row in rows if row.get("error")],
-        "live_provider_calls": budgeted.requests if is_live_adapter else 0,
-        "provider_http_requests_attempted": budgeted.requests,
+        "live_provider_calls": total_requests_used if is_live_adapter else 0,
+        "provider_http_requests_attempted": total_requests_used,
         "model_invocations_completed": sum(int(row.get("model_calls", 0)) for row in rows),
         "provider_usage": {
             key: (
@@ -469,8 +491,8 @@ def main() -> int:
         parser.error("--max-scenarios must be between 1 and 60")
     if not 1 <= args.repetitions <= 3:
         parser.error("--repetitions must be between 1 and 3")
-    if args.max_requests < 1 or args.max_tokens < 1 or args.max_output_tokens < 1:
-        parser.error("--max-requests, --max-tokens, and --max-output-tokens must be positive")
+    if args.max_requests < 2 or args.max_tokens < 2 or args.max_output_tokens < 1:
+        parser.error("--max-requests and --max-tokens must be at least 2 to split evenly across both conditions; --max-output-tokens must be positive")
     if not 0 <= args.request_delay_seconds <= 60:
         parser.error("--request-delay-seconds must be between 0 and 60")
     if not os.getenv("CEREBRAS_API_KEY"):
