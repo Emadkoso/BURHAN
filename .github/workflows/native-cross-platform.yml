@@ -9,9 +9,23 @@ on:
     branches:
       - main
       - fix/macos-15-cross-platform-build
+    paths:
+      - "sentience/core/native/**"
+      - "sentience/native_bridge.py"
+      - "sentience/types.py"
+      - "sentience/bridges/unity/**"
+      - "scripts/unity_package.py"
+      - ".github/workflows/native-cross-platform.yml"
   pull_request:
     branches:
       - main
+    paths:
+      - "sentience/core/native/**"
+      - "sentience/native_bridge.py"
+      - "sentience/types.py"
+      - "sentience/bridges/unity/**"
+      - "scripts/unity_package.py"
+      - ".github/workflows/native-cross-platform.yml"
 
 permissions:
   contents: read

@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstring>
 #include <iterator>
+#include <limits>
 #include <deque>
 #include <functional>
 #include <map>
@@ -130,12 +131,14 @@ static constexpr int32_t DIRS[4][2] = {{0, -1}, {0, 1}, {1, 0}, {-1, 0}};
  * ============================================================================ */
 
 BeliefStore::BeliefStore(const SentienceBudgetConfig& budget)
-    : cells(256), budget_(budget) {
+    : cells(256), safety_obstacles(256), budget_(budget) {
     sources_.reserve(32);
 }
 
 void BeliefStore::reset_episode(bool preserve_sources) {
     cells.clear();
+    safety_obstacles.clear();
+    safety_overflow_ = false;
     boundary_changed = false;
     if (!preserve_sources) {
         sources_.clear();
@@ -173,10 +176,20 @@ void BeliefStore::support_source(int32_t source_id) noexcept {
     st.trust_score = std::min(0.95f, st.trust_score + 0.12f);
 }
 
-bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept {
-    const BeliefCell* c = cells.find(pack_coord(x, y));
-    if (!c) return true;
+bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key, float hazard_multiplier) const noexcept {
+    if (safety_overflow_) return false;
+    const uint64_t key = pack_coord(x, y);
+    const uint8_t* safety_blocked = safety_obstacles.find(key);
+    if (safety_blocked && *safety_blocked != 0) return false;
+    const BeliefCell* c = cells.find(key);
+    /* Fail closed: absent or explicitly unknown cells are not traversable. */
+    if (!c || c->tile_type == SENTIENCE_TILE_UNKNOWN) return false;
+    /* Source-only claims are evidence, never executable occupancy. Even a highly
+       trusted claim cannot make an unobserved cell traversable. */
+    if (c->source_type == 1) return false;
     if (c->tile_type == SENTIENCE_TILE_WALL || c->tile_type == SENTIENCE_TILE_PIT) return false;
+    /* A known hazard whose observed damage meets/exceeds available energy is not traversable. */
+    if (c->tile_type == SENTIENCE_TILE_HAZARD && hazard_multiplier >= 25.0f) return false;
     if (c->tile_type == SENTIENCE_TILE_DOOR && !has_key) return false;
     if (c->tile_type == SENTIENCE_TILE_GATE && !c->gate_open) return false;
     return true;
@@ -247,12 +260,15 @@ void BeliefStore::update_from_observation(
                 ++contradictions;
                 ++cell_contra;
                 boundary_changed = true;
-                if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode) {
+                if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                     contradict_source(cell.sign_source_id);
                     ++source_contradictions;
+                    boundary_changed = true;
                 }
-            } else if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode) {
+            } else if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                 support_source(cell.sign_source_id);
+                /* Calibration changes route-risk costs; invalidate cached paths. */
+                boundary_changed = true;
             }
 
             cell.tile_type = cp.tile_type;
@@ -267,25 +283,53 @@ void BeliefStore::update_from_observation(
             }
         }
 
-        /* Handle sign claims when not in lite_mode */
-        if (!budget_.lite_mode && cp.has_sign_claim && cp.sign_source_id >= 0) {
+        /* Keep directly observed hard obstacles outside the compressible belief map.
+           A later direct observation can explicitly clear a dynamic obstacle. */
+        const bool directly_blocked =
+            cp.tile_type == SENTIENCE_TILE_WALL ||
+            cp.tile_type == SENTIENCE_TILE_PIT ||
+            cp.tile_type == SENTIENCE_TILE_UNKNOWN ||
+            (cp.tile_type == SENTIENCE_TILE_GATE && cp.gate_open == 0);
+        if (directly_blocked) {
+            uint8_t* cached = safety_obstacles.find(key);
+            if (cached) {
+                *cached = 1u;
+            } else if (budget_.max_belief_size > 0 &&
+                       safety_obstacles.size() >= static_cast<size_t>(budget_.max_belief_size)) {
+                /* Never discard a hard obstacle silently: latch all movement closed. */
+                safety_overflow_ = true;
+            } else {
+                safety_obstacles.upsert(key) = 1u;
+            }
+        } else {
+            uint8_t* cached = safety_obstacles.find(key);
+            if (cached) *cached = 0u;
+        }
+
+        /* Handle sign claims only when trust processing is enabled. */
+        if (!budget_.lite_mode && !budget_.reserved[1] && cp.has_sign_claim && cp.sign_source_id >= 0) {
             SourceTrust& st = ensure_source(cp.sign_source_id);
             st.claims_made += 1;
-            if (st.trust_score >= 0.45f) {
-                uint64_t skey = pack_coord(cp.sign_x, cp.sign_y);
-                BeliefCell* existing = cells.find(skey);
-                if (!existing || existing->source_type == 1) {
-                    bool sinserted = false;
-                    BeliefCell& sc = cells.upsert(skey, &sinserted);
-                    sc.x = cp.sign_x;
-                    sc.y = cp.sign_y;
-                    sc.tile_type = cp.sign_kind;
-                    sc.source_type = 1;
-                    sc.sign_source_id = cp.sign_source_id;
-                    sc.first_seen_step = sinserted ? step : sc.first_seen_step;
-                    sc.last_seen_step = step;
-                    sc.confidence = st.trust_score;
-                }
+            /* Retain even low-trust claims as non-traversable candidates so a later
+               direct observation can calibrate the source. is_passable() fails closed
+               while the candidate confidence is below the acceptance threshold. */
+            uint64_t skey = pack_coord(cp.sign_x, cp.sign_y);
+            BeliefCell* existing = cells.find(skey);
+            if (!existing || existing->source_type == 1) {
+                bool sinserted = false;
+                BeliefCell& sc = cells.upsert(skey, &sinserted);
+                sc.x = cp.sign_x;
+                sc.y = cp.sign_y;
+                sc.tile_type = cp.sign_kind;
+                sc.source_type = 1;
+                /* Non-gate claims carry no gate-state assertion. Match the
+                   direct-observation default (open) so an otherwise matching
+                   tile is not falsely counted as a source contradiction. */
+                sc.gate_open = 1;
+                sc.sign_source_id = cp.sign_source_id;
+                sc.first_seen_step = sinserted ? step : sc.first_seen_step;
+                sc.last_seen_step = step;
+                sc.confidence = st.trust_score;
             }
         }
     }
@@ -387,7 +431,9 @@ void HomeostasisController::update(
 }
 
 float HomeostasisController::hazard_multiplier(float documented_hazard_damage) const noexcept {
-    if (documented_hazard_damage >= energy && documented_hazard_damage > 0.0f) {
+    const float energy_reserve = std::max(5.0f, max_energy * 0.10f);
+    if (documented_hazard_damage > 0.0f &&
+        documented_hazard_damage + energy_reserve >= energy) {
         return 25.0f;
     }
     float er = max_energy > 0.0f ? clampf(energy / max_energy, 0.0f, 1.0f) : 0.0f;
@@ -534,6 +580,25 @@ const Navigator::SearchSlot* Navigator::peek_slot(uint64_t key) const noexcept {
     }
 }
 
+float Navigator::risk_assessment(int32_t x, int32_t y, const BeliefStore& beliefs) const noexcept {
+    /* Trust affects ranking only. It never changes is_passable() and therefore
+       cannot turn unknown/source-only cells into executable space. */
+    if (budget_.reserved[2] != 0) return 0.0f;
+    float risk = 0.0f;
+    for (int d = 0; d < 4; ++d) {
+        const BeliefCell* evidence = beliefs.get(x + DIRS[d][0], y + DIRS[d][1]);
+        if (!evidence || evidence->source_type != 1 || evidence->sign_source_id < 0) continue;
+        float severity = 0.0f;
+        if (evidence->tile_type == SENTIENCE_TILE_HAZARD) severity = 8.0f;
+        else if (evidence->tile_type == SENTIENCE_TILE_PIT || evidence->tile_type == SENTIENCE_TILE_WALL) severity = 6.0f;
+        else if (evidence->tile_type == SENTIENCE_TILE_DOOR || evidence->tile_type == SENTIENCE_TILE_GATE) severity = 2.0f;
+        if (severity > 0.0f) {
+            risk += severity * clampf(beliefs.get_source_trust(evidence->sign_source_id), 0.05f, 0.95f);
+        }
+    }
+    return std::min(risk, 12.0f);
+}
+
 float Navigator::cell_cost(
     int32_t x, int32_t y, const BeliefStore& beliefs,
     float hazard_multiplier, const AntiStuckMonitor& anti_stuck, int32_t step
@@ -541,7 +606,7 @@ float Navigator::cell_cost(
     if (anti_stuck.is_blacklisted(x, y, step)) return 100.0f;
     const BeliefCell* c = beliefs.get(x, y);
     if (!c) return 1.25f;
-    float cost = 1.0f;
+    float cost = 1.0f + risk_assessment(x, y, beliefs);
     if (c->tile_type == SENTIENCE_TILE_HAZARD || c->overlay == SENTIENCE_OVERLAY_FIRE) {
         float dmg = c->observed_damage > 0.0f ? c->observed_damage : 5.0f;
         cost += dmg * hazard_multiplier;
@@ -576,6 +641,7 @@ bool Navigator::try_cached_fast(
     int32_t step,
     bool has_key,
     const AntiStuckMonitor& anti_stuck,
+    float hazard_multiplier,
     int32_t& out_next_x, int32_t& out_next_y
 ) noexcept {
     if (beliefs.boundary_changed || cached_path.size() < 2) return false;
@@ -605,7 +671,7 @@ bool Navigator::try_cached_fast(
 
     int32_t nx = cached_path[cached_path_index + 1].x;
     int32_t ny = cached_path[cached_path_index + 1].y;
-    if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
+    if (!beliefs.is_passable(nx, ny, has_key, hazard_multiplier) || anti_stuck.is_blacklisted(nx, ny, step)) {
         return false;
     }
     out_next_x = nx;
@@ -628,7 +694,7 @@ Navigator::PlanOutput Navigator::plan(
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
         (step - last_plan_step) < budget_.re_plan_interval) {
         int32_t nx = 0, ny = 0;
-        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny)) {
+        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, hazard_multiplier, nx, ny)) {
             out.found = true;
             out.replanned = false;
             out.algorithm = SENTIENCE_ALGO_ASTAR;
@@ -658,7 +724,7 @@ Navigator::PlanOutput Navigator::plan(
     open_heap_.push_back({start_h, 0.0f, start_key});
 
     uint64_t best_partial = start_key;
-    float best_h = start_h;
+    float best_partial_score = start_h;
     int32_t nodes = 0;
 
     while (!open_heap_.empty()) {
@@ -678,8 +744,9 @@ Navigator::PlanOutput Navigator::plan(
         int32_t cx, cy;
         unpack_coord(top.key, cx, cy);
         float curr_h = static_cast<float>(std::abs(cx - goal_x) + std::abs(cy - goal_y));
-        if (curr_h < best_h && top.key != start_key) {
-            best_h = curr_h;
+        const float partial_score = top.g + curr_h;
+        if (partial_score < best_partial_score && top.key != start_key) {
+            best_partial_score = partial_score;
             best_partial = top.key;
         }
 
@@ -704,7 +771,7 @@ Navigator::PlanOutput Navigator::plan(
             uint64_t nkey = pack_coord(nx, ny);
             const SearchSlot* existing = peek_slot(nkey);
             if (existing && existing->closed) continue;
-            if (!beliefs.is_passable(nx, ny, has_key)) continue;
+            if (!beliefs.is_passable(nx, ny, has_key, hazard_multiplier)) continue;
 
             float step_c = cell_cost(nx, ny, beliefs, hazard_multiplier, anti_stuck, step);
             float ng = top.g + step_c;
@@ -742,66 +809,104 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     const BeliefStore& beliefs,
     int32_t step,
     bool has_key,
-    const AntiStuckMonitor& anti_stuck
+    const AntiStuckMonitor& anti_stuck,
+    float hazard_multiplier,
+    int32_t goal_x,
+    int32_t goal_y,
+    bool has_goal
 ) {
     PlanOutput out;
     out.algorithm = SENTIENCE_ALGO_BFS;
     out.replanned = true;
 
-    int32_t max_nodes = budget_.max_nodes_expanded_per_tick > 0 ? budget_.max_nodes_expanded_per_tick : 200;
+    const int32_t max_nodes = budget_.max_nodes_expanded_per_tick > 0
+                                  ? budget_.max_nodes_expanded_per_tick
+                                  : 200;
     next_search_gen();
     bfs_queue_.clear();
 
-    uint64_t start_key = pack_coord(start_x, start_y);
-    SearchSlot& s_start = get_slot(start_key);
-    s_start.closed = 1;
+    const uint64_t start_key = pack_coord(start_x, start_y);
+    SearchSlot& start_slot = get_slot(start_key);
+    start_slot.closed = 1;
+    start_slot.g = 0.0f;
     bfs_queue_.push_back(start_key);
 
+    uint64_t best_frontier = 0;
+    bool has_best_frontier = false;
+    float best_frontier_score = std::numeric_limits<float>::infinity();
+    float best_frontier_depth = std::numeric_limits<float>::infinity();
     size_t q_head = 0;
     int32_t nodes = 0;
+
     while (q_head < bfs_queue_.size() && nodes < max_nodes) {
-        uint64_t curr = bfs_queue_[q_head++];
+        const uint64_t curr = bfs_queue_[q_head++];
         ++nodes;
-        int32_t cx, cy;
+        int32_t cx = 0, cy = 0;
         unpack_coord(curr, cx, cy);
+        const SearchSlot& curr_slot = get_slot(curr);
+        const float depth = curr_slot.g;
+        bool touches_unknown = false;
 
         for (int d = 0; d < 4; ++d) {
-            int32_t nx = cx + DIRS[d][0];
-            int32_t ny = cy + DIRS[d][1];
-            uint64_t nkey = pack_coord(nx, ny);
+            const int32_t nx = cx + DIRS[d][0];
+            const int32_t ny = cy + DIRS[d][1];
+            const uint64_t nkey = pack_coord(nx, ny);
             const BeliefCell* bcell = beliefs.get(nx, ny);
-            if (!bcell) {
+
+            if (!bcell || bcell->source_type == 1) {
+                /* A source-only candidate remains unknown for exploration:
+                   it may define a frontier, but is never a traversable cell. */
                 if (!anti_stuck.is_blacklisted(nx, ny, step)) {
-                    SearchSlot& nslot = get_slot(nkey);
-                    nslot.parent = curr;
-                    nslot.has_parent = 1;
-                    reconstruct_path(start_key, nkey);
-                    total_nodes_expanded += nodes;
-                    out.found = true;
-                    out.nodes_expanded = nodes;
-                    if (cached_path.size() >= 2) {
-                        out.next_x = cached_path[1].x;
-                        out.next_y = cached_path[1].y;
-                        out.has_next = true;
-                    }
-                    return out;
+                    touches_unknown = true;
                 }
                 continue;
             }
+
             const SearchSlot* existing = peek_slot(nkey);
-            if (existing && existing->closed) continue;
-            if (!beliefs.is_passable(nx, ny, has_key)) continue;
+            if ((existing && existing->closed) ||
+                anti_stuck.is_blacklisted(nx, ny, step) ||
+                !beliefs.is_passable(nx, ny, has_key, hazard_multiplier)) {
+                continue;
+            }
 
             SearchSlot& nslot = get_slot(nkey);
             nslot.closed = 1;
             nslot.parent = curr;
             nslot.has_parent = 1;
+            nslot.g = depth + cell_cost(nx, ny, beliefs, hazard_multiplier, anti_stuck, step);
             bfs_queue_.push_back(nkey);
+        }
+
+        /* A frontier is the last known-safe cell before unknown space.
+           Move to that known cell; never emit the unknown neighbor as an action. */
+        if (touches_unknown && curr != start_key) {
+            const float h = has_goal
+                ? static_cast<float>(std::abs(cx - goal_x) + std::abs(cy - goal_y))
+                : 0.0f;
+            const float frontier_score = depth + h;
+            if (frontier_score < best_frontier_score ||
+                (frontier_score == best_frontier_score && depth < best_frontier_depth)) {
+                best_frontier = curr;
+                has_best_frontier = true;
+                best_frontier_score = frontier_score;
+                best_frontier_depth = depth;
+            }
         }
     }
 
     total_nodes_expanded += nodes;
     out.nodes_expanded = nodes;
+    if (q_head < bfs_queue_.size()) out.info_loss = true;
+
+    if (has_best_frontier) {
+        reconstruct_path(start_key, best_frontier);
+        if (cached_path.size() >= 2) {
+            out.found = true;
+            out.has_next = true;
+            out.next_x = cached_path[1].x;
+            out.next_y = cached_path[1].y;
+        }
+    }
     return out;
 }
 
@@ -855,7 +960,7 @@ float BrainInstance::compute_local_unknown_ratio(int32_t px, int32_t py, int32_t
     return clampf(1.0f - (static_cast<float>(local_known) / static_cast<float>(local_total)), 0.0f, 1.0f);
 }
 
-void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept {
+void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key, float hazard_multiplier) noexcept {
     if (config_.lite_mode) return;
     last_pred_.valid = true;
     last_pred_.step = step;
@@ -864,7 +969,7 @@ void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, 
     last_pred_.curr_y = py;
     last_pred_.exp_x = nx;
     last_pred_.exp_y = ny;
-    last_pred_.exp_passable = beliefs_.is_passable(nx, ny, has_key);
+    last_pred_.exp_passable = beliefs_.is_passable(nx, ny, has_key, hazard_multiplier);
     const BeliefCell* c = beliefs_.get(nx, ny);
     last_pred_.exp_damage = (c && c->tile_type == SENTIENCE_TILE_HAZARD)
                                 ? (c->observed_damage > 0.0f ? c->observed_damage : 5.0f)
@@ -925,7 +1030,7 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
         step(obs, out_cmd);
         return;
     }
-    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny)) {
+    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, homeostasis_.hazard_multiplier(max_hazard_damage_observed_), nx, ny)) {
         ++total_ticks_;
         auto t1 = std::chrono::steady_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -960,10 +1065,25 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
                        (last_pred_.exp_passable &&
                         (last_pred_.exp_x != obs.pos_x || last_pred_.exp_y != obs.pos_y) &&
                         last_pred_.action < SENTIENCE_ACTION_WAIT);
+        bool predicted_cell_directly_observed = false;
+        if (obs.visible_cells && obs.visible_cell_count > 0) {
+            for (int32_t i = 0; i < obs.visible_cell_count; ++i) {
+                if (obs.visible_cells[i].x == last_pred_.exp_x &&
+                    obs.visible_cells[i].y == last_pred_.exp_y) {
+                    predicted_cell_directly_observed = true;
+                    break;
+                }
+            }
+        }
         if (blocked) {
             pred_err = 0.8f;
             beliefs_.lower_confidence(last_pred_.exp_x, last_pred_.exp_y, 0.5f);
-            if (last_pred_.used_source_id >= 0) {
+            /* Avoid counting the same contradiction twice when the direct map
+               update below will process it. In the no-memory ablation, the
+               candidate map is cleared before that update, so feedback remains
+               the only available source of contradiction evidence. */
+            if (last_pred_.used_source_id >= 0 &&
+                (config_.reserved[0] != 0 || !predicted_cell_directly_observed)) {
                 beliefs_.contradict_source(last_pred_.used_source_id);
                 ++false_trust_count_;
             }
@@ -976,7 +1096,17 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
         }
     }
 
-    /* 2. Belief Update */
+    /* 2. Belief Update. The memory ablation keeps only this observation frame;
+       safety checks still fail closed for every cell not observed this tick. */
+    if (config_.reserved[0] != 0) {
+        beliefs_.cells.clear();
+        beliefs_.safety_obstacles.clear();
+        beliefs_.safety_overflow_ = false;
+        beliefs_.boundary_changed = true;
+        navigator_.cached_path.clear();
+        navigator_.cached_path_index = 0;
+        navigator_.has_cached_goal = false;
+    }
     int32_t contradictions = 0, source_contradictions = 0;
     if (obs.visible_cells && obs.visible_cell_count > 0) {
         for (int32_t i = 0; i < obs.visible_cell_count; ++i) {
@@ -1011,6 +1141,7 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
 void BrainInstance::decide(const SentienceObservationInput& obs, SentienceCommandOutput& out_cmd) {
     auto t0 = std::chrono::steady_clock::now();
     float energy = std::isfinite(obs.energy) ? std::max(0.0f, obs.energy) : 0.0f;
+    float h_mult = homeostasis_.hazard_multiplier(max_hazard_damage_observed_);
     int32_t contradictions = last_contradictions_;
 
     /* Planning & Action Selection */
@@ -1034,7 +1165,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         for (int d = 0; d < 4; ++d) {
             int32_t nx = obs.pos_x + DIRS[d][0];
             int32_t ny = obs.pos_y + DIRS[d][1];
-            if (beliefs_.is_passable(nx, ny, obs.has_key != 0) &&
+            if (beliefs_.is_passable(nx, ny, obs.has_key != 0, h_mult) &&
                 !anti_stuck_.is_blacklisted(nx, ny, obs.step)) {
                 cand_x[cand_n] = nx;
                 cand_y[cand_n] = ny;
@@ -1049,7 +1180,6 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
             action = delta_to_action(target_x - obs.pos_x, target_y - obs.pos_y);
         }
     } else {
-        float h_mult = homeostasis_.hazard_multiplier(max_hazard_damage_observed_);
         Navigator::PlanOutput plan_res;
         target_x = obs.goal_x;
         target_y = obs.goal_y;
@@ -1093,7 +1223,8 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         }
         if (!plan_res.has_next) {
             auto bfs_res = navigator_.find_frontier_bfs(
-                obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_
+                obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_,
+                h_mult, obs.goal_x, obs.goal_y, obs.has_goal != 0
             );
             plan_res.nodes_expanded += bfs_res.nodes_expanded;
             if (bfs_res.has_next) {
@@ -1119,7 +1250,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
             for (int d = 0; d < 4; ++d) {
                 int32_t nx = obs.pos_x + DIRS[d][0];
                 int32_t ny = obs.pos_y + DIRS[d][1];
-                if (beliefs_.is_passable(nx, ny, obs.has_key != 0)) {
+                if (beliefs_.is_passable(nx, ny, obs.has_key != 0, h_mult)) {
                     target_x = nx;
                     target_y = ny;
                     has_target = 1;
@@ -1131,7 +1262,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         }
     }
 
-    record_prediction(obs.step, action, obs.pos_x, obs.pos_y, target_x, target_y, obs.has_key != 0);
+    record_prediction(obs.step, action, obs.pos_x, obs.pos_y, target_x, target_y, obs.has_key != 0, h_mult);
 
     auto t1 = std::chrono::steady_clock::now();
     double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -1423,7 +1554,7 @@ void BrainInstance::get_stats(SentienceBrainStats& out_stats) const noexcept {
     out_stats.memory_pressure = homeostasis_.memory_pressure;
     out_stats.total_nodes_expanded = navigator_.total_nodes_expanded;
     out_stats.replans_per_episode = navigator_.replans_per_episode;
-    out_stats.estimated_memory_bytes = sizeof(BrainInstance) + beliefs_.cells.memory_bytes();
+    out_stats.estimated_memory_bytes = sizeof(BrainInstance) + beliefs_.cells.memory_bytes() + beliefs_.safety_obstacles.memory_bytes();
 }
 
 float BrainInstance::get_source_trust(int32_t source_id) const noexcept {
@@ -1605,8 +1736,9 @@ bool valid_budget(const SentienceBudgetConfig& budget) {
            budget.max_belief_size >= 0 &&
            budget.re_plan_interval >= 0 &&
            budget.local_uncertainty_radius >= 0 &&
-           std::all_of(std::begin(budget.reserved), std::end(budget.reserved),
-                       [](uint8_t value) { return value == 0; });
+           budget.reserved[0] <= 1 &&
+           budget.reserved[1] <= 1 &&
+           budget.reserved[2] <= 1;
 }
 
 void write_budget(StateWriter& writer, const SentienceBudgetConfig& budget) {
@@ -1629,7 +1761,7 @@ bool read_budget(StateReader& reader, SentienceBudgetConfig& budget) {
         return false;
     }
     for (uint8_t& reserved : budget.reserved) {
-        if (!reader.u8(reserved) || reserved != 0) return false;
+        if (!reader.u8(reserved) || reserved > 1) return false;
     }
     return valid_budget(budget);
 }

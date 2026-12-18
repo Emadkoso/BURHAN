@@ -1,12 +1,7 @@
 name: Spy Source Trust Benchmark
 
 on:
-  push:
-    branches:
-      - research/spy-source-trust-main
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

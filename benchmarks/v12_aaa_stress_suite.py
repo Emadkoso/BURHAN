@@ -353,6 +353,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
     total_ms = 0.0
     steps = 0
     reached = False
+    trace = []
 
     for step in range(1, world.max_steps + 1):
         # Dynamic world mutations
@@ -379,6 +380,9 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
 
         dx, dy = ACTION_DELTAS[act]
         nxt = (pos[0] + dx, pos[1] + dy)
+        trace_entry = {"step": step, "position_before": pos, "action": act.value, "attempted_position": nxt, "energy_before": energy, "last_event_before": last_event}
+        if agent_name == "sentience_native":
+            trace_entry.update({"target": cmd.target, "algorithm": cmd.algorithm_used, "info_loss": cmd.info_loss, "confidence": cmd.confidence, "stress": cmd.stress})
         last_dmg = 0.0
         if nxt in world.walls or nxt in world.dynamic_barricades:
             last_event = "blocked"
@@ -395,6 +399,8 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
                 last_event = "collected_cache"
 
         energy -= 0.4
+        trace_entry.update({"position_after": pos, "energy_after": energy, "last_event_after": last_event})
+        trace.append(trace_entry)
         steps = step
         if pos == world.goal:
             reached = True
@@ -413,6 +419,11 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
         "steps": steps,
         "false_trust": false_trust,
         "avg_step_ms": total_ms / max(1, steps),
+        "final_position": pos,
+        "final_energy": energy,
+        "last_event": last_event,
+        "remaining_goal_distance": abs(pos[0] - world.goal[0]) + abs(pos[1] - world.goal[1]),
+        "recent_trace": trace[-25:],
     }
 
 

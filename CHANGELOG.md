@@ -1,5 +1,16 @@
 ## Unreleased
 
+- Add a frozen 30-seed Ambiguous Corridor pilot with partial observability, conservative A* frontier baseline, hidden source-reliability regimes, paired seed outputs, and predeclared failure-step handling. Source-only claims remain frontier evidence but never become traversable; source-calibration changes invalidate cached route rankings.
+- Refine the corridor regression fixture to assert the observed route-choice difference rather than assuming a specific heap tie-break, and place the hidden hazard marker adjacent to an initially visible free approach cell.
+
+- Separate source-trust calibration from trust-based route-risk ranking with a third native configuration flag; source-only claims remain non-traversable even at high trust. Add a deterministic corridor regression test proving trust can alter route ranking without changing the unknown-cell safety invariant.
+
+- Robotics benchmark v1.1 work in progress: fail-closed handling for unknown/forgotten/low-confidence cells, a sparse non-consolidated obstacle cache with fail-closed capacity latch, independent map-memory and source-trust ablation flags, and a spoofed occupancy evaluation protocol with a D* Lite + Simple Trust baseline. Not yet qualified for merge or release.
+
+
+- Add a preregistered, reproducible warehouse-grid robotics benchmark with A*, Dijkstra, D* Lite, native SENTIENCE comparison, paired seeds, raw JSONL, environment provenance, and explicit simulation-only limitations. Initial evaluation exposes dynamic-map failures and rejected moves; no superiority claim is made. Memory-only and Beta-Trust-only ablations remain blocked until isolated controls exist.
+
+
 - Record the adopted commercial/product decisions: Unity's future MIT direction is conditional on verified rights and legal review; keep NPC Brain primary, Agent Brain preview, package products separately, scope services and support per engagement, and retain all release/provenance/SBOM gates.
 
 - Refuse Unity package assembly when a tracked native plug-in is not replaced by an explicit fresh build artifact; add regression coverage for stale-binary rejection.

@@ -184,7 +184,7 @@ public:
     void reset_episode(bool preserve_sources);
     void update_from_observation(int32_t step, const SentienceCellInput* cells, int32_t count,
                                  int32_t* out_contradictions, int32_t* out_source_contradictions);
-    bool is_passable(int32_t x, int32_t y, bool has_key) const noexcept;
+    bool is_passable(int32_t x, int32_t y, bool has_key, float hazard_multiplier = 0.0f) const noexcept;
     const BeliefCell* get(int32_t x, int32_t y) const noexcept;
     void lower_confidence(int32_t x, int32_t y, float factor) noexcept;
     void consolidate(int32_t goal_x, int32_t goal_y, bool has_goal, float keep_ratio);
@@ -195,6 +195,9 @@ public:
 
     bool boundary_changed = false;
     FlatCoordMap<BeliefCell> cells;
+    /* Non-consolidated cache of direct hard-obstacle observations. */
+    FlatCoordMap<uint8_t> safety_obstacles;
+    bool safety_overflow_ = false;
 
 private:
     friend class BrainInstance;
@@ -306,7 +309,11 @@ public:
         const BeliefStore& beliefs,
         int32_t step,
         bool has_key,
-        const AntiStuckMonitor& anti_stuck
+        const AntiStuckMonitor& anti_stuck,
+        float hazard_multiplier,
+        int32_t goal_x,
+        int32_t goal_y,
+        bool has_goal
     );
 
     bool try_cached_fast(
@@ -315,6 +322,7 @@ public:
         int32_t step,
         bool has_key,
         const AntiStuckMonitor& anti_stuck,
+        float hazard_multiplier,
         int32_t& out_next_x, int32_t& out_next_y
     ) noexcept;
 
@@ -354,6 +362,7 @@ private:
     SearchSlot& get_slot(uint64_t key);
     const SearchSlot* peek_slot(uint64_t key) const noexcept;
     void next_search_gen();
+    float risk_assessment(int32_t x, int32_t y, const BeliefStore& beliefs) const noexcept;
     float cell_cost(int32_t x, int32_t y, const BeliefStore& beliefs,
                     float hazard_multiplier, const AntiStuckMonitor& anti_stuck,
                     int32_t step) const noexcept;
@@ -391,7 +400,7 @@ private:
     int32_t last_contradictions_ = 0;
 
     float compute_local_unknown_ratio(int32_t px, int32_t py, int32_t vis_count) const noexcept;
-    void record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept;
+    void record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key, float hazard_multiplier) noexcept;
 };
 
 } // namespace sentience
