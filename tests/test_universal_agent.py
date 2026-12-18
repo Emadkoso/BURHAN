@@ -172,6 +172,45 @@ def test_openai_compatible_adapter_contract():
     assert captured["body"]["model"] == "stub-model"
 
 
+
+
+def test_openai_compatible_adapter_normalizes_native_tool_calls_without_content(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1):
+            return json.dumps({"model": "provider-model", "choices": [{
+                "message": {"content": None, "tool_calls": [{
+                    "id": "call-1", "type": "function",
+                    "function": {"name": "lookup_status", "arguments": "{\\"key\\": \\"value\\"}"},
+                }]}
+            }]}).encode()
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    adapter = OpenAICompatibleChatAdapter("http://localhost/v1", "requested-model")
+    raw = adapter([{"role": "user", "content": "lookup"}])
+    parsed = UniversalAgentBrain._decode(raw)
+    assert parsed["tool_call"]["name"] == "lookup_status"
+    assert parsed["tool_call"]["arguments"] == {"key": "value"}
+    assert adapter.response_history[-1]["response_model"] == "provider-model"
+
+
+def test_openai_compatible_adapter_normalizes_legacy_function_call(monkeypatch):
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1):
+            return json.dumps({"choices": [{
+                "message": {"content": None, "function_call": {
+                    "name": "lookup_status", "arguments": "{\\"key\\": \\"value\\"}",
+                }}
+            }]}).encode()
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: Response())
+    adapter = OpenAICompatibleChatAdapter("http://localhost/v1", "requested-model")
+    parsed = UniversalAgentBrain._decode(adapter([{"role": "user", "content": "lookup"}]))
+    assert parsed["tool_call"]["arguments"] == {"key": "value"}
+
 def test_adapter_rejects_invalid_response_schema(monkeypatch):
     class Response:
         def __enter__(self): return self
