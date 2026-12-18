@@ -16,6 +16,11 @@ class AgentTruthVerifier(TruthVerifier):
         return claim_type == "file_content"
 
     def verify(self, claim: Claim, evidence: EvidenceBundle) -> TruthVerdict:
+        """Verify against the unique latest sequence; any top-sequence tie returns UNKNOWN.
+
+        A repeated observed_sequence is ambiguous under the adapter contract.
+        This remains UNKNOWN even when tied observations contain identical data.
+        """
         if not self.supports_claim_type(claim.claim_type) or evidence.domain != "agent":
             return TruthVerdict.UNKNOWN
         expected = claim.content
@@ -26,7 +31,17 @@ class AgentTruthVerifier(TruthVerifier):
         if not evidence.evidence:
             return TruthVerdict.UNKNOWN
 
-        latest = max(evidence.evidence, key=lambda item: item.observation["observed_sequence"])
+        max_sequence = max(
+            item.observation["observed_sequence"] for item in evidence.evidence
+        )
+        latest_candidates = [
+            item for item in evidence.evidence
+            if item.observation["observed_sequence"] == max_sequence
+        ]
+        # A repeated sequence is ambiguous, even when tied observations agree.
+        if len(latest_candidates) != 1:
+            return TruthVerdict.UNKNOWN
+        latest = latest_candidates[0]
         observation = latest.observation
         if observation.get("source_kind") != "TOOL":
             return TruthVerdict.UNKNOWN
