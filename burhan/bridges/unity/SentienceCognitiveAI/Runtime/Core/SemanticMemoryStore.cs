@@ -95,7 +95,8 @@ namespace Sentience.CognitiveAI
         public int LastSeenStep;
         public bool IsSuperseded;
         public string SupersededBySourceId;
-        public int? SupersededAtStep;
+        public int SupersededAtStep;
+        public bool HasSupersededAtStep;
     }
 
     /// <summary>
@@ -325,7 +326,8 @@ namespace Sentience.CognitiveAI
                 Confidence = fact.Confidence, FirstSeenStep = fact.FirstSeenStep,
                 LastSeenStep = fact.LastSeenStep, IsSuperseded = fact.IsSuperseded,
                 SupersededBySourceId = fact.SupersededBySourceId,
-                SupersededAtStep = fact.SupersededAtStep
+                SupersededAtStep = fact.SupersededAtStep.GetValueOrDefault(),
+                HasSupersededAtStep = fact.SupersededAtStep.HasValue
             };
         }
 
@@ -346,7 +348,7 @@ namespace Sentience.CognitiveAI
                 Confidence = fact.Confidence, FirstSeenStep = fact.FirstSeenStep,
                 LastSeenStep = fact.LastSeenStep, IsSuperseded = fact.IsSuperseded,
                 SupersededBySourceId = fact.SupersededBySourceId,
-                SupersededAtStep = fact.SupersededAtStep
+                SupersededAtStep = fact.HasSupersededAtStep ? (int?)fact.SupersededAtStep : null
             };
         }
 
