@@ -403,7 +403,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             if (npc.ReachedGoal) reached++;
             if (npc.HasKey) withKey++;
         }
-        GUI.Box(new Rect(12, 12, 1180, 445), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
+        GUI.Box(new Rect(12, 12, 1180, 500), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
         GUI.Label(new Rect(24, 42, 1140, 20), "RUNTIME BUILD: ground-y0 + grid-bounds-guard | expected PR #154 (based on #153)");
         GUI.Label(new Rect(24, 65, 1140, 20), "NPCs: " + _npcs.Count + " | Keys: " + withKey + " | Goals: " + reached +
             " | Cognitive step: " + _step + " | Deceptions: " + _deceptions +
@@ -419,7 +419,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             float speed = npc.Agent == null ? 0f : npc.Agent.velocity.magnitude;
             float remaining = npc.Agent == null || !npc.Agent.isOnNavMesh || !npc.Agent.hasPath
                 ? -1f : npc.Agent.remainingDistance;
-            int y = 116 + i * 43;
+            int y = 116 + i * 54;
             GUI.Label(new Rect(24, y, 1140, 20),
                 "NPC " + i + " [" + npc.LastEvent + "] cmd=" + npc.LastCommand +
                 " target=" + npc.LastTarget + " state=" + (npc.Movement == null ? "NO_EXECUTOR" : npc.Movement.CurrentState.ToString()) +
@@ -432,6 +432,6 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             if (detail.Length > split)
                 GUI.Label(new Rect(42, y + 37, 1120, 20), detail.Substring(split));
         }
-        GUI.Label(new Rect(24, 420, 1140, 18), "Managed C# path; Windows native DLL is not exercised.");
+        GUI.Label(new Rect(24, 475, 1140, 18), "Managed C# path; Windows native DLL is not exercised.");
     }
 }
