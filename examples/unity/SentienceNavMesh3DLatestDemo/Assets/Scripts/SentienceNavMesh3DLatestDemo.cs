@@ -224,8 +224,6 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 GridPosition = start,
                 SpawnOnNavMesh = agent.isOnNavMesh,
                 WarpSucceeded = warped,
-                LastProgressPosition = agent.transform.position,
-                LastProgressTime = Time.time,
                 Renderer = capsule.GetComponent<Renderer>()
             });
         }
