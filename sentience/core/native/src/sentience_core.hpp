@@ -310,6 +310,7 @@ public:
         int32_t step,
         bool has_key,
         const AntiStuckMonitor& anti_stuck,
+        float hazard_multiplier,
         int32_t goal_x,
         int32_t goal_y,
         bool has_goal
