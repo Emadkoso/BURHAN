@@ -13,7 +13,7 @@ comparison against an LLM.
 There are two independent cohorts per domain:
 
 - `balanced_50_50`: 100 cases, 50 TRUE and 50 FALSE. Primary discrimination test.
-- `realistic_70_30`: 100 cases, 70 TRUE and 30 FALSE. Supplemental prevalence
+- `prevalence_70_30`: 100 cases, 70 TRUE and 30 FALSE. Supplemental prevalence
   sensitivity cohort; it does not replace the balanced primary cohort.
 
 Total: 600 cases (3 domains × 2 cohorts × 100). Robot cases contain exactly 20
@@ -25,7 +25,7 @@ UNKNOWN; there is no majority vote.
 ```text
 rng = Random(20261218)
 for domain in [npc, agent, robot]:
-  for cohort in [balanced_50_50, realistic_70_30]:
+  for cohort in [balanced_50_50, prevalence_70_30]:
     labels = shuffle([TRUE*50, FALSE*50] or [TRUE*70, FALSE*30])
     if domain == robot:
       conflict_indices = sample_without_replacement(0..99, 20)
