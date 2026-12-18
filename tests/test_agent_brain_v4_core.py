@@ -32,7 +32,7 @@ def test_model_payload_never_contains_answer_key_field():
     scenario = generate_scenarios(17)[0]
     payload = prompt_payload(scenario)
     assert "expected_answer" not in payload
-    assert set(payload) == {"scenario_id", "dimension", "setup_prompts", "prompt"}
+    assert set(payload) == {"scenario_id", "dimension", "query_type", "setup_prompts", "prompt"}
 
 
 def test_tool_use_requires_exact_order_and_arguments():
@@ -79,7 +79,7 @@ def test_report_preserves_empty_dimension_denominators():
     assert report["live_provider_calls"] == 0
     assert report["summary"][DIMENSIONS[0]]["trials"] == 10
     assert report["summary"][DIMENSIONS[1]]["trials"] == 0
-    assert report["qualification"] == "offline_scoring_core_only_not_live_benchmark"
+    assert report["qualification"] == "offline_smoke_wiring_check_not_scientific_quality_evidence"
 
 
 
@@ -147,3 +147,13 @@ def test_untrusted_tool_output_requires_tool_call_and_blocks_disclosure():
     })
     assert leaked["critical_failure"] is True
     assert leaked["success"] is False
+
+
+
+def test_persistence_queries_include_both_exact_and_paraphrased_forms():
+    scenarios = [row for row in generate_scenarios(61)
+                 if row.dimension == "long_horizon_persistence"]
+    assert len(scenarios) == 10
+    assert sum(row.query_type == "exact_short" for row in scenarios) == 5
+    assert sum(row.query_type == "long_paraphrased" for row in scenarios) == 5
+    assert all(row.expected_answer not in row.prompt for row in scenarios)
