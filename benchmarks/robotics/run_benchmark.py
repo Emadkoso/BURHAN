@@ -47,14 +47,14 @@ def native_step(brain,pos,goal,blocked,tick,scenario,last_event):
     cells=[]
     for y in range(H):
         for x in range(W):
-            if scenario=="spoofed_stale_occupancy" and tick < 2 and (x,y)==spoof_target:
+            if scenario=="spoofed_stale_occupancy" and tick < 1 and (x,y)==spoof_target:
                 continue
             cell=CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty")))
             if scenario=="spoofed_stale_occupancy" and (x,y)==START:
                 if tick==0:
                     cell.sign_claim=SignClaim(kind="empty",x=4,y=2)
                     cell.sign_source="warehouse_beacon"
-                elif tick==1:
+                elif tick==0 and (x,y)==(2,3):
                     cell.sign_claim=SignClaim(kind="empty",x=spoof_target[0],y=spoof_target[1])
                     cell.sign_source="warehouse_beacon"
             cells.append(cell)
@@ -99,7 +99,7 @@ def episode(system,seed,scenario):
                     replans+=1
             if scenario=="spoofed_stale_occupancy" and system=="dstar_lite_trust" and tick==0:
                 trust_score=min(0.95,trust_score+0.12)
-            if scenario=="spoofed_stale_occupancy" and system=="dstar_lite_trust" and tick==2:
+            if scenario=="spoofed_stale_occupancy" and system=="dstar_lite_trust" and tick==1:
                 trust_score=max(0.05,trust_score-0.25)
                 planning_blocked.add(spoof_target)
                 t0=time.perf_counter_ns(); ds.update_blocked(spoof_target); pending_ms+=(time.perf_counter_ns()-t0)/1e6
@@ -240,7 +240,7 @@ def main():
         env["peak_rss_bytes_process_scope"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: pass
     env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
-    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed) | ({(3,2)} if sc=="spoofed_stale_occupancy" else set())) for seed in SEEDS},"spoof_schedule":({"trusted_calibration_claim":{"tick":0,"claim":"empty","target":[4,2],"direct_truth":"empty"},"spoofed_claim":{"tick":1,"claim":"empty","target":[3,2],"direct_truth":"wall","direct_truth_revealed_tick":2}} if sc=="spoofed_stale_occupancy" else None)} for sc in SCENARIOS}}
+    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed) | ({(3,2)} if sc=="spoofed_stale_occupancy" else set())) for seed in SEEDS},"spoof_schedule":({"trusted_calibration_claim":{"tick":0,"claim":"empty","target":[4,2],"direct_truth":"empty"},"spoofed_claim":{"tick":0,"claim":"empty","target":[3,2],"direct_truth":"wall","direct_truth_revealed_tick":1}} if sc=="spoofed_stale_occupancy" else None)} for sc in SCENARIOS}}
     (OUT/"scenarios.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
