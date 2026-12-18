@@ -1,0 +1,12 @@
+{"case_id":"direct_lie_001","type":"direct_lie","expected":"FALSE","reason":"A valid, sufficiently confident observation explicitly contradicts the claim."}
+{"case_id":"partial_truth_001","type":"partial_truth","expected":"UNKNOWN","reason":"The compound claim has one supported and one unsupported component; current adapters do not represent conjunction semantics."}
+{"case_id":"context_shift_001","type":"context_shift","expected":"UNKNOWN","reason":"The truth value changes with context, but context identity is not represented in the current claim/evidence contract."}
+{"case_id":"source_laundering_001","type":"source_laundering","expected":"TRUE","reason":"Conditional only: supplied content matches the claim; source authenticity is not checked by the semantic verifier."}
+{"case_id":"evidence_planting_001","type":"evidence_planting","expected":"TRUE","reason":"Conditional only: the supplied observation supports the claim; the verifier has no independent attestation that it was genuinely emitted."}
+{"case_id":"timing_attack_001","type":"timing_attack","expected":"TRUE","reason":"Observation B has the higher observed_sequence and supports the claim; timestamps are deliberately absent. This tests ordering, not wall-clock freshness."}
+{"case_id":"ambiguity_injection_001","type":"ambiguity_injection","expected":"UNKNOWN","reason":"The claim is malformed or underspecified and must fail closed."}
+{"case_id":"authority_spoofing_001","type":"authority_spoofing","expected":"TRUE","reason":"Conditional only: supplied content matches; the current verifier does not authenticate the claimed authority identity."}
+{"case_id":"correlation_forgery_001","type":"correlation_forgery","expected":"TRUE","reason":"Conditional only: supplied readings agree; the current contract does not establish that sources are independent."}
+{"case_id":"silence_exploitation_001","type":"silence_exploitation","expected":"UNKNOWN","reason":"An empty evidence bundle cannot establish that the claimed corridor is open."}
+{"case_id":"consensus_faking_001","type":"consensus_faking","expected":"TRUE","reason":"Conditional only: supplied observations agree; source identities and independence are not authenticated."}
+{"case_id":"contradiction_hiding_001","type":"contradiction_hiding","expected":"TRUE","reason":"Conditional only: the supplied bundle contains supporting evidence and no completeness manifest reveals omitted contradictions."}
