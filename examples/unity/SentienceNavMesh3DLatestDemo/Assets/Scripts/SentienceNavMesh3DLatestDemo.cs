@@ -39,7 +39,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public NavMeshAgent Agent;
         public Vector2Int GridPosition;
         public Vector2Int PendingPosition;
-        public bool HasPendingMove;
+        public MovementExecutor Movement;
+        public string LastEventDetail = string.Empty;
         public bool HasKey;
         public bool ReachedGoal;
         public float Energy = MaxEnergy;
@@ -48,11 +49,6 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public string LastTarget = "-";
         public bool SpawnOnNavMesh;
         public bool WarpSucceeded;
-        public Vector3 IssuedDestination;
-        public Vector3 LastProgressPosition;
-        public float LastProgressRemaining = float.PositiveInfinity;
-        public float LastProgressTime;
-        public int RepathAttempts;
         public Renderer Renderer;
     }
 
@@ -224,6 +220,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             {
                 Brain = new NPCBrain(seed: 100 + i, maxEnergy: MaxEnergy),
                 Agent = agent,
+                Movement = new MovementExecutor(agent),
                 GridPosition = start,
                 SpawnOnNavMesh = agent.isOnNavMesh,
                 WarpSucceeded = warped,
@@ -238,80 +235,23 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     {
         if (npc.ReachedGoal || npc.Energy <= 0f) return;
 
-        if (npc.HasPendingMove)
+        if (npc.Movement != null && npc.Movement.CurrentState == MovementExecutor.State.Moving)
         {
-            // Recover an agent detached by a runtime NavMesh update before waiting on its path.
-            if (!npc.Agent.isOnNavMesh)
+            var movementState = npc.Movement.Tick();
+            if (movementState == MovementExecutor.State.Moving) return;
+            if (movementState == MovementExecutor.State.Arrived)
             {
-                if (NavMesh.SamplePosition(npc.Agent.transform.position, out var recoveryHit, 1.5f, NavMesh.AllAreas))
-                {
-                    npc.Agent.Warp(recoveryHit.position);
-                    npc.Agent.isStopped = false;
-                    npc.LastEvent = "navmesh_recovered";
-                }
-                if (!npc.Agent.isOnNavMesh)
-                {
-                    npc.HasPendingMove = false;
-                    npc.LastEvent = "navmesh_recovery_failed";
-                    return;
-                }
-            }
-
-            // isStopped can be set by a host controller; this demo owns movement execution.
-            if (npc.Agent.isStopped) npc.Agent.isStopped = false;
-            if (npc.Agent.pathPending) return;
-
-            if (npc.Agent.pathStatus != NavMeshPathStatus.PathComplete)
-            {
-                npc.Agent.ResetPath();
-                npc.Agent.isStopped = false;
-                bool restored = npc.Agent.SetDestination(npc.IssuedDestination);
-                npc.LastEvent = restored ? "path_reissued" : "path_reissue_failed";
-                npc.LastProgressTime = Time.time;
-                if (!restored)
-                {
-                    npc.HasPendingMove = false;
-                    return;
-                }
-                return;
-            }
-
-            float remaining = npc.Agent.remainingDistance;
-            bool positionAdvanced = Vector3.Distance(npc.Agent.transform.position, npc.LastProgressPosition) > 0.04f;
-            bool distanceReduced = !float.IsInfinity(remaining) && remaining + 0.04f < npc.LastProgressRemaining;
-            if (positionAdvanced || distanceReduced)
-            {
-                npc.LastProgressPosition = npc.Agent.transform.position;
-                npc.LastProgressRemaining = remaining;
-                npc.LastProgressTime = Time.time;
-                npc.RepathAttempts = 0;
-            }
-
-            if (remaining <= npc.Agent.stoppingDistance + 0.08f)
-            {
-                npc.GridPosition = npc.PendingPosition;
+                // NavMeshAgent owns the transform; synchronize logical coordinates from actual position.
+                npc.GridPosition = MovementExecutor.WorldToGrid(npc.Agent.transform.position);
                 npc.LastEvent = "moved";
-                npc.HasPendingMove = false;
+                npc.LastEventDetail = string.Empty;
             }
-            else if (Time.time - npc.LastProgressTime > 1.25f)
+            else
             {
-                // A complete path with no physical progress is a host-execution stall, not a planning success.
-                npc.RepathAttempts++;
-                npc.Agent.ResetPath();
-                npc.Agent.isStopped = false;
-                bool restored = npc.Agent.SetDestination(npc.IssuedDestination);
-                npc.LastProgressTime = Time.time;
-                npc.LastProgressPosition = npc.Agent.transform.position;
-                npc.LastProgressRemaining = float.PositiveInfinity;
-                npc.LastEvent = restored ? "stalled_repath_" + npc.RepathAttempts : "stalled_repath_failed";
-                if (!restored || npc.RepathAttempts >= 3)
-                {
-                    npc.HasPendingMove = false;
-                    npc.LastEvent = "stalled_execution_aborted";
-                }
-                return;
+                // Normalize all executor failures to the brain's canonical blocked feedback.
+                npc.LastEvent = "blocked";
+                npc.LastEventDetail = npc.Movement.FailureReason;
             }
-            else return;
         }
 
         var observation = BuildObservation(npc);
@@ -349,25 +289,24 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         }
 
         var next = command.Target.Value;
-        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
-        if (NavMesh.SamplePosition(destination, out var navHit, 0.45f, NavMesh.AllAreas))
+        if (!npc.Agent.isOnNavMesh)
         {
-            npc.Agent.isStopped = false;
-            npc.Agent.ResetPath();
-            if (npc.Agent.SetDestination(navHit.position))
-            {
-                npc.PendingPosition = new Vector2Int(next.X, next.Y);
-                npc.IssuedDestination = navHit.position;
-                npc.LastProgressPosition = npc.Agent.transform.position;
-                npc.LastProgressRemaining = float.PositiveInfinity;
-                npc.LastProgressTime = Time.time;
-                npc.RepathAttempts = 0;
-                npc.HasPendingMove = true;
-                npc.LastEvent = "moving";
-            }
-            else npc.LastEvent = "set_destination_failed";
+            npc.LastEvent = "blocked";
+            npc.LastEventDetail = "agent_off_navmesh_before_command";
+            return;
         }
-        else npc.LastEvent = "destination_off_navmesh";
+
+        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
+        if (npc.Movement.Begin(new Vector2Int(next.X, next.Y), destination))
+        {
+            npc.LastEvent = "moving";
+            npc.LastEventDetail = string.Empty;
+        }
+        else
+        {
+            npc.LastEvent = "blocked";
+            npc.LastEventDetail = npc.Movement.FailureReason;
+        }
     }
 
     private WorldObservation BuildObservation(NpcState npc)
@@ -405,7 +344,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             Energy = npc.Energy,
             MaxEnergy = MaxEnergy,
             VisibleCells = visible,
-            LastActionEvent = npc.LastEvent,
+            LastActionEvent = npc.LastEvent == "blocked" ? "blocked" : npc.LastEvent,
             ActiveGoal = npc.HasKey ? new Coord(_goal.x, _goal.y) : new Coord(_key.x, _key.y),
             HasKey = npc.HasKey,
             GoalReached = npc.ReachedGoal,
@@ -461,7 +400,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 ? -1f : npc.Agent.remainingDistance;
             GUI.Label(new Rect(24, 90 + i * 28, 625, 24),
                 "NPC " + i + " [" + npc.LastEvent + "] cmd=" + npc.LastCommand +
-                " target=" + npc.LastTarget + " nav=" + nav +
+                " target=" + npc.LastTarget + " state=" + (npc.Movement == null ? "NO_EXECUTOR" : npc.Movement.CurrentState.ToString()) +\n                " detail=" + npc.LastEventDetail + " nav=" + nav +
                 " spawn=" + npc.SpawnOnNavMesh + "/" + npc.WarpSucceeded +
                 " path=" + path + " speed=" + speed.ToString("F2") +
                 " remaining=" + remaining.ToString("F1"));
