@@ -78,15 +78,16 @@ public sealed class MovementExecutorPlayModeTests
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
         var executor = new MovementExecutor(agent);
-        var logicalPosition = new Vector2Int(1, 1);
+        var logicalPositionBefore = MovementExecutor.WorldToGrid(agent.transform.position);
         var originalTransform = agent.transform.position;
 
         Assert.IsFalse(executor.Begin(new Vector2Int(40, 40), new Vector3(40f, 0f, 40f)));
         Assert.AreEqual(MovementExecutor.State.Blocked, executor.CurrentState);
         Assert.AreEqual("off_navmesh", executor.FailureReason);
-        Assert.AreEqual(new Vector2Int(1, 1), logicalPosition);
         Assert.Less(Vector3.Distance(originalTransform, agent.transform.position), 0.001f,
             "A rejected destination must not move the agent.");
+        Assert.AreEqual(logicalPositionBefore, MovementExecutor.WorldToGrid(agent.transform.position),
+            "The grid coordinate derived from the actual position must remain unchanged after rejection.");
         yield return null;
     }
 
