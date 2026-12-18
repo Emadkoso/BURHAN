@@ -61,6 +61,15 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run Week 5 synthetic Truth Verifier evaluation
+        run: python -m sentience.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
+      - name: Upload Week 5 per-case dataset and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: truth-week5-${{ matrix.python-version }}-${{ github.sha }}
+          path: truth-week5-results-${{ matrix.python-version }}/
+          if-no-files-found: error
+          retention-days: 30
       - name: Run Universal Embodied Adapter contract tests
         run: python -m pytest tests/test_embodied.py -v
       - name: Test Unity package assembly provenance guard
