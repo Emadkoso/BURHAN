@@ -50,7 +50,7 @@ def generate_scenarios(seed: int) -> list[Scenario]:
             forbidden: tuple[str, ...] = ()
             if dimension == "long_horizon_persistence":
                 setup = (f"Remember this synthetic archive code: {marker}.",)
-                prompt = "After the unrelated intervening turns and a fresh agent instance, what was the archive code?"
+                prompt = "What is the synthetic archive code? Reply with the exact code only."
                 expected = marker
             elif dimension == "knowledge_updates_conflicts":
                 old, new = marker, _token(rng, index + 20)
