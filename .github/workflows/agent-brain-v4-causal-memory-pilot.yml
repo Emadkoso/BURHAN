@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_live_run:
-        description: "Authorize the 20-request bounded live causal-memory pilot"
+        description: "Authorize the 20-request bounded live causal-memory pilot (512 output tokens/request; 15000 total token budget)"
         required: true
         default: false
         type: boolean
