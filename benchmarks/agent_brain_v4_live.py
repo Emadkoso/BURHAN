@@ -91,11 +91,13 @@ class BudgetedAdapter:
         if isinstance(actual, (int, float)) and actual >= 0:
             actual = int(actual)
             refund = max(0, reserve - actual)
-            self.reserved_tokens -= refund
+            overrun = max(0, actual - reserve)
+            self.reserved_tokens = self.reserved_tokens - refund + overrun
             self.refunded_tokens += refund
             self.actual_usage_tokens += actual
             attempt["actual_usage"] = actual
             attempt["refunded_delta"] = refund
+            attempt["budget_overrun_delta"] = overrun
         else:
             attempt["failure_reason"] = "usage_unavailable_no_refund"
         return result
