@@ -252,3 +252,35 @@ def test_persistence_dataset_keeps_short_and_long_paraphrased_queries():
     assert len(long) == 5
     assert all("After our unrelated exchanges" in row.prompt for row in long)
     assert all(prompt_payload(row)["prompt"] == row.prompt for row in scenarios)
+
+
+
+def test_v4_adapter_can_disable_all_provider_retries():
+    from burhan import OpenAICompatibleChatAdapter
+
+    adapter = OpenAICompatibleChatAdapter(
+        "https://example.invalid/v1", "offline-test-model",
+        api_key="not-a-real-key", temperature=0.0, max_tokens=16, max_retries=0,
+    )
+    assert adapter.max_retries == 0
+
+
+def test_provider_5xx_aborts_without_retrying_remaining_trials():
+    scenarios = [
+        row for row in generate_scenarios(151)
+        if row.dimension == "constrained_reasoning_calibration"
+    ][:2]
+
+    class ServerErrorAdapter(FakeAdapter):
+        def __call__(self, messages):
+            raise RuntimeError("Model endpoint returned HTTP 503: unavailable")
+
+    adapter = ServerErrorAdapter({})
+    report = run_benchmark(
+        adapter, scenarios, seed=151, repetitions=1, brain_factory=FakeBrain,
+        max_requests=10, max_tokens=10000, max_output_tokens=16,
+    )
+    assert report["budget"]["requests_used"] == 1
+    assert report["budget"]["abort_reason"].startswith("provider server error")
+    assert report["provider_http_requests_attempted"] == 1
+    assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
