@@ -1,8 +1,6 @@
 name: SENTIENCE Research Validation
 
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       include_physics3d:
@@ -45,10 +43,10 @@ jobs:
         if: ${{ hashFiles('tests/test_humanoid_daily_life_sim.py') != '' }}
         run: python -m pytest tests/test_humanoid_daily_life_sim.py -v
       - name: Install optional MuJoCo physics backend
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.include_physics3d && hashFiles('tests/test_humanoid_3d_physics.py') != '' }}
+        if: ${{ inputs.include_physics3d && hashFiles('tests/test_humanoid_3d_physics.py') != '' }}
         run: pip install '.[physics3d]'
       - name: Run 3-D humanoid physics sandbox tests
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.include_physics3d && hashFiles('tests/test_humanoid_3d_physics.py') != '' }}
+        if: ${{ inputs.include_physics3d && hashFiles('tests/test_humanoid_3d_physics.py') != '' }}
         run: python -m pytest tests/test_humanoid_3d_physics.py -v
       - name: Validate paired live-model benchmark CLI
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
@@ -74,7 +72,7 @@ jobs:
           retention-days: 30
 
   testpypi-install-verification:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_testpypi }}
+    if: ${{ inputs.verify_testpypi }}
     runs-on: ubuntu-latest
     steps:
       - name: Set up Python
