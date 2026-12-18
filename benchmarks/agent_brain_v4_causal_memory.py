@@ -207,10 +207,14 @@ def run_trial(adapter: Any, trial: dict[str, Any], work_dir: str) -> dict[str, A
     elapsed = time.perf_counter() - started
     diagnostics = dict(getattr(reader, "_last_recall_diagnostics", {}) or {})
     retrieved_memory = result.get("memory_recall", [])
-    scored = score_trial(
-        trial, str(result.get("response", "")), diagnostics,
-        int(result.get("memory_hits", 0)), retrieved_memory,
-    )
+    try:
+        scored = score_trial(
+            trial, str(result.get("response", "")), diagnostics,
+            int(result.get("memory_hits", 0)), retrieved_memory,
+        )
+    except Exception as exc:
+        exc.stage = "grader"
+        raise
     scored.update({
         "latency_seconds": round(elapsed, 3),
         "model_calls": result.get("model_calls", 0),
