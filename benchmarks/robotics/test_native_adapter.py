@@ -120,3 +120,51 @@ def test_trust_ablation_flag_is_independent_of_memory_flag():
     cfg = _to_c_config(BudgetConfig(enable_memory=True, enable_trust=False))
     assert cfg.reserved[0] == 0
     assert cfg.reserved[1] == 1
+
+
+def test_low_trust_open_claim_is_not_traversable_and_direct_contradiction_downgrades_source():
+    width, height = 7, 5
+    start, target, goal = (2, 2), (3, 2), (5, 2)
+    walls = {(x, 0) for x in range(width)} | {(x, height - 1) for x in range(width)}
+    walls |= {(0, y) for y in range(height)} | {(width - 1, y) for y in range(height)}
+    walls.add(target)
+    brain = NativeNPCBrain(seed=24, budget=BudgetConfig(
+        max_belief_updates_per_tick=width * height,
+        max_belief_size=1000,
+        max_nodes_expanded_per_tick=500,
+    ))
+    try:
+        from sentience.types import SignClaim
+        first_frame = []
+        for y in range(height):
+            for x in range(width):
+                if (x, y) == target:
+                    continue
+                cell = CellPerception(
+                    x=x, y=y,
+                    tile_type="wall" if (x, y) in walls else "empty",
+                )
+                if (x, y) == start:
+                    cell.sign_claim = SignClaim(kind="empty", x=target[0], y=target[1])
+                    cell.sign_source = "spoofed_beacon"
+                first_frame.append(cell)
+        first = brain.step(WorldObservation(
+            step=0, position=start, energy=100, max_energy=100,
+            visible_cells=first_frame, active_goal=goal,
+        ))
+        assert first.target != target
+
+        direct_frame = [
+            CellPerception(
+                x=x, y=y,
+                tile_type="wall" if (x, y) in walls else "empty",
+            )
+            for y in range(height) for x in range(width)
+        ]
+        brain.step(WorldObservation(
+            step=1, position=start, energy=100, max_energy=100,
+            visible_cells=direct_frame, active_goal=goal,
+        ))
+        assert brain.get_source_trust("spoofed_beacon") < 0.2
+    finally:
+        del brain
