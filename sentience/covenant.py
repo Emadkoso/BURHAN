@@ -101,6 +101,7 @@ class CovenantKernel:
             raise ValueError("max_payload_bytes must be at least 256")
         self.max_payload_bytes = max_payload_bytes
         self._sequence = 0
+        self._last_monotonic_time_ns = -1
         self._observations: Dict[str, Dict[str, Any]] = {}
         self._proposals: Dict[str, Dict[str, Any]] = {}
         self._verdicts: Dict[str, CovenantVerdict] = {}
@@ -114,19 +115,22 @@ class CovenantKernel:
             raise TypeError("monotonic_time_ns must be an integer")
         if monotonic_time_ns < 0:
             raise ValueError("monotonic_time_ns must be non-negative")
-        self._sequence += 1
+        if monotonic_time_ns < self._last_monotonic_time_ns:
+            raise ValueError("monotonic_time_ns must not move backwards")
+        next_sequence = self._sequence + 1
+        safe_payload = _json_value(payload, max_bytes=self.max_payload_bytes, name="payload")
         envelope = {
             "abi_version": ABI_VERSION,
             "schema_version": 1,
             "session_id": self.session_id,
             "adapter_id": self.adapter_id,
             "domain": self.domain,
-            "sequence": self._sequence,
+            "sequence": next_sequence,
             "event_id": uuid.uuid4().hex,
             "correlation_id": decision_id,
             "monotonic_time_ns": monotonic_time_ns,
             "payload_type": kind,
-            "payload": _json_value(payload, max_bytes=self.max_payload_bytes, name="payload"),
+            "payload": safe_payload,
         }
         canonical = json.dumps(envelope, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         envelope_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -148,6 +152,8 @@ class CovenantKernel:
         event_hash = hashlib.sha256(bytes.fromhex(previous) + body_bytes).hexdigest()
         event = CovenantAuditEvent(event_hash=event_hash, **body)
         self._audit.append(event)
+        self._sequence = next_sequence
+        self._last_monotonic_time_ns = monotonic_time_ns
         return event
 
     def observe(
@@ -168,7 +174,7 @@ class CovenantKernel:
         if oid in self._observations:
             raise ValueError("duplicate observation_id")
         source = _nonempty(source_id, "source_id")
-        if source_kind not in SOURCE_KINDS:
+        if not isinstance(source_kind, str) or source_kind not in SOURCE_KINDS:
             raise ValueError("unsupported source_kind")
         ctype = _nonempty(content_type, "content_type")
         if isinstance(observed_sequence, bool) or not isinstance(observed_sequence, int) or observed_sequence < 0:
@@ -192,7 +198,7 @@ class CovenantKernel:
         }
         self._record("OBSERVATION", record, monotonic_time_ns)
         self._observations[oid] = record
-        return record.copy()
+        return json.loads(json.dumps(record, ensure_ascii=False, allow_nan=False))
 
     def propose(
         self,
@@ -237,7 +243,7 @@ class CovenantKernel:
         }
         self._record("PROPOSAL", proposal, monotonic_time_ns, decision_id=did)
         self._proposals[did] = proposal
-        return proposal.copy()
+        return json.loads(json.dumps(proposal, ensure_ascii=False, allow_nan=False))
 
     def verify(self, decision_id: str, *, monotonic_time_ns: int) -> CovenantVerdict:
         did = _nonempty(decision_id, "decision_id")
