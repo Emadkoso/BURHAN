@@ -559,7 +559,10 @@ class UniversalAgentBrain:
                 provenance = 0.78
             if is_question:
                 provenance *= 0.72
-            return relevance * recency * certainty * provenance
+            candidate_rank_score = relevance * recency * certainty * provenance
+            if diagnostics is not None:
+                diagnostics[-1]["candidate_rank_score"] = candidate_rank_score
+            return candidate_rank_score
 
         # Canonical user facts have a dedicated retrieval path. This avoids
         # losing a structured fact when generic lexical ranking sees only a
