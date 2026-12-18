@@ -6,6 +6,6 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../sentience/bridges/unity/SentienceCognitiveAI/Runtime/Core/SemanticMemoryStore.cs" Link="SemanticMemoryStore.cs" />
+    <Compile Include="../../burhan/bridges/unity/SentienceCognitiveAI/Runtime/Core/SemanticMemoryStore.cs" Link="SemanticMemoryStore.cs" />
   </ItemGroup>
 </Project>
