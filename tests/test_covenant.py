@@ -3,8 +3,8 @@ import pytest
 from sentience.covenant import CovenantKernel
 
 
-def _kernel():
-    return CovenantKernel("adapter.test", "npc", session_id="session-1")
+def _kernel(domain="npc"):
+    return CovenantKernel("adapter.test", domain, session_id="session-1")
 
 
 def _verified_observation(kernel, oid="obs-1", integrity="VERIFIED"):
@@ -21,10 +21,10 @@ def _verified_observation(kernel, oid="obs-1", integrity="VERIFIED"):
     )
 
 
-def _proposal(kernel, decision_id="decision-1", oid="obs-1"):
+def _proposal(kernel, decision_id="decision-1", oid="obs-1", action_type="npc.move"):
     return kernel.propose(
-        decision_id, [oid], "npc.move", 1, {"direction": "north"},
-        "npc-policy-v1", evidence_refs=[oid], monotonic_time_ns=20,
+        decision_id, [oid], action_type, 1, {"direction": "north"},
+        "domain-policy-v1", evidence_refs=[oid], monotonic_time_ns=20,
     )
 
 
@@ -100,9 +100,8 @@ def test_audit_chain_detects_tampering():
     _proposal(kernel)
     kernel.verify("decision-1", monotonic_time_ns=30)
     assert kernel.verify_audit_chain()
-    original = kernel._audit[1]
     from dataclasses import replace
-    kernel._audit[1] = replace(original, event_kind="DISPATCH")
+    kernel._audit[1] = replace(kernel._audit[1], event_kind="DISPATCH")
     assert not kernel.verify_audit_chain()
 
 
@@ -115,7 +114,6 @@ def test_declared_confidence_is_not_used_as_provenance_proof():
     )
     _proposal(kernel)
     assert kernel.verify("decision-1", monotonic_time_ns=30).status == "INDETERMINATE"
-
 
 
 def test_returned_records_do_not_mutate_kernel_state():
@@ -137,3 +135,44 @@ def test_monotonic_timestamp_cannot_move_backwards_or_consume_sequence():
     _proposal(kernel)
     assert [event.audit_sequence for event in kernel.audit_events] == [1, 2]
     assert kernel.verify_audit_chain()
+
+
+def test_empty_and_malformed_inputs_are_rejected():
+    with pytest.raises(ValueError, match="adapter_id"):
+        CovenantKernel("", "npc")
+    kernel = _kernel()
+    with pytest.raises(ValueError, match="source_kind"):
+        kernel.observe(
+            "obs-bad", "sensor", "UNKNOWN_KIND", "state", {},
+            {"integrity_status": "VERIFIED"}, observed_sequence=1,
+            monotonic_time_ns=1,
+        )
+    with pytest.raises(ValueError, match="integrity_status"):
+        kernel.observe(
+            "obs-bad", "sensor", "SENSOR", "state", {},
+            {"integrity_status": "MAYBE"}, observed_sequence=1,
+            monotonic_time_ns=1,
+        )
+
+
+def test_same_kernel_contract_is_usable_by_npc_and_agent_adapters():
+    outcomes = []
+    for domain, action_type in (("npc", "npc.move"), ("agent", "agent.tool_call")):
+        kernel = _kernel(domain)
+        _verified_observation(kernel)
+        _proposal(kernel, action_type=action_type)
+        outcomes.append(kernel.verify("decision-1", monotonic_time_ns=30).status)
+    assert outcomes == ["ALLOW", "ALLOW"]
+
+
+def test_verdict_is_deterministic_across_1000_identical_runs():
+    outcomes = []
+    for _ in range(1000):
+        kernel = _kernel()
+        _verified_observation(kernel)
+        _proposal(kernel)
+        verdict = kernel.verify("decision-1", monotonic_time_ns=30)
+        outcomes.append((verdict.status, verdict.required_adapter_response,
+                         tuple((c["invariant_id"], c["result"], c["explanation_code"])
+                               for c in verdict.checks)))
+    assert len(set(outcomes)) == 1
