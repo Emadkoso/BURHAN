@@ -81,3 +81,15 @@ def test_verdict_does_not_depend_on_claim_source_trust_or_provenance():
     visible_wall = _bundle(_evidence(2, "wall", source_id="trusted-observer"))
     assert verifier.verify(liar_claim, visible_empty) is TruthVerdict.TRUE
     assert verifier.verify(honest_claim, visible_wall) is TruthVerdict.FALSE
+def test_conflicting_observations_with_equal_latest_sequence_return_unknown():
+    first = _evidence(5, "empty")
+    second = _evidence(5, "wall", source_id="other-sensor")
+    assert NPCTruthVerifier().verify(_claim("empty"), _bundle(first, second)) is TruthVerdict.UNKNOWN
+
+
+def test_equal_latest_sequence_is_ambiguous_even_if_input_order_is_reversed():
+    first = _evidence(5, "empty")
+    second = _evidence(5, "wall", source_id="other-sensor")
+    verifier = NPCTruthVerifier()
+    assert verifier.verify(_claim("empty"), _bundle(first, second)) is TruthVerdict.UNKNOWN
+    assert verifier.verify(_claim("empty"), _bundle(second, first)) is TruthVerdict.UNKNOWN
