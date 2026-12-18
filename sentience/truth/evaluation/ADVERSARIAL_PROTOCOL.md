@@ -139,9 +139,16 @@ A failed or intermediate result is preserved exactly. Do not relabel cases, chan
 ## Execution status
 
 - Week 5 synthetic evaluation: complete; unchanged.
-- Al-Mudarra'a protocol: frozen pre-generator revision.
-- Generator and 400-case artifacts: not yet generated.
-- Expected-label manifest: not yet generated or reviewed.
-- Adversarial verifier execution: not run.
-- Independent blind review: not performed.
-- Week 6 runtime shadow evaluation: separate and pending.
+- Original Al-Mudarra'a v1 run (pre-fix): 392/400 exact matches, 6/7 scored subcases passed, and timing_attack.C was 0/8 because all eight equal-sequence NPC cases returned TRUE. This historical result remains preserved.
+- Post-fix regression run: GitHub Actions run [#1](https://github.com/Emadkoso/Npc-brain-/actions/runs/50291876488), using the same frozen seed and hashes:
+  - 400/400 exact matches (100%); Wilson 95% CI 99.05–100%.
+  - 7/7 scored subcases passed their predeclared 80% exact-match gates.
+  - timing_attack.C: all 8 cases were NPC; all 8 returned UNKNOWN; 8/8 exact matches.
+  - Human comparison: 30/30 agreement with the same single reviewer's frozen judgments. This is a 30-case sample audit, not independent certification; 370/400 cases remain unreviewed by a human.
+- Frozen input, construction-facts, and expected-label SHA-256 values were checked by the post-fix runner and matched the pre-run manifest.
+- Agent's repeated-maximum-sequence handling was added as preventive hardening; the eight scored timing_attack.C cases use NPC only and do not measure Agent failure prevalence.
+- Robot's equal-sequence policy is separately locked by tests: agreement across all supplied readings may return TRUE; disagreement returns UNKNOWN.
+- Latest SENTIENCE CI run #1164: successful on Python 3.9 and 3.12, including the Truth Verifier focused suite and generator/label isolation checks.
+- Week 6 runtime shadow evaluation: separate and pending; no production shadow deployment is claimed.
+
+These are deterministic synthetic conformance results under the frozen protocol and supplied adapters. They do not establish production accuracy, independent real-world truth, source authenticity, or deployment readiness.
