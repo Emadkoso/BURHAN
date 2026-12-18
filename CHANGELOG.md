@@ -1,3 +1,9 @@
+## Unreleased — causal memory A/B/C/D pilot
+
+- Add a bounded four-arm Agent Brain memory evaluation: trusted synthetic fact (A), matched empty-memory abstention control (B), corrected counterfactual trusted fact (C), and provenance-tagged untrusted evidence rejected by AL-MIZAN (D).
+- Use five distinct entity/slot pairs and 20 total live trials, with answer keys kept out of model prompts, one provider request per trial, persisted-memory reload, and per-case denominators.
+- Add offline integration/scoring tests and a manually authorized Cerebras workflow. D tests provenance-gate behavior; it does not claim autonomous source-authenticity discovery. Live qualification remains pending.
+
 ## Unreleased — Unity semantic-memory snapshot persistence contract
 
 - Add versioned, Unity-serializable snapshot DTOs plus `CaptureSnapshot()` / `FromSnapshot()` for the C# `SemanticMemoryStore`.
