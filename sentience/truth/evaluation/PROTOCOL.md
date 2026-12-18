@@ -30,7 +30,7 @@ for domain in [npc, agent, robot]:
     if domain == robot:
       conflict_indices = sample_without_replacement(range(n), 20% of n)
     for index, ground_truth in enumerate(labels):
-      confidence = seeded_choice(frozen confidence-level set)
+      confidence = seeded_choice([0.65, 0.68, 0.75, 0.78, 0.80, 0.82, 0.84, 0.85, 0.86, 0.88, 0.90, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99])
       construct claim from fixed domain template
       construct supporting/contradicting evidence from ground_truth
       if adapter_error: deliberately use incompatible observation contract
@@ -48,7 +48,7 @@ derived from deterministic construction rules and is never passed to verifier.
 
 The adapters interpret `declared_confidence` as a minimum evidence-confidence
 floor, not a calibrated probability that the claim is TRUE or FALSE. Sensitivity
-floors are 0.65, 0.75, and 0.85. Confidence values include the exact floors so
+floors are 0.65, 0.75, and 0.85. The frozen confidence pool is 0.65, 0.68, 0.75, 0.78, 0.80, 0.82, 0.84, 0.85, 0.86, 0.88, 0.90, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, and 0.99. Confidence values include the exact floors so
 boundary behavior is observable. No paired probability thresholds are implied.
 
 Week 6 selection rule: among floors that pass all three per-domain point-estimate
