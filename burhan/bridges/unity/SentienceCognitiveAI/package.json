@@ -14,5 +14,8 @@
       "description": "A working reference adapter showing observation capture, NavMesh execution, cancellation, and terminal decision feedback.",
       "path": "Samples~/ExistingNpcNavMesh"
     }
-  ]
+  ],
+  "dependencies": {
+    "com.unity.modules.tilemap": "1.0.0"
+  }
 }
