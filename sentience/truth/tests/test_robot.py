@@ -86,3 +86,24 @@ def test_verdict_ignores_claim_source_trust_and_provenance():
     claim = _claim(source_id="untrusted-claim-origin")
     bundle = _bundle(_evidence(1, "obstacle", source_id="sensor-with-failed-provenance"))
     assert verifier.verify(claim, bundle) is TruthVerdict.TRUE
+
+
+def test_lidar_and_camera_relevant_readings_return_true():
+    lidar = _evidence(1, "obstacle", 0.9, "lidar")
+    camera = _evidence(2, "obstacle", 0.9, "camera")
+    assert RobotTruthVerifier().verify(_claim(), _bundle(lidar, camera)) is TruthVerdict.TRUE
+
+
+def test_irrelevant_low_confidence_imu_makes_unfiltered_bundle_unknown():
+    imu = Evidence({
+        "observation_id": "robot-imu-3",
+        "source_id": "imu",
+        "source_kind": "SENSOR",
+        "observed_sequence": 3,
+        "content_type": "robot.imu.v1",
+        "content": {"acceleration": (0.01, 0.02, 0.03)},
+        "declared_confidence": 0.6,
+    })
+    bundle = _bundle(_evidence(1, "obstacle", 0.9, "lidar"),
+                     _evidence(2, "obstacle", 0.9, "camera"), imu)
+    assert RobotTruthVerifier().verify(_claim(), bundle) is TruthVerdict.UNKNOWN
