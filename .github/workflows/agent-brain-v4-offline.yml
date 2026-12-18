@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "benchmarks/agent_brain_v4_*.py"
-      - "benchmarks/agent_brain_v4_live.py"
+      - "burhan/universal_agent.py"
       - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
       - "benchmarks/agent_brain_v4_spec.json"
       - "tests/test_agent_brain_v4_*.py"
@@ -16,6 +16,7 @@ on:
       - agent-brain-v4-offline-runtime
     paths:
       - "benchmarks/agent_brain_v4_*.py"
+      - "burhan/universal_agent.py"
       - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
       - "benchmarks/agent_brain_v4_spec.json"
       - "tests/test_agent_brain_v4_*.py"
