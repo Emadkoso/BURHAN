@@ -1,6 +1,6 @@
 # Covenant ABI v2 — Shared Witness and Verification Contract
 
-**Status:** specification proposal for review; not an implementation or safety certification.
+**Status:** specification plus a partial Python reference implementation (`sentience/covenant.py`) for record-only observation, proposal, provenance verdicts and hash-chain auditing. The complete ABI, host enforcement gateway and safety certification are not implemented.
 **Target branch:** `research/robotics-benchmark-v1` (PR #118).
 **Compatibility:** additive. Existing NPC Brain, Universal Agent Brain, C ABI and embodied-adapter APIs remain unchanged until an implementation passes the migration gates.
 
@@ -229,7 +229,13 @@ A finite test with zero observed violations is evidence about that test scope on
 6. Demonstrate one unchanged kernel package across NPC, Agent and simulated robot adapters.
 7. Treat aerial-domain work as a separate, simulation-only research track until independently reviewed. This specification does not define flight-control logic, actuator commands, or operational deployment procedures.
 
-## 12. Current project status and permitted claims
+## 12. Implementation status and permitted claims
+
+The first implementation slice is Python-only and record/verification-only. It adds bounded JSON payload handling, observation/proposal linkage, conservative provenance outcomes and an in-process hash-chained audit sequence. Its audit chain is not externally anchored or immutable, and it does not provide signed checkpoints, durable storage, cross-process replay protection, calibrated source reliability, full freshness policy, or a host execution gateway. The associated tests are authored but must pass repository CI before this slice is treated as verified.
+
+The C ABI contracts below remain a target specification; no claim is made that the Python reference is a stable binary ABI or that NPC/Agent execution is currently gated by its verdicts.
+
+
 
 The repository currently contains separate NPC, Agent and embodied execution paths. The embodied adapter is not yet proof that the NPC and Agent runtimes share one kernel. The current robotics evidence is simulation-only.
 
