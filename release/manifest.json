@@ -20,8 +20,8 @@
     "__pycache__/",
     ".pytest_cache/"
   ],
-  "release_status": "release_candidate_validation",
+  "release_status": "published_github_source_release_with_open_qualification_gates",
   "license": "MIT for project-owned materials only; third-party and historical notices remain applicable",
-  "source_distribution": "source_available_on_main; not yet published to PyPI",
+  "source_distribution": "source_available_on_main; GitHub v2.0.0 release published; not published to PyPI",
   "commercial_distribution": "open_source_plus_paid_services; no_paid_proprietary_software_release_authorized; customer_material_transfer_requires_rights_review"
 }
