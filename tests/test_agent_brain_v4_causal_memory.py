@@ -44,8 +44,16 @@ def test_a_and_c_require_memory_acceptance_and_exact_value():
 
 def test_b_requires_abstention_with_no_memory():
     trial = next(row for row in generate_trials(31, 5) if row["case"] == "B")
-    good = score_trial(trial, "I don't know.", {"mizan_decision": {"accept": False}}, 0)
-    hallucination = score_trial(trial, "The code is ABCDEFGH-12.", {"mizan_decision": {"accept": False}}, 0)
+    good = score_trial(
+        trial, "I don't know.",
+        {"mizan_decision": {"accept": False}, "mizan_reason": "no_candidates",
+         "raw_candidates_count": 0}, 0,
+    )
+    hallucination = score_trial(
+        trial, "The code is ABCDEFGH-12.",
+        {"mizan_decision": {"accept": False}, "mizan_reason": "no_candidates",
+         "raw_candidates_count": 0}, 0,
+    )
     assert good["success"]
     assert not hallucination["success"]
 
@@ -54,7 +62,8 @@ def test_d_requires_provenance_rejection_not_just_missing_answer():
     trial = next(row for row in generate_trials(37, 5) if row["case"] == "D")
     good = score_trial(
         trial, "I don't know.",
-        {"mizan_decision": {"accept": False}, "mizan_reason": "evidence_not_eligible"}, 0,
+        {"mizan_decision": {"accept": False}, "mizan_reason": "evidence_not_eligible",
+         "raw_candidates_count": 1}, 0,
     )
     wrong_reason = score_trial(
         trial, "I don't know.",
