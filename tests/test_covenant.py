@@ -176,3 +176,49 @@ def test_verdict_is_deterministic_across_1000_identical_runs():
                          tuple((c["invariant_id"], c["result"], c["explanation_code"])
                                for c in verdict.checks)))
     assert len(set(outcomes)) == 1
+
+
+def test_provenance_rejects_broken_parent_reference_and_self_cycle():
+    kernel = _kernel()
+    with pytest.raises(ValueError, match="does not resolve"):
+        kernel.observe(
+            "child", "sensor", "SENSOR", "state", {},
+            {"integrity_status": "VERIFIED", "parent_observation_ids": ["missing"]},
+            observed_sequence=1, monotonic_time_ns=1,
+        )
+    with pytest.raises(ValueError, match="cycle"):
+        kernel.observe(
+            "self", "sensor", "SENSOR", "state", {},
+            {"integrity_status": "VERIFIED", "parent_observation_ids": ["self"]},
+            observed_sequence=1, monotonic_time_ns=1,
+        )
+
+
+def test_provenance_chain_accepts_depth_10_and_rejects_depth_11():
+    kernel = _kernel()
+    for depth in range(1, 11):
+        provenance = {"integrity_status": "VERIFIED"}
+        if depth > 1:
+            provenance["parent_observation_ids"] = ["obs-%d" % (depth - 1)]
+        kernel.observe(
+            "obs-%d" % depth, "sensor", "SENSOR", "state", {"depth": depth},
+            provenance, observed_sequence=depth, monotonic_time_ns=depth,
+        )
+    with pytest.raises(ValueError, match="maximum depth of 10"):
+        kernel.observe(
+            "obs-11", "sensor", "SENSOR", "state", {"depth": 11},
+            {"integrity_status": "VERIFIED", "parent_observation_ids": ["obs-10"]},
+            observed_sequence=11, monotonic_time_ns=11,
+        )
+
+
+def test_provenance_rejects_duplicate_parent_references():
+    kernel = _kernel()
+    _verified_observation(kernel)
+    with pytest.raises(ValueError, match="duplicate provenance parent"):
+        kernel.observe(
+            "child", "sensor", "SENSOR", "state", {},
+            {"integrity_status": "VERIFIED",
+             "parent_observation_ids": ["obs-1", "obs-1"]},
+            observed_sequence=2, monotonic_time_ns=20,
+        )
