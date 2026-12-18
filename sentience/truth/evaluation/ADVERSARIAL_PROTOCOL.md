@@ -10,6 +10,26 @@ This protocol adds a separately versioned adversarial evaluation. It must not mo
 
 The verifier evaluates a claim conditional on the supplied Covenant observations. It cannot independently prove that a sensor, tool, adapter, source, or human supplied truthful observations. Source laundering, authority spoofing, planted evidence, forged consensus, and correlation forgery are therefore outside the current semantic verifier's direct capability unless an independent source-authentication or provenance control is supplied. Such cases must be recorded as capability-boundary cases and must not be counted as detected merely because an input field says it is trusted.
 
+## Responsibility boundaries — three distinct layers
+
+The evaluation must label every case by the layer whose contract is being tested:
+
+| Layer | Responsibility | What it does not establish |
+|---|---|---|
+| Truth Verifier | Whether a claim is supported, contradicted, or unresolved by the supplied evidence | Whether the evidence source or adapter is authentic |
+| Provenance / Trust | Provenance checks configured lineage and integrity conditions; Trust represents source reliability based on its configured history | Neither automatically proves semantic truth, cryptographic identity, or sensor honesty |
+| Domain Adapter | Correctly captures, normalizes, scopes, orders, and reports observations from its host | A declared field is not independently verified merely because the adapter supplied it |
+
+Important current limitations:
+
+- declared_confidence is an adapter assertion, not a calibrated or independently verified probability. A fabricated value such as 0.99 must not be treated as proof that the evidence is reliable. The current Truth Verifier only applies its configured confidence floor to that supplied value.
+- The current Truth Verifier does not invoke Provenance or Trust. Therefore, source-laundering and evidence-planting cases are capability-boundary tests for the current integrated system, not failures of the semantic comparison contract alone.
+- Provenance ALLOW means configured lineage/integrity checks passed; it is not a semantic truth verdict and does not by itself prove the original source was honest. Trust is a separate reliability signal, not an authenticity certificate.
+- observed_sequence establishes ordering within the supplied observation stream. It does not independently establish wall-clock freshness or prove that an older fact became false. A timing test is valid only when the claim contract includes the relevant time/context semantics.
+- An omitted contradiction cannot be detected from the remaining bundle alone. Testing contradiction hiding requires an independent completeness expectation or source manifest that establishes which observations should have been present.
+
+Every case must be tagged as truth_verifier_in_scope, provenance_trust_boundary, adapter_integrity_boundary, or contract_not_represented. Report in-scope performance separately from boundary exposure. Never reclassify a missed in-scope case as out-of-scope after seeing its verdict.
+
 ## Frozen mixture
 
 Use 400 cases total, with deterministic domain stratification (NPC 134, Agent 133, Robot 133). The seven mixture strata are:
