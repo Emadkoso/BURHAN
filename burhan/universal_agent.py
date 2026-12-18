@@ -468,6 +468,21 @@ class UniversalAgentBrain:
             "candidate_id_checks": [],
         }
         fact_query_target = extract_fact_query(query)
+        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
+        canonical_slot_target = None
+        if fact_query_target is not None and isinstance(fact_state, dict):
+            # A canonical entity namespace, including superseded history, owns
+            # the slot query. Without such a namespace, preserve legacy lexical
+            # recall of older unstructured UserFact nodes.
+            for fact_key, fact in fact_state.items():
+                if not isinstance(fact, dict):
+                    continue
+                known_entity = str(
+                    fact.get("entity") or ("pet" if fact_key == "pet_name" else "")
+                )
+                if known_entity == fact_query_target[0]:
+                    canonical_slot_target = fact_query_target
+                    break
         if not terms and self.embedding_fn is None:
             self._last_recall_diagnostics["early_return"] = "empty_query_terms"
             return []
@@ -475,7 +490,7 @@ class UniversalAgentBrain:
         query_vector = None
         # Exact typed-slot queries do not invoke embeddings; they go directly
         # through canonical evidence checks and AL-MIZAN.
-        if self.embedding_fn and fact_query_target is None:
+        if self.embedding_fn and canonical_slot_target is None:
             try:
                 query_vector = self._embed(query, role="query")
             except Exception as exc:
@@ -557,7 +572,6 @@ class UniversalAgentBrain:
         # Canonical facts use exact entity/slot matching when the query names
         # a known slot. This path deliberately bypasses lexical similarity;
         # generic conversation retrieval keeps the unchanged 0.35 threshold.
-        fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
         canonical_fact_evidence_node_ids = set()
         if isinstance(fact_state, dict):
             for fact_key, fact in fact_state.items():
@@ -588,8 +602,8 @@ class UniversalAgentBrain:
                         if isinstance(historical_id, str) and historical_id:
                             canonical_fact_evidence_node_ids.add(historical_id)
 
-                if fact_query_target is not None:
-                    if (entity, slot) != fact_query_target:
+                if canonical_slot_target is not None:
+                    if (entity, slot) != canonical_slot_target:
                         continue
                     # A canonical slot match is an exact typed-key match, not
                     # a fuzzy score. It still must pass AL-MIZAN provenance checks.
@@ -618,7 +632,7 @@ class UniversalAgentBrain:
                 if score:
                     candidate = {
                         "kind": "user_fact", "id": candidate_id,
-                        "canonical_slot_match": fact_query_target is not None,
+                        "canonical_slot_match": canonical_slot_target is not None,
                         "key": fact_key, "entity": entity, "slot": slot,
                         "value": fact.get("value"), "status": "ACTIVE",
                         "source": fact.get("source", "user_input"),
@@ -692,7 +706,7 @@ class UniversalAgentBrain:
         # Canonical fact queries are answered from FactLifecycle's current value
         # only. Historical/generic knowledge and episode records remain available
         # for other queries, but cannot compete with the canonical fact record.
-        fact_query = fact_query_target is not None
+        fact_query = canonical_slot_target is not None
         if fact_query:
             candidates = [
                 item for item in candidates if item[2].get("kind") == "user_fact"
@@ -715,7 +729,7 @@ class UniversalAgentBrain:
             for item in candidates if item[2].get("kind") == "user_fact"
         ]
 
-        if self.reranker_fn is not None and candidates and fact_query_target is None:
+        if self.reranker_fn is not None and candidates and canonical_slot_target is None:
             # Retrieve broadly with E5, then verify the shortlist in a single model batch.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             shortlist = candidates[:max(50, self.recall_limit * 10)]
