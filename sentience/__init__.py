@@ -4,6 +4,7 @@ from sentience.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDe
 from sentience.verification import SemanticVerdict, make_llm_semantic_checker, verify
 from sentience.embodied import EmbodiedDecision, EmbodiedFeedback, EmbodiedObservation, UniversalEmbodiedAdapter
 from sentience.covenant import CovenantAuditEvent, CovenantKernel, CovenantVerdict
+from sentience.covenant_audit import SQLiteAuditStore
 from sentience.anti_stuck import AntiStuckMonitor
 from sentience.audit import AuditTrail
 from sentience.beliefs import BeliefStore, EvidenceTracker
@@ -57,6 +58,7 @@ __all__ = [
     "CovenantKernel",
     "CovenantVerdict",
     "CovenantAuditEvent",
+    "SQLiteAuditStore",
     "UniversalEmbodiedAdapter",
     "EmbodiedObservation",
     "EmbodiedDecision",
