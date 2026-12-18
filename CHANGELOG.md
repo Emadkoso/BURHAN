@@ -2,6 +2,7 @@
 
 - Adopt **BURHAN — The Evidence Kernel** as the public project and Python distribution identity.
 - Move the import package from `sentience` to `burhan`; no legacy `sentience` import shim is provided.
+- Update Python examples, Truth Verifier regression imports, build scripts, and CI paths to use the renamed package.
 - Preserve domain component names and native ABI identifiers where compatibility requires them, including NPCBrain, AgentBrain, and Covenant ABI.
 - This entry records the identity migration only; it does not claim a public v2.0.0 release or completed release qualification.
 
