@@ -5,9 +5,11 @@
 - Add a deterministic 400-case blind-input generator, separate construction-facts sidecar, and independent expected-label derivation; preserve SHA-256 manifests and a pre-prediction 30-case review sample.
 - Keep generator isolated from Truth Verifier imports and expected labels. CI checks reproducibility and label separation only; it does not run adversarial predictions or claim verifier success.
 
-- Expand Week 5 synthetic Truth Verifier evaluation to 1,500 cases (400 balanced + 100 prevalence cases per domain), add 95% Wilson intervals, per-case failure taxonomy, and a predeclared coverage-first threshold tradeoff under precision/FPR gates. Synthetic results remain distinct from production claims.\n\n- Add a reproducible Week 5 synthetic Truth Verifier evaluation harness: 600 cases across balanced and 70/30 cohorts, frozen seed, per-case JSONL, SHA-256 dataset hash, three evidence-confidence-floor sensitivity points, and explicit coverage/decided-accuracy/FPR metrics. Synthetic results are not production accuracy claims.
+- Expand Week 5 synthetic Truth Verifier evaluation to 1,500 cases (400 balanced + 100 prevalence cases per domain), add 95% Wilson intervals, per-case failure taxonomy, and a predeclared coverage-first threshold tradeoff under precision/FPR gates. Synthetic results remain distinct from production claims.
 
-- Add a Robot Truth Verifier that evaluates multiple normalized cell-reading observations, returns UNKNOWN on credible disagreement or low-confidence readings, and fails closed if non-cell modalities (for example IMU) enter a claim-scoped bundle; the domain adapter must filter modalities before bundling. The shared ABC and EvidenceBundle remain unchanged; add fourteen focused acceptance tests.
+- Add a reproducible Week 5 synthetic Truth Verifier evaluation harness: 600 cases across balanced and 70/30 cohorts, frozen seed, per-case JSONL, SHA-256 dataset hash, three evidence-confidence-floor sensitivity points, and explicit coverage/decided-accuracy/FPR metrics. Synthetic results are not production accuracy claims.
+
+- Add a Robot Truth Verifier that evaluates multiple normalized cell-reading observations, returns UNKNOWN on credible disagreement or low-confidence readings, and fails closed if non-cell modalities (for example IMU) enter a claim-scoped bundle; the shared ABC and EvidenceBundle remain unchanged; add fourteen focused acceptance tests.
 
 - Add an Agent file-content Truth Verifier that compares claims with the latest successful TOOL observation, returns UNKNOWN for missing/failed/low-confidence results, and leaves the shared ABC and EvidenceBundle unchanged; add ten focused adapter tests.
 
@@ -23,3 +25,9 @@
 
 - Return `UNKNOWN` when multiple observations share the maximum `observed_sequence`; the verifier no longer resolves an ambiguous tie by input order.
 - Add regression coverage proving conflicting equal-sequence observations return `UNKNOWN` regardless of input order.
+
+## Unreleased — Cross-adapter sequence-tie policy
+
+- Apply the same fail-closed latest-sequence tie handling to AgentTruthVerifier; this is preventive hardening of a latent max-selection defect, not a previously observed Al-Mudarra'a failure.
+- Document that NPC and Agent return `UNKNOWN` for any repeated maximum sequence, even when tied observations agree.
+- Lock Robot's distinct all-evidence behavior: equal-sequence agreement may return `TRUE`; equal-sequence disagreement returns `UNKNOWN`.
