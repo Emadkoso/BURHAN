@@ -408,7 +408,7 @@ def run_benchmark(
             for query_type in sorted({row.get("query_type", "standard") for row in rows})
         },
         "budget": {
-            "max_requests": budgeted.max_requests,
+            "max_requests": max_requests,
             "requests_used": total_requests_used,
             "max_tokens": max_tokens,
             "conservative_tokens_reserved": total_tokens_reserved,
@@ -427,8 +427,8 @@ def run_benchmark(
         "model_fairness": {
             "single_shared_adapter": True,
             "same_model_id": True,
-            "same_temperature": getattr(budgeted.adapter, "temperature", None),
-            "same_per_request_output_token_cap": getattr(budgeted.adapter, "max_tokens", None),
+            "same_temperature": getattr(raw_adapter, "temperature", None),
+            "same_per_request_output_token_cap": getattr(raw_adapter, "max_tokens", None),
             "same_allowlisted_tool_fixtures": True,
             "same_global_request_and_token_budget": True,
             "equal_per_condition_request_budget": max_requests // 2,
