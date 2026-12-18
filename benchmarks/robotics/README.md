@@ -1,4 +1,4 @@
-# SENTIENCE Robotics Benchmark v1
+# SENTIENCE Robotics Benchmark v1.1
 
 This directory defines a reproducible, offline warehouse-grid evaluation of the existing native SENTIENCE NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
 
@@ -30,4 +30,4 @@ Run from this directory on Linux with Python 3.9+ and pytest installed:
 make reproduce
 ```
 
-It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. The current recorded run is a GitHub-hosted Linux x86-64 / Python 3.12.16 / GCC 13.3.0 environment, not the user's machine. SENTIENCE's C++ tick time averaged about 0.0048–0.0051 ms; its Python-to-ctypes call averaged about 0.481–0.485 ms. A* Python planner-call time averaged about 0.045–0.047 ms, while D* Lite averaged about 0.050–0.055 ms after charging initialization and map updates. The wrapper measurement is not directly comparable to the Python-only planner-call measurements; hosted-runner load also affects timings. No superiority claim is made.
+It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. The v1.0 run is historical. v1.1 adds fail-closed unknown handling, a non-consolidated obstacle cache with overflow latch, independent map-memory/source-trust switches, a staged spoofed-occupancy scenario, D* Lite + Simple Trust, and explicit latency percentiles. The v1.1 run is pending. SENTIENCE's C++ tick time averaged about 0.0048–0.0051 ms; its Python-to-ctypes call averaged about 0.481–0.485 ms. A* Python planner-call time averaged about 0.045–0.047 ms, while D* Lite averaged about 0.050–0.055 ms after charging initialization and map updates. The wrapper measurement is not directly comparable to the Python-only planner-call measurements; hosted-runner load also affects timings. No superiority claim is made.
