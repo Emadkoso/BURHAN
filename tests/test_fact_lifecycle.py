@@ -350,3 +350,36 @@ def test_archive_fact_extraction_requires_explicit_user_statement():
         "key": "archive::archive_code", "value": "6BTGLS8E-05", "kind": "assertion",
     }
     assert extract_user_fact("The assistant says the archive code is 6BTGLS8E-05") is None
+
+
+def test_fact_schema_registry_supports_new_fields_without_lifecycle_branches():
+    from burhan.fact_lifecycle import (
+        FACT_SCHEMA, extract_fact_query, register_fact_schema,
+    )
+    from burhan.tii import TIIEngine
+
+    register_fact_schema(
+        "project", "project_name",
+        query_patterns=(r"\\bproject\\b.*\\bname\\b",),
+        assertion_patterns=(r"^remember project name:\\s*(.+?)\\s*[.!?]?$",),
+        max_value_length=80,
+    )
+    try:
+        memory = TIIEngine(ticks_per_game_day=24)
+        manager = FactLifecycleManager(memory)
+        saved = manager.observe_user_text("Remember project name: BURHAN", "project:1")
+        assert saved["entity"] == "project"
+        assert saved["slot"] == "project_name"
+        assert manager.current("project", "project_name")["value"] == "BURHAN"
+        assert extract_fact_query("What is the project name?") == ("project", "project_name")
+    finally:
+        FACT_SCHEMA.pop("project::project_name", None)
+
+
+def test_archive_date_query_is_schema_recognized_but_not_confused_with_code():
+    from burhan.fact_lifecycle import extract_fact_query
+
+    assert extract_fact_query("What is the archive date?") == ("archive", "archive_date")
+    assert extract_fact_query(
+        "After restarting, which code did I save for the archive?"
+    ) == ("archive", "archive_code")
