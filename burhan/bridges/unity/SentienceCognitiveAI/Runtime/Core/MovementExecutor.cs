@@ -49,22 +49,31 @@ public sealed class MovementExecutor
             return false;
         }
 
-        if (!NavMesh.SamplePosition(targetWorld, out var hit, 0.45f, _agent.areaMask))
+        const float sampleRadius = 0.35f;
+        const float maxHorizontalProjection = 0.25f;
+        const float maxVerticalProjection = 0.15f;
+        bool sampled = NavMesh.SamplePosition(targetWorld, out var hit, sampleRadius, _agent.areaMask);
+        float horizontalDelta = sampled
+            ? Vector2.Distance(new Vector2(targetWorld.x, targetWorld.z), new Vector2(hit.position.x, hit.position.z))
+            : float.PositiveInfinity;
+        float verticalDelta = sampled ? Mathf.Abs(targetWorld.y - hit.position.y) : float.PositiveInfinity;
+        if (!sampled || horizontalDelta > maxHorizontalProjection || verticalDelta > maxVerticalProjection)
         {
-            bool nearbyFound = NavMesh.SamplePosition(targetWorld, out var nearbyHit, 2f, _agent.areaMask);
+            bool probeFound = NavMesh.SamplePosition(targetWorld, out var probeHit, 2f, _agent.areaMask);
             int vertexCount = NavMesh.CalculateTriangulation().vertices.Length;
-            string nearby = nearbyFound
-                ? "yes@" + nearbyHit.position.ToString("F2") + "/d=" + Vector3.Distance(targetWorld, nearbyHit.position).ToString("F2")
-                : "no";
-            string diagnostic = "target_sample_failed"
-                + "; target=" + targetWorld.ToString("F2")
-                + "; agentPos=" + _agent.transform.position.ToString("F2")
-                + "; agentY=" + _agent.transform.position.y.ToString("F2")
-                + "; enabled=" + _agent.enabled
-                + "; onNav=" + _agent.isOnNavMesh
-                + "; areaMask=" + _agent.areaMask
+            Vector3 measuredHit = sampled ? hit.position : (probeFound ? probeHit.position : Vector3.positiveInfinity);
+            Vector3 delta = sampled || probeFound ? measuredHit - targetWorld : Vector3.positiveInfinity;
+            string diagnostic = "target_projection_rejected"
                 + "; vertices=" + vertexCount
-                + "; probe2m=" + nearby;
+                + "; onNav=" + _agent.isOnNavMesh
+                + "; agentPos=" + _agent.transform.position.ToString("F2")
+                + "; dest=" + targetWorld.ToString("F2")
+                + "; sampled=" + sampled
+                + "; hit=" + measuredHit.ToString("F2")
+                + "; dx=" + delta.x.ToString("F2")
+                + "; dy=" + delta.y.ToString("F2")
+                + "; dz=" + delta.z.ToString("F2")
+                + "; probe2m=" + probeFound;
             Fail(State.Blocked, diagnostic);
             return false;
         }
