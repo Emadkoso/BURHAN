@@ -27,6 +27,12 @@ Current limitations:
 - EvidenceBundle has no completeness/coverage manifest; omitted contradictions cannot be detected from the remaining evidence alone.
 - Source identity, authority, source independence, and attestation are not authenticated by the current semantic verifier.
 
+## Decision rules — repeated observed_sequence
+
+For adapters that select a single latest observation (NPC and Agent), the maximum `observed_sequence` must identify exactly one observation. If two or more observations share that maximum sequence, the adapter returns `UNKNOWN` regardless of whether their contents agree or conflict. A repeated sequence is ambiguous and violates the uniqueness assumption of the latest-observation contract; the verifier must not resolve it by input order or majority.
+
+Robot uses a different contract: it evaluates every claim-scoped normalized reading rather than selecting a latest observation. Therefore, equal-sequence readings that all support the claim may return `TRUE`; equal-sequence readings that disagree return `UNKNOWN`. This is intentional multi-reading behavior, not latest-item tie resolution.
+
 ## Frozen classification — 4 / 0 / 8
 
 This classification is fixed before generator execution. It must not be changed after predictions are visible.
