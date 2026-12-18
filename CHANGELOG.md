@@ -1,3 +1,5 @@
+- Add a Robot Truth Verifier that evaluates multiple raw sensor observations per claim, returns UNKNOWN on credible disagreement or low-confidence relevant readings, and leaves the shared ABC and EvidenceBundle unchanged; add twelve focused acceptance tests.
+
 - Add an Agent file-content Truth Verifier that compares claims with the latest successful TOOL observation, returns UNKNOWN for missing/failed/low-confidence results, and leaves the shared ABC and EvidenceBundle unchanged; add ten focused adapter tests.
 
 - Add the week-one Truth Verifier contracts: a strict three-value verdict, typed claims, Evidence wrappers around canonical Covenant observations, domain-validated bundles, and an abstract verifier interface. Add focused contract tests; no verification logic is implemented.
