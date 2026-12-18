@@ -114,7 +114,7 @@ def test_declared_confidence_is_not_used_as_provenance_proof():
         monotonic_time_ns=1, declared_confidence=1.0,
     )
     _proposal(kernel)
-    assert kernel.verify("decision-1", monotonic_time_ns=2).status == "INDETERMINATE"
+    assert kernel.verify("decision-1", monotonic_time_ns=30).status == "INDETERMINATE"
 
 
 
