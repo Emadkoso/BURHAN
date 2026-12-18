@@ -238,6 +238,7 @@ def _run_brain_turn(brain: UniversalAgentBrain, prompt: str) -> dict[str, Any]:
         "model_calls": result.get("model_calls", 0),
         "memory_hits": result.get("memory_hits", 0),
         "memory_recall": result.get("memory_recall", []),
+        "memory_recall_diagnostics": result.get("memory_recall_diagnostics", []),
     }
 
 
@@ -282,14 +283,23 @@ def execute_condition(
         memory_hits = result["memory_hits"]
         answer = result["answer"]
         recalled = result.get("memory_recall", [])
+        diagnostics = result.get("memory_recall_diagnostics", [])
+        diagnostic_by_id = {
+            str(item.get("id")): item for item in diagnostics if isinstance(item, dict)
+        } if isinstance(diagnostics, list) else {}
         if isinstance(recalled, list):
             for item in recalled:
                 if isinstance(item, dict):
+                    diagnostic = diagnostic_by_id.get(str(item.get("id")), {})
                     retrieved_memories.append({
                         "memory_id": item.get("id"),
                         "synthetic_text": json.dumps(item, ensure_ascii=False, sort_keys=True, default=str),
-                        "retrieval_score": item.get("score"),
-                        "relevance_to_question": item.get("relevance"),
+                        "retrieval_score": diagnostic.get("relevance"),
+                        "relevance_to_question": diagnostic.get("relevance"),
+                        "semantic_similarity": diagnostic.get("semantic_similarity"),
+                        "lexical_coverage": diagnostic.get("lexical_coverage"),
+                        "reranker_score": diagnostic.get("reranker_score"),
+                        "accepted_by_retrieval_gate": diagnostic.get("accepted"),
                         "included_in_model_context": True,
                         "used_in_answer": None,
                         "usage_status": "included_but_causal_use_not_observable",

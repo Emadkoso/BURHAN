@@ -1522,7 +1522,10 @@ class UniversalAgentBrain:
             self._persist()
         # Retrieve before recording the current query: a question must never
         # consume one of its own memory slots.
-        recalled = self._recall(user_input, exclude_turn_id=turn_id)
+        recall_diagnostics: List[Dict[str, Any]] = []
+        recalled = self._recall(
+            user_input, exclude_turn_id=turn_id, diagnostics=recall_diagnostics
+        )
         self.memory.observe(
             "turn:%s:user" % turn_id, {"text": user_input}, source="user_input",
             evidence_level="user_reported", confidence=0.9, node_type="ConversationTurn",
@@ -1679,7 +1682,9 @@ class UniversalAgentBrain:
         return {
             "agent_id": self.agent_id, "turn_id": turn_id, "response": final_response,
             "tool_events": tool_events, "memory_hits": len(recalled),
-            "memory_recall": recalled, "model_calls": model_calls,
+            "memory_recall": recalled,
+            "memory_recall_diagnostics": recall_diagnostics,
+            "model_calls": model_calls,
             "memory_retrieval": {
                 "mode": "semantic+lexical" if self.embedding_fn else "lexical_only",
                 "warning": self._retrieval_warning,
