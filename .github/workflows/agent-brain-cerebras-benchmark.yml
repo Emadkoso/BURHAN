@@ -1,0 +1,60 @@
+name: Agent Brain Paired Cerebras Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Cerebras shared model; Qwen 3.8 27B is selected for agent/tool-use evaluation"
+        required: true
+        default: "qwen-3.8-27b"
+        type: string
+      repetitions:
+        description: "Small bounded run; increase only after the first run succeeds"
+        required: true
+        default: "1"
+        type: choice
+        options:
+          - "1"
+          - "2"
+          - "3"
+      seed:
+        description: "Deterministic order-shuffle seed"
+        required: true
+        default: "20261218"
+        type: string
+
+jobs:
+  paired-live-model:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Run bounded paired Cerebras benchmark
+        env:
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENAI_MODEL: ${{ inputs.model }}
+          OPENAI_BASE_URL: "https://api.cerebras.ai/v1"
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "Repository Actions secret CEREBRAS_API_KEY is missing."; exit 1; }
+          OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
+          export OPENAI_API_KEY
+          python benchmarks/agent_brain_paired.py \
+            --repetitions "${{ inputs.repetitions }}" \
+            --seed "${{ inputs.seed }}" \
+            --request-delay-seconds 1.0 \
+            --output agent-brain-cerebras-results.json
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentience-agent-brain-cerebras-results
+          path: agent-brain-cerebras-results.json
+          if-no-files-found: warn
+          retention-days: 30
