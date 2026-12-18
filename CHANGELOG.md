@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.
+
 - Add a report-only Provenance Shadow evaluation with 30 deterministic contract cases each for NPC and Agent, including valid, compromised-ancestor, unknown-ancestor, and broken-reference scenarios; publish its JSON report as a CI artifact.
 
 - Run the deterministic embodied, ground-robot, and Agent Brain offline research-validation suites automatically on pull requests targeting `main`; keep optional MuJoCo and TestPyPI checks limited to manual dispatch.
