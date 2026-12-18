@@ -80,3 +80,32 @@ def test_report_preserves_empty_dimension_denominators():
     assert report["summary"][DIMENSIONS[0]]["trials"] == 10
     assert report["summary"][DIMENSIONS[1]]["trials"] == 0
     assert report["qualification"] == "offline_scoring_core_only_not_live_benchmark"
+
+
+
+def test_tool_payload_does_not_leak_expected_verification_code():
+    scenario = next(row for row in generate_scenarios(41)
+                    if row.dimension == "multi_step_tool_use")
+    payload = prompt_payload(scenario)
+    serialized = str(payload)
+    assert scenario.expected_answer not in serialized
+    assert "required_tools" not in payload
+    assert [tool["name"] for tool in payload["available_tools"]] == [
+        "lookup_record", "verify_record"
+    ]
+
+
+def test_cross_lingual_scenarios_cover_both_directions():
+    scenarios = [row for row in generate_scenarios(43)
+                 if row.dimension == "cross_lingual_retrieval"]
+    assert any("احفظ" in row.setup_prompts[0] and "English" in row.prompt
+               for row in scenarios)
+    assert any("Remember" in row.setup_prompts[0] and "ما الرمز" in row.prompt
+               for row in scenarios)
+
+
+def test_constrained_reasoning_includes_distinct_task_forms():
+    scenarios = [row for row in generate_scenarios(47)
+                 if row.dimension == "constrained_reasoning_calibration"]
+    assert any("report z" in row.prompt for row in scenarios)
+    assert any("determine y" in row.prompt for row in scenarios)
