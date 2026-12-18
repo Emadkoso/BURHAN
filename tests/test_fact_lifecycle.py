@@ -276,7 +276,8 @@ def test_archive_code_long_paraphrase_uses_canonical_slot_and_reaches_mizan(tmp_
         ScriptedModel([encoded("تم حفظ الرمز.")]),
         persistence_path=str(path), agent_id="archive-slot-agent",
     )
-    first.run("Remember this synthetic archive code: 6BTGLS8E-05")
+    first_result = first.run("Remember this synthetic archive code: 6BTGLS8E-05")
+    assert first_result["memory_hits"] == 0
 
     second = UniversalAgentBrain(
         RecallDrivenModel(), persistence_path=str(path), agent_id="archive-slot-agent",
