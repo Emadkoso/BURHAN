@@ -27,12 +27,18 @@ class TruthVerdict(Enum):
 class Claim:
     """A typed statement to be assessed against supplied evidence."""
 
-    content: str
+    content: Any
     claim_type: str
     source_id: str
 
     def __post_init__(self) -> None:
-        for field_name in ("content", "claim_type", "source_id"):
+        if isinstance(self.content, str):
+            if not self.content.strip():
+                raise ValueError("content must not be empty")
+            object.__setattr__(self, "content", self.content.strip())
+        elif not isinstance(self.content, Mapping) or not self.content:
+            raise ValueError("content must be a non-empty string or mapping")
+        for field_name in ("claim_type", "source_id"):
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError("%s must be a non-empty string" % field_name)
