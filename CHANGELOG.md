@@ -1,36 +1,191 @@
-## Unreleased — Al-Mudarra'a adversarial generator
+## Unreleased — Truth Verifier (synthetic validation; Week 6 pending)
 
-- Freeze the Truth Verifier adversarial scope at 4 in-scope families, 0 boundary families, and 8 diagnostic-only out-of-scope families.
-- Add seven independently scored in-scope subcases, including four explicit timing-order cases; a subcase passes at 80% exact-match and the development gate is at least 5/7 passing subcases.
-- Add a deterministic 400-case blind-input generator, separate construction-facts sidecar, and independent expected-label derivation; preserve SHA-256 manifests and a pre-prediction 30-case review sample.
-- Keep generator isolated from Truth Verifier imports and expected labels. CI checks reproducibility and label separation only; it does not run adversarial predictions or claim verifier success.
+- Add the shared `TruthVerifier` contract with `TRUE`, `FALSE`, and `UNKNOWN` verdicts, typed claims, and explicit evidence bundles.
+- Add NPC (`cell_state`), Agent (`file_content`), and Robot (`cell_state` / `obstacle_present`) adapters. The verifier is opt-in and evaluates only the evidence supplied to it.
+- Preserve fail-closed handling for insufficient confidence, missing or unsupported evidence, and ambiguous sequence ties according to each adapter's documented policy.
+- Add the frozen Al-Mudarra'a synthetic adversarial evaluation: 400/400 exact expected-verdict matches and 7/7 scored subcases passing their predeclared gates; post-fix timing_attack.C returned UNKNOWN in 8/8 cases.
+- Preserve the 30-case human review result (30/30 agreement with one reviewer's judgments); 370/400 cases were not human-reviewed.
 
-- Expand Week 5 synthetic Truth Verifier evaluation to 1,500 cases (400 balanced + 100 prevalence cases per domain), add 95% Wilson intervals, per-case failure taxonomy, and a predeclared coverage-first threshold tradeoff under precision/FPR gates. Synthetic results remain distinct from production claims.
-
-- Add a reproducible Week 5 synthetic Truth Verifier evaluation harness: 600 cases across balanced and 70/30 cohorts, frozen seed, per-case JSONL, SHA-256 dataset hash, three evidence-confidence-floor sensitivity points, and explicit coverage/decided-accuracy/FPR metrics. Synthetic results are not production accuracy claims.
-
-- Add a Robot Truth Verifier that evaluates multiple normalized cell-reading observations, returns UNKNOWN on credible disagreement or low-confidence readings, and fails closed if non-cell modalities (for example IMU) enter a claim-scoped bundle; the shared ABC and EvidenceBundle remain unchanged; add fourteen focused acceptance tests.
-
-- Add an Agent file-content Truth Verifier that compares claims with the latest successful TOOL observation, returns UNKNOWN for missing/failed/low-confidence results, and leaves the shared ABC and EvidenceBundle unchanged; add ten focused adapter tests.
-
-- Add the week-one Truth Verifier contracts: a strict three-value verdict, typed claims, Evidence wrappers around canonical Covenant observations, domain-validated bundles, and an abstract verifier interface. Add focused contract tests; no verification logic is implemented.
+**Limitations:** These results establish conformance on the frozen synthetic cases, not production accuracy or independent real-world truth. The 0.75 confidence floor is not a generally calibrated probability. Source authenticity and source reliability are not established by semantic verification. Week 6 runtime shadow evaluation and live GPT acceptance remain pending; live GPT CI was skipped because credentials were not configured.
 
 ## Unreleased
 
-- Add an NPC grid-state Truth Verifier that evaluates the newest visible-cell observation, applies the 0.75 confidence floor, and remains independent of source trust and provenance verdicts; add focused adapter tests.
-
 - Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.
 
-## Unreleased — NPC Truth Verifier tie handling
+- Add a report-only Provenance Shadow evaluation with 30 deterministic contract cases each for NPC and Agent, including valid, compromised-ancestor, unknown-ancestor, and broken-reference scenarios; publish its JSON report as a CI artifact.
 
-- Return `UNKNOWN` when multiple observations share the maximum `observed_sequence`; the verifier no longer resolves an ambiguous tie by input order.
-- Add regression coverage proving conflicting equal-sequence observations return `UNKNOWN` regardless of input order.
+- Run the deterministic embodied, ground-robot, and Agent Brain offline research-validation suites automatically on pull requests targeting `main`; keep optional MuJoCo and TestPyPI checks limited to manual dispatch.
 
-## Unreleased — Cross-adapter sequence-tie policy
+- Add a frozen 30-seed Ambiguous Corridor pilot with partial observability, conservative A* frontier baseline, hidden source-reliability regimes, paired seed outputs, and predeclared failure-step handling. Source-only claims remain frontier evidence but never become traversable; source-calibration changes invalidate cached route rankings.
+- Refine the corridor regression fixture to assert the observed route-choice difference rather than assuming a specific heap tie-break, and place the hidden hazard marker adjacent to an initially visible free approach cell.
 
-- Apply the same fail-closed latest-sequence tie handling to AgentTruthVerifier; this is preventive hardening of a latent max-selection defect, not a previously observed Al-Mudarra'a failure.
-- Document that NPC and Agent return `UNKNOWN` for any repeated maximum sequence, even when tied observations agree.
-- Lock Robot's distinct all-evidence behavior: equal-sequence agreement may return `TRUE`; equal-sequence disagreement returns `UNKNOWN`.
+- Separate source-trust calibration from trust-based route-risk ranking with a third native configuration flag; source-only claims remain non-traversable even at high trust. Add a deterministic corridor regression test proving trust can alter route ranking without changing the unknown-cell safety invariant.
 
-- Add a frozen post-fix Al-Mudarra'a regression runner and CI workflow; enforce the original dataset/label hashes and require 8/8 timing_attack.C UNKNOWN, 400/400 exact matches, and 30/30 agreement with the previously reviewed human sample.
-- Record the post-fix synthetic result: 7/7 scored subcases and 400/400 exact matches; retain the one-reviewer / 30-reviewed / 370-unreviewed limitation.
+- Robotics benchmark v1.1 work in progress: fail-closed handling for unknown/forgotten/low-confidence cells, a sparse non-consolidated obstacle cache with fail-closed capacity latch, independent map-memory and source-trust ablation flags, and a spoofed occupancy evaluation protocol with a D* Lite + Simple Trust baseline. Not yet qualified for merge or release.
+
+
+- Add a preregistered, reproducible warehouse-grid robotics benchmark with A*, Dijkstra, D* Lite, native SENTIENCE comparison, paired seeds, raw JSONL, environment provenance, and explicit simulation-only limitations. Initial evaluation exposes dynamic-map failures and rejected moves; no superiority claim is made. Memory-only and Beta-Trust-only ablations remain blocked until isolated controls exist.
+
+
+- Record the adopted commercial/product decisions: Unity's future MIT direction is conditional on verified rights and legal review; keep NPC Brain primary, Agent Brain preview, package products separately, scope services and support per engagement, and retain all release/provenance/SBOM gates.
+
+- Refuse Unity package assembly when a tracked native plug-in is not replaced by an explicit fresh build artifact; add regression coverage for stale-binary rejection.
+- Generate SPDX JSON inventory artifacts for the repository source tree and Unity package; document that optional transitive dependencies and license clearance remain separate review gates.
+- Attach future Linux/Windows native build provenance (source commit, toolchain metadata, SHA-256, and ELF build ID where available) to CI artifacts; the historical checked-in Linux binary remains unprovenanced.
+- Correct the commercial technical audit to distinguish the historical checked-in Linux binary from newly built CI package artifacts and record unresolved dependency, licensing, and release-channel evidence.
+
+- Adopt the open-source + paid-services model; clarify the MIT/non-exclusive code boundary and prohibit paid proprietary software releases under the current decision.
+- Align the commercial plan, rights audit, NPC Brain services offer, README, package description, and release manifest with the adopted model.
+- Record Unity Editor/Play Mode completion as project-owner-reported, not independently audited CI evidence; built-player/platform qualification remains separate.
+- Reduce redundant GitHub Actions work through concurrency cancellation and avoid duplicate feature-branch push and pull-request CI.
+- Run native Linux/Windows build and package validation on pushes and pull requests targeting `main`.
+- Correct the rights audit to reflect root MIT and Python package metadata separately from the Unity package's proprietary notice.
+- Document outstanding chain-of-title, historical-license, native-binary provenance, SBOM, clean-machine validation, and legal-review gates.
+- No product code, license grant, source header, or commercial release artifact is changed by the documentation update.
+- Do not describe the entire public repository or Python distribution as closed-source, and do not treat this change as authorization for paid commercial distribution.
+
+## Unreleased — first-user quickstart and package validation
+- Add a dependency-free three-check local quickstart for deception feedback, temporal memory, and decision auditing.
+- Add a Git-installable Python package preview and align release metadata to v1.5.2.
+- Keep the release in validation until the full Python matrix and first-user workflow pass.
+
+## Unreleased — source-trust drift detection and Spy diagnostic
+- Add a domain-local consecutive-contradiction detector to the existing Beta source-trust model.
+- After five consecutive verified contradictions following a posterior peak above 0.60, reset only that claim domain to alpha=0.1 and beta=5.0 while retaining cumulative observation count.
+- Add deterministic tests for drift detection, four-observation recovery, and non-triggering short contradiction runs.
+- Add a 100-seed Spy calibration and per-source state-trace workflow using the production trust path and NPCBrain decision selector.
+- Keep the existing 0.45 decision threshold and Beta decay=0.85 unchanged.
+
+## Unreleased — Consolidated humanoid simulation CI coverage
+- Run the daily-life simulation regression suite whenever its test module is present, including the consolidated ground-robot PR.
+- Run the optional MuJoCo physics suite on Python 3.12 whenever its test module is present, rather than relying on a historical PR number.
+
+## Unreleased — Optional 3-D humanoid physics sandbox
+- Add an optional MuJoCo-backed 3-D articulated-body scene with gravity, floor contact geometry, and a bounded fixed-step simulation API.
+- Keep MuJoCo outside the dependency-free core through a dedicated `physics3d` extra; add finite-state, contact, bounded-step, and same-build replay checks.
+- Explicitly scope validation to a simplified offline rigid-body sandbox; do not claim walking autonomy, calibrated biomechanics, hardware support, or human-robot safety.
+
+## Unreleased — Humanoid Daily-Life Simulation v1
+- Add an offline multi-room household task simulator with a 16-landmark humanoid kinematic proxy, moving simulated people, furniture, object pickup/place, and deterministic daily schedules.
+- Add fail-closed host checks for stale perception, energy reserve, balance margin, room boundaries, furniture clearance, and human personal space.
+- Add task lifecycle, replay digest, path/time metrics, and regression coverage.
+- Explicitly classify the model as a 2-D task/kinematic proxy, not a validated 3-D humanoid physics model or real-world safety demonstration.
+
+## Unreleased — Continuous Ground Robot Simulation v1
+- Add a deterministic fixed-step 2-D differential-drive host simulator with bounded wheel dynamics, circular footprint collision checks, moving obstacles, and ray-cast LiDAR.
+- Add explicit host safety gates for stale sensor frames, degraded LiDAR coverage, near obstacles, and battery reserve; expose observations through the Universal Embodied Adapter.
+- Add stable state digests, deterministic replay, and long-run regression coverage.
+- Explicitly classify the model as a simplified software simulator, not validated physical dynamics, real-world navigation, or safety certification.
+
+## Unreleased — Universal Embodied Adapter v1
+- Add a transport-neutral, bounded Observe/Decide/Feedback contract for simulated embodied agents; keep host validation and all actuation outside SENTIENCE.
+- Add lifecycle, sequence, immediate stale-decision invalidation, immutable-payload, bounded-feedback, and payload-validation regression tests plus the adapter contract document.
+- Add a deterministic offline grid-world host simulator with strict intent validation, obstacle/bounds rejection, replayable traces, and CI coverage.
+
+## Unreleased — Bounded NPC semantic fact history
+- Preserve prior evidence and source provenance when stronger observations replace a different value or corroborate the same value; distinguish corroborating history from superseded claims, and record successor source and step for superseded claims.
+- Bound retained superseded history per entity/predicate while preserving the existing deterministic authority ordering and abstention on equal-authority independent conflicts.
+- Add Unity EditMode regression coverage plus a standalone .NET harness that compiles and exercises the production C# store in CI; keep the native C ABI and Agent Brain memory lifecycle unchanged.
+
+## Unreleased — Explicit bilingual fact-correction patterns
+- Recognize additional subject-bound Arabic and English corrections for the existing pet-name fact lifecycle, including negated-old-value/replacement forms and explicit correct-name forms.
+- Reject bare, subject-ambiguous correction phrases rather than silently changing the canonical value.
+- Add regressions proving corrected values supersede prior evidence while preserving the prior value in history.
+
+## Unreleased — Optional local multilingual embeddings for SENTIENCE chat
+- Wire an optional sentence-transformers embedding callback into the local chat app using an existing local model directory.
+- Load the encoder lazily with local-only resolution; never download model weights or require the optional package for the default lexical path.
+- Preserve lexical fallback and diagnostics when the local model directory, package, or encoder is unavailable; add focused configuration and lazy-loading tests.
+
+## Unreleased — Semantic claim-evidence verdicts and evaluation draft
+- Add a strict four-verdict semantic relation contract (SUPPORTS, CONTRADICTS, UNRELATED, INSUFFICIENT) behind the existing claim-level evidence gate.
+- Permit accepted only for SUPPORTS after AL-MIZAN metadata checks; reject CONTRADICTS/UNRELATED, return uncertain for INSUFFICIENT, and fail closed on missing or invalid checker output.
+- Add an optional OpenAI-compatible LLM semantic-checker adapter that treats quotes as untrusted data and does not claim source authenticity or objective truth verification.
+- Add a balanced 100-case bilingual evaluation draft (25 per verdict), structural regression tests, a runner gated on independent human review, and a review protocol; labels are pending and are not benchmark results.
+
+## Unreleased — Explicit capability limit for claim verification
+- Return `capability_limited` rather than `accepted` when evidence passes metadata checks but no semantic entailment checker is available.
+- Add a regression case for a lexically similar quote that does not support the claim.
+- Document that metadata acceptance is not semantic or factual verification.
+
+## Unreleased — Claim verification MVP
+- Add a fail-closed `verify(claim, evidence)` API that rejects claims without current, independently host-verified evidence bound to the exact claim.
+- Preserve AL-MIZAN's existing evidence assessment API; add focused tests for missing/mismatched, unverified, superseded, low-confidence, and conflicting evidence.
+- Document the trust boundary: the gate does not independently retrieve sources, prove authenticity, or establish objective truth.
+
+## Unreleased — SENTIENCE for GPT local prototype
+- Add a local-only chat UI that wraps an OpenAI-compatible language model with the existing UniversalAgentBrain and persistent TII memory.
+- Add server-side provider selection for OpenRouter, Gemini's OpenAI-compatible endpoint, OpenAI, and a generic compatible endpoint; credentials remain in process environment and are never shipped to the browser.
+- Isolate persisted memory by random browser session ID, expose memory-retrieval diagnostics, disable agent tools in the first prototype, and bind the HTTP server to localhost only.
+- Add provider configuration tests, a four-case live acceptance harness, and a PR-specific OpenRouter acceptance gate for acknowledgement, restart persistence, session isolation, and Arabic-to-English recall.
+
+## Unreleased — Isolated Godot GDExtension CI
+- Move Godot GDExtension builds into a dedicated workflow scheduled weekly and manually dispatchable, with pull-request runs limited to Godot/native-core changes.
+- Give the Godot build step a 30-minute timeout and serialize CMake compilation to reduce runner memory pressure; keep native-core and Unity checks in the regular cross-platform workflow.
+
+## Unreleased — Canonical fact authority and versioned TII evidence
+- Make FactLifecycle the sole authority for current fact values; retain each accepted version as a distinct TII evidence node.
+- Mark superseded evidence nodes with successor IDs while preserving their original values and provenance; exclude historical fact nodes from current recall by exact evidence-node identity.
+- Bind canonical recall candidate IDs to their exact TII evidence-node IDs so AL-MIZAN can resolve provenance and evaluate the supporting evidence.
+- Add reverse-correction, old-node preservation, and latest-value-only recall regression tests.
+
+## Unreleased — Conservative Agent Brain fact lifecycle
+- Add provenance-aware storage for explicit user-authored cat-name facts, including confidence, timestamps, correction type, and superseded-value history.
+- Integrate conservative Arabic/English extraction before memory recall; contrast/negation is not treated as a correction, and model output is never promoted to user facts.
+- Add focused tests for Arabic negation, explicit corrections, conflicting assertions, persistence, recall, and instance isolation.
+- Scope this initial implementation to a narrow pet-name fact key; no embedding or general semantic-retrieval capability is claimed.
+
+## Unreleased — Windows and macOS native builds
+- Add a CMake build for the native core (`sentience/core/native/CMakeLists.txt`) producing `sentience_core.dll` (Windows, static MSVC runtime), `libsentience_core.dylib` (macOS, universal arm64 + x86_64) and `libsentience_core.so` (Linux), exporting only the 19 C ABI functions. The Makefile stays the Linux/GCC path for `make test`.
+- Make the C ABI consumer test portable to Windows (Win32 threads in place of pthreads) and include `<functional>`/`<cstdlib>` explicitly in the core for MSVC and libc++.
+- Add the `Native core cross-platform builds` workflow: builds and tests the core on Ubuntu, Windows and macOS (C consumer test plus Python ctypes tests against each build), assembles a Unity package tarball with all three CI-built libraries, and builds the Godot GDExtension on each platform.
+- Add `.meta` files for every Unity package asset, per-platform PluginImporter settings for the Linux, Windows and macOS libraries, and `scripts/unity_package.py` to check metas and assemble the package. Without metas Unity ignores package files installed from a git URL or tarball.
+- Godot GDExtension: fix the initializer signatures and missing `GDE_EXPORT` include so it compiles against godot-cpp 4.3, default the platform suffix to the host, add macOS entries to `sentience_native.gdextension`, and keep Visual Studio/Xcode builds out of per-config subfolders.
+- Add `httpx` and `scipy` to the `dev` extra so `pip install -e ".[dev]"` (used by the release workflow) runs the full test suite.
+- Still open (not code changes): the proprietary core remains public in this repository and its history, and the rights/provenance audit (including the committed Linux binary) is unresolved.
+
+## Unreleased — Enterprise evaluation packaging and rights audit
+- Add a preliminary IP/license inventory with explicit ownership, binary-provenance, dependency, historical-distribution, and legal-review release blockers.
+- Remove superseded archive pages, the transient audit log, and the obsolete draft commercial-license file from the working tree while preserving Git history; exclude historical/generated result artifacts from release packaging.
+- Record that the private-core/public-SDK split remains a release blocker because proprietary source is still present in the public repository and its history.
+- Add a five-minute local evaluator covering deception filtering, TII temporal history, and decision/execution audit records.
+- Add `make release-eval` to compile the native C++17 library and create a manifest-backed public evaluation bundle; explicitly classify the bundle as Python-source evaluation material, not a binary-only commercial SDK.
+
+## Unreleased — Full-world adversarial NPC scenario gate
+- Add a deterministic mutable-world integration simulation covering conflicting witnesses, direct evidence correction, resource/cache priority, costly hazards, and a mid-episode navigation blockage.
+- Run four fixed seeds and require goal completion, cache collection, zero hazard damage/collisions, resolved claims, and reproducible semantic traces.
+- Explicitly scope the result to the Python NPCBrain and synthetic grid-world harness; it is not Unity runtime evidence or a commercial competitor benchmark.
+
+## Unreleased — Maximum adversarial evidence stress gate
+- Add deterministic 20,000-operation hostile evidence fuzzing with per-operation boundedness and trust invariants.
+- Add duplicate-claim flooding, 4,096-claim eviction/expiry, exact replay, and 2,000-cell update-budget stress regressions.
+- Add 32 interleaved NPCBrain instances × 256 ticks (8,192 total steps) to stress per-agent isolation under false reports, direct corrections, and blocked-motion pressure.
+- Scope the gate to deterministic cognitive-core stress; do not present it as full game-level or competitor superiority evidence.
+
+## Unreleased — TII Schema v3 logical time
+- Replace wall-clock-dependent TII memory eviction and Agent Brain retrieval decay with persisted logical tick and sequence metadata.
+- Require an explicit positive `ticks_per_game_day` for TIIEngine and NPCBrain; advance the NPC clock exactly once per `step()` or `step_cached_fast()` call.
+- Introduce TII `schema_version=3` and NPCBrain `state_version=3`; reject v1/v2 snapshots rather than silently converting incompatible Unix timestamps.
+- Keep Agent Brain Preview outside SR-2, with a documented 86400-ticks-per-game-day default and real-time approval timeouts.
+
+## Unreleased — SENTIENCE SR-2 checkpoint continuation gate
+- Add a SENTIENCE-only test for JSON checkpoint restoration into a fresh NPCBrain followed by an identical continuation suffix; compare serialized cognitive state and runtime subsystems without normalizing behavioral fields.
+- Keep Thespis and Ghost SR-2 blocked until SENTIENCE passes this gate.
+
+## Unreleased — Comparative benchmark guard positive validation\n- Add a live loopback mock-Ollama/httpx positive test proving Python network guard rejection; extend strace auditing to openat and execve, rejecting common model-weight files and child execs.\n\n## Unreleased\n- Hardened comparative benchmark offline isolation against localhost listeners, raw network syscalls, and local model runtimes; added mandatory model-call assertions and pre-registered liar-behavior criteria.\n\n## Unreleased — Head-to-head scope and offline audit hardening
+- Reclassify Ghost / GhoCentric CMI as an epistemic state layer, not a standalone NPC decision engine; host-score action selection is reported only as protocol-level replay.
+- Expand the comparison to eight measurement dimensions, with State Replay split into SR-1 sequence replay and SR-2 restore-and-continue, yielding nine separately reported results.
+- Add latency, memory footprint, scalability, and Unity integration-time definitions with explicit non-comparable and out-of-scope handling.
+- Extend offline guards to block subprocess creation and process replacement APIs; run CI under a Linux network namespace with strace auditing and a ctypes/libc syscall-detection self-test.
+- Keep competitor adapters and head-to-head experiments out of scope until the protocol and CI foundation are validated.
+
+## Unreleased — Three-engine head-to-head foundation
+- Document a neutral field mapping and measurement-availability audit for SENTIENCE, Thespis, and GhoCentric CMI; explicitly mark non-equivalent fields out of scope.
+- Define separate Liar-behavior, state-replay, decision-replay, and cross-platform-parity report rows, with Ghost host-score action replay labelled separately from native NPC decision quality.
+- Add a fail-closed Python socket/DNS guard and regression tests so swallowed network exceptions still fail an offline benchmark.
+
+## Unreleased — Agent Brain focused validation
+
+- Make the default `make test` target run the Agent Brain-focused suite only.
+- Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
+- Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
