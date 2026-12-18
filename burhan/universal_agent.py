@@ -543,13 +543,10 @@ class UniversalAgentBrain:
                     "threshold": threshold,
                     "accepted": relevance >= threshold,
                 })
-            if relevance < threshold:
-                return 0.0
+            # Compute the diagnostic ordering score for both accepted and
+            # threshold-rejected candidates; this does not alter gate behavior.
             age_days = max(0, self.memory.current_tick - int(updated_tick or 0)) / self.memory.ticks_per_game_day
             recency = 0.85 + 0.15 * math.exp(-age_days / 30.0)
-            if diagnostics is not None:
-                diagnostics[-1]["age_days"] = age_days
-                diagnostics[-1]["recency_factor"] = recency
             certainty = 0.5 + 0.5 * max(0.0, min(1.0, float(confidence)))
             # User assertions outrank generated assistant prose and old questions.
             provenance = 1.0
@@ -561,7 +558,11 @@ class UniversalAgentBrain:
                 provenance *= 0.72
             candidate_rank_score = relevance * recency * certainty * provenance
             if diagnostics is not None:
+                diagnostics[-1]["age_days"] = age_days
+                diagnostics[-1]["recency_factor"] = recency
                 diagnostics[-1]["candidate_rank_score"] = candidate_rank_score
+            if relevance < threshold:
+                return 0.0
             return candidate_rank_score
 
         # Canonical user facts have a dedicated retrieval path. This avoids
