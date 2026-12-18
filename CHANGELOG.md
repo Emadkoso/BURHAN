@@ -1,3 +1,5 @@
+- Add the week-one Truth Verifier contracts: a strict three-value verdict, typed claims, Evidence wrappers around canonical Covenant observations, domain-validated bundles, and an abstract verifier interface. Add focused contract tests; no verification logic is implemented.
+
 ## Unreleased
 
 - Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.
