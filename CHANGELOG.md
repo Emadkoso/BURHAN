@@ -1,3 +1,8 @@
+## Unreleased — Agent Brain V4 retrieval diagnostics
+
+- Add a read-only offline snapshot diagnostic reporting storage-file existence, expected-value presence, ranked retrieval candidates, lexical/semantic scores, and per-candidate gate decisions/reasons. The diagnostic uses a no-op model and does not alter memory, thresholds, retrieval behavior, or call a provider.
+- Add deterministic tests for present and missing snapshots. The previous live pilot's temporary snapshot was not retained, so this tool cannot retroactively inspect that deleted state; a preserved or reconstructed offline snapshot is required.
+
 ## Unreleased — Agent Brain V4 offline evaluation core
 
 - Preserve both exact/short and long/paraphrased persistence queries (five each); report them as separate strata rather than shortening away a retrieval weakness. Failures in the paraphrased stratum remain benchmark findings relevant to open Issue #80.

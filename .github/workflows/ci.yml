@@ -61,6 +61,19 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run read-only retrieval diagnostic tests
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
+      - name: Rebuild and trace V4 long-paraphrased memory case (offline)
+        if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 132 && matrix.python-version == '3.12' }}
+        run: python benchmarks/agent_brain_v4_rebuild_diagnostic.py --output-dir agent-brain-v4-rebuild-diagnostic
+      - name: Upload V4 long-paraphrased retrieval trace
+        if: ${{ always() && github.event_name == 'pull_request' && github.event.pull_request.number == 132 && matrix.python-version == '3.12' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-v4-long-paraphrased-diagnostic-${{ github.sha }}
+          path: agent-brain-v4-rebuild-diagnostic/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Run Week 5 synthetic Truth Verifier evaluation
         run: python -m burhan.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
       - name: Test Al-Mudarra'a generator and label isolation
