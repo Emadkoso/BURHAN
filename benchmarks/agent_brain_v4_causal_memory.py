@@ -347,7 +347,7 @@ def main() -> int:
                     "status": "FAIL", "success": False,
                     "error_type": type(exc).__name__,
                     "error_message": _safe_error_message(str(exc)),
-                    "stage": _exception_stage(exc),
+                    "stage": getattr(exc, "stage", _exception_stage(exc)),
                     "scoring_reason": "trial_execution_error",
                 })
 
