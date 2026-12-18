@@ -181,4 +181,5 @@ def test_resource_pressure_maps_preserve_the_safe_crossing_and_complete():
     for seed in range(30):
         world = _build_resource_pressure(seed)
         assert not any(coord in world.walls for coord in ((11, 4), (12, 4), (13, 4)))
-        assert run_episode("ResourcePressure", "sentience_native", seed)["completed"] == 1
+        result = run_episode("ResourcePressure", "sentience_native", seed)
+        assert result["completed"] == 1, f"ResourcePressure seed={seed}: {result}"
