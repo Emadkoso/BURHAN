@@ -222,3 +222,126 @@ def test_provenance_rejects_duplicate_parent_references():
              "parent_observation_ids": ["obs-1", "obs-1"]},
             observed_sequence=2, monotonic_time_ns=20,
         )
+
+
+def _lineage_observation(kernel, oid, parents=(), integrity="VERIFIED", sequence=1):
+    provenance = {
+        "origin_id": "source-" + oid,
+        "integrity_status": integrity,
+        "parent_observation_ids": list(parents),
+    }
+    return kernel.observe(
+        oid, "source-" + oid, "SENSOR", "claim.v1", {"claim_id": oid},
+        provenance, observed_sequence=sequence, monotonic_time_ns=sequence * 10,
+    )
+
+
+def test_failed_root_taints_verified_child_and_grandchild():
+    kernel = _kernel()
+    _lineage_observation(kernel, "root", integrity="FAILED", sequence=1)
+    _lineage_observation(kernel, "child", parents=("root",), sequence=2)
+    _lineage_observation(kernel, "grandchild", parents=("child",), sequence=3)
+    kernel.propose(
+        "decision-1", ["grandchild"], "npc.move", 1, {"direction": "north"},
+        "npc-policy-v1", evidence_refs=["grandchild"], monotonic_time_ns=40,
+    )
+
+    verdict = kernel.verify("decision-1", monotonic_time_ns=50)
+
+    assert verdict.status == "REJECT"
+    assert verdict.required_adapter_response == "ABORT"
+    assert [check["invariant_id"] for check in verdict.checks] == [
+        "observation_provenance:root",
+        "observation_provenance:child",
+        "observation_provenance:grandchild",
+    ]
+    assert [check["result"] for check in verdict.checks] == ["FAIL", "PASS", "PASS"]
+
+
+def test_unknown_intermediate_taints_verified_descendant_as_indeterminate():
+    kernel = _kernel()
+    _lineage_observation(kernel, "root", sequence=1)
+    _lineage_observation(kernel, "middle", parents=("root",), integrity="UNKNOWN", sequence=2)
+    _lineage_observation(kernel, "leaf", parents=("middle",), sequence=3)
+    kernel.propose(
+        "decision-1", ["leaf"], "npc.move", 1, {"direction": "north"},
+        "npc-policy-v1", evidence_refs=["leaf"], monotonic_time_ns=40,
+    )
+
+    verdict = kernel.verify("decision-1", monotonic_time_ns=50)
+
+    assert verdict.status == "INDETERMINATE"
+    assert verdict.required_adapter_response == "REQUEST_HUMAN_REVIEW"
+    assert [check["result"] for check in verdict.checks] == ["PASS", "UNKNOWN", "PASS"]
+
+
+def test_failed_intermediate_taints_verified_descendant():
+    kernel = _kernel()
+    _lineage_observation(kernel, "root", sequence=1)
+    _lineage_observation(kernel, "middle", parents=("root",), integrity="FAILED", sequence=2)
+    _lineage_observation(kernel, "leaf", parents=("middle",), sequence=3)
+    kernel.propose(
+        "decision-1", ["leaf"], "agent.tool_call", 1, {"tool": "read"},
+        "agent-policy-v1", evidence_refs=["leaf"], monotonic_time_ns=40,
+    )
+
+    assert kernel.verify("decision-1", monotonic_time_ns=50).status == "REJECT"
+
+
+def test_tainted_evidence_ref_cannot_be_hidden_outside_decision_roots():
+    kernel = _kernel()
+    _lineage_observation(kernel, "good", sequence=1)
+    _lineage_observation(kernel, "bad-root", integrity="FAILED", sequence=2)
+    _lineage_observation(kernel, "bad-leaf", parents=("bad-root",), sequence=3)
+    kernel.propose(
+        "decision-1", ["good"], "agent.tool_call", 1, {"tool": "read"},
+        "agent-policy-v1", evidence_refs=["good", "bad-leaf"], monotonic_time_ns=40,
+    )
+
+    verdict = kernel.verify("decision-1", monotonic_time_ns=50)
+
+    assert verdict.status == "REJECT"
+    assert "observation_provenance:bad-root" in [
+        check["invariant_id"] for check in verdict.checks
+    ]
+
+def test_multi_node_provenance_cycle_is_rejected_by_verify():
+    kernel = _kernel()
+    _lineage_observation(kernel, "cycle-a", sequence=1)
+    _lineage_observation(kernel, "cycle-b", sequence=2)
+    _lineage_observation(kernel, "cycle-c", sequence=3)
+
+    # Public observe() correctly prevents creating cycles. Inject a corrupted
+    # persisted-state shape to prove verify() fails closed if storage is altered.
+    kernel._observations["cycle-a"]["provenance"]["parent_observation_ids"] = ["cycle-c"]
+    kernel._observations["cycle-b"]["provenance"]["parent_observation_ids"] = ["cycle-a"]
+    kernel._observations["cycle-c"]["provenance"]["parent_observation_ids"] = ["cycle-b"]
+
+    kernel.propose(
+        "decision-cycle", ["cycle-a"], "npc.move", 1, {"direction": "north"},
+        "npc-policy-v1", evidence_refs=["cycle-a"], monotonic_time_ns=40,
+    )
+
+    verdict = kernel.verify("decision-cycle", monotonic_time_ns=50)
+
+    assert verdict.status == "REJECT"
+    assert verdict.required_adapter_response == "ABORT"
+    assert any(
+        check["invariant_id"].startswith("provenance_cycle:")
+        and check["result"] == "FAIL"
+        and check["explanation_code"] == "PROVENANCE_CYCLE"
+        for check in verdict.checks
+    )
+
+
+def test_evidence_refs_accept_observation_ids_not_claim_ids():
+    kernel = _kernel()
+    _lineage_observation(kernel, "observation-1", sequence=1)
+
+    with pytest.raises(ValueError, match="evidence_refs must resolve"):
+        kernel.propose(
+            "decision-cross-claim", ["observation-1"], "npc.move", 1,
+            {"direction": "north"}, "npc-policy-v1",
+            evidence_refs=["claim-1"], monotonic_time_ns=20,
+        )
+

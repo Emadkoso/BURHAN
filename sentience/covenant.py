@@ -291,7 +291,44 @@ class CovenantKernel:
         proposal = self._proposals[did]
         checks: List[Mapping[str, Any]] = []
         statuses = []
-        for oid in proposal["based_on_observation_ids"]:
+
+        # Assess every referenced observation and every ancestor, not only the
+        # leaf record. A VERIFIED child cannot erase a FAILED/UNKNOWN ancestor.
+        # Include both decision inputs and explicit evidence refs so callers
+        # cannot bypass lineage checks by placing a tainted item only in refs.
+        roots = tuple(dict.fromkeys(
+            proposal["based_on_observation_ids"] + proposal["evidence_refs"]
+        ))
+        lineage_ids: List[str] = []
+        seen = set()
+        visiting = set()
+        cycle_nodes = set()
+
+        def collect_lineage(observation_id: str) -> None:
+            # A global seen set avoids duplicate work across shared ancestors;
+            # a separate active recursion set detects back-edges (cycles).
+            if observation_id in visiting:
+                cycle_nodes.add(observation_id)
+                return
+            if observation_id in seen:
+                return
+            observation = self._observations.get(observation_id)
+            if observation is None:
+                raise ValueError("provenance reference does not resolve")
+            seen.add(observation_id)
+            visiting.add(observation_id)
+            for parent_id in observation["provenance"].get("parent_observation_ids", []):
+                collect_lineage(parent_id)
+            visiting.remove(observation_id)
+            lineage_ids.append(observation_id)
+
+        for root_id in roots:
+            collect_lineage(root_id)
+
+        # Safety ordering: FAILED < UNKNOWN < VERIFIED. The worst status in
+        # any branch governs the complete evidence lineage. A cycle is itself
+        # an invalid provenance structure and therefore contributes FAIL.
+        for oid in lineage_ids:
             integrity = self._observations[oid]["provenance"].get("integrity_status", "UNKNOWN")
             result = "PASS" if integrity == "VERIFIED" else "FAIL" if integrity == "FAILED" else "UNKNOWN"
             statuses.append(result)
@@ -300,6 +337,14 @@ class CovenantKernel:
                 "result": result,
                 "evidence_refs": [oid],
                 "explanation_code": "PROVENANCE_" + integrity,
+            })
+        for oid in sorted(cycle_nodes):
+            statuses.append("FAIL")
+            checks.append({
+                "invariant_id": "provenance_cycle:" + oid,
+                "result": "FAIL",
+                "evidence_refs": [oid],
+                "explanation_code": "PROVENANCE_CYCLE",
             })
         if "FAIL" in statuses:
             status, response = "REJECT", "ABORT"

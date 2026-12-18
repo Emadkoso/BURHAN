@@ -92,6 +92,18 @@ Rules:
 - Missing provenance is represented as unknown; it is never silently upgraded to trusted.
 - The kernel records the observation and reports schema/provenance findings. It cannot independently prove sensor truth merely from the submitted payload.
 
+### Scope separation: Provenance, Trust and Truth
+
+These are independent assessments and MUST remain separately measurable:
+
+- **Provenance** answers where an observation came from and whether its recorded reference chain is structurally intact. In this implementation, `verify()` follows `observation_id` references and their `parent_observation_ids`. A cycle is an invalid chain and produces `REJECT`.
+- **Trust** estimates a source's historical reliability. Covenant `verify()` does **not** query `EvidenceTracker`, source-trust scores, or calibration history. A prior failed claim from source X does not automatically taint a later observation from X through this Provenance check. Trust calibration is a separate, optional layer and is not part of this implementation slice.
+- **Truth** asks whether the claim's content corresponds to reality. A structurally intact Provenance chain, even one whose observations are marked `VERIFIED`, does not establish semantic or real-world truth. `ALLOW` is not a truth verdict.
+
+The current Python proposal contract defines `evidence_refs` as references to existing `observation_id` values in the same session. They are not `claim_id` references. Passing a claim identifier that is not an observation identifier is rejected when the proposal is created. Cross-claim traversal is not part of this contract.
+
+Do not combine Provenance status, historical source Trust, and claim Truth into one score or one `ALLOW` meaning. Any future Trust or Truth layer requires its own contract, calibration/evaluation protocol, and independently reported metrics.
+
 ## 5. Contract B — Decision proposal (Witness)
 
 The adapter submits its own proposed decision before the host dispatches it.
@@ -147,7 +159,7 @@ Rules:
 - `REJECT` means the host execution gateway must not dispatch that proposal.
 - `REVISE` asks the adapter to submit a new proposal; it does not authorize the old one.
 - `INDETERMINATE` is used when evidence, schema, freshness or policy is insufficient. The default host response is no dispatch.
-- The kernel may check generic invariants (schema validity, provenance availability, freshness policy, decision/observation linkage, configured trust thresholds and auditability). Domain-specific physical limits must be supplied and enforced by a qualified domain safety layer.
+- The kernel may check generic invariants (schema validity, provenance availability, freshness policy, decision/observation linkage and auditability). Trust calibration is outside the current Provenance verifier and must not be inferred from its verdict. Domain-specific physical limits must be supplied and enforced by a qualified domain safety layer.
 - No universal numerical safety threshold is assumed across NPCs, agents, ground robots and aerial systems.
 
 ## 7. Contract D — Audit record (Kitab)
@@ -244,3 +256,61 @@ Until the acceptance gates pass, the accurate description is:
 > SENTIENCE is a multi-runtime cognitive platform developing a shared witness, verification and audit kernel behind domain-specific adapters.
 
 Do not claim "one universal kernel proven across domains", "100% audit coverage", "92/100 trust accuracy in every domain", "zero hazards universally", or production readiness without the corresponding scoped test evidence.
+
+## 11. Approved Truth Verifier contract — next phase (not implemented here)
+
+The next implementation phase uses **Discovery as the runtime mode** and **Comparison only as an evaluation method**. This section freezes the three approved boundaries before implementation; it does not add Truth Verifier code to this Provenance PR.
+
+### 11.1 Evidence sufficiency — calibrated threshold policy
+
+Use the domain-calibrated threshold model (Option A), not a universal evidence-count rule.
+
+- The domain evidence evaluator computes a calibrated support score `p` in `[0, 1]` for the claim, using the supplied evidence and a versioned domain/task calibration profile.
+- The score MUST be computed by the verifier/evidence evaluator from evidence features. Adapter-declared confidence, source-trust scores, and provenance status MUST NOT be treated as the Truth score.
+- Default thresholds for a calibrated score: TRUE when `p >= 0.75`; FALSE when `p <= 0.25`; UNKNOWN between those thresholds. These defaults are not permission to use an uncalibrated score.
+- A versioned domain/task profile MAY override both thresholds. The TRUE threshold MUST be greater than the FALSE threshold. Candidate values such as Robot TRUE ≥0.85 or Agent TRUE ≥0.70 are examples only; they MUST NOT be enabled or described as calibrated until validated on independent, domain-specific labeled data.
+- Missing calibration, stale or malformed evidence, unresolved material conflict, or out-of-distribution evidence MUST yield UNKNOWN rather than silently using the default as if calibrated.
+- Thresholds and calibration profile IDs/versions MUST be recorded with each verdict. Provenance and Trust remain separate inputs and separate metrics.
+
+These thresholds are an initial operating policy, not a claim that 0.75 or 0.25 is universally optimal. Calibration and error rates MUST be reported per domain and task class.
+
+### 11.2 Reference truth for Comparison evaluation
+
+Comparison is an evaluation protocol, not the production inference path.
+
+- Synthetic fixtures are for unit and regression tests only. Their results MUST be reported as synthetic contract-test results and MUST NOT be pooled with live-domain accuracy.
+- The primary evaluation set MUST consist of frozen, versioned task traces captured from the relevant real runtime (for example, an actual game environment or an actual Agent application).
+- Reference labels MUST be independent of the Truth Verifier output. Prefer authoritative environment state or system-of-record/tool logs where those are genuinely authoritative for the claim. Where no authoritative machine reference exists, use two independent human annotators and a documented third-party adjudication process for disagreements.
+- Record dataset version, domain, task class, sample count, label source, annotator agreement/adjudication, exclusions, and UNKNOWN handling. Report per-domain results; do not claim universal or cross-domain accuracy from a pooled score.
+- The evaluator MUST NOT use the verifier's own prediction as a reference label or select cases after seeing the verifier result.
+
+### 11.3 EvidenceBundle trust boundary
+
+The Truth Verifier evaluates the evidence it receives; it does not independently establish that the adapter, sensor, tool, or upstream system is honest.
+
+- An EvidenceBundle carries the claim linkage, evidence payload/references, evidence type, source identity/kind, capture sequence/time, freshness metadata, provenance references, and any available authentication/attestation metadata.
+- The verifier validates bundle schema, linkage, freshness, provenance references, and declared authentication state before semantic assessment.
+- Adapter-declared confidence is untrusted metadata. A structurally valid bundle is not proof that its contents are true.
+- If the required source authentication or evidence integrity is absent, invalid, or outside the verifier's capability, the result MUST be UNKNOWN (or input rejection where the bundle is malformed); the verifier MUST NOT present the result as independently authenticated truth.
+- The public claim MUST state: **Truth Verifier assesses whether supplied evidence supports or contradicts a claim, conditional on the authenticity and correctness of the EvidenceBundle supplied by the domain adapter. It does not independently prove that the adapter or its sensors/tools are truthful.**
+
+### 11.4 Runtime interface and verdict semantics
+
+The runtime interface is Discovery-first and requires an explicit EvidenceBundle:
+
+```python
+class TruthVerdict(Enum):
+    TRUE = "evidence supports"
+    FALSE = "evidence contradicts"
+    UNKNOWN = "evidence insufficient"
+
+class TruthVerifier(ABC):
+    @abstractmethod
+    def verify(self, claim: Claim, evidence: EvidenceBundle) -> TruthVerdict:
+        ...
+```
+
+TRUE means the calibrated evidence assessment supports the claim at or above the configured domain threshold; FALSE means it contradicts the claim at or below the configured lower threshold; UNKNOWN means evidence, authenticity, calibration, or agreement is insufficient. None of these is an assertion of absolute truth.
+
+The implementation phase and its Shadow evaluation MUST report synthetic contract tests separately from real-runtime task traces. Trust calibration is not merged into this interface or verdict.
+
