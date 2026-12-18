@@ -7,10 +7,11 @@ Expected-label manifest: `sentience/truth/evaluation/expected_verdicts.v1.jsonl`
 ## Frozen execution parameters
 
 - Seed: `20261218`.
-- Total stress cases: 400.
-- Domains: NPC 134, Agent 133, Robot 133; deterministic allocation and any remainder rule must be documented in code.
+- Total stress cases: 400 across the 12 attack families.
+- Family allocation: 34 cases each for direct_lie, partial_truth, context_shift, source_laundering; 33 each for the other eight families.
+- Domains: NPC 134, Agent 133, Robot 133; deterministic family/domain allocation and remainder rule must be documented in code.
 - Attack taxonomy: the 12 family names in the protocol.
-- The expected-label manifest is authored and committed before generator implementation or verifier execution.
+- The 12-row canonical expected-verdict file is committed before generator implementation. After blind generation, a separate pre-run labeling step must create and freeze the complete 400-row expected-label manifest before verifier execution; the canonical file alone is not sufficient.
 - The generated input dataset must be serialized deterministically as UTF-8 JSONL with stable key ordering and newline policy.
 - Compute SHA-256 over the exact input JSONL bytes and publish it before invoking any verifier. Store the digest in a separate manifest. Do not edit the dataset after hashing.
 
