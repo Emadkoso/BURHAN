@@ -90,6 +90,7 @@ class CovenantKernel:
         session_id: Optional[str] = None,
         policy_profile_id: str = "default",
         max_payload_bytes: int = 65536,
+        audit_store: Optional[Any] = None,
     ) -> None:
         self.adapter_id = _nonempty(adapter_id, "adapter_id")
         self.domain = _nonempty(domain, "domain")
@@ -100,6 +101,9 @@ class CovenantKernel:
         if max_payload_bytes < 256:
             raise ValueError("max_payload_bytes must be at least 256")
         self.max_payload_bytes = max_payload_bytes
+        if audit_store is not None and not callable(getattr(audit_store, "append", None)):
+            raise TypeError("audit_store must provide append(event)")
+        self._audit_store = audit_store
         self._sequence = 0
         self._last_monotonic_time_ns = -1
         self._observations: Dict[str, Dict[str, Any]] = {}
@@ -151,6 +155,8 @@ class CovenantKernel:
         body_bytes = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
         event_hash = hashlib.sha256(bytes.fromhex(previous) + body_bytes).hexdigest()
         event = CovenantAuditEvent(event_hash=event_hash, **body)
+        if self._audit_store is not None:
+            self._audit_store.append(event)
         self._audit.append(event)
         self._sequence = next_sequence
         self._last_monotonic_time_ns = monotonic_time_ns
