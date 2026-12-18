@@ -43,11 +43,11 @@ Benchmark results are workload-specific. The reported synthetic Spy Navigation c
 
 ## Covenant reference implementation status
 
-`sentience/covenant.py` is a **partial Python reference implementation**, not the completed Covenant ABI or a production execution-control system. It currently records observations and decision proposals, checks configured provenance conditions, and maintains an in-memory audit chain.
+`sentience/covenant.py` is a **partial Python reference implementation**, not the completed Covenant ABI or a production execution-control system. It records observations and decision proposals, checks configured provenance conditions, and can persist audit-event metadata through the optional `SQLiteAuditStore`.
 
 A returned `ALLOW` verdict means only that the configured provenance checks passed for that proposal. It does **not** establish semantic truth, calibrated trust, action safety, policy compliance beyond the checks actually implemented, or authorization to execute the action. The host application remains responsible for its own validation and execution controls.
 
-The current audit chain is in memory and is not durable storage or an immutable/compliance-grade record. Durable persistence and recovery, externally anchored signed checkpoints, the complete Decision/Safety/Trust/Tabayyun contracts, a stable C ABI, and an enforced host execution gateway are not yet implemented. Do not treat this reference implementation as tamper-proof, compliance-ready, or production-certified.
+SQLite persistence and hash-chain verification after reopening are implemented, with database triggers blocking ordinary updates/deletes. This is not tamper-proof: a party able to alter the database schema or replace the database can rewrite local history. Full payload persistence, kernel-state restoration and deterministic replay are not implemented. External signed checkpoints, the complete Decision/Safety/Trust/Tabayyun contracts, a stable C ABI, and an enforced host execution gateway are also not implemented. Do not treat this reference implementation as tamper-proof, compliance-ready, or production-certified.
 
 ## License and services
 
