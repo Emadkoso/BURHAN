@@ -321,16 +321,19 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
     for domain in DOMAINS:
         for cohort in COHORTS:
             subset = [c for c in cases if c["domain"] == domain and c["cohort"] == cohort]
-            expected_true = 50 if cohort == "balanced_50_50" else 70
-            expected_false = 100 - expected_true
-            if len(subset) != 100:
+            expected_true = 200 if cohort == "balanced_50_50" else 70
+            expected_false = 400 - expected_true if cohort == "balanced_50_50" else 30
+            expected_n = 400 if cohort == "balanced_50_50" else 100
+            if len(subset) != expected_n:
                 raise AssertionError("wrong case count for %s/%s" % (domain, cohort))
             if sum(c["ground_truth"] == "TRUE" for c in subset) != expected_true:
                 raise AssertionError("wrong TRUE balance for %s/%s" % (domain, cohort))
             if sum(c["ground_truth"] == "FALSE" for c in subset) != expected_false:
                 raise AssertionError("wrong FALSE balance for %s/%s" % (domain, cohort))
-            if domain == "robot" and sum(c["robot_conflict"] for c in subset) != 20:
+            if domain == "robot" and sum(c["robot_conflict"] for c in subset) != int(expected_n * ROBOT_CONFLICT_RATE):
                 raise AssertionError("robot conflict rate must be exactly 20%%")
+            if sum(c["adapter_error"] for c in subset) != max(1, int(expected_n * 0.05)):
+                raise AssertionError("adapter-error injection rate must be exactly 5%%")
     output_dir.mkdir(parents=True, exist_ok=True)
     dataset_bytes = _jsonl_bytes(cases)
     dataset_hash = hashlib.sha256(dataset_bytes).hexdigest()
@@ -349,6 +352,8 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
                 "threshold_value": threshold,
                 "verdict": verdict,
                 "robot_conflict": case["robot_conflict"],
+                "adapter_error": case["adapter_error"],
+                "taxonomy": _taxonomy(case, threshold, verdict),
             })
     (output_dir / "week5_results.jsonl").write_bytes(_jsonl_bytes(result_rows))
 
@@ -360,11 +365,26 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
         "seed": seed,
         "dataset_sha256": dataset_hash,
         "case_count": len(cases),
-        "cases_per_domain_per_cohort": 100,
+        "cases_per_domain": 500,
+        "balanced_cases_per_domain": 400,
+        "prevalence_cases_per_domain": 100,
+        "balanced_class_counts": {"TRUE": 200, "FALSE": 200},
+        "prevalence_class_counts": {"TRUE": 70, "FALSE": 30},
         "thresholds": [{"name": n, "value": v} for n, v in THRESHOLDS],
         "robot_conflict_rate_per_cohort": ROBOT_CONFLICT_RATE,
         "threshold_semantics": "minimum per-observation declared_confidence; not calibrated claim probability and no separate TRUE/FALSE probability thresholds",
         "blind_review": "not performed; requires an independent reviewer",
+        "confidence_interval_method": "two-sided 95% Wilson score interval",
+        "acceptance_interpretation": "point-estimate gates are descriptive; Wilson bounds are reported separately",
+        "threshold_tradeoff": "highest mean coverage among thresholds passing all per-domain point-estimate gates; prioritizes usability subject to precision and FPR",
+        "failure_taxonomy_definitions": {
+            "weak_evidence": "UNKNOWN with evidence below the tested confidence floor",
+            "missed_contradiction": "robot conflict case receiving a determinate verdict",
+            "adapter_error": "deliberately injected domain-incompatible observation",
+            "threshold_boundary": "evidence confidence exactly equals the tested floor",
+            "unknown_correct": "UNKNOWN on robot conflict, weak evidence, or adapter-error case; abstention is not TRUE/FALSE correctness",
+        },
+        "taxonomy_counts": {},
         "metrics": {},
     }
     for domain in DOMAINS:
@@ -389,6 +409,12 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
         }
         gates[domain]["pass"] = all(gates[domain].values())
     report["acceptance_gates_balanced_baseline"] = gates
+    for domain in DOMAINS:
+        report["taxonomy_counts"][domain] = {}
+        for cohort in COHORTS:
+            for threshold_name, _ in THRESHOLDS:
+                tags = Counter(tag for row in grouped[(domain, cohort, threshold_name)] for tag in row["taxonomy"])
+                report["taxonomy_counts"][domain][cohort + "/" + threshold_name] = dict(sorted(tags.items()))
 
     eligible = []
     for threshold_name, threshold_value in THRESHOLDS:
@@ -410,10 +436,10 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
             ))
     report["week6_threshold_recommendation"] = (
         {"name": max(eligible)[1], "value": max(eligible)[2],
-         "selection_rule": "highest mean balanced-cohort coverage among thresholds passing all three domain gates"}
+         "selection_rule": "highest mean balanced-cohort coverage among thresholds passing all three domain point-estimate gates; prioritizes usability rather than maximum conservatism"}
         if eligible else
         {"name": None, "value": None,
-         "selection_rule": "no tested threshold passed all three domain gates; review design before Week 6"}
+         "selection_rule": "no tested threshold passed all three domain point-estimate gates; review design before Week 6"}
     )
     (output_dir / "week5_metrics.json").write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8"
