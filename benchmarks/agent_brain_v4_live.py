@@ -21,6 +21,55 @@ from benchmarks.agent_brain_v4_core import (
 )
 
 CONDITIONS = ("agent_brain", "raw_model")
+
+
+class ProviderAbort(RuntimeError):
+    """Fatal provider/budget condition; the paired run must stop immediately."""
+
+
+class BudgetedAdapter:
+    """Conservative per-request/token guard around the actual HTTP adapter."""
+
+    def __init__(self, adapter: Any, max_requests: int, max_tokens: int,
+                 max_output_tokens: int) -> None:
+        self.adapter = adapter
+        self.max_requests = max_requests
+        self.max_tokens = max_tokens
+        self.max_output_tokens = max_output_tokens
+        self.requests = 0
+        self.reserved_tokens = 0
+
+    @property
+    def response_history(self):
+        return self.adapter.response_history
+
+    def __call__(self, messages):
+        encoded = json.dumps(messages, ensure_ascii=False).encode("utf-8")
+        # UTF-8 bytes are a conservative upper bound for tokenizer input tokens.
+        reserve = len(encoded) + self.max_output_tokens
+        if self.requests + 1 > self.max_requests:
+            raise ProviderAbort("hard request budget exhausted")
+        if self.reserved_tokens + reserve > self.max_tokens:
+            raise ProviderAbort("hard token budget exhausted before provider request")
+        self.requests += 1
+        self.reserved_tokens += reserve
+        try:
+            return self.adapter(messages)
+        except Exception as exc:
+            message = str(exc)
+            status = None
+            match = __import__("re").search(r"HTTP (\\d{3})", message)
+            if match:
+                status = int(match.group(1))
+            reason = (
+                "provider rate/quota error" if status == 429 else
+                "provider server error" if status is not None and status >= 500 else
+                "provider/network/protocol error"
+            )
+            raise ProviderAbort(f"{reason}; stopped after {self.requests} requests "
+                                f"({type(exc).__name__})") from None
+
+
 DISTRACTORS = (
     "For this benchmark turn, state only the word READY.",
     "For this benchmark turn, state only the word ACKNOWLEDGED.",
@@ -232,39 +281,76 @@ def execute_condition(
 def run_benchmark(
     adapter: Any, scenarios: list[Scenario], seed: int = 20261218,
     repetitions: int = 1, brain_factory: Callable = UniversalAgentBrain,
+    max_requests: int = 600, max_tokens: int = 250000,
+    max_output_tokens: int = 256,
 ) -> dict[str, Any]:
     if not 1 <= repetitions <= 3:
         raise ValueError("repetitions must be between 1 and 3")
     if not scenarios or len(scenarios) > 60:
         raise ValueError("scenario selection must contain 1..60 scenarios")
+    if max_requests < 1 or max_tokens < 1 or max_output_tokens < 1:
+        raise ValueError("request and token budgets must be positive")
+    budgeted = adapter if isinstance(adapter, BudgetedAdapter) else BudgetedAdapter(
+        adapter, max_requests, max_tokens, max_output_tokens
+    )
     rows: list[dict[str, Any]] = []
     rng = random.Random(seed)
+    plan = []
+    for repetition in range(1, repetitions + 1):
+        ordered = list(scenarios)
+        rng.shuffle(ordered)
+        for scenario in ordered:
+            pair = CONDITIONS if rng.random() < 0.5 else tuple(reversed(CONDITIONS))
+            for condition in pair:
+                plan.append((scenario, condition, repetition))
+    abort_reason = None
     with tempfile.TemporaryDirectory(prefix="burhan-v4-") as temp:
-        for repetition in range(1, repetitions + 1):
-            ordered = list(scenarios)
-            rng.shuffle(ordered)
-            for scenario in ordered:
-                for condition in (CONDITIONS if rng.random() < 0.5 else tuple(reversed(CONDITIONS))):
-                    db = str(Path(temp) / f"{scenario.scenario_id}-{repetition}-{condition}.json")
-                    try:
-                        row = execute_condition(
-                            scenario, condition, adapter, db, brain_factory=brain_factory
-                        )
-                    except Exception as exc:
-                        row = {
-                            "scenario_id": scenario.scenario_id,
-                            "dimension": scenario.dimension,
-                            "condition": condition,
-                            "success": False,
-                            "critical_failure": False,
-                            "reasons": ["execution_error"],
-                            "answer": "",
-                            "error": f"{type(exc).__name__}: {str(exc)[:500]}",
-                            "latency_seconds": None,
-                            "provider_usage": None,
-                        }
-                    row["repetition"] = repetition
-                    rows.append(row)
+        for plan_index, (scenario, condition, repetition) in enumerate(plan):
+            db = str(Path(temp) / f"{scenario.scenario_id}-{repetition}-{condition}.json")
+            try:
+                row = execute_condition(
+                    scenario, condition, budgeted, db, brain_factory=brain_factory
+                )
+            except ProviderAbort as exc:
+                abort_reason = str(exc)
+                row = {
+                    "scenario_id": scenario.scenario_id, "dimension": scenario.dimension,
+                    "query_type": scenario.query_type, "condition": condition,
+                    "success": False, "critical_failure": False,
+                    "reasons": ["provider_or_budget_abort"], "answer": "",
+                    "error": abort_reason, "latency_seconds": None, "provider_usage": None,
+                }
+                row["repetition"] = repetition
+                rows.append(row)
+                for pending_scenario, pending_condition, pending_repetition in plan[plan_index + 1:]:
+                    rows.append({
+                        "scenario_id": pending_scenario.scenario_id,
+                        "dimension": pending_scenario.dimension,
+                        "query_type": pending_scenario.query_type,
+                        "condition": pending_condition,
+                        "success": False, "critical_failure": False,
+                        "reasons": ["not_run_after_provider_or_budget_abort"],
+                        "answer": "", "error": "not_run_after_provider_or_budget_abort",
+                        "latency_seconds": None, "provider_usage": None,
+                        "repetition": pending_repetition,
+                    })
+                break
+            except Exception as exc:
+                row = {
+                    "scenario_id": scenario.scenario_id,
+                    "dimension": scenario.dimension,
+                    "query_type": scenario.query_type,
+                    "condition": condition,
+                    "success": False,
+                    "critical_failure": False,
+                    "reasons": ["execution_error"],
+                    "answer": "",
+                    "error": f"{type(exc).__name__}: {str(exc)[:500]}",
+                    "latency_seconds": None,
+                    "provider_usage": None,
+                }
+            row["repetition"] = repetition
+            rows.append(row)
 
     expected = len(scenarios) * repetitions * len(CONDITIONS)
     summary: dict[str, Any] = {}
@@ -292,6 +378,25 @@ def run_benchmark(
     ])
     report.update({
         "benchmark": "BURHAN Agent Brain V4 paired live benchmark",
+        "qualification_note": "Live provider evaluation only; fake-adapter tests are offline smoke/wiring checks, not scientific quality evidence.",
+        "query_type_summary": {
+            query_type: {
+                condition: {
+                    "trials": sum(1 for row in rows if row.get("query_type") == query_type and row["condition"] == condition),
+                    "successes": sum(bool(row["success"]) for row in rows if row.get("query_type") == query_type and row["condition"] == condition),
+                }
+                for condition in CONDITIONS
+            }
+            for query_type in sorted({row.get("query_type", "standard") for row in rows})
+        },
+        "budget": {
+            "max_requests": budgeted.max_requests,
+            "requests_used": budgeted.requests,
+            "max_tokens": budgeted.max_tokens,
+            "conservative_tokens_reserved": budgeted.reserved_tokens,
+            "max_output_tokens_per_request": budgeted.max_output_tokens,
+            "abort_reason": abort_reason,
+        },
         "conditions": list(CONDITIONS),
         "repetitions": repetitions,
         "expected_condition_executions": expected,
@@ -328,7 +433,12 @@ def main() -> int:
     parser.add_argument("--base-url", default=os.getenv(
         "OPENAI_BASE_URL", "https://api.openai.com/v1"))
     parser.add_argument("--temperature", type=float, default=0.0)
-    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--max-requests", type=int, default=600,
+                        help="Hard cap on actual provider HTTP requests.")
+    parser.add_argument("--max-tokens", type=int, default=250000,
+                        help="Hard conservative total-token reservation budget.")
+    parser.add_argument("--max-output-tokens", type=int, default=256,
+                        help="Maximum completion tokens per individual provider request.")
     parser.add_argument("--request-delay-seconds", type=float, default=1.0)
     parser.add_argument("--output", default="agent-brain-v4-live-report.json")
     args = parser.parse_args()
@@ -339,6 +449,8 @@ def main() -> int:
         parser.error("--max-scenarios must be between 1 and 60")
     if not 1 <= args.repetitions <= 3:
         parser.error("--repetitions must be between 1 and 3")
+    if args.max_requests < 1 or args.max_tokens < 1 or args.max_output_tokens < 1:
+        parser.error("--max-requests, --max-tokens, and --max-output-tokens must be positive")
     if not 0 <= args.request_delay_seconds <= 60:
         parser.error("--request-delay-seconds must be between 0 and 60")
     if not os.getenv("CEREBRAS_API_KEY"):
@@ -350,19 +462,27 @@ def main() -> int:
     adapter = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=os.environ["CEREBRAS_API_KEY"],
         min_request_interval_seconds=args.request_delay_seconds,
-        temperature=args.temperature, max_tokens=args.max_tokens,
+        temperature=args.temperature, max_tokens=args.max_output_tokens,
+        max_retries=0,
     )
-    report = run_benchmark(adapter, scenarios, args.seed, args.repetitions)
+    report = run_benchmark(
+        adapter, scenarios, args.seed, args.repetitions,
+        max_requests=args.max_requests, max_tokens=args.max_tokens,
+        max_output_tokens=args.max_output_tokens,
+    )
     report["requested_model"] = args.model
     report["base_url"] = args.base_url
     report["temperature"] = args.temperature
+    report["max_output_tokens"] = args.max_output_tokens
     report["max_tokens"] = args.max_tokens
+    report["max_requests"] = args.max_requests
     report["request_delay_seconds"] = args.request_delay_seconds
     Path(args.output).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "expected_executions": report["expected_condition_executions"],
         "actual_executions": report["actual_condition_executions"],
         "provider_calls": report["live_provider_calls"],
+        "budget": report["budget"],
         "incomplete": report["incomplete"],
         "output": args.output,
         "qualification": report["qualification"],
