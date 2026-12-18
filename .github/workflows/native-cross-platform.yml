@@ -129,8 +129,8 @@ jobs:
           VERSION="$(python -c 'import json; print(json.load(open("burhan/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
           python scripts/unity_package.py assemble \
             --out unity-package/com.entity8.sentience-cognitive-ai \
-            --linux native/sentience-core-linux-x86_64/libsentience_core.so \
-            --windows native/sentience-core-windows-x86_64/sentience_core.dll \
+            --linux native/burhan-core-linux-x86_64/libsentience_core.so \
+            --windows native/burhan-core-windows-x86_64/sentience_core.dll \
             --tarball "dist/com.entity8.sentience-cognitive-ai-$VERSION.tgz"
           (cd dist && sha256sum *.tgz | tee SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
