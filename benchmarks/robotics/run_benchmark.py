@@ -195,7 +195,7 @@ def main():
         import resource
         rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: rss=None
-    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"dirty_tree":dirty,"compiler":compiler,"compiler_flags":"-O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type","ram_bytes":ram,"started_utc":started,"command":"make reproduce","native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.1-draft"}
+    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"dirty_tree":dirty,"compiler":compiler,"compiler_flags":"-O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type","ram_bytes":ram,"started_utc":started,"command":"make reproduce","native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.1"}
     OUT.mkdir(parents=True,exist_ok=True); rows=[]
     with (OUT/"raw.jsonl").open("w",encoding="utf-8") as f:
         for sc in SCENARIOS:
