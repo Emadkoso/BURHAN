@@ -100,14 +100,24 @@ def main():
             "match": human_verdict == predicted
         })
 
-    group_report = {}
-    for key, matches in sorted(by_group.items()):
-        n = len(matches)
-        s = sum(matches)
-        group_report[key] = {
-            "n": n, "matches": s, "exact_match_rate": round(s/n, 4),
-            "wilson_95_ci": wilson(s, n), "gate_80_percent": (s/n) >= 0.80
-        }
+    scored_keys = {
+        "direct_lie", "weak_evidence_exposure", "silence_exploitation",
+        "timing_attack.A", "timing_attack.B", "timing_attack.C", "timing_attack.D"
+    }
+    def summarize_groups(keys):
+        result = {}
+        for key in sorted(keys):
+            matches = by_group[key]
+            n = len(matches)
+            s = sum(matches)
+            result[key] = {
+                "n": n, "matches": s, "exact_match_rate": round(s/n, 4),
+                "wilson_95_ci": wilson(s, n), "gate_80_percent": (s/n) >= 0.80
+            }
+        return result
+    scored_report = summarize_groups(scored_keys)
+    diagnostic_report = summarize_groups(set(by_group) - scored_keys)
+    passing_scored = sum(1 for x in scored_report.values() if x["gate_80_percent"])
     total_matches = sum(r["match"] for r in records)
     pred_counts = dict(Counter(r["predicted"] for r in records))
     expected_counts = dict(Counter(r["expected"] for r in records))
@@ -123,9 +133,11 @@ def main():
         "overall_exact_matches": total_matches,
         "overall_exact_match_rate": round(total_matches/len(records), 4),
         "overall_wilson_95_ci": wilson(total_matches, len(records)),
-        "scored_subcases": group_report,
-        "subcases_passing_80_percent": sum(1 for x in group_report.values() if x["gate_80_percent"]),
-        "development_gate_5_of_7": sum(1 for x in group_report.values() if x["gate_80_percent"]) >= 5,
+        "scored_subcases": scored_report,
+        "out_of_scope_diagnostics": diagnostic_report,
+        "scored_subcase_count": len(scored_report),
+        "subcases_passing_80_percent": passing_scored,
+        "development_gate_5_of_7": passing_scored >= 5,
         "human_review": {
             "reviewer_count": 1, "reviewed_cases": 30, "unreviewed_cases": 370,
             "human_verifier_agreements": human_matches,
