@@ -61,6 +61,8 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run read-only retrieval diagnostic tests
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
       - name: Run Week 5 synthetic Truth Verifier evaluation
         run: python -m burhan.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
       - name: Test Al-Mudarra'a generator and label isolation
