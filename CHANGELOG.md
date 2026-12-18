@@ -19,3 +19,7 @@
 
 - Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.
 
+## Unreleased — NPC Truth Verifier tie handling
+
+- Return `UNKNOWN` when multiple observations share the maximum `observed_sequence`; the verifier no longer resolves an ambiguous tie by input order.
+- Add regression coverage proving conflicting equal-sequence observations return `UNKNOWN` regardless of input order.
