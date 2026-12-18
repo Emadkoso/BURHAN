@@ -1,3 +1,9 @@
+## Unreleased — causal pilot report exit status
+
+- Fix the causal-memory pilot's final exit check to read the report's actual per-case `pass` field.
+- Return success only when all planned A/B/C/D trials completed and passed, with no failures or NOT_RUN cases.
+- Add regression coverage for complete success, failed trials, and incomplete reports.
+
 ## Unreleased — causal pilot diagnostics and balanced execution
 
 - Preserve provider exception type, sanitized exception message, and failure stage (http, json_parse, adapter, or grader) in causal memory pilot reports.
