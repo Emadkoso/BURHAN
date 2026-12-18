@@ -1,0 +1,240 @@
+# Covenant ABI v2 — Shared Witness and Verification Contract
+
+**Status:** specification proposal for review; not an implementation or safety certification.
+**Target branch:** `research/robotics-benchmark-v1` (PR #118).
+**Compatibility:** additive. Existing NPC Brain, Universal Agent Brain, C ABI and embodied-adapter APIs remain unchanged until an implementation passes the migration gates.
+
+## 1. Architectural rule
+
+SENTIENCE does not provide one universal planner or one universal action type.
+
+Each domain adapter owns domain-specific interpretation, planning and candidate selection:
+
+- NPC adapter: game-world actions and game-engine semantics.
+- Agent adapter: application/tool actions and application semantics.
+- Robot adapter: bounded robotics intents interpreted by a separately qualified host/controller.
+- Aerial adapter: mission-level intents interpreted by a separately qualified aviation/flight stack.
+
+The Covenant Kernel provides a common **witness, evidence assessment, invariant verification and audit service**. It does not generate domain plans, choose actuator setpoints, or execute actions.
+
+The kernel may return `ALLOW`, `REJECT` or `REVISE`. A separate host-owned execution gateway MUST enforce the verdict. If an adapter can bypass that gateway, the system cannot claim enforced verification.
+
+## 2. Trust boundaries and responsibilities
+
+| Component | Owns | Must not claim |
+|---|---|---|
+| Domain adapter | Domain observations, planning, candidate action, domain constraints | That its own claims are independently verified |
+| Covenant Kernel | Canonical records, provenance checks, configured invariants, verdict and audit event | That it understands every domain's physics or semantics |
+| Host execution gateway | Authentication, policy enforcement, stale/replay checks, permission to dispatch | That ALLOW guarantees success or physical safety |
+| Domain controller/runtime | Actual execution and authoritative outcome telemetry | That a requested action necessarily completed |
+| Audit store | Durable retention, integrity verification, access controls | Absolute immutability merely because a hash exists |
+
+**Critical distinction:** the kernel is not the planner or final domain authority. The host gateway is the enforcement point for kernel verdicts. Domain-specific safety remains the responsibility of qualified domain controllers and operators.
+
+## 3. Common envelope
+
+Every message crossing the Covenant boundary uses a versioned envelope:
+
+```text
+CovenantEnvelope {
+  abi_version: uint16,
+  schema_version: uint16,
+  session_id: bytes,
+  adapter_id: string,
+  domain: string,
+  sequence: uint64,
+  event_id: bytes,
+  correlation_id: bytes,
+  monotonic_time_ns: uint64,
+  wall_time_utc: optional string,
+  payload_type: enum,
+  payload: typed_payload
+}
+```
+
+Requirements:
+
+- `abi_version` identifies binary calling/layout compatibility; `schema_version` identifies payload semantics.
+- Sequence numbers are monotonic within a session. Duplicate, stale, or out-of-order events are rejected or explicitly classified.
+- The host supplies monotonic time. Wall-clock time is diagnostic and must not be used alone for ordering.
+- Unknown required fields, unsupported versions, malformed payloads and invalid numeric values fail closed.
+- Domain payloads are typed/versioned. An untyped arbitrary dictionary is not a stable ABI contract.
+- Strings and collections have explicit maximum lengths; numeric ranges and units are schema-defined.
+
+## 4. Contract A — Observation (Witness)
+
+An adapter submits observations and their provenance. Observations are facts asserted by a source, not automatically facts about the world.
+
+```text
+Observation {
+  observation_id: bytes,
+  source_id: string,
+  source_kind: SENSOR | MODEL | TOOL | MEMORY | HUMAN | SIMULATOR,
+  source_timestamp: optional string,
+  observed_sequence: uint64,
+  content_type: string,
+  content_schema_version: uint16,
+  content: typed_bytes,
+  provenance: {
+    origin_id: string,
+    transformation_chain: list<string>,
+    integrity_status: UNKNOWN | VERIFIED | FAILED
+  },
+  declared_confidence: optional float,
+  calibration_profile_id: optional string
+}
+```
+
+Rules:
+
+- `declared_confidence` is an untrusted source-provided estimate, not calibrated truth.
+- Calibrated reliability is maintained separately by the kernel and is scoped to source, task class, domain and time window.
+- Missing provenance is represented as unknown; it is never silently upgraded to trusted.
+- The kernel records the observation and reports schema/provenance findings. It cannot independently prove sensor truth merely from the submitted payload.
+
+## 5. Contract B — Decision proposal (Witness)
+
+The adapter submits its own proposed decision before the host dispatches it.
+
+```text
+DecisionProposal {
+  decision_id: bytes,
+  based_on_observation_ids: list<bytes>,
+  action_type: string,
+  action_schema_version: uint16,
+  action_payload: typed_bytes,
+  rationale: optional string,
+  evidence_refs: list<bytes>,
+  expected_outcome_schema: optional string,
+  expected_outcome: optional typed_bytes,
+  adapter_confidence: optional float,
+  constraints_profile_id: string
+}
+```
+
+Rules:
+
+- The proposal is authored by the adapter; the kernel does not invent or optimize it.
+- Evidence references must resolve to observations available in the same authorized session or explicitly authorized memory scope.
+- The action schema is domain-owned. A grid move, software tool call and robot motion intent are not coerced into a fake universal action structure.
+- Rationale and confidence are explanatory metadata, not proof of correctness.
+- The proposal is not executable merely because it has been recorded.
+
+## 6. Contract C — Verification verdict (Tabayyun / Mizan)
+
+The kernel evaluates the proposal against configured, versioned checks.
+
+```text
+Verdict {
+  verdict_id: bytes,
+  decision_id: bytes,
+  status: ALLOW | REJECT | REVISE | INDETERMINATE,
+  checks: list<{
+    invariant_id: string,
+    result: PASS | FAIL | UNKNOWN | NOT_APPLICABLE,
+    evidence_refs: list<bytes>,
+    explanation_code: string
+  }>,
+  required_adapter_response: NONE | REPLAN | REQUEST_HUMAN_REVIEW | ABORT,
+  policy_profile_id: string,
+  kernel_version: string
+}
+```
+
+Rules:
+
+- `ALLOW` means only that the configured checks passed on the supplied, available evidence. It is not a guarantee of safety, correctness, feasibility or successful execution.
+- `REJECT` means the host execution gateway must not dispatch that proposal.
+- `REVISE` asks the adapter to submit a new proposal; it does not authorize the old one.
+- `INDETERMINATE` is used when evidence, schema, freshness or policy is insufficient. The default host response is no dispatch.
+- The kernel may check generic invariants (schema validity, provenance availability, freshness policy, decision/observation linkage, configured trust thresholds and auditability). Domain-specific physical limits must be supplied and enforced by a qualified domain safety layer.
+- No universal numerical safety threshold is assumed across NPCs, agents, ground robots and aerial systems.
+
+## 7. Contract D — Audit record (Kitab)
+
+Every accepted observation, proposal, verdict, gateway dispatch decision and reported outcome produces a linked audit event.
+
+```text
+AuditEvent {
+  audit_sequence: uint64,
+  event_id: bytes,
+  previous_event_hash: bytes,
+  envelope_hash: bytes,
+  event_kind: OBSERVATION | PROPOSAL | VERDICT | DISPATCH | OUTCOME | ERROR,
+  session_id: bytes,
+  adapter_id: string,
+  decision_id: optional bytes,
+  verdict_id: optional bytes,
+  outcome_ref: optional bytes,
+  kernel_version: string,
+  policy_profile_id: string,
+  event_hash: bytes
+}
+```
+
+Integrity requirements:
+
+- Events form a hash chain over canonical serialization.
+- The audit store uses append-only permissions and periodic signed checkpoints anchored outside the writer's control.
+- Verification detects alteration, deletion within an anchored segment, reordering and broken links.
+- Hash chaining alone does not make storage immutable; access control, retention, backup and independent checkpointing are required.
+- Sensitive payloads may be stored by protected reference with access controls; the audit event still records content hashes and provenance metadata.
+
+## 8. Adapter obligations
+
+Each adapter MUST:
+
+1. Submit all decision-relevant observations that cross the declared integration boundary, with provenance and freshness metadata.
+2. Submit a proposal before requesting dispatch.
+3. Treat `REJECT`, `REVISE` and `INDETERMINATE` as non-authorization to dispatch the original proposal.
+4. Replan after rejection/revision where appropriate, or stop/request human review.
+5. Report actual host/controller outcomes, including failure, interruption, cancellation and timeout.
+6. Declare unsupported capabilities, omitted data, timing limits and domain assumptions.
+7. Prevent duplicate/replayed decision IDs and bind each proposal to the observations on which it depends.
+
+The adapter's acceptance of a verdict is not sufficient enforcement. The host execution gateway MUST independently verify the verdict-to-proposal binding, session, freshness, authorization and one-time dispatch state.
+
+## 9. Portability and determinism claims
+
+The portability claim is **same kernel semantics and same conformance contract**, not same domain decisions or same performance.
+
+For identical canonical input bytes, kernel build, policy profile, calibration state and deterministic configuration, the kernel's generic validation and verdict computation should be reproducible. If time, external state or probabilistic services affect a result, those dependencies must be explicit in the audit record; deterministic replay must not be claimed.
+
+Domain adapters are expected to produce different proposals. The kernel is not required to return the same verdict for semantically different action schemas or domain policies.
+
+## 10. Acceptance tests
+
+The following are proposed gates, not achieved results:
+
+| Gate | Acceptance evidence |
+|---|---|
+| ABI compatibility | Version/layout tests; old ABI regression suite unchanged |
+| Contract conformance | Same malformed-input, provenance, freshness, linkage and verdict semantics across NPC, Agent and simulated embodied adapters |
+| Enforcement | Gateway tests prove rejected, revised, indeterminate, stale and replayed proposals are not dispatched |
+| Audit integrity | Tamper, deletion, reorder, broken-chain and checkpoint-verification tests |
+| Deterministic replay | Same canonical inputs and frozen state reproduce generic kernel results |
+| Coverage | Every event crossing the declared boundary is accounted for; scope and exclusions are documented |
+| Domain validity | Separate domain-owned test suites and safety review; no cross-domain numerical score is assumed |
+| Portability | One unchanged kernel binary/package is consumed by multiple adapters on a supported target, with recorded hashes and configuration |
+
+A finite test with zero observed violations is evidence about that test scope only. It is not a universal proof of zero risk.
+
+## 11. Rollout plan
+
+1. Freeze and document existing APIs and regression baselines.
+2. Implement language-neutral schemas and conformance fixtures before changing runtime behavior.
+3. Add a compatibility wrapper around the existing embodied Observe/Decide/Feedback lifecycle.
+4. Integrate NPC and Agent in shadow/record-only mode first; compare records without changing their execution.
+5. Add the host enforcement gateway and prove fail-closed behavior before allowing verdicts to gate dispatch.
+6. Demonstrate one unchanged kernel package across NPC, Agent and simulated robot adapters.
+7. Treat aerial-domain work as a separate, simulation-only research track until independently reviewed. This specification does not define flight-control logic, actuator commands, or operational deployment procedures.
+
+## 12. Current project status and permitted claims
+
+The repository currently contains separate NPC, Agent and embodied execution paths. The embodied adapter is not yet proof that the NPC and Agent runtimes share one kernel. The current robotics evidence is simulation-only.
+
+Until the acceptance gates pass, the accurate description is:
+
+> SENTIENCE is a multi-runtime cognitive platform developing a shared witness, verification and audit kernel behind domain-specific adapters.
+
+Do not claim "one universal kernel proven across domains", "100% audit coverage", "92/100 trust accuracy in every domain", "zero hazards universally", or production readiness without the corresponding scoped test evidence.
