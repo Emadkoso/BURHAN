@@ -258,7 +258,7 @@ void BeliefStore::update_from_observation(
                     contradict_source(cell.sign_source_id);
                     ++source_contradictions;
                 }
-            } else if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode) {
+            } else if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                 support_source(cell.sign_source_id);
             }
 
