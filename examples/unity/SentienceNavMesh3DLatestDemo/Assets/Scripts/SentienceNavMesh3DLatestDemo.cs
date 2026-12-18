@@ -44,6 +44,10 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public bool ReachedGoal;
         public float Energy = MaxEnergy;
         public string LastEvent = "none";
+        public string LastCommand = "not_run";
+        public string LastTarget = "-";
+        public bool SpawnOnNavMesh;
+        public bool WarpSucceeded;
         public Renderer Renderer;
     }
 
@@ -204,14 +208,16 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             agent.stoppingDistance = 0.12f;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.HighQualityObstacleAvoidance;
 
-            if (NavMesh.SamplePosition(capsule.transform.position, out var hit, 2f, NavMesh.AllAreas))
-                agent.Warp(hit.position);
+            bool sampled = NavMesh.SamplePosition(capsule.transform.position, out var hit, 2f, NavMesh.AllAreas);
+            bool warped = sampled && agent.Warp(hit.position);
 
             _npcs.Add(new NpcState
             {
                 Brain = new NPCBrain(seed: 100 + i, maxEnergy: MaxEnergy),
                 Agent = agent,
                 GridPosition = start,
+                SpawnOnNavMesh = agent.isOnNavMesh,
+                WarpSucceeded = warped,
                 Renderer = capsule.GetComponent<Renderer>()
             });
         }
@@ -240,6 +246,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
 
         var observation = BuildObservation(npc);
         var command = npc.Brain.Step(observation);
+        npc.LastCommand = command.Action.ToString();
+        npc.LastTarget = command.Target.HasValue ? command.Target.Value.X + "," + command.Target.Value.Y : "-";
         npc.Energy = Mathf.Max(0f, npc.Energy - 0.15f);
 
         if (command.Action == ActionType.Interact)
@@ -358,10 +366,26 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             if (npc.ReachedGoal) reached++;
             if (npc.HasKey) withKey++;
         }
-        GUI.Box(new Rect(12, 12, 390, 126), "BURHAN — Latest NPCBrain / Unity 3D NavMesh");
-        GUI.Label(new Rect(24, 42, 360, 20), "NPCs: " + _npcs.Count + " | Keys acquired: " + withKey + " | Goals: " + reached);
-        GUI.Label(new Rect(24, 65, 360, 20), "Cognitive step: " + _step + " | Deception events: " + _deceptions);
-        GUI.Label(new Rect(24, 88, 360, 20), "Last six-NPC tick: " + _lastTickMs.ToString("F3") + " ms");
-        GUI.Label(new Rect(24, 111, 360, 20), "Managed C# path; Windows native DLL is not exercised.");
+        GUI.Box(new Rect(12, 12, 650, 300), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
+        GUI.Label(new Rect(24, 42, 620, 20), "NPCs: " + _npcs.Count + " | Keys: " + withKey + " | Goals: " + reached +
+            " | Cognitive step: " + _step + " | Deceptions: " + _deceptions);
+        GUI.Label(new Rect(24, 65, 620, 20), "Tick: " + _lastTickMs.ToString("F3") + " ms | Compare brain command with NavMeshAgent state.");
+        for (int i = 0; i < _npcs.Count; i++)
+        {
+            var npc = _npcs[i];
+            string nav = npc.Agent != null && npc.Agent.isOnNavMesh ? "ON" : "OFF";
+            string path = npc.Agent == null ? "NO_AGENT" :
+                (npc.Agent.pathPending ? "PENDING" : npc.Agent.pathStatus.ToString());
+            float speed = npc.Agent == null ? 0f : npc.Agent.velocity.magnitude;
+            float remaining = npc.Agent == null || !npc.Agent.isOnNavMesh || !npc.Agent.hasPath
+                ? -1f : npc.Agent.remainingDistance;
+            GUI.Label(new Rect(24, 90 + i * 28, 625, 24),
+                "NPC " + i + " [" + npc.LastEvent + "] cmd=" + npc.LastCommand +
+                " target=" + npc.LastTarget + " nav=" + nav +
+                " spawn=" + npc.SpawnOnNavMesh + "/" + npc.WarpSucceeded +
+                " path=" + path + " speed=" + speed.ToString("F2") +
+                " remaining=" + remaining.ToString("F1"));
+        }
+        GUI.Label(new Rect(24, 265, 620, 20), "Managed C# path; Windows native DLL is not exercised.");
     }
 }
