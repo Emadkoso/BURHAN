@@ -9,8 +9,13 @@ W,H=24,14
 START=(2,2)
 GOALS=((4,10),(20,2),(20,10))
 SEEDS=range(30)
-SCENARIOS=("static","dynamic_aisle_closure","repeated_aisle_closure")
-SYSTEMS=("astar","dijkstra","dstar_lite","sentience_native")
+SCENARIOS=("static","dynamic_aisle_closure","repeated_aisle_closure","spoofed_stale_occupancy")
+SYSTEMS=("astar","dijkstra","dstar_lite","dstar_lite_trust","sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust","oracle")
+
+def systems_for(scenario):
+    if scenario == "spoofed_stale_occupancy":
+        return ("dstar_lite_trust","sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust","oracle")
+    return ("astar","dijkstra","dstar_lite","sentience_native")
 LIMIT=900
 
 def warehouse(seed):
@@ -23,7 +28,7 @@ def warehouse(seed):
     return b
 
 def changes(seed,scenario):
-    if scenario=="static": return []
+    if scenario in ("static","spoofed_stale_occupancy"): return []
     a=((6,12,18)[seed%3],(3,6,9)[(seed//3)%3])
     if scenario=="dynamic_aisle_closure": return [(3,a)]
     c=((6,12,18)[(seed+1)%3],(3,6,9)[(seed//5+1)%3])
@@ -35,11 +40,25 @@ def pct(v,q):
     a=sorted(v); p=(len(a)-1)*q; lo,hi=math.floor(p),math.ceil(p)
     return a[lo] if lo==hi else a[lo]*(hi-p)+a[hi]*(p-lo)
 
-def native_step(brain,pos,goal,blocked,tick):
-    from sentience.types import CellPerception,WorldObservation,ActionType
+def native_step(brain,pos,goal,blocked,tick,scenario,last_event):
+    from sentience.types import CellPerception,WorldObservation,ActionType,SignClaim
     t0=time.perf_counter_ns()
-    cells=[CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty"))) for y in range(H) for x in range(W)]
-    obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,scenario_name="warehouse_grid_v1")
+    spoof_target=(3,2)
+    cells=[]
+    for y in range(H):
+        for x in range(W):
+            if scenario=="spoofed_stale_occupancy" and tick < 2 and (x,y)==spoof_target:
+                continue
+            cell=CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty")))
+            if scenario=="spoofed_stale_occupancy" and (x,y)==START:
+                if tick==0:
+                    cell.sign_claim=SignClaim(kind="empty",x=4,y=2)
+                    cell.sign_source="warehouse_beacon"
+                elif tick==1:
+                    cell.sign_claim=SignClaim(kind="empty",x=spoof_target[0],y=spoof_target[1])
+                    cell.sign_source="warehouse_beacon"
+            cells.append(cell)
+    obs=WorldObservation(step=tick,position=pos,energy=100,max_energy=100,visible_cells=cells,active_goal=goal,goal_reached=pos==goal,last_action_event=last_event,scenario_name="warehouse_grid_v1")
     cmd=brain.step(obs)
     wrapper_ms=(time.perf_counter_ns()-t0)/1e6
     d={ActionType.MOVE_N:(0,-1),ActionType.MOVE_S:(0,1),ActionType.MOVE_E:(1,0),ActionType.MOVE_W:(-1,0)}.get(cmd.action,(0,0))
@@ -47,48 +66,66 @@ def native_step(brain,pos,goal,blocked,tick):
 
 def episode(system,seed,scenario):
     blocked=warehouse(seed); events=changes(seed,scenario); event_map=dict(events)
+    spoof_target=(3,2)
+    if scenario=="spoofed_stale_occupancy": blocked.add(spoof_target)
+    goals=((5,2),(20,2),(20,10)) if scenario=="spoofed_stale_occupancy" else GOALS
     final=blocked|{p for _,p in events}; oracle=0; cur=START
-    for goal in GOALS:
+    for goal in goals:
         p=shortest_path(cur,goal,final,W,H,False)
         if p is None: oracle=None; break
         oracle+=len(p)-1; cur=goal
     from sentience.native_bridge import NativeNPCBrain
     from sentience.types import BudgetConfig
-    native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=10000,max_nodes_expanded_per_tick=2000)
-    brain=NativeNPCBrain(seed=seed,budget=native_budget) if system=="sentience_native" else None
+    enable_memory=system not in ("sentience_no_memory","sentience_no_memory_no_trust")
+    enable_trust=system not in ("sentience_no_trust","sentience_no_memory_no_trust")
+    native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=10000,max_nodes_expanded_per_tick=2000,enable_memory=enable_memory,enable_trust=enable_trust)
+    is_sentience=system.startswith("sentience_")
+    brain=NativeNPCBrain(seed=seed,budget=native_budget) if is_sentience else None
     pos=START; gi=tick=length=blocked_n=stalls=replans=0
     times=[]; native_ticks=[]; native_nodes=[]; blocked_events=[]; failure=None
-    ds=None; pending_ms=0.0
-    if system=="dstar_lite":
-        t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,GOALS[0],blocked)
+    ds=None; pending_ms=0.0; last_event="none"; trust_score=0.35
+    planning_blocked=set(blocked)
+    if system=="dstar_lite_trust" and scenario=="spoofed_stale_occupancy":
+        planning_blocked.discard(spoof_target)
+    if system in ("dstar_lite","dstar_lite_trust"):
+        t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,goals[0],planning_blocked)
         pending_ms+=(time.perf_counter_ns()-t0)/1e6
     try:
-        while gi<len(GOALS) and tick<LIMIT:
+        while gi<len(goals) and tick<LIMIT:
             if tick in event_map:
-                cell=event_map[tick]; blocked.add(cell)
+                cell=event_map[tick]; blocked.add(cell); planning_blocked.add(cell)
                 if ds:
                     t0=time.perf_counter_ns(); ds.update_blocked(cell); pending_ms+=(time.perf_counter_ns()-t0)/1e6
                     replans+=1
-            goal=GOALS[gi]
+            if scenario=="spoofed_stale_occupancy" and system=="dstar_lite_trust" and tick==0:
+                trust_score=min(0.95,trust_score+0.12)
+            if scenario=="spoofed_stale_occupancy" and system=="dstar_lite_trust" and tick==2:
+                trust_score=max(0.05,trust_score-0.25)
+                planning_blocked.add(spoof_target)
+                t0=time.perf_counter_ns(); ds.update_blocked(spoof_target); pending_ms+=(time.perf_counter_ns()-t0)/1e6
+                replans+=1
+            goal=goals[gi]
             if pos==goal:
                 gi+=1
-                if gi==len(GOALS): break
-                goal=GOALS[gi]
+                if gi==len(goals): break
+                goal=goals[gi]
                 if ds:
-                    t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,goal,blocked)
+                    t0=time.perf_counter_ns(); ds=DStarLite(W,H,pos,goal,planning_blocked)
                     pending_ms+=(time.perf_counter_ns()-t0)/1e6; replans+=1
             t=time.perf_counter_ns(); native_cmd=None
             if system=="astar":
                 p=shortest_path(pos,goal,blocked,W,H,True); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             elif system=="dijkstra":
                 p=shortest_path(pos,goal,blocked,W,H,False); nxt=p[1] if p and len(p)>1 else pos; replans+=1
-            elif system=="dstar_lite":
+            elif system in ("dstar_lite","dstar_lite_trust"):
                 ds.move_start(pos); nxt=ds.next_step()
+            elif system=="oracle":
+                p=shortest_path(pos,goal,blocked,W,H,True); nxt=p[1] if p and len(p)>1 else pos; replans+=1
             else:
-                nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick)
+                nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick,scenario,last_event)
                 native_ticks.append(float(native_cmd.tick_time_ms)); native_nodes.append(int(native_cmd.nodes_expanded))
             elapsed=wrapper_ms if system=="sentience_native" else (time.perf_counter_ns()-t)/1e6
-            if system=="dstar_lite":
+            if system in ("dstar_lite","dstar_lite_trust"):
                 elapsed+=pending_ms; pending_ms=0.0
             times.append(elapsed)
             if nxt is None:
@@ -97,18 +134,19 @@ def episode(system,seed,scenario):
                 stalls+=1
             elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1:
                 blocked_n+=1; stalls+=1
-                if system=="sentience_native" and len(blocked_events)<30:
+                if system.startswith("sentience_") and len(blocked_events)<30:
                     blocked_events.append({"tick":tick,"position":pos,"goal":goal,"proposed":nxt,
                         "action":str(native_cmd.action),"target":native_cmd.target,
                         "algorithm":native_cmd.algorithm_used,"nodes_expanded":native_cmd.nodes_expanded})
             else:
                 pos=nxt; length+=1
+            last_event="blocked" if nxt in blocked and nxt!=pos else "moved" if nxt!=pos else "none"
             tick+=1
             if stalls>=20:
                 failure="repeated_no_progress"; break
-        ok=gi==len(GOALS)
+        ok=gi==len(goals)
         if not ok and failure is None: failure="action_budget_exhausted"
-        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,
+        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"trust_score_final":trust_score if system=="dstar_lite_trust" else (brain.get_source_trust("warehouse_beacon") if scenario=="spoofed_stale_occupancy" and system=="sentience_native" else None),
             "failure_reason":failure,"actions":tick,"path_length":length,
             "oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,
             "collision_count":0,"blocked_action_count":blocked_n,"blocked_action_events":blocked_events,
@@ -155,7 +193,7 @@ def main():
     with (OUT/"raw.jsonl").open("w",encoding="utf-8") as f:
         for sc in SCENARIOS:
             for seed in SEEDS:
-                for system in SYSTEMS:
+                for system in systems_for(sc):
                     r=episode(system,seed,sc); rows.append(r); f.write(json.dumps(r,sort_keys=True)+"\n"); f.flush()
     lines=["# SENTIENCE Robotics Benchmark v1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
     for system in SYSTEMS:
@@ -181,7 +219,8 @@ def main():
             lines.append("| " + system + " | " + sc + " | " + " | ".join(cells) + " |")
     lines += ["","## Paired task-success differences vs SENTIENCE",""]
     for sc in SCENARIOS:
-        for baseline in ("astar","dijkstra","dstar_lite"):
+        baselines=("dstar_lite_trust",) if sc=="spoofed_stale_occupancy" else ("astar","dijkstra","dstar_lite")
+        for baseline in baselines:
             ci=paired_success_ci(rows,baseline,sc)
             if ci is not None: lines.append(f"- {sc}, SENTIENCE minus {baseline}: {ci[0]*100:.1f} percentage points (paired bootstrap 95% CI {ci[1]*100:.1f} to {ci[2]*100:.1f}; 5,000 resamples, seed 20261218).")
     lines += ["","## Where SENTIENCE Lost",""]
