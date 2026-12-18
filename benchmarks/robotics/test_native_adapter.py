@@ -303,10 +303,24 @@ def _calibrated_route_choice(enable_trust_ranking):
                     )
                     cell.sign_source = "corridor-source"
                 route_frame.append(cell)
-        command = brain.step(WorldObservation(
-            step=0, position=start, energy=100, max_energy=100,
-            visible_cells=route_frame, active_goal=goal,
-        ))
+        pos = start
+        last_event = "none"
+        command = None
+        for step in range(3):
+            frame = route_frame if step == 0 else [
+                CellPerception(x=c.x, y=c.y, tile_type=c.tile_type)
+                for c in route_frame
+            ]
+            command = brain.step(WorldObservation(
+                step=step, position=pos, energy=100, max_energy=100,
+                visible_cells=frame, active_goal=goal,
+                last_action_event=last_event,
+            ))
+            if step < 2:
+                assert command.target is not None
+                pos = command.target
+                last_event = "moved"
+        assert command is not None
         assert command.target != hazard_claim_target
         return command.target
     finally:
