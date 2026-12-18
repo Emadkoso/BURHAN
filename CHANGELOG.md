@@ -1,3 +1,10 @@
+## Unreleased — causal pilot diagnostics and balanced execution
+
+- Preserve provider exception type, sanitized exception message, and failure stage (http, json_parse, adapter, or grader) in causal memory pilot reports.
+- Distinguish completed PASS / FAIL trials from NOT_RUN trials and report actual execution counts and per-arm denominators without converting skipped work into failures.
+- Schedule the five distinct A/B/C/D trial blocks in balanced round-robin order so early provider aborts retain coverage across all four arms.
+- Add offline regression coverage for balanced scheduling, partial-run accounting, and credential redaction. Live provider execution remains separately gated and capped at 20 requests / 15,000 tokens.
+
 ## Unreleased — causal memory A/B/C/D pilot
 
 - Add a bounded four-arm Agent Brain memory evaluation: trusted synthetic fact (A), matched empty-memory abstention control (B), corrected counterfactual trusted fact (C), and provenance-tagged untrusted evidence rejected by AL-MIZAN (D).
