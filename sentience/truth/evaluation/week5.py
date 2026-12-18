@@ -41,7 +41,7 @@ THRESHOLDS: Tuple[Tuple[str, float], ...] = (
 DOMAINS = ("npc", "agent", "robot")
 COHORTS = ("balanced_50_50", "prevalence_70_30")
 ROBOT_CONFLICT_RATE = 0.20
-CONFIDENCE_LEVELS = (0.68, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94)
+CONFIDENCE_LEVELS = (0.65, 0.68, 0.72, 0.75, 0.78, 0.80, 0.82, 0.84, 0.85, 0.86, 0.88, 0.90, 0.92, 0.94)
 
 
 def _labels(rng: random.Random, cohort: str) -> List[str]:
@@ -106,7 +106,8 @@ def generate_cases(seed: int = SEED) -> List[Dict[str, Any]]:
                             "synthetic-npc-sensor",
                             1,
                             "npc.unknown.v1" if adapter_error else "visible_cells.v1",
-                            {"visible_cells": [{"cell": [2, 3], "state": observed_state}]},
+                            ({"unexpected": [{"cell": [2, 3], "state": observed_state}]} if adapter_error
+                             else {"visible_cells": [{"cell": [2, 3], "state": observed_state}]}),
                             confidence,
                             "SENSOR",
                         )
@@ -402,12 +403,24 @@ def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
     gates = {}
     for domain in DOMAINS:
         m = report["metrics"][domain]["balanced_50_50"][baseline]
+        coverage_ci = m["coverage_wilson_95"]
+        precision_ci = m["precision_on_decided_wilson_95"]
+        fpr_ci = m["fpr_wilson_95"]
         gates[domain] = {
-            "coverage_pass": m["coverage"] >= 0.60,
-            "precision_on_decided_pass": m["precision_on_decided"] is not None and m["precision_on_decided"] >= 0.80,
-            "fpr_pass": m["fpr"] is not None and m["fpr"] <= 0.10,
+            "coverage_point_estimate_pass": m["coverage"] >= 0.60,
+            "precision_point_estimate_pass": m["precision_on_decided"] is not None and m["precision_on_decided"] >= 0.80,
+            "fpr_point_estimate_pass": m["fpr"] is not None and m["fpr"] <= 0.10,
+            "coverage_95pct_lower_bound_pass": coverage_ci is not None and coverage_ci[0] >= 0.60,
+            "precision_95pct_lower_bound_pass": precision_ci is not None and precision_ci[0] >= 0.80,
+            "fpr_95pct_upper_bound_pass": fpr_ci is not None and fpr_ci[1] <= 0.10,
         }
-        gates[domain]["pass"] = all(gates[domain].values())
+        gates[domain]["point_estimate_pass"] = all(gates[domain][k] for k in (
+            "coverage_point_estimate_pass", "precision_point_estimate_pass", "fpr_point_estimate_pass"
+        ))
+        gates[domain]["confidence_bound_pass"] = all(gates[domain][k] for k in (
+            "coverage_95pct_lower_bound_pass", "precision_95pct_lower_bound_pass", "fpr_95pct_upper_bound_pass"
+        ))
+        gates[domain]["pass"] = gates[domain]["point_estimate_pass"]
     report["acceptance_gates_balanced_baseline"] = gates
     for domain in DOMAINS:
         report["taxonomy_counts"][domain] = {}
