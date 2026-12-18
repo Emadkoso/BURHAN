@@ -265,9 +265,9 @@ The next implementation phase uses **Discovery as the runtime mode** and **Compa
 
 Use the domain-calibrated threshold model (Option A), not a universal evidence-count rule.
 
-- The domain evidence evaluator computes a calibrated support score (p\) in [0, 1] for the claim, using the supplied evidence and a versioned domain/task calibration profile.
+- The domain evidence evaluator computes a calibrated support score `p` in `[0, 1]` for the claim, using the supplied evidence and a versioned domain/task calibration profile.
 - The score MUST be computed by the verifier/evidence evaluator from evidence features. Adapter-declared confidence, source-trust scores, and provenance status MUST NOT be treated as the Truth score.
-- Default thresholds: TRUE when (p \ge 0.75\); FALSE when (p \le 0.25\); UNKNOWN between those thresholds.
+- Default thresholds for a calibrated score: TRUE when `p >= 0.75`; FALSE when `p <= 0.25`; UNKNOWN between those thresholds. These defaults are not permission to use an uncalibrated score.
 - A versioned domain/task profile MAY override both thresholds. The TRUE threshold MUST be greater than the FALSE threshold. Candidate values such as Robot TRUE ≥0.85 or Agent TRUE ≥0.70 are examples only; they MUST NOT be enabled or described as calibrated until validated on independent, domain-specific labeled data.
 - Missing calibration, stale or malformed evidence, unresolved material conflict, or out-of-distribution evidence MUST yield UNKNOWN rather than silently using the default as if calibrated.
 - Thresholds and calibration profile IDs/versions MUST be recorded with each verdict. Provenance and Trust remain separate inputs and separate metrics.
