@@ -1,7 +1,7 @@
 import json
 
 from benchmarks.agent_brain_v4_causal_memory import (
-    CASES, _safe_error_message, build_report, generate_trials, run_trial, score_trial,
+    CASES, _safe_error_message, build_report, generate_trials, report_exit_code, run_trial, score_trial,
 )
 
 
@@ -134,3 +134,28 @@ def test_error_message_is_sanitized_and_bounded():
     assert "private-value" not in message
     assert "[REDACTED]" in message
     assert len(_safe_error_message("x" * 1000)) == 500
+
+
+
+def test_report_exit_code_uses_actual_pass_field_and_requires_complete_matrix():
+    trials = generate_trials(53, 5)
+    rows = [
+        {"trial_id": trial["trial_id"], "case": trial["case"],
+         "status": "PASS", "success": True}
+        for trial in trials
+    ]
+    report = build_report(53, trials, rows, {})
+    assert report["summary_by_case"]["A"]["pass"] == 5
+    assert report_exit_code(report) == 0
+
+    failed = dict(report)
+    failed["fail"] = 1
+    assert report_exit_code(failed) == 1
+
+    incomplete = dict(report)
+    incomplete["incomplete"] = True
+    assert report_exit_code(incomplete) == 1
+
+    missing_case_pass = json.loads(json.dumps(report))
+    missing_case_pass["summary_by_case"]["C"]["pass"] = 4
+    assert report_exit_code(missing_case_pass) == 1

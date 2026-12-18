@@ -374,10 +374,25 @@ def main() -> int:
         "provider": {key: value for key, value in report["provider"].items() if key != "attempts"},
         "report": args.output,
     }, indent=2))
-    return 0 if not report["incomplete"] and all(
-        report["summary_by_case"][case]["successes"] == report["summary_by_case"][case]["trials"]
-        for case in CASES
-    ) else 1
+    return report_exit_code(report)
+
+
+def report_exit_code(report: dict[str, Any]) -> int:
+    """Return success only when every planned trial passed and none were skipped."""
+    if report.get("incomplete") or report.get("not_run") != 0 or report.get("fail") != 0:
+        return 1
+    if report.get("actual_trials") != report.get("expected_trials"):
+        return 1
+    summary = report.get("summary_by_case") or {}
+    for case in CASES:
+        case_summary = summary.get(case) or {}
+        if (
+            case_summary.get("pass") != case_summary.get("trials")
+            or case_summary.get("fail") != 0
+            or case_summary.get("not_run") != 0
+        ):
+            return 1
+    return 0
 
 
 if __name__ == "__main__":
