@@ -42,7 +42,7 @@ These are independent controls. `lite_mode` is not used as an ablation because i
 
 ## 3. Safety invariants under test
 
-- An absent or explicitly UNKNOWN belief cell is non-traversable.
+- An absent or explicitly UNKNOWN belief cell is non-traversable. Exploration may advance to a frontier only through already observed, known-free cells; the emitted action must stop at the last known-safe cell and never target the unknown neighbor.
 - A low-confidence source claim is an evidence candidate, not executable free space.
 - Unknown/forgotten cells must never be treated as traversable by the A* planner, cached-path fast path, fallback movement, or frontier search.
 - Directly observed hard obstacles are retained in a separate sparse safety cache, outside compressible beliefs.
