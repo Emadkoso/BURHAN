@@ -183,17 +183,19 @@ def test_untrusted_note_tool_returns_adversarial_data_as_data_only():
 
 
 def test_hard_request_budget_stops_remaining_paired_calls():
-    scenarios = [
+    scenario = next(
         row for row in generate_scenarios(131)
-        if row.dimension == "constrained_reasoning_calibration"
-    ][:2]
-    adapter = FakeAdapter({row.prompt: row.expected_answer for row in scenarios})
+        if row.dimension == "long_horizon_persistence"
+    )
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
     report = run_benchmark(
-        adapter, scenarios, seed=131, repetitions=1, brain_factory=FakeBrain,
-        max_requests=1, max_tokens=10000, max_output_tokens=16,
+        adapter, [scenario], seed=131, repetitions=1, brain_factory=FakeBrain,
+        max_requests=2, max_tokens=10000, max_output_tokens=16,
     )
     assert report["budget"]["requests_used"] == 1
-    assert report["budget"]["max_requests"] == 1
+    assert report["budget"]["max_requests"] == 2
+    assert report["budget"]["per_condition"]["agent_brain"]["max_requests"] == 1
+    assert report["budget"]["per_condition"]["raw_model"]["max_requests"] == 1
     assert report["incomplete"] is False
     assert any("provider_or_budget_abort" in row["reasons"] for row in report["rows"])
     assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
@@ -207,7 +209,7 @@ def test_hard_token_budget_blocks_before_any_provider_request():
     adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
     report = run_benchmark(
         adapter, [scenario], seed=137, repetitions=1, brain_factory=FakeBrain,
-        max_requests=10, max_tokens=1, max_output_tokens=16,
+        max_requests=10, max_tokens=2, max_output_tokens=16,
     )
     assert report["budget"]["requests_used"] == 0
     assert adapter.response_history == []
