@@ -80,6 +80,7 @@ def test_memory_pressure_never_allows_a_directly_observed_wall():
             step=0, position=start, energy=100, max_energy=100,
             visible_cells=cells, active_goal=goal,
         ))
+        assert command.action == ActionType.WAIT  # safety-cache overflow latches closed
         if command.action in (ActionType.MOVE_N, ActionType.MOVE_S, ActionType.MOVE_E, ActionType.MOVE_W):
             assert command.target is not None
             assert command.target not in walls
@@ -182,5 +183,30 @@ def test_frontier_progress_moves_only_through_observed_free_cells():
         assert command.action in (ActionType.MOVE_E, ActionType.MOVE_N, ActionType.MOVE_S, ActionType.MOVE_W)
         assert command.target in known
         assert command.target != (4, 1)  # first unknown cell beyond observed frontier
+    finally:
+        del brain
+
+def test_separate_obstacle_cache_remembers_wall_after_belief_consolidation():
+    width = height = 8
+    start, wall, goal = (2, 3), (3, 3), (5, 3)
+    cells = [
+        CellPerception(
+            x=x, y=y,
+            tile_type="wall" if (x, y) == wall else ("goal" if (x, y) == goal else "empty"),
+        )
+        for y in range(height) for x in range(width)
+    ]
+    brain = NativeNPCBrain(seed=26, budget=BudgetConfig(
+        max_belief_updates_per_tick=width * height,
+        max_belief_size=1,
+        max_nodes_expanded_per_tick=500,
+    ))
+    try:
+        command = brain.step(WorldObservation(
+            step=0, position=start, energy=100, max_energy=100,
+            visible_cells=cells, active_goal=goal,
+        ))
+        assert command.target != wall
+        assert command.action != ActionType.MOVE_E or command.target != wall
     finally:
         del brain
