@@ -1,0 +1,28 @@
+name: Agent Brain Retrieval Diagnostic Tests
+
+on:
+  pull_request:
+    paths:
+      - "benchmarks/agent_brain_v4_retrieval_diagnostic.py"
+      - "tests/test_agent_brain_v4_retrieval_diagnostic.py"
+      - "burhan/**"
+      - ".github/workflows/agent-brain-retrieval-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependency
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Run read-only retrieval diagnostic tests
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
