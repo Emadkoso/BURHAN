@@ -52,7 +52,9 @@ class OpenAICompatibleChatAdapter:
 
     def __init__(self, base_url: str, model: str, api_key: Optional[str] = None,
                  timeout: float = 45.0, max_response_bytes: int = 1048576,
-                 min_request_interval_seconds: float = 0.0) -> None:
+                 min_request_interval_seconds: float = 0.0,
+                 temperature: Optional[float] = None,
+                 max_tokens: Optional[int] = None) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
         if not isinstance(model, str) or not model.strip():
@@ -70,6 +72,18 @@ class OpenAICompatibleChatAdapter:
         self.timeout = float(timeout)
         self.max_response_bytes = int(max_response_bytes)
         self.min_request_interval_seconds = float(min_request_interval_seconds)
+        if temperature is not None and (
+            not math.isfinite(float(temperature)) or not 0.0 <= float(temperature) <= 2.0
+        ):
+            raise ValueError("temperature must be between 0 and 2")
+        if max_tokens is not None and (
+            isinstance(max_tokens, bool) or int(max_tokens) <= 0
+        ):
+            raise ValueError("max_tokens must be a positive integer")
+        self.temperature = None if temperature is None else float(temperature)
+        self.max_tokens = None if max_tokens is None else int(max_tokens)
+        # Metadata is retained separately; the callable contract remains text-only.
+        self.response_history: List[Dict[str, Any]] = []
         self._last_request_started_at: Optional[float] = None
         self._request_lock = RLock()
         self._rate_limit_error: Optional[str] = None
@@ -82,9 +96,12 @@ class OpenAICompatibleChatAdapter:
         endpoint = self.base_url
         if not endpoint.endswith("/chat/completions"):
             endpoint += "/chat/completions"
-        payload = json.dumps(
-            {"model": self.model, "messages": messages}, ensure_ascii=False
-        ).encode("utf-8")
+        request_payload = {"model": self.model, "messages": messages}
+        if self.temperature is not None:
+            request_payload["temperature"] = self.temperature
+        if self.max_tokens is not None:
+            request_payload["max_tokens"] = self.max_tokens
+        payload = json.dumps(request_payload, ensure_ascii=False).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "Bearer " + self.api_key
@@ -145,6 +162,20 @@ class OpenAICompatibleChatAdapter:
                         "Model endpoint connection failed: %s"
                         % _redact_model_error_detail(exc.reason)
                     )
+        # Keep only non-secret response metadata needed for reproducibility.
+        usage = data.get("usage") if isinstance(data, dict) else None
+        self.response_history.append({
+            "requested_model": self.model,
+            "response_model": data.get("model") if isinstance(data, dict) else None,
+            "usage": usage if isinstance(usage, dict) else None,
+            "id": data.get("id") if isinstance(data, dict) else None,
+            "finish_reason": (
+                data.get("choices", [{}])[0].get("finish_reason")
+                if isinstance(data, dict) and data.get("choices") else None
+            ),
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        })
         try:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
