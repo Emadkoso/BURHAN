@@ -1,0 +1,1 @@
+Reporting-only correction: gate counts exactly the seven pre-registered in-scope subcases. The original verifier adapters and frozen inputs remain unchanged. Out-of-scope families are reported separately as diagnostics.
