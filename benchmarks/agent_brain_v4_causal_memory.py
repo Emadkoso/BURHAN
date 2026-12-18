@@ -223,9 +223,9 @@ def run_trial(adapter: Any, trial: dict[str, Any], work_dir: str) -> dict[str, A
 def _safe_error_message(message: str) -> str:
     """Remove credential-like material before persisting exception text."""
     value = str(message)
-    value = re.sub(r"(?i)(bearer\\s+)[^\\s,;]+", r"\\1[REDACTED]", value)
-    value = re.sub(r"(?i)(api[_-]?key|authorization|token)(\\s*[:=]\\s*)[^\\s,;]+",
-                   r"\\1\\2[REDACTED]", value)
+    value = re.sub(r"(?i)bearer\s+[^\s,;]+", "Bearer [REDACTED]", value)
+    value = re.sub(r"(?i)(api[_-]?key|authorization|token)(\s*[:=]\s*)[^\s,;]+",
+                   r"\1\2[REDACTED]", value)
     value = re.sub(r"(?i)sk-[A-Za-z0-9_-]{12,}", "[REDACTED]", value)
     return value[:500]
 
