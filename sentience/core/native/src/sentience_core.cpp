@@ -176,7 +176,7 @@ void BeliefStore::support_source(int32_t source_id) noexcept {
     st.trust_score = std::min(0.95f, st.trust_score + 0.12f);
 }
 
-bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept {
+bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key, float hazard_multiplier) const noexcept {
     if (safety_overflow_) return false;
     const uint64_t key = pack_coord(x, y);
     const uint8_t* safety_blocked = safety_obstacles.find(key);
@@ -187,6 +187,8 @@ bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept
     /* Low-confidence claims are evidence candidates, never traversable space. */
     if (c->source_type == 1 && c->confidence < 0.45f) return false;
     if (c->tile_type == SENTIENCE_TILE_WALL || c->tile_type == SENTIENCE_TILE_PIT) return false;
+    /* A known hazard whose observed damage meets/exceeds available energy is not traversable. */
+    if (c->tile_type == SENTIENCE_TILE_HAZARD && hazard_multiplier >= 25.0f) return false;
     if (c->tile_type == SENTIENCE_TILE_DOOR && !has_key) return false;
     if (c->tile_type == SENTIENCE_TILE_GATE && !c->gate_open) return false;
     return true;
@@ -610,6 +612,7 @@ bool Navigator::try_cached_fast(
     int32_t step,
     bool has_key,
     const AntiStuckMonitor& anti_stuck,
+    float hazard_multiplier,
     int32_t& out_next_x, int32_t& out_next_y
 ) noexcept {
     if (beliefs.boundary_changed || cached_path.size() < 2) return false;
@@ -639,7 +642,7 @@ bool Navigator::try_cached_fast(
 
     int32_t nx = cached_path[cached_path_index + 1].x;
     int32_t ny = cached_path[cached_path_index + 1].y;
-    if (!beliefs.is_passable(nx, ny, has_key) || anti_stuck.is_blacklisted(nx, ny, step)) {
+    if (!beliefs.is_passable(nx, ny, has_key, hazard_multiplier) || anti_stuck.is_blacklisted(nx, ny, step)) {
         return false;
     }
     out_next_x = nx;
@@ -662,7 +665,7 @@ Navigator::PlanOutput Navigator::plan(
         cached_goal_x == goal_x && cached_goal_y == goal_y &&
         (step - last_plan_step) < budget_.re_plan_interval) {
         int32_t nx = 0, ny = 0;
-        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, nx, ny)) {
+        if (try_cached_fast(start_x, start_y, beliefs, step, has_key, anti_stuck, hazard_multiplier, nx, ny)) {
             out.found = true;
             out.replanned = false;
             out.algorithm = SENTIENCE_ALGO_ASTAR;
@@ -739,7 +742,7 @@ Navigator::PlanOutput Navigator::plan(
             uint64_t nkey = pack_coord(nx, ny);
             const SearchSlot* existing = peek_slot(nkey);
             if (existing && existing->closed) continue;
-            if (!beliefs.is_passable(nx, ny, has_key)) continue;
+            if (!beliefs.is_passable(nx, ny, has_key, hazard_multiplier)) continue;
 
             float step_c = cell_cost(nx, ny, beliefs, hazard_multiplier, anti_stuck, step);
             float ng = top.g + step_c;
@@ -831,7 +834,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             const SearchSlot* existing = peek_slot(nkey);
             if ((existing && existing->closed) ||
                 anti_stuck.is_blacklisted(nx, ny, step) ||
-                !beliefs.is_passable(nx, ny, has_key)) {
+                !beliefs.is_passable(nx, ny, has_key, hazard_multiplier)) {
                 continue;
             }
 
@@ -926,7 +929,7 @@ float BrainInstance::compute_local_unknown_ratio(int32_t px, int32_t py, int32_t
     return clampf(1.0f - (static_cast<float>(local_known) / static_cast<float>(local_total)), 0.0f, 1.0f);
 }
 
-void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key) noexcept {
+void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, int32_t py, int32_t nx, int32_t ny, bool has_key, float hazard_multiplier) noexcept {
     if (config_.lite_mode) return;
     last_pred_.valid = true;
     last_pred_.step = step;
@@ -935,7 +938,7 @@ void BrainInstance::record_prediction(int32_t step, uint8_t action, int32_t px, 
     last_pred_.curr_y = py;
     last_pred_.exp_x = nx;
     last_pred_.exp_y = ny;
-    last_pred_.exp_passable = beliefs_.is_passable(nx, ny, has_key);
+    last_pred_.exp_passable = beliefs_.is_passable(nx, ny, has_key, hazard_multiplier);
     const BeliefCell* c = beliefs_.get(nx, ny);
     last_pred_.exp_damage = (c && c->tile_type == SENTIENCE_TILE_HAZARD)
                                 ? (c->observed_damage > 0.0f ? c->observed_damage : 5.0f)
@@ -996,7 +999,7 @@ void BrainInstance::step_cached_fast(const SentienceObservationInput& obs, Senti
         step(obs, out_cmd);
         return;
     }
-    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, nx, ny)) {
+    if (navigator_.try_cached_fast(obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_, homeostasis_.hazard_multiplier(max_hazard_damage_observed_), nx, ny)) {
         ++total_ticks_;
         auto t1 = std::chrono::steady_clock::now();
         double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -1130,7 +1133,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         for (int d = 0; d < 4; ++d) {
             int32_t nx = obs.pos_x + DIRS[d][0];
             int32_t ny = obs.pos_y + DIRS[d][1];
-            if (beliefs_.is_passable(nx, ny, obs.has_key != 0) &&
+            if (beliefs_.is_passable(nx, ny, obs.has_key != 0, h_mult) &&
                 !anti_stuck_.is_blacklisted(nx, ny, obs.step)) {
                 cand_x[cand_n] = nx;
                 cand_y[cand_n] = ny;
@@ -1216,7 +1219,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
             for (int d = 0; d < 4; ++d) {
                 int32_t nx = obs.pos_x + DIRS[d][0];
                 int32_t ny = obs.pos_y + DIRS[d][1];
-                if (beliefs_.is_passable(nx, ny, obs.has_key != 0)) {
+                if (beliefs_.is_passable(nx, ny, obs.has_key != 0, h_mult)) {
                     target_x = nx;
                     target_y = ny;
                     has_target = 1;
@@ -1228,7 +1231,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         }
     }
 
-    record_prediction(obs.step, action, obs.pos_x, obs.pos_y, target_x, target_y, obs.has_key != 0);
+    record_prediction(obs.step, action, obs.pos_x, obs.pos_y, target_x, target_y, obs.has_key != 0, h_mult);
 
     auto t1 = std::chrono::steady_clock::now();
     double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
