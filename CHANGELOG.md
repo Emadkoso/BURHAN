@@ -1,6 +1,7 @@
 ## Unreleased
 
 - Add a frozen 30-seed Ambiguous Corridor pilot with partial observability, conservative A* frontier baseline, hidden source-reliability regimes, paired seed outputs, and predeclared failure-step handling. Source-only claims remain frontier evidence but never become traversable; source-calibration changes invalidate cached route rankings.
+- Refine the corridor regression fixture to assert the observed route-choice difference rather than assuming a specific heap tie-break, and place the hidden hazard marker adjacent to an initially visible free approach cell.
 
 - Separate source-trust calibration from trust-based route-risk ranking with a third native configuration flag; source-only claims remain non-traversable even at high trust. Add a deterministic corridor regression test proving trust can alter route ranking without changing the unknown-cell safety invariant.
 
