@@ -1,105 +1,63 @@
-# SENTIENCE Production Integration Guide
+# BURHAN Production Integration Guide
+
+BURHAN was previously named SENTIENCE. Legacy package, namespace, and source-path identifiers may remain for compatibility.
 
 ## ملخص بالعربية
 
-يوضح الدليل حدود دمج SENTIENCE مع NPC موجود مع إبقاء التحقق من الأفعال وتنفيذها داخل اللعبة. راجع مصفوفة التوافق وحالة المشروع لتصنيف الأدلة الحالية.
+يوضح الدليل حدود دمج BURHAN مع NPC موجود مع إبقاء التحقق من الأفعال وتنفيذها داخل اللعبة. وجود كود التكامل وعرض تشغيل لا يعني اعتماداً إنتاجياً لكل إصدار أو منصة.
 
-## Status
-
-Unity runtime bridge and package source are present; the project owner reports Editor/Play Mode issues resolved, but independent Editor/Play Mode artifacts and built-player qualification are not recorded here. Godot 2D bridge and extension source are present; per-version/platform runtime qualification remains required. Unreal remains community-maintained source material without runtime verification.
+## Current status
 
 | Integration | Current evidence | Classification |
 |---|---|---|
-| Native C ABI | External C consumer, lifecycle tests, ASan/LSan command | RUNTIME TESTED |
-| Unity engine integration | Runtime bridge/package source; Editor/Play Mode completion is owner-reported | Owner-reported; independent release evidence pending |
-| Godot engine integration | 2D bridge and extension source are present | Source present; target-specific runtime qualification required |
-| Unreal component (community) | Source inspection only; no runtime verification | COMMUNITY SOURCE ONLY |
+| Native C ABI | External C consumer and lifecycle tests | Native runtime tests; target-specific packaging and host integration remain separate |
+| Unity | Package, runtime bridge, existing-NPC sample, portable C# tests; owner-provided Unity 2021.3.45f1 15-NPC demo screenshot | Demonstrated implementation; clean Editor/Play Mode and exported-player qualification still required |
+| Godot | GDExtension/GDScript bridge and owner-provided Godot 4 three-NPC demo screenshot | Demonstrated 2D-oriented integration path; exact version/platform/export qualification required |
+| Unreal | Community source/tutorial | Source-only; no engine build/runtime qualification established |
 
-These are evidence classifications, not claims about intended capability.
-Do not treat passing native or .NET tests as engine validation.
-
-## Integration boundary
+## Host integration contract
 
 ```text
-Existing NPC / game observations
-    -> game-owned observation mapping
-    -> SENTIENCE Observe -> Decide
-    -> game-owned action validation and executor
-    -> actual execution feedback for the decision ID
+Game-owned observation
+    -> BURHAN adapter
+    -> proposed decision
+    -> host validation / permission checks
+    -> existing game controller / executor
+    -> truthful terminal feedback
 ```
 
-SENTIENCE proposes cognitive decisions. The game must continue to own action
-permission, navigation, movement, collision, physics, combat, and animation.
-The adapter must not report `COMPLETED` for an accepted request; report it only
-after the game confirms the action actually completed.
+The host application remains the authority for movement, physics, collision, animation, permissions, external side effects, and action execution. A proposed decision is not an instruction to bypass host policy.
 
-ABI v1 understands grid cells, position, energy, goal and key state, last
-action event, damage, and a decision-causation ID. It does not interpret
-arbitrary entity perception, dialogue, continuous-world geometry, engine
-threats, or arbitrary action sets. Keep unmapped fields in game code.
+## Required integration behavior
 
-## Safe adoption sequence
+- Map game state into explicit, bounded observations.
+- Validate every proposed action against current game state and permissions.
+- Preserve one authoritative movement/action executor.
+- Return accepted status only after the host accepts the action.
+- Return terminal status only after the host observes the actual outcome.
+- Treat cancellation as a request until the host confirms the terminal state.
+- Handle stale, duplicate, malformed, and late feedback safely.
+- Keep engine API calls on the engine's owning thread unless thread safety is explicitly established.
+- Define behavior when native components are missing or incompatible; the host NPC must remain under its original controller.
 
-1. Keep the existing NPC and its original controller operational.
-2. Implement an observation source using data the game already owns.
-3. Implement an executor that validates SENTIENCE requests and calls the
-   existing action system; do not make SENTIENCE responsible for movement.
-4. Report `ACCEPTED` only after request acceptance and report one actual
-   terminal outcome (`REJECTED`, `COMPLETED`, `INTERRUPTED`, or `FAILED`).
-5. Test cancellation, duplicate and late feedback, shutdown, and native
-   library absence before enabling the adapter in a production build.
-6. Disable or remove SENTIENCE and confirm the original NPC still operates.
+## Production qualification
 
-Unity Editor/Play Mode completion is owner-reported; independent evidence and built-player qualification remain separate checks. Godot bridge source does not establish every engine version, platform, or 3D path.
-See the [Unity](UNITY_EXISTING_NPC_TUTORIAL.md),
-[Unreal](community/UNREAL_EXISTING_NPC_TUTORIAL.md), and
-[Godot](community/GODOT_EXISTING_NPC_TUTORIAL.md) implementation notes.
+Production readiness is scoped to an exact engine version, OS, architecture, and export target. For Unity, require clean package installation, Edit Mode and Play Mode logs, native plugin load/fallback, existing-NPC integration, and exported-player execution. For Godot, require clean import, headless and graphical execution, GDExtension loading, exported-project execution, and the same host-executor lifecycle checks.
 
-## Resource and threading rules
+For each qualified target retain:
+- source commit and release artifact identity;
+- engine/editor version and export template version;
+- OS, architecture, compiler/toolchain, and native dependency versions;
+- complete test logs and exit codes;
+- binary hashes and dependency/SBOM inventory;
+- reproducible performance/memory measurements.
 
-- One opaque adapter handle belongs to one NPC. Do not share a handle between
-  NPCs.
-- C ABI input pointers are borrowed for the duration of a call; caller output
-  buffers are caller-owned.
-- Serialize calls made against the same handle. Independent handles can be
-  used independently; the API does not provide same-handle internal locking.
-- Marshal engine callbacks to the engine's owning thread unless an engine
-  integration explicitly proves otherwise.
-- A cancellation request means only that cancellation was requested. Wait for
-  the executor's actual terminal outcome.
-- At shutdown, the game executor must resolve or explicitly account for
-  pending actions. The Unity bridge exposes a pending-decision registry and
-  `DetachCognitiveLayer()` to mark unresolved decisions interrupted before
-  closing the native handle. Engine runtimes still require executor-specific
-  destruction and late-feedback validation.
+## Evidence labels
 
-For exact ABI layouts and status values, see
-[ABI and Lifecycle Reference](ABI_LIFECYCLE_REFERENCE.md).
+- **Source implemented:** integration source and interfaces exist.
+- **Demo demonstrated:** a specific owner-run demo was shown.
+- **CI tested:** named automated jobs passed for a specific commit.
+- **Engine qualified:** the declared editor and exported-player matrix passed with retained evidence.
+- **Production ready:** all technical, distribution, support, and rights gates are closed for the explicitly declared scope.
 
-## Build and validation
-
-Portable native validation:
-
-```sh
-make -C sentience/core/native test test-asan
-```
-
-Portable managed wrapper validation:
-
-```sh
-dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
-  --framework netstandard2.1
-LD_LIBRARY_PATH=sentience/core/native/build dotnet run \
-  --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
-  --framework net11.0
-```
-
-These commands do not build Unity scripts or execute a game scene. Engine
-builds, test scenes, plugin loading, action feedback, fallback, and preserved
-NPC behavior require their actual engine toolchains.
-
-## Release gate
-
-Unity and Godot source integrations exist, but production release qualification remains target-specific and must be supported by exact Editor/runtime, packaging, rights, reliability, and performance evidence.
-Current performance data is intentionally marked unmeasured in the
-[Performance Report](PERFORMANCE_SCALABILITY_REPORT.md).
+Do not collapse these labels. See [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), and [Known Limitations](KNOWN_LIMITATIONS.md).
