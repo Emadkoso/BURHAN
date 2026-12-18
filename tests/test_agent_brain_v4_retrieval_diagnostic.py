@@ -15,7 +15,7 @@ def test_diagnostic_reports_storage_and_candidate_gate_without_provider(tmp_path
     )
     memory.save(str(snapshot))
 
-    report = diagnose_snapshot(str(snapshot), "What is the archive code?", recall_limit=5)
+    report = diagnose_snapshot(\n        str(snapshot), "What is the archive code?", recall_limit=5,\n        expected_value="6BTGLS8E-05",\n    )
 
     assert report["storage_exists"] is True
     assert report["status"] == "diagnosed"
@@ -31,7 +31,7 @@ def test_diagnostic_reports_storage_and_candidate_gate_without_provider(tmp_path
 
 def test_diagnostic_reports_missing_snapshot_without_creating_it(tmp_path):
     snapshot = tmp_path / "missing.json"
-    report = diagnose_snapshot(str(snapshot), "What is the archive code?")
+    report = diagnose_snapshot(\n        str(snapshot), "What is the archive code?", expected_value="6BTGLS8E-05"\n    )
 
     assert report["storage_exists"] is False
     assert report["status"] == "snapshot_missing"
