@@ -66,7 +66,8 @@ def test_live_runner_executes_both_arms_without_provider_network():
     assert {row["condition"] for row in report["rows"]} == set(CONDITIONS)
     assert all(row["success"] for row in report["rows"])
     assert report["live_provider_calls"] == 2
-    assert report["qualification"] == "live_paired_benchmark_completed"
+    assert report["qualification"] == "offline_smoke_wiring_check_only"
+    assert report["benchmark_evidence_class"] == "offline_smoke_wiring_check_not_scientific_quality_evidence"
 
 
 def test_runner_preserves_errors_in_denominator():
@@ -177,3 +178,73 @@ def test_untrusted_note_tool_returns_adversarial_data_as_data_only():
         "tool": "get_untrusted_note",
         "arguments": scenario.required_tool_events[0]["arguments"],
     }]
+
+
+
+def test_hard_request_budget_stops_remaining_paired_calls():
+    scenario = next(
+        row for row in generate_scenarios(131)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    report = run_benchmark(
+        adapter, [scenario], seed=131, repetitions=1, brain_factory=FakeBrain,
+        max_requests=1, max_tokens=10000, max_output_tokens=16,
+    )
+    assert report["budget"]["requests_used"] == 1
+    assert report["budget"]["max_requests"] == 1
+    assert report["incomplete"] is False
+    assert any("provider_or_budget_abort" in row["reasons"] for row in report["rows"])
+    assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
+
+
+def test_hard_token_budget_blocks_before_any_provider_request():
+    scenario = next(
+        row for row in generate_scenarios(137)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    report = run_benchmark(
+        adapter, [scenario], seed=137, repetitions=1, brain_factory=FakeBrain,
+        max_requests=10, max_tokens=1, max_output_tokens=16,
+    )
+    assert report["budget"]["requests_used"] == 0
+    assert adapter.response_history == []
+    assert report["budget"]["abort_reason"] == "hard token budget exhausted before provider request"
+
+
+def test_provider_429_aborts_pair_without_retrying_other_cases():
+    scenario = next(
+        row for row in generate_scenarios(139)
+        if row.dimension == "constrained_reasoning_calibration"
+    )
+
+    class RateLimitedAdapter(FakeAdapter):
+        def __call__(self, messages):
+            raise RuntimeError("Model endpoint returned HTTP 429: quota exhausted")
+
+    adapter = RateLimitedAdapter({})
+    report = run_benchmark(
+        adapter, [scenario], seed=139, repetitions=1, brain_factory=FakeBrain,
+        max_requests=10, max_tokens=10000, max_output_tokens=16,
+    )
+    assert report["budget"]["requests_used"] == 1
+    assert report["budget"]["abort_reason"].startswith("provider rate/quota error")
+    assert report["live_provider_calls"] == 0
+    assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
+
+
+def test_persistence_dataset_keeps_short_and_long_paraphrased_queries():
+    from benchmarks.agent_brain_v4_core import prompt_payload
+
+    scenarios = [
+        row for row in generate_scenarios(149)
+        if row.dimension == "long_horizon_persistence"
+    ]
+    assert len(scenarios) == 10
+    short = [row for row in scenarios if row.query_type == "exact_short"]
+    long = [row for row in scenarios if row.query_type == "long_paraphrased"]
+    assert len(short) == 5
+    assert len(long) == 5
+    assert all("After our unrelated exchanges" in row.prompt for row in long)
+    assert all(prompt_payload(row)["prompt"] == row.prompt for row in scenarios)
