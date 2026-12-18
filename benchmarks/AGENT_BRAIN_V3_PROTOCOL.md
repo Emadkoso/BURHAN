@@ -2,7 +2,7 @@
 
 ## Status
 
-Design freeze candidate. This file defines the evaluation protocol; it does not claim that a live run has occurred. The task set is stored in `agent_brain_v3_tasks.json`.
+Design freeze candidate. This file defines the evaluation protocol; it does not claim that a live run has occurred. The task set is stored in `agent_brain_v3_tasks.json`; the runner is `agent_brain_v3_live.py`.
 
 ## Experimental unit and run count
 
@@ -54,4 +54,4 @@ If the text-only adapter discards response metadata, instrument the adapter to r
 
 ## Run authorization
 
-The workflow must be manually dispatched after code review. No API request is made by adding this dataset or protocol. Confirm the model, provider account limits, and whether the run may incur charges before dispatch. Never place API keys in source files or logs.
+The workflow `.github/workflows/agent-brain-v3-live-benchmark.yml` is manually dispatched and requires an explicit `confirm_live_run` checkbox. No API request is made by adding this dataset, runner, or workflow. Confirm the model, provider account limits, and whether the run may incur charges before dispatch. Never place API keys in source files or logs.
