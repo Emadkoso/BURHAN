@@ -159,14 +159,17 @@ class SQLiteAuditStore:
         if checkpoint.get("session_id") != session_id or not self.verify(session_id):
             return False
         events = self.events(session_id)
-        if not events:
+        sequence = checkpoint.get("audit_sequence")
+        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 1:
             return False
-        head = events[-1]
-        if checkpoint.get("audit_sequence") != head["audit_sequence"]:
+        if len(events) < sequence:
             return False
-        if not hmac.compare_digest(str(checkpoint.get("head_hash", "")), head["event_hash"]):
+        anchored_event = events[sequence - 1]
+        if anchored_event.get("audit_sequence") != sequence:
             return False
-        payload = _checkpoint_payload(session_id, head["audit_sequence"], head["event_hash"])
+        if not hmac.compare_digest(str(checkpoint.get("head_hash", "")), anchored_event["event_hash"]):
+            return False
+        payload = _checkpoint_payload(session_id, sequence, anchored_event["event_hash"])
         expected = hmac.new(key, payload, hashlib.sha256).hexdigest()
         return hmac.compare_digest(str(checkpoint.get("hmac_sha256", "")), expected)
 
