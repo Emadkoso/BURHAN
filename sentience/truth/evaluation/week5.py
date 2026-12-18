@@ -41,7 +41,7 @@ THRESHOLDS: Tuple[Tuple[str, float], ...] = (
 DOMAINS = ("npc", "agent", "robot")
 COHORTS = ("balanced_50_50", "prevalence_70_30")
 ROBOT_CONFLICT_RATE = 0.20
-CONFIDENCE_LEVELS = (0.65, 0.68, 0.72, 0.75, 0.78, 0.80, 0.82, 0.84, 0.85, 0.86, 0.88, 0.90, 0.92, 0.94)
+CONFIDENCE_LEVELS = (0.65, 0.68, 0.75, 0.78, 0.80, 0.82, 0.84, 0.85, 0.86, 0.88, 0.90, 0.91, 0.92, 0.93, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99)
 
 
 def _labels(rng: random.Random, cohort: str) -> List[str]:
