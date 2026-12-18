@@ -136,7 +136,7 @@ class CovenantKernel:
         envelope_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
         previous = self._audit[-1].event_hash if self._audit else ("0" * 64)
         body = {
-            "audit_sequence": self._sequence,
+            "audit_sequence": next_sequence,
             "event_id": envelope["event_id"],
             "previous_event_hash": previous,
             "envelope_hash": envelope_hash,
