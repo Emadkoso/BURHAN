@@ -154,6 +154,6 @@ def test_real_agent_brain_reloads_memory_after_unrelated_turns(tmp_path):
         scenario, "raw_model", adapter, str(tmp_path / "raw-memory.json"),
         brain_factory=UniversalAgentBrain,
     )
-    assert agent_row["success"] is True
+    assert agent_row["success"] is True, agent_row
     assert raw_row["success"] is False
     assert agent_row["memory_hits"] >= 1
