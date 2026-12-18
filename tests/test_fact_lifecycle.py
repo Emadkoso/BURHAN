@@ -360,8 +360,8 @@ def test_fact_schema_registry_supports_new_fields_without_lifecycle_branches():
 
     register_fact_schema(
         "project", "project_name",
-        query_patterns=(r"\\bproject\\b.*\\bname\\b",),
-        assertion_patterns=(r"^remember project name:\\s*(.+?)\\s*[.!?]?$",),
+        query_patterns=(r"\bproject\b.*\bname\b",),
+        assertion_patterns=(r"^remember project name:\s*(.+?)\s*[.!?]?$",),
         max_value_length=80,
     )
     try:
