@@ -34,3 +34,14 @@
 - Provider configuration exists for OpenAI, OpenRouter, Gemini's OpenAI-compatible endpoint, and custom OpenAI-compatible endpoints, but those providers and models have **not** been live-validated by this acceptance run. Do not interpret configuration support as verified provider compatibility.
 - The current app is a localhost-only prototype. It is not a hosted multi-user service; authentication, CSRF protection, HTTPS, quotas, memory inspection/export/deletion controls, and a production security review remain prerequisites for public deployment.
 - The app's retrieval and persistence results do not establish semantic truth verification. LLM-generated responses are not independently verified evidence; claim-level semantic verification remains a separate capability and evaluation track.
+
+
+## Robotics v1.1 safety and benchmark boundary
+
+The native planner now fails closed for absent/UNKNOWN cells and low-confidence source claims. Exploration may advance only through known-free cells to a known frontier; it must not emit a movement into the unknown neighbor. Directly observed hard obstacles are retained in a sparse cache outside compressible beliefs. If that cache reaches its configured capacity, the planner latches closed until reset rather than silently discarding obstacle knowledge.
+
+Known hazards are rejected when their documented damage plus an energy reserve (10% of maximum energy, minimum 5 units) meets or exceeds current energy. This is a conservative software threshold, not a validated physical risk model.
+
+The v1.1 warehouse-grid benchmark reproduced 540 deterministic episodes on a GitHub-hosted Linux runner. All included systems completed all tasks; the D* Lite + Simple Trust baseline produced 30 blocked-action attempts in the spoofed-occupancy scenario, while SENTIENCE full and all three ablations produced zero. The 2×2 ablation showed no measurable task-success or blocked-action difference between memory/trust configurations in that single scenario. Therefore the benchmark does not establish incremental memory/trust benefit or general superiority.
+
+The benchmark is not a physical robot test. The current native adapter consumes structured grid observations, not raw camera/LiDAR point clouds, continuous poses, or a complete ROS 2/Nav2 message pipeline. No physical footprint, localization uncertainty, braking distance, wheel slip, sensor noise, network loss, or actuator dynamics are modeled. The host must validate each action against current sensor data and its own safety controller. A safety-cache overflow can intentionally stop navigation; this is safer than silently forgetting an obstacle but may prevent task completion.
