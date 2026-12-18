@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Robotics benchmark v1.1 work in progress: fail-closed handling for unknown/forgotten/low-confidence cells, a sparse non-consolidated obstacle cache with fail-closed capacity latch, independent map-memory and source-trust ablation flags, and a spoofed occupancy evaluation protocol with a D* Lite + Simple Trust baseline. Not yet qualified for merge or release.
+
+
 - Add a preregistered, reproducible warehouse-grid robotics benchmark with A*, Dijkstra, D* Lite, native SENTIENCE comparison, paired seeds, raw JSONL, environment provenance, and explicit simulation-only limitations. Initial evaluation exposes dynamic-map failures and rejected moves; no superiority claim is made. Memory-only and Beta-Trust-only ablations remain blocked until isolated controls exist.
 
 
