@@ -1,33 +1,66 @@
 # SENTIENCE Robotics Benchmark v1.1
 
-This directory defines a reproducible, offline warehouse-grid evaluation of the existing native SENTIENCE NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
+This directory contains a reproducible, offline warehouse-grid evaluation of the existing native SENTIENCE NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
 
-## Evidence status
+## Final v1.1 evidence
 
-- **Design:** preregistered in [PROTOCOL.md](PROTOCOL.md).
-- **Implementation:** paired warehouse-grid runner and reference planners are present. GitHub Actions successfully rebuilt the native library, passed the benchmark tests, and reproduced 360 episode records on the recorded Linux runner (PR head `185e9b6`; merge-test commit `af408ba`).
-- **Initial v1 result:** 30/30 task successes for all four systems in each of the three included scenarios; all completed paths matched the Oracle path cost; SENTIENCE recorded zero blocked moves after correcting the benchmark memory capacity. This is parity on this limited grid task set, not superiority.
-- **Hardware:** must be recorded by the machine that runs the benchmark; repository-hosted source inspection cannot establish the user's CPU or runtime environment.
+- **540 episodes:** 30 paired seeds across three conventional scenarios and one spoofed/stale occupancy scenario.
+- **Conventional scenarios:** A*, Dijkstra, D* Lite, and SENTIENCE each completed 30/30 tasks in static, dynamic-closure, and repeated-closure grids.
+- **Spoofed occupancy:** D* Lite + Simple Trust recorded 30 blocked-action attempts (one per seed); SENTIENCE full recorded 0. All six systems/variants in this scenario completed 30/30 tasks.
+- **2×2 ablation:** full, no-map-memory, no-source-trust, and neither all recorded 30/30 completions and zero blocked actions. This scenario therefore does **not** establish incremental benefit from memory or trust; fail-closed handling of unknown occupancy is sufficient for this test.
+- **Path quality:** all completed routes had a path-cost / Oracle ratio of 1.0 in this grid workload. This is a narrow deterministic result, not a general optimality guarantee.
+
+The spoofed scenario uses one structured beacon, a calibration claim, then one false-open claim. It is not a physical radio, sensor-noise, networking, natural-language, or multi-source deception model.
+
+## Latency interpretation
+
+On the recorded GitHub-hosted Linux run:
+
+- SENTIENCE Python integration-path mean: approximately **0.50–0.51 ms**.
+- Native C++17 tick mean: approximately **0.0054–0.0062 ms**.
+- Estimated Python/object/ctypes integration portion: approximately **0.495–0.509 ms**.
+- Wrapper p95 was approximately **0.52–0.55 ms**; native tick p95 approximately **0.010–0.017 ms**.
+
+The wrapper includes Python observation-object construction and ctypes integration. The native tick is timed inside C++17. Python A*/Dijkstra/D* Lite timings are not a same-language comparison to the native C++ tick. The report includes mean, SD, p50, p95, and p99 for each timing boundary. No algorithmic speed-superiority claim is made.
+
+## Reproduction environment
+
+- GitHub-hosted Linux x86-64, 4 vCPUs, approximately 16.8 GB RAM.
+- Python 3.12.16; GCC 13.3.0; C++17; -O3.
+- Process-wide peak RSS: approximately 29.3 MB.
+- The run records the exact source commit, native library SHA-256, environment, and seed/scenario manifest.
+
+## Safety changes evaluated
+
+- Unknown and explicitly UNKNOWN cells are non-traversable.
+- Frontier progress uses only already observed, known-free cells; the planner does not emit a move into an unknown neighbor.
+- Low-confidence source claims are retained as evidence candidates but cannot be traversed.
+- Direct hard obstacles are held in a sparse cache outside belief consolidation. If the cache reaches capacity, navigation latches closed instead of silently forgetting an obstacle.
+- Known hazards are blocked when their documented damage plus a 10%-of-maximum-energy reserve (minimum 5 energy units) meets or exceeds current energy.
+- Map-memory and source-trust ablations are independently controlled; lite_mode is not used as an ablation.
+
+These are software safeguards. The host still owns current-sensor validation, robot-footprint collision checking, localization, braking distance, motion control, emergency stop, and actuation.
 
 ## Existing project components inspected
 
-- `sentience/ground_robot_sim.py`: continuous 2-D differential-drive simulator with synthetic LiDAR and a host-side fail-closed safety gate. Its own module docstring explicitly says its dynamics are simplified and not physically validated.
-- `sentience/embodied_sim.py`: deterministic grid-world contract harness; not a physical robot simulator.
-- `sentience/native_bridge.py`: ctypes bridge to the native C++17 core, including `NativeNPCBrain`, `WorldObservation`, and source-trust inspection.
-- `sentience/core/native/Makefile` and `CMakeLists.txt`: reproducible native library build definitions.
+- sentience/ground_robot_sim.py: continuous 2-D differential-drive simulator with synthetic LiDAR and a host-side fail-closed safety gate; dynamics are simplified and not physically validated.
+- sentience/embodied_sim.py: deterministic grid-world contract harness; not a physical robot simulator.
+- sentience/native_bridge.py: ctypes bridge to the native C++17 core.
+- sentience/core/native/Makefile and CMakeLists.txt: native build definitions.
 
-## Scope gate
-
-The current native core consumes discrete grid observations, not warehouse camera/LiDAR point clouds or continuous robot poses. The existing `lite_mode` disables several subsystems together; it is **not** a valid isolated Beta Trust ablation. A dedicated trust-disable control and a validated memory-disable control are required before those ablations can be reported.
-
-Do not interpret the current embodied adapter as a robot controller. The host owns collision checking, command validation, motion control, emergency stop, and actuation.
-
-## Reproduction target
+## Reproduction
 
 Run from this directory on Linux with Python 3.9+ and pytest installed:
 
-```sh
-make reproduce
-```
+    make reproduce
 
-It must build the native library from source, record environment metadata, run paired deterministic seeds, preserve per-episode raw records, and generate a report from those records. The runner writes results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json. The v1.0 run is historical. v1.1 adds fail-closed unknown handling, a non-consolidated obstacle cache with overflow latch, independent map-memory/source-trust switches, a staged spoofed-occupancy scenario, D* Lite + Simple Trust, and explicit latency percentiles. The v1.1 run is pending. SENTIENCE's C++ tick time averaged about 0.0048–0.0051 ms; its Python-to-ctypes call averaged about 0.481–0.485 ms. A* Python planner-call time averaged about 0.045–0.047 ms, while D* Lite averaged about 0.050–0.055 ms after charging initialization and map updates. The wrapper measurement is not directly comparable to the Python-only planner-call measurements; hosted-runner load also affects timings. No superiority claim is made.
+The command rebuilds the native library from source, runs the paired seed set, and generates results/raw.jsonl, results/RESULTS.md, results/environment.json, and results/scenarios.json.
+
+## Explicit limitations
+
+- No physical robot, ROS 2/Nav2, Gazebo, real LiDAR/camera data, localization stack, continuous dynamics, multi-robot MAPF, or hardware safety qualification.
+- No C++ A*/D* Lite baselines yet; cross-language timing cannot establish algorithmic speed superiority.
+- The Oracle has full ground truth and is an offline lower-bound reference.
+- The spoofed-occupancy model is deliberately small and structured; the single-scenario ablation shows no incremental task-success/blocked-action benefit from memory or trust.
+- A safety-cache overflow intentionally stops navigation until reset; this is fail-closed behavior, not a guarantee of continued task completion.
+- The native core does not replace a robot safety controller or host-side action validation.
