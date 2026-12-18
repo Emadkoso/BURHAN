@@ -419,6 +419,7 @@ def run_benchmark(
                     "latency_seconds": None,
                     "provider_usage": None,
                 }
+            row["request_attempts"] = list(budgeted[condition].attempts)
             row["repetition"] = repetition
             rows.append(row)
 

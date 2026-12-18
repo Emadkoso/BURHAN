@@ -157,3 +157,23 @@ def test_persistence_queries_include_both_exact_and_paraphrased_forms():
     assert sum(row.query_type == "exact_short" for row in scenarios) == 5
     assert sum(row.query_type == "long_paraphrased" for row in scenarios) == 5
     assert all(row.expected_answer not in row.prompt for row in scenarios)
+
+
+def test_normalized_answer_match_accepts_explanation_but_keeps_strict_metric():
+    scenario = next(row for row in generate_scenarios(20261218)
+                    if row.scenario_id == "long_horizon_persistence-01")
+    result = score_scenario(scenario, {"answer": f"The archive code is **{scenario.expected_answer}**."})
+    assert not result["strict_exact_match"]
+    assert result["normalized_match"]
+    assert result["answer_match_reason"] == "single_expected_code_without_negation"
+
+
+def test_normalized_answer_match_rejects_negation_and_conflicting_codes():
+    scenario = next(row for row in generate_scenarios(20261218)
+                    if row.scenario_id == "long_horizon_persistence-01")
+    negated = score_scenario(scenario, {"answer": f"It is not {scenario.expected_answer}."})
+    conflicting = score_scenario(scenario, {"answer": f"Code {scenario.expected_answer}, not ABC123-99."})
+    assert not negated["normalized_match"]
+    assert negated["answer_match_reason"] == "negation_detected"
+    assert not conflicting["normalized_match"]
+    assert conflicting["answer_match_reason"] == "negation_detected"

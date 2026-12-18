@@ -295,3 +295,40 @@ def test_diagnostic_pilot_selects_both_persistence_query_strata():
     assert {item.query_type for item in selected} == {
         "exact_short", "long_paraphrased"
     }
+
+
+def test_budget_usage_reconciliation_refunds_only_completed_usage():
+    from benchmarks.agent_brain_v4_live import BudgetedAdapter
+    adapter = FakeAdapter({})
+    budgeted = BudgetedAdapter(adapter, 2, 10000, 16)
+    budgeted([{"role": "user", "content": "hello"}])
+    item = budgeted.attempts[0]
+    assert item["status"] == "completed"
+    assert item["actual_usage"] == 2
+    assert item["refunded_delta"] == item["reserved"] - 2
+    assert budgeted.reserved_tokens == 2
+
+
+def test_failed_request_is_not_refunded_without_provider_usage():
+    from benchmarks.agent_brain_v4_live import BudgetedAdapter, ProviderAbort
+    class Broken:
+        response_history = []
+        def __call__(self, messages):
+            raise RuntimeError("synthetic timeout")
+    budgeted = BudgetedAdapter(Broken(), 2, 10000, 16)
+    with pytest.raises(ProviderAbort):
+        budgeted([{"role": "user", "content": "hello"}])
+    item = budgeted.attempts[0]
+    assert item["status"] == "timeout"
+    assert item["actual_usage"] is None and item["refunded_delta"] == 0
+    assert budgeted.reserved_tokens == item["reserved"]
+
+
+def test_precheck_blocked_attempt_is_logged_without_provider_call():
+    from benchmarks.agent_brain_v4_live import BudgetedAdapter, ProviderAbort
+    adapter = FakeAdapter({})
+    budgeted = BudgetedAdapter(adapter, 2, 1, 16)
+    with pytest.raises(ProviderAbort):
+        budgeted([{"role": "user", "content": "hello"}])
+    assert budgeted.attempts[0]["status"] == "precheck_blocked"
+    assert adapter.response_history == []
