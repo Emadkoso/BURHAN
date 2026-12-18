@@ -1,3 +1,10 @@
+## Unreleased — latest NPCBrain Unity 3D NavMesh qualification demo
+
+- Add a standalone Unity 2021.3.45f1 NavMesh3D demo that resolves the current C# NPCBrain package directly from the canonical in-repository Unity package path.
+- Exercise six independent NPCBrain instances with partial observations, NavMeshAgent host execution, key/door/goal progression, evidence claims, hazards, caches, and a runtime carving obstacle.
+- Add Unity Edit Mode coverage for the current NPCBrain API, semantic-memory provenance, and isolated per-NPC belief state.
+- Document the managed-runtime validation boundary and explicitly exclude Windows native DLL qualification.
+
 ## Unreleased — BURHAN documentation and engine evidence alignment
 
 - Refresh the canonical project status, compatibility matrix, documentation index, product brief, architecture, limitations, production integration guide, and release checklist for the BURHAN v2.0.0 identity.
