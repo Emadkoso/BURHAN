@@ -31,3 +31,6 @@
 - Apply the same fail-closed latest-sequence tie handling to AgentTruthVerifier; this is preventive hardening of a latent max-selection defect, not a previously observed Al-Mudarra'a failure.
 - Document that NPC and Agent return `UNKNOWN` for any repeated maximum sequence, even when tied observations agree.
 - Lock Robot's distinct all-evidence behavior: equal-sequence agreement may return `TRUE`; equal-sequence disagreement returns `UNKNOWN`.
+
+- Add a frozen post-fix Al-Mudarra'a regression runner and CI workflow; enforce the original dataset/label hashes and require 8/8 timing_attack.C UNKNOWN, 400/400 exact matches, and 30/30 agreement with the previously reviewed human sample.
+- Record the post-fix synthetic result: 7/7 scored subcases and 400/400 exact matches; retain the one-reviewer / 30-reviewed / 370-unreviewed limitation.
