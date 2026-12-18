@@ -1,24 +1,22 @@
 # Week 5 Truth Verifier Evaluation Protocol
 
 Status: pre-registered synthetic discrimination experiment.
-Frozen generator seed: `20261218`.
-No seed changes are permitted after inspecting verifier outcomes.
+Frozen generator seed: `20261218`. Do not change after inspecting outcomes.
 
-## Scope and claims
+## Scope and sample sizes
 
-This experiment measures discrimination on synthetic, controlled evidence. It is
-not production accuracy, proof of objective truth, hardware validation, or a
-comparison against an LLM.
+Primary cohort per domain: 400 balanced cases (200 TRUE, 200 FALSE).
+Supplemental prevalence cohort per domain: 100 cases (70 TRUE, 30 FALSE).
+Three domains (NPC, Agent, Robot): 1,500 cases total.
 
-There are two independent cohorts per domain:
+The balanced cohort is a synthetic discrimination test, not a production
+prevalence estimate. The 70/30 cohort is an illustrative prevalence-sensitivity
+cohort, not a claim that all production environments have that distribution.
 
-- `balanced_50_50`: 100 cases, 50 TRUE and 50 FALSE. Primary discrimination test.
-- `prevalence_70_30`: 100 cases, 70 TRUE and 30 FALSE. Supplemental prevalence
-  sensitivity cohort; it does not replace the balanced primary cohort.
-
-Total: 600 cases (3 domains × 2 cohorts × 100). Robot cases contain exactly 20
-conflict cases in each cohort. Conflicting evidence is expected to produce
-UNKNOWN; there is no majority vote.
+Robot conflict cases: exactly 20% in each cohort (80/400 primary; 20/100
+supplemental). Adapter-contract errors are deliberately injected in 5% of
+cases per domain/cohort to measure fail-closed handling. These are controlled
+synthetic challenges, not naturally sampled error rates.
 
 ## Frozen generator pseudocode
 
@@ -26,85 +24,94 @@ UNKNOWN; there is no majority vote.
 rng = Random(20261218)
 for domain in [npc, agent, robot]:
   for cohort in [balanced_50_50, prevalence_70_30]:
-    labels = shuffle([TRUE*50, FALSE*50] or [TRUE*70, FALSE*30])
+    n = 400 if balanced else 100
+    labels = shuffle([TRUE*200, FALSE*200] or [TRUE*70, FALSE*30])
+    adapter_error_indices = sample_without_replacement(range(n), 5% of n)
     if domain == robot:
-      conflict_indices = sample_without_replacement(0..99, 20)
+      conflict_indices = sample_without_replacement(range(n), 20% of n)
     for index, ground_truth in enumerate(labels):
-      confidence = choice([.68, .72, .78, .82, .88, .94])
-      construct claim from domain template
-      construct evidence that supports claim iff ground_truth == TRUE
-      if domain == robot and index in conflict_indices:
-        make second sensor contradict first sensor
-      append case with ground_truth, claim, and raw observations
-shuffle is deterministic under the frozen RNG stream
-serialize cases to canonical sorted-key JSONL
-hash exact JSONL bytes with SHA-256
-only then invoke verifier; never pass ground_truth into verifier
+      confidence = seeded_choice(frozen confidence-level set)
+      construct claim from fixed domain template
+      construct supporting/contradicting evidence from ground_truth
+      if adapter_error: deliberately use incompatible observation contract
+      if robot conflict: make second normalized cell reading disagree
+      append case with ground_truth, claim, evidence, and diagnostic flags
+serialize sorted-key JSONL, compute SHA-256, then invoke verifier
+never pass ground_truth or diagnostic flags to verifier
 ```
 
-The full implementation is `sentience/truth/evaluation/week5.py`. The generator
-uses deterministic templates, seeded label shuffling, seeded confidence
-selection, and seeded robot-conflict selection. Ground-truth labels are stored
-in the case dataset, but the verifier receives only Claim and EvidenceBundle.
+Full implementation: `sentience/truth/evaluation/week5.py`.
+The frozen seed and generator code determine every case. Ground truth is
+derived from deterministic construction rules and is never passed to verifier.
 
-## Threshold semantics
+## Threshold semantics and tradeoff
 
-The current adapters interpret `declared_confidence` as a minimum evidence
-confidence floor. They do not produce a calibrated probability that the claim
-is TRUE or FALSE. Therefore the sensitivity sweep is over evidence-confidence
-floors `0.65`, `0.75`, and `0.85`, not paired TRUE/FALSE probability cutoffs.
-This is an evaluation-only instance override; shared contracts and production
-defaults remain unchanged.
+The adapters interpret `declared_confidence` as a minimum evidence-confidence
+floor, not a calibrated probability that the claim is TRUE or FALSE. Sensitivity
+floors are 0.65, 0.75, and 0.85. Confidence values include the exact floors so
+boundary behavior is observable. No paired probability thresholds are implied.
 
-## Metrics and denominators
+Week 6 selection rule: among floors that pass all three per-domain point-estimate
+gates, select the floor with the highest mean balanced-cohort Coverage. This
+explicitly prioritizes usability/coverage subject to precision and false-accept
+constraints; it does not select the most conservative floor by default.
+A more conservative floor may reduce false accepts but can reduce Coverage.
+If no floor qualifies, no threshold is recommended.
 
-- Coverage = (TP + FP + TN + FN) / all cases.
-- Precision on decided = (TP + TN) / (TP + FP + TN + FN). This is accuracy
-  conditional on a non-UNKNOWN decision, not positive predictive value.
-- TPR = TP / all ground-truth TRUE cases.
-- FNR = FN / all ground-truth TRUE cases.
-- FPR = FP / all ground-truth FALSE cases. UNKNOWN negatives remain in this
-  denominator so abstention cannot silently improve FPR.
-- TNR = TN / all ground-truth FALSE cases.
-- UNKNOWN positive/negative rates are reported separately.
+## Metrics and uncertainty
 
-## Predeclared acceptance gates
+Report Coverage, Precision on decided (correct TRUE/FALSE decisions divided by
+all decided cases), TPR, FNR, FPR, TNR, UNKNOWN rates, and two-sided 95% Wilson
+score intervals for every reported binomial proportion.
 
-Apply gates to each domain in the balanced primary cohort at the 0.75 evidence
-confidence floor:
+FPR denominator includes all ground-truth FALSE cases, including UNKNOWN
+outcomes, so abstention cannot silently improve FPR. TPR/FNR denominators
+include all ground-truth TRUE cases. Coverage denominator is all cases.
+Precision-on-decided denominator is the number of non-UNKNOWN decisions.
 
+Predeclared point-estimate gates on the balanced cohort at floor 0.75, for
+each domain independently:
 - Coverage >= 60%.
 - Precision on decided >= 80%.
 - FPR <= 10%.
 
-All three gates must pass in every domain. The 70/30 cohort is reported
-separately and is not substituted into the primary acceptance decision.
+Point-estimate gate passage is descriptive only. A separate confidence-bound
+assessment requires Wilson lower bounds for Coverage and Precision to clear
+their minimums, and the Wilson upper bound for FPR to be at or below 10%.
+The sample may pass point-estimate gates while failing this stronger criterion.
+Both outcomes must be reported; do not conflate them. The experiment does not
+claim 95% confidence unless the relevant interval bound clears the target.
 
-For Week 6 threshold selection, consider only the three predeclared floors.
-Select the floor with the highest mean balanced-cohort coverage among those
-meeting all three gates in all three domains. If none qualifies, do not name a
-recommended threshold; review the verifier/evidence contract before Week 6.
+## Failure taxonomy
+
+Per-case results include diagnostic tags:
+- `weak_evidence`: UNKNOWN with evidence below the tested confidence floor.
+- `missed_contradiction`: Robot conflict case receiving a determinate verdict.
+- `adapter_error`: deliberately injected domain-incompatible observation.
+- `threshold_boundary`: at least one observation confidence equals the tested floor.
+- `unknown_correct`: abstention on conflict, weak-evidence, or adapter-error case.
+  This is an appropriate abstention category, not TRUE/FALSE accuracy.
+
+Taxonomy tags can coexist. Counts are reported by domain, cohort, and threshold.
+These tags explain synthetic outcomes; they do not prove root cause in real use.
 
 ## Artifacts and independent review
 
-The run writes:
-
-- `week5_cases.jsonl`: all 600 input cases, including ground-truth labels.
-- `week5_results.jsonl`: one row per case per threshold, including each verdict.
-- `week5_metrics.json`: per-domain, per-cohort, per-threshold metrics and gates.
+- `week5_cases.jsonl`: all 1,500 input cases and controlled labels.
+- `week5_results.jsonl`: every case at every threshold, verdict and taxonomy.
+- `week5_metrics.json`: metrics, Wilson intervals, gates, taxonomy counts.
 - `coverage_precision.svg`: aggregate balanced-cohort sensitivity plot.
-- `dataset_sha256.txt`: SHA-256 of the exact case JSONL bytes.
+- `dataset_sha256.txt`: SHA-256 of exact case JSONL bytes.
 
-An independent reviewer should blindly label a sample of 30 cases before seeing
-the verifier outputs. This review has **not** been performed by this protocol
-or the automated CI; it must be reported as pending unless an independent
-reviewer actually completes it. The synthetic generator's labels are controlled
-reference labels, not independent real-world truth.
+An independent reviewer should blindly label 30 cases before seeing verifier
+outputs. This review has not been performed; report it as pending until done.
+Synthetic labels are controlled reference labels, not independent real-world
+truth.
 
 ## Publication wording
 
-Report only: "On 300 synthetic balanced cases (100 per domain), the verifier
-achieved X% precision on decided cases at Y% coverage, with FPR Z%, under the
-specified synthetic generator and evidence-confidence floor." Report the
-supplemental 70/30 results separately. Do not claim production truth accuracy,
-robot hardware readiness, or superiority to LLMs.
+Report: "On 1,200 synthetic balanced cases (400 per domain), Truth Verifier
+achieved X% Precision on decided at Y% Coverage, with FPR Z% (95% Wilson
+intervals reported), under the specified synthetic generator and evidence
+confidence floor." Report the 300-case 70/30 cohort separately. Do not claim
+production truth accuracy, hardware readiness, or superiority to LLMs.
