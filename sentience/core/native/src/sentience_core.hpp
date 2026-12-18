@@ -309,7 +309,10 @@ public:
         const BeliefStore& beliefs,
         int32_t step,
         bool has_key,
-        const AntiStuckMonitor& anti_stuck
+        const AntiStuckMonitor& anti_stuck,
+        int32_t goal_x,
+        int32_t goal_y,
+        bool has_goal
     );
 
     bool try_cached_fast(
