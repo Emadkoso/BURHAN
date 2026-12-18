@@ -98,8 +98,11 @@ def extract_fact_query(query: str) -> Optional[Tuple[str, str]]:
     lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
     if any(x in lowered for x in (
         "اسم قطتي", "اسم قطتك", "اسم حيواني الاليف",
-        "what is my cat name", "what is my cat called", "what is my pet name",
-        "what is the name of my cat", "what is the name of my pet",
+        "what is my cat name", "what's my cat name",
+        "what is my cat called", "what's my cat called",
+        "what is my pet name", "what's my pet name",
+        "what is the name of my cat", "what's the name of my cat",
+        "what is the name of my pet", "what's the name of my pet",
     )):
         return ("pet", "pet_name")
     return None
