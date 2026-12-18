@@ -38,15 +38,15 @@ THRESHOLDS: Tuple[Tuple[str, float], ...] = (
     ("confidence_floor_0.85", 0.85),
 )
 DOMAINS = ("npc", "agent", "robot")
-COHORTS = ("balanced_50_50", "realistic_70_30")
+COHORTS = ("balanced_50_50", "prevalence_70_30")
 ROBOT_CONFLICT_RATE = 0.20
-CONFIDENCE_LEVELS = (0.68, 0.72, 0.78, 0.82, 0.88, 0.94)
+CONFIDENCE_LEVELS = (0.68, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94)
 
 
 def _labels(rng: random.Random, cohort: str) -> List[str]:
     if cohort == "balanced_50_50":
         values = ["TRUE"] * 50 + ["FALSE"] * 50
-    elif cohort == "realistic_70_30":
+    elif cohort == "prevalence_70_30":
         values = ["TRUE"] * 70 + ["FALSE"] * 30
     else:
         raise ValueError("unknown cohort: %s" % cohort)
