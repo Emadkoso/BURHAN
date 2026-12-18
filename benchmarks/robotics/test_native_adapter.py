@@ -210,3 +210,25 @@ def test_separate_obstacle_cache_remembers_wall_after_belief_consolidation():
         assert command.action != ActionType.MOVE_E or command.target != wall
     finally:
         del brain
+
+def test_known_lethal_hazard_is_not_a_planning_or_cached_path_target():
+    width = height = 5
+    start, hazard, goal = (1, 2), (2, 2), (3, 2)
+    cells = [
+        CellPerception(
+            x=x, y=y,
+            tile_type="hazard" if (x, y) == hazard else ("goal" if (x, y) == goal else "empty"),
+            hazard_damage=45.0 if (x, y) == hazard else None,
+        )
+        for y in range(height) for x in range(width)
+    ]
+    brain = NativeNPCBrain(seed=27, budget=BudgetConfig(max_belief_size=100))
+    try:
+        command = brain.step(WorldObservation(
+            step=0, position=start, energy=35, max_energy=100,
+            visible_cells=cells, active_goal=goal,
+        ))
+        assert command.target != hazard
+        assert command.action != ActionType.MOVE_E or command.target != hazard
+    finally:
+        del brain
