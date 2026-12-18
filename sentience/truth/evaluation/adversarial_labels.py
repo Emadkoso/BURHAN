@@ -45,6 +45,8 @@ def derive_manifest(input_dir: Path, output_dir: Path) -> Dict[str, Any]:
     labels: List[Dict[str, Any]] = []
     for case in cases:
         fact = fact_by_id[case["case_id"]]
+        if fact.get("family") != case.get("family") or fact.get("variant") != case.get("variant"):
+            raise ValueError("family/variant mismatch for " + case["case_id"])
         relation = fact.get("construction_relation")
         if relation not in RELATION_TO_LABEL:
             raise ValueError("invalid construction relation for " + case["case_id"])
