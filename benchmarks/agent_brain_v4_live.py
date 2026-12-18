@@ -82,7 +82,15 @@ class BudgetedAdapter:
             reason = ("provider rate/quota error" if code == 429 else
                 "provider server error" if code is not None and code >= 500 else
                 "provider/network/protocol error")
-            raise ProviderAbort(f"{reason}; stopped after {self.requests} requests ({type(exc).__name__})") from None
+            abort = ProviderAbort(f"{reason}; stopped after {self.requests} requests ({type(exc).__name__})")
+            abort.error_type = type(exc).__name__
+            abort.error_message = str(exc)
+            abort.stage = "http" if code is not None or "timeout" in message.casefold() or "connection" in message.casefold() else (
+                "json_parse" if isinstance(exc, (ValueError, json.JSONDecodeError)) and
+                any(word in message.casefold() for word in ("json", "decode", "expecting value", "unterminated"))
+                else "adapter"
+            )
+            raise abort from None
         rows = history[start:] if isinstance(history, list) else []
         usages = [r.get("usage") for r in rows if isinstance(r, dict) and isinstance(r.get("usage"), dict)]
         usage = usages[-1] if usages else None
