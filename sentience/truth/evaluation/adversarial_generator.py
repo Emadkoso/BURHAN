@@ -237,6 +237,8 @@ def _scenario(
 
 
 def generate(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
+    if seed != SEED:
+        raise ValueError("Al-Mudarra'a v1 seed is frozen; use a new protocol version for another seed")
     rng = random.Random(seed)
     descriptors: List[Tuple[str, Optional[str]]] = []
     for family, count in FAMILY_COUNTS:
