@@ -1,3 +1,9 @@
+## Unreleased — Agent Brain V4 offline evaluation core
+
+- Add deterministic generation of 60 synthetic scenarios across six evaluation dimensions, with evaluator-only answer keys and separate memory setup/recall stages.
+- Add offline prompt export and response scoring, including ordered tool-event checks, critical-failure markers, and explicit missing-response accounting.
+- Add credential-free CI validation. This is an offline harness only; live model execution and comparative qualification remain pending.
+
 ## v2.0.0 — BURHAN identity migration (GitHub source release published 2026-12-18)
 
 - Adopt **BURHAN — The Evidence Kernel** as the public project and Python distribution identity.
