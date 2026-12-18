@@ -8,7 +8,7 @@ returns UNKNOWN rather than being outvoted.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Optional, Tuple
+from typing import Any, Optional, Tuple, Union
 
 from .types import Claim, EvidenceBundle, TruthVerdict
 from .verifier import TruthVerifier
@@ -35,7 +35,7 @@ class RobotTruthVerifier(TruthVerifier):
         return x, y
 
     @classmethod
-    def _reading(cls, content: Any, target: Tuple[int, int]) -> Optional[bool | str]:
+    def _reading(cls, content: Any, target: Tuple[int, int]) -> Optional[Union[bool, str]]:
         if not isinstance(content, Mapping):
             return None
         readings = content.get("cells")
@@ -55,7 +55,7 @@ class RobotTruthVerifier(TruthVerifier):
         return None
 
     @staticmethod
-    def _supports(claim: Claim, reading: bool | str) -> Optional[bool]:
+    def _supports(claim: Claim, reading: Union[bool, str]) -> Optional[bool]:
         if claim.claim_type == "cell_state":
             expected = claim.content.get("state")
             return reading == expected if isinstance(expected, str) and isinstance(reading, str) else None
