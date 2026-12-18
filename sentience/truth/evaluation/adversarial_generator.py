@@ -299,8 +299,13 @@ def generate(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
     (output_dir / "adversarial_cases.v1.jsonl").write_bytes(case_bytes)
     (output_dir / "adversarial_ground_truth.v1.jsonl").write_bytes(fact_bytes)
 
-    sample_rng = random.Random(seed ^ 0xA17A2026)
-    sample_ids = sorted(sample_rng.sample([row["case_id"] for row in facts], 30))
+    sample_ids = sorted(
+        [row["case_id"] for row in facts],
+        key=lambda case_id: hashlib.sha256(
+            (str(seed) + "|" + case_id).encode("utf-8")
+        ).digest(),
+    )[:30]
+    sample_ids.sort()
     fact_by_id = {row["case_id"]: row for row in facts}
     sample = [fact_by_id[case_id] for case_id in sample_ids]
     (output_dir / "blind_review_sample.v1.jsonl").write_bytes(_jsonl_bytes(sample))
