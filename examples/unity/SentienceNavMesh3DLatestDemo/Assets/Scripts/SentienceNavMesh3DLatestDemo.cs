@@ -210,7 +210,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             var agent = capsule.AddComponent<NavMeshAgent>();
             agent.radius = 0.25f;
             agent.height = 1.3f;
-            agent.speed = 2.8f;
+            agent.speed = 4.6f;
             agent.acceleration = 12f;
             agent.angularSpeed = 720f;
             agent.stoppingDistance = 0.12f;
@@ -301,7 +301,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             return;
         }
 
-        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
+        // The walkable top of this arena is y=0; never inherit the agent pivot height.
+        var destination = new Vector3(next.X, 0f, next.Y);
         if (npc.Movement.Begin(new Vector2Int(next.X, next.Y), destination))
         {
             npc.LastEvent = "moving";
