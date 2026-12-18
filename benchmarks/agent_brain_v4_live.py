@@ -58,7 +58,7 @@ class BudgetedAdapter:
         except Exception as exc:
             message = str(exc)
             status = None
-            match = __import__("re").search(r"HTTP (\\d{3})", message)
+            match = __import__("re").search(r"HTTP (\d{3})", message)
             if match:
                 status = int(match.group(1))
             reason = (
