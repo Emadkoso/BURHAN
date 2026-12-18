@@ -15,6 +15,7 @@ import argparse
 import hashlib
 import json
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Sequence, Tuple
@@ -406,6 +407,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", default="artifacts/truth_week5")
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--enforce-gates", action="store_true", help="exit nonzero unless all balanced-cohort baseline gates pass")
     args = parser.parse_args()
     report = run(Path(args.output_dir), args.seed)
     print(json.dumps({
@@ -414,6 +416,8 @@ def main() -> None:
         "acceptance_gates_balanced_baseline": report["acceptance_gates_balanced_baseline"],
         "week6_threshold_recommendation": report["week6_threshold_recommendation"],
     }, indent=2, sort_keys=True))
+    if args.enforce_gates and not all(v["pass"] for v in report["acceptance_gates_balanced_baseline"].values()):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
