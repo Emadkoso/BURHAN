@@ -139,11 +139,11 @@ def main():
         "verifier_execution_performed": True
     }
     (OUT / "predictions.v1.jsonl").write_text(
-        "".join(json.dumps(r, sort_keys=True) + "\\n" for r in records), encoding="utf-8")
+        "".join(json.dumps(r, sort_keys=True) + chr(10) for r in records), encoding="utf-8")
     (OUT / "human_review_comparison.v1.json").write_text(
-        json.dumps(human_rows, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        json.dumps(human_rows, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
     (OUT / "report.v1.json").write_text(
-        json.dumps(report, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+        json.dumps(report, indent=2, sort_keys=True) + chr(10), encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))
 
 if __name__ == "__main__":
