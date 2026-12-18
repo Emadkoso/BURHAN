@@ -14,7 +14,7 @@ Does the full native SENTIENCE stack (map memory, source calibration, and trust-
 - Grid: 17 × 9, 4-connected movement.
 - Start: (3, 4); goal: (14, 4).
 - Central divider: x=8, y=2..6; only upper (8,1) and lower (8,7) passages remain.
-- Exactly one passage contains a hazard; upper/lower truth alternates by seed parity (15 each).
+- Exactly one branch approach contains a hazard at (7,1) or (7,7); upper/lower truth alternates by seed parity (15 each).
 - Hazard damage is 12 units; initial energy is 100.
 - Manhattan visibility radius: 6. Only directly visible cells are sent to either system.
 - Unknown cells are blocked for both systems. A source-only claim may identify a frontier but must never become traversable.

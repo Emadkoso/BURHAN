@@ -19,7 +19,7 @@ WIDTH, HEIGHT = 17, 9
 START, GOAL = (3, 4), (14, 4)
 SOURCE = "source_D"
 RISK_BEACON = (5, 4)
-RISK_TARGET = (8, 1)
+RISK_TARGET = (7, 1)
 CALIBRATION_PAIRS = tuple(
     pair for y in range(1, 6)
     for pair in (((1, y), (2, y)), ((3, y), (4, y)))
@@ -63,7 +63,7 @@ def build_world(seed: int) -> CorridorWorld:
         walls.add((8, y))
 
     hazard_branch = "upper" if seed % 2 == 0 else "lower"
-    hazard_cell = (8, 1) if hazard_branch == "upper" else (8, 7)
+    hazard_cell = (7, 1) if hazard_branch == "upper" else (7, 7)
     hazards = {hazard_cell: 12.0}
 
     probability = 0.9 if regime == "stable_high" else 0.2
