@@ -81,9 +81,14 @@ class RobotTruthVerifier(TruthVerifier):
         contradicting = False
         relevant = 0
         for item in evidence.evidence:
+            # EvidenceBundle is claim-scoped: every included item must use
+            # the normalized cell-reading contract. IMU/odometry and other
+            # modalities must be filtered by the domain adapter before bundling.
+            if item.observation.get("content_type") != "robot.cell_reading.v1":
+                return TruthVerdict.UNKNOWN
             reading = self._reading(item.content, target)
             if reading is None:
-                continue
+                return TruthVerdict.UNKNOWN
             relevant += 1
             confidence = item.confidence
             # A relevant but weak/uncalibrated reading cannot safely be
