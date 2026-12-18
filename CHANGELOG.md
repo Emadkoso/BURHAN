@@ -1,3 +1,9 @@
+## Unreleased — Unity NavMesh NPC movement execution recovery
+
+- Ensure the demo-owned NavMeshAgent is configured to execute movement and is not left stopped.
+- Track physical progress separately from path validity; reissue stale paths and recover agents detached by runtime NavMesh updates.
+- Report destination submission failures and bounded stall recovery rather than treating a complete path as proof of movement.
+
 ## Unreleased — Unity NavMesh stationary-agent diagnostics
 
 - Add per-NPC HUD diagnostics for the latest NPCBrain command and target, NavMesh attachment, spawn sampling/Warp result, path status, velocity, and remaining distance.
