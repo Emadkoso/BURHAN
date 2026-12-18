@@ -14,7 +14,7 @@ import re
 import tempfile
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from burhan import OpenAICompatibleChatAdapter, UniversalAgentBrain
 from burhan.fact_lifecycle import FactLifecycleManager, register_fact_schema
@@ -133,7 +133,7 @@ def _codes(text: str) -> list[str]:
 
 
 def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any],
-                memory_hits: int, retrieved_memory: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                memory_hits: int, retrieved_memory: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
     case = trial["case"]
     codes = _codes(response)
     mizan = diagnostics.get("mizan_decision") or {}
