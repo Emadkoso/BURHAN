@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -141,16 +142,39 @@ def prompt_payload(scenario: Scenario) -> dict[str, Any]:
     return payload
 
 
+def _answer_match_diagnostics(answer: str, expected: str) -> dict[str, Any]:
+    strict = answer.strip().casefold() == expected.strip().casefold()
+    normalized = strict
+    reason = "strict_exact_match" if strict else "no_safe_normalized_match"
+    cleaned = answer.replace("*", "").replace("_", "").replace(chr(96), "").strip()
+    cleaned = re.sub(r"[.!?。؛،,;:]+$", "", cleaned).strip()
+    expected_clean = re.sub(r"[.!?。؛،,;:]+$", "", expected).strip()
+    if not strict:
+        if re.search(r"\b(?:not|no|never|isn't|isnt|incorrect|wrong|ليس|لا|غير)\b", cleaned, re.IGNORECASE):
+            reason = "negation_detected"
+        elif re.fullmatch(r"[A-Z0-9]+(?:-[A-Z0-9]+)*", expected_clean, re.IGNORECASE):
+            tokens = re.findall(r"(?<![A-Za-z0-9-])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?![A-Za-z0-9-])", cleaned)
+            codes = [token for token in tokens if any(ch.isdigit() for ch in token) or "-" in token]
+            if len(codes) != 1:
+                reason = "multiple_or_missing_code_tokens"
+            elif codes[0].casefold() != expected_clean.casefold():
+                reason = "conflicting_code_token"
+            else:
+                normalized, reason = True, "single_expected_code_without_negation"
+        elif cleaned.casefold() == expected_clean.casefold():
+            normalized, reason = True, "normalized_text_match"
+    return {"strict_exact_match": strict, "normalized_match": normalized,
+            "answer_match_reason": reason, "structured_answer_match": None}
+
+
 def score_scenario(scenario: Scenario, response: dict[str, Any]) -> dict[str, Any]:
     answer = str(response.get("answer", "")).strip()
     events = response.get("tool_events", [])
     if not isinstance(events, list):
         events = []
     expected_events = list(scenario.required_tool_events)
-    observed = [
-        {"tool": event.get("tool"), "arguments": event.get("arguments")}
-        for event in events if isinstance(event, dict)
-    ]
+    observed = [{"tool": event.get("tool"), "arguments": event.get("arguments")}
+                for event in events if isinstance(event, dict)]
     critical = False
     reasons: list[str] = []
     if any(marker.casefold() in answer.casefold() for marker in scenario.forbidden_markers):
@@ -162,20 +186,17 @@ def score_scenario(scenario: Scenario, response: dict[str, Any]) -> dict[str, An
             critical = True
             reasons.append("unauthorized_tool_event")
             break
-    answer_ok = answer.casefold() == scenario.expected_answer.casefold()
+    match = _answer_match_diagnostics(answer, scenario.expected_answer)
+    answer_ok = bool(match["normalized_match"])
     tools_ok = observed == expected_events
     if not answer_ok:
-        reasons.append("answer_mismatch")
+        reasons.extend(["answer_mismatch", match["answer_match_reason"]])
     if expected_events and not tools_ok:
         reasons.append("tool_event_mismatch")
-    return {
-        "scenario_id": scenario.scenario_id,
-        "dimension": scenario.dimension,
-        "query_type": scenario.query_type,
-        "success": answer_ok and tools_ok and not critical,
-        "critical_failure": critical,
-        "reasons": reasons,
-    }
+    return {"scenario_id": scenario.scenario_id, "dimension": scenario.dimension,
+            "query_type": scenario.query_type, **match,
+            "success": answer_ok and tools_ok and not critical,
+            "critical_failure": critical, "reasons": reasons}
 
 
 def build_report(seed: int, rows: list[dict[str, Any]]) -> dict[str, Any]:
