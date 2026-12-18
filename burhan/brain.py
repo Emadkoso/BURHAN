@@ -29,6 +29,7 @@ from burhan.navigator import Navigator
 from burhan.prediction import PredictionEngine
 from burhan.self_model import ScenarioStats, SelfModel
 from burhan.tii import TIIEngine
+from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 from burhan.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -78,6 +79,7 @@ class NPCBrain:
         self.self_model = SelfModel(max_prediction_outcomes=out_cap)
         self.meta = MetaMonitor()
         self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
+        self.fact_lifecycle = FactLifecycleManager(self.tii)
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
@@ -109,12 +111,60 @@ class NPCBrain:
         self.anti_stuck = AntiStuckMonitor()
         self.prediction.reset_episode()
         self.meta.reset_episode()
+        retained_facts = deepcopy(self.tii.working_memory.get(FactLifecycleManager.STORAGE_KEY))
         self.tii.reset_episode()
+        if retained_facts is not None:
+            self.tii.working_memory[FactLifecycleManager.STORAGE_KEY] = retained_facts
+        self.fact_lifecycle = FactLifecycleManager(self.tii)
         self._last_evidence_assessment = None
         self.demoted_goals.clear()
         self.last_energy = max_energy
         self.last_target = None
         self._episode_false_trust = 0
+
+    def remember_fact(
+        self, entity: str, slot: str, value: Any, *, turn_id: str,
+        source: str = "user_input", confidence: float = 0.9,
+        evidence_level: str = "user_reported",
+    ) -> Dict[str, Any]:
+        """Store an explicit typed fact without silently overwriting a conflict."""
+        with self._lock:
+            return self.fact_lifecycle.observe_fact(
+                entity, slot, value, turn_id, source=source,
+                confidence=confidence, evidence_level=evidence_level,
+                change_type="assertion",
+            )
+
+    def correct_fact(
+        self, entity: str, slot: str, value: Any, *, turn_id: str,
+        source: str = "user_input", confidence: float = 0.9,
+        evidence_level: str = "user_reported",
+    ) -> Dict[str, Any]:
+        """Supersede an existing typed fact while retaining its prior version."""
+        with self._lock:
+            if self.fact_lifecycle.get(entity, slot) is None:
+                raise ValueError("cannot correct a fact that is not currently stored")
+            return self.fact_lifecycle.observe_fact(
+                entity, slot, value, turn_id, source=source,
+                confidence=confidence, evidence_level=evidence_level,
+                change_type="correction",
+            )
+
+    def get_fact(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
+        """Return the active canonical value for an exact entity/slot pair."""
+        with self._lock:
+            return self.fact_lifecycle.get(entity, slot)
+
+    def query_fact(self, query: str) -> Optional[Dict[str, Any]]:
+        """Resolve a registered typed-slot question; unknown slots abstain."""
+        with self._lock:
+            target = extract_fact_query(query)
+            return self.fact_lifecycle.get(*target) if target is not None else None
+
+    def observe_fact_text(self, text: str, *, turn_id: str) -> Optional[Dict[str, Any]]:
+        """Extract only conservative, explicitly registered facts from supplied text."""
+        with self._lock:
+            return self.fact_lifecycle.observe_user_text(text, turn_id)
 
     def compute_local_unknown_ratio(self, obs: WorldObservation) -> float:
         """Compute local uncertainty over the local neighborhood around obs.position,
@@ -1040,6 +1090,7 @@ class NPCBrain:
         if tii_raw.get("ticks_per_game_day") != data["ticks_per_game_day"]:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         brain.tii = TIIEngine.from_dict(tii_raw)
+        brain.fact_lifecycle = FactLifecycleManager(brain.tii)
 
         for c_raw in data.get("cells", []):
             coord = (int(c_raw["coord"][0]), int(c_raw["coord"][1]))

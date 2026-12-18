@@ -28,6 +28,13 @@ does not interpret arbitrary natural language.
 - **`get_debug_snapshot() -> Dict[str, Any]`**: Returns live telemetry (`belief_count`, `uncertainty`, `confidence`, `stress`, `trusted_sources`, `untrusted_sources`, `memory_footprint_kb`, `total_ticks`).
 - **`to_dict() -> Dict[str, Any]` / `NPCBrain.from_dict(data) -> NPCBrain`**: Full JSON-serializable save/load of cognitive state.
 - **`memory_footprint_kb() -> float`**: Estimated memory of all retained structures.
+- **`remember_fact(entity, slot, value, *, turn_id, source="user_input", confidence=0.9, evidence_level="user_reported")`**: Stores an explicit typed fact in the shared canonical fact lifecycle. A conflicting assertion is returned as `conflict_unconfirmed`; it does not replace the active value.
+- **`correct_fact(entity, slot, value, *, turn_id, ...)`**: Explicitly supersedes an existing fact and retains its prior version in history. Raises `ValueError` if the slot has no active fact.
+- **`get_fact(entity, slot)`**: Returns the active value for an exact entity/slot pair.
+- **`query_fact(query)`**: Resolves a registered typed-slot question; unknown or unstored slots return `None` rather than borrowing a related field.
+- **`observe_fact_text(text, *, turn_id)`**: Uses only conservative extractors registered in `FACT_SCHEMA`; arbitrary model output is not implicitly promoted to a fact.
+
+NPC canonical facts are stored in TII working state and included in Python `NPCBrain.to_dict()/from_dict()` checkpoints. They survive `reset_episode()` in the Python runtime. This does not establish persistence for the separate Unity C# `SemanticMemoryStore`, whose serialization contract remains unimplemented.
 
 ### `BudgetConfig`
 - `max_nodes_expanded_per_tick: int = 200`

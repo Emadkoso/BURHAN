@@ -61,6 +61,8 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run NPC canonical fact lifecycle regression tests
+        run: python -m pytest -q tests/test_npc_fact_lifecycle.py
       - name: Run read-only retrieval diagnostic tests
         run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
       - name: Rebuild and trace V4 long-paraphrased memory case (offline)

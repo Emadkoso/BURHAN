@@ -58,6 +58,7 @@ Important boundaries:
 - AL-MIZAN evaluates supplied evidence/provenance metadata. It does not independently prove that a source or claim is objectively true.
 - The C# SemanticMemoryStore is bounded, structured, and in-process. It is not a multilingual vector store, and this store currently has no serialization contract. Do not describe its facts as persistent across process restarts.
 - The Python NPCBrain save/load API is separate from the Unity C# semantic-memory implementation. Do not infer that one implementation's persistence behavior applies to the other.
+- The Python NPCBrain now exposes the shared schema-driven canonical fact lifecycle (typed entity/slot records, explicit correction with supersession history, exact-slot lookup, and conservative registered text extraction). These facts are stored in TII working state, survive Python episode resets, and are included in Python NPCBrain checkpoints. This does not yet provide parity for Unity C# SemanticMemoryStore, which remains bounded/in-process without a serialization contract.
 
 ## 2. Universal Agent Brain
 
