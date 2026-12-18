@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import statistics
 import tempfile
 import time
 from pathlib import Path
@@ -78,7 +77,7 @@ def run_profile(domain, count, audit_mode):
             "audit_mode": audit_mode,
             "decisions": count,
             "implementation": "shared Python reference kernel",
-            "p50_ms": statistics.median(samples_ms),
+            "p50_ms": percentile(samples_ms, 50),
             "p95_ms": percentile(samples_ms, 95),
             "p99_ms": p99,
             "max_ms": max(samples_ms),
