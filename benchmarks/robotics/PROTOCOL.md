@@ -1,121 +1,112 @@
-# SENTIENCE Robotics Benchmark v1 — Preregistered Protocol
+# SENTIENCE Robotics Benchmark v1.1 — Preregistered Protocol
 
-**Protocol status:** design frozen before benchmark execution.  
-**Version:** 1.0-draft  
-**Evaluation class:** deterministic, offline warehouse-grid software simulation.  
-**Not in scope:** physical robot operation, ROS 2/Nav2 integration, Gazebo qualification, real sensor validation, safety certification, or claims about Amazon's production systems.
+**Status:** draft; v1.1 results are not accepted until CI and clean reproduction pass.  
+**Evaluation class:** deterministic warehouse-grid software simulation.  
+**Out of scope:** physical robot operation, ROS 2/Nav2, Gazebo qualification, real sensor validation, safety certification, or claims about Amazon production systems.
 
-## 1. Research question
+## 1. Research questions
 
-Under identical warehouse-grid maps, task definitions, observation access, compute environment, and random seeds, how does the existing native SENTIENCE NPC core compare with conventional shortest-path planners and an information-equivalent cognitive baseline on task completion, path cost, replanning after map changes, collision/blocked-action outcomes, and decision latency?
+1. Does the native SENTIENCE planner avoid unsafe transitions when occupancy is unknown, forgotten under memory pressure, or supported only by low-confidence claims?
+2. How does source-trust processing react to a calibrated source that later emits a false-open occupancy claim?
+3. What changes when temporal map memory and source-trust processing are independently disabled?
+4. What are the decision latency distributions at the Python integration boundary and inside the native C++17 core?
 
-The benchmark tests this bounded question only. It cannot establish that SENTIENCE is better than all robotics systems.
+This benchmark does not test whether SENTIENCE is better than all robotics systems.
 
-## 2. Systems and comparison fairness
+## 2. Systems and information fairness
 
-### Tier A — conventional planners
-- A*: fixed admissible Manhattan heuristic, 4-connected grid, unit edge cost.
-- Dijkstra: same graph and edge costs as A*.
-- D* Lite: incremental replanning on the same graph after explicitly announced edge/cell cost changes. The implementation must pass independent shortest-path consistency tests before inclusion.
+### Conventional planning scenarios
+- A*: 4-connected grid, unit edge cost, Manhattan heuristic.
+- Dijkstra: same graph and edge costs.
+- D* Lite: incremental replanning after identical announced occupancy changes.
+- All use the same map, task, seed, and action budget.
 
-### Tier B — cognitive comparison
-- Native SENTIENCE core through the existing `sentience.native_bridge.NativeNPCBrain` wrapper.
-- A* + bounded heuristic memory/trust baseline may be added only after its information inputs, update rules, memory budget, and trust rules are fully specified. It must not be described as equivalent until verified.
+### Spoofed/stale occupancy scenario
+Only these systems are included:
+- **SENTIENCE full** — native core with map memory and source trust enabled.
+- **SENTIENCE ablations** — the 2×2 matrix below.
+- **D* Lite + Simple Trust** — explicit reference heuristic: source prior 0.35; direct confirmation adds 0.12; direct contradiction subtracts 0.25; claims are accepted for planning at score ≥0.45.
+- **Oracle** — offline shortest-path reference with complete ground truth. Not a deployable or latency-equivalent competitor.
 
-### Tier C — Oracle
-- An offline shortest-path solver with access to the complete ground-truth map and all scheduled changes.
-- Oracle is a lower-bound reference for path cost, not a deployable competitor and not a latency-equivalent system.
-- For dynamic tasks, Oracle knows the complete change schedule. This advantage must be explicit.
+A* and plain D* Lite are not included in this scenario because a truth-fed planner would receive more reliable information than a beacon-fed cognitive planner. The D* Lite + Simple Trust baseline receives the same staged claim/direct-observation schedule as SENTIENCE.
 
-All systems receive the same start, goal, traversability costs, map updates, task deadline, and action budget. If a system is given less information, that difference must be reported and not hidden in the headline comparison.
+### 2×2 ablation matrix
+| Variant | enable_memory | enable_trust |
+|---|---:|---:|
+| Full | true | true |
+| No map memory | false | true |
+| No source trust | true | false |
+| Neither | false | false |
 
-## 3. Warehouse scenarios
+These are independent controls. `lite_mode` is not used as an ablation because it disables multiple subsystems.
 
-All maps use a 4-connected occupancy grid with explicit dimensions, corridor width, stations, and task endpoints. A task is Pick → Zone/Door → Drop, with each waypoint and transition recorded.
+## 3. Safety invariants under test
 
-1. **Static fulfillment grid:** fixed aisles, shelves, cross-aisles, pick stations, and drop stations.
-2. **Dynamic aisle closure:** a traversable corridor cell becomes blocked during an episode; each planner receives the update at the same simulation step.
-3. **Misleading/stale beacon:** a structured false or stale sign claim is introduced and later contradicted by direct observation. This scenario is eligible only if the native interface path actually consumes the claim and the event schedule is identical for all comparable systems. No natural-language deception is implied.
-4. **Repeated blockage / decision-budget stress:** repeated route invalidations and a fixed per-decision expansion/time budget. Deadline misses and planner budget exhaustion count as failures, not silently discarded samples.
+- An absent or explicitly UNKNOWN belief cell is non-traversable.
+- A low-confidence source claim is an evidence candidate, not executable free space.
+- Unknown/forgotten cells must never be treated as traversable by the A* planner, cached-path fast path, fallback movement, or frontier search.
+- Directly observed hard obstacles are retained in a separate sparse safety cache, outside compressible beliefs.
+- A later direct observation can clear a dynamic obstacle entry.
+- If the safety-cache capacity is exhausted, navigation latches closed for the episode rather than silently dropping an obstacle.
+- The host remains responsible for validating every action against current sensors, geometry, robot footprint, braking distance, and hardware safety controls. This software benchmark does not establish collision avoidance on a physical robot.
 
-The grid is an abstraction. It does not model continuous kinematics, localization drift, robot footprint, multi-robot traffic, lift/door hardware, or warehouse operational constraints.
+## 4. Warehouse scenarios
 
-## 4. Seeds, pairing, and sample size
+All scenarios use 4-connected occupancy grids, fixed waypoints, and 30 shared seeds.
 
-- Use **30 fixed seeds** for the initial preregistered run; expand to 100 only as a separately versioned protocol amendment made before examining expanded results.
-- Every planner receives the exact same seed/map/task/change schedule for a paired episode.
-- Publish the seed list and generated scenario manifest.
-- No seed may be dropped because it produces an inconvenient outcome. Invalid harness runs must be reported with a reason and rerun under the same seed.
-- Report paired success-rate differences and 95% confidence intervals. The runner uses a paired bootstrap over seeds (5,000 resamples; fixed seed 20261218). This is not a substitute for a larger independent replication.
-- Report all per-seed outcomes in raw data. Averages alone are insufficient.
+1. **Static fulfillment grid:** fixed aisles and Pick → Zone/Door → Drop waypoints.
+2. **Dynamic aisle closure:** a traversable aisle cell becomes blocked during an episode; all planners receive the update at the same simulation step.
+3. **Repeated aisle closure:** two scheduled route changes; all planners receive the changes at the same steps.
+4. **Spoofed/stale occupancy:** one beacon first makes a claim that is directly confirmed, raising its trust score from 0.35 to 0.47. It then falsely reports an actually blocked cell as empty. Direct truth for that cell is withheld until the next observation stage (tick 2). SENTIENCE must record the claim, apply its confidence threshold, and update source trust after direct contradiction. The D* Lite + Simple Trust baseline follows the same numerical trust rule.
 
-## 5. Required metrics
+The spoof scenario is a deterministic structured-claim test, not a radio, networking, natural-language, or physical sensor model.
 
-For every system × scenario × seed:
+## 5. Seeds, pairing, and statistical treatment
 
-- task success (completed all waypoints within the fixed action/deadline budget);
-- path length and path cost;
-- suboptimality ratio = system path cost / Oracle path cost, with unreachable/failed cases reported separately rather than assigned a misleading finite ratio;
-- collision count and blocked-action count (the grid harness must distinguish an attempted move into an occupied cell from a physical collision);
-- replans and expansions, where available;
-- decision latency in milliseconds: mean, standard deviation, p50, p95, p99;
-- process-wide peak resident set size (RSS), with measurement method and platform stated; this v1 runner does not attribute RSS to individual planners;
-- timeout/budget exhaustion and invalid-output counts.
+- 30 fixed seeds are used in v1.1.
+- Every applicable system receives the same map, task, seed, and staged information schedule.
+- No seed is dropped because of an inconvenient result.
+- Per-seed outcomes are written to raw JSONL.
+- Paired success-rate differences use a bootstrap over matched seeds (5,000 resamples, fixed bootstrap seed 20261218), with 95% intervals.
+- Any protocol change after examining results must be documented as a new version; do not silently change seeds, scenarios, or thresholds.
 
-Latency boundary: A*/Dijkstra/D* Lite wall time measures the planner call; SENTIENCE wall time measures NativeNPCBrain.step including Python-to-ctypes marshaling, and native-reported tick time is recorded separately. These are not identical timing boundaries; do not use the wrapper-inclusive value as proof of native-core superiority. Exclude one-time build time from per-decision latency.
+## 6. Required metrics
 
-## 6. Environment and provenance
+Per system × scenario × seed:
+- task completion and failure reason;
+- path length/cost and Oracle ratio;
+- blocked-action attempts (the simulator rejects movement into a blocked cell);
+- replans and node expansions where available;
+- latency mean, SD, p50, p95, p99;
+- native C++ tick latency mean, SD, p50, p95, p99;
+- Python-to-ctypes integration-path latency mean, SD, p50, p95, p99;
+- estimated integration overhead (wrapper latency minus native-reported tick latency), clearly labeled as an estimate because timer boundaries differ;
+- process-wide peak RSS, with measurement scope and platform;
+- trust score and ablation configuration where applicable.
 
-The executable v1 currently targets Linux/GCC because it requires the Linux shared-library path. Every run must record:
-- OS name/version and kernel;
-- CPU model, core count, and architecture;
-- RAM;
-- Python version;
-- C++ compiler name/version and exact flags;
-- source commit SHA and dirty-tree status;
+**Latency interpretation:** Python A*/Dijkstra/D* Lite timings measure Python planner calls. SENTIENCE wrapper timings include Python object conversion and ctypes integration. Native tick timings are measured inside C++17. Do not compare native C++ tick time directly with Python planner-call time as evidence of algorithmic superiority. The integration-path and native-core timings must be shown separately with their percentiles.
+
+The v1.1 benchmark does not yet provide C++ implementations of all reference planners; therefore it does not claim a same-language algorithm speed ranking.
+
+## 7. Environment and provenance
+
+Each run records:
+- OS/kernel, CPU model/architecture/core count, RAM;
+- Python and C++ compiler versions;
+- compiler flags;
+- source commit and dirty-tree status;
 - native shared-library SHA-256;
-- benchmark protocol version;
-- dependency versions;
-- command line and start/end timestamps.
+- protocol version, command, timestamps, seed/scenario manifest;
+- process-wide peak RSS.
 
-The native library must be built from the checked-out source during reproduction. A pre-existing binary is not accepted as proof of source-to-binary provenance.
+The native library is rebuilt from source during CI before the benchmark is run.
 
-## 7. Ablation study — eligibility rules
+## 8. Required outputs
 
-The intended comparisons are:
-- full SENTIENCE;
-- SENTIENCE with memory disabled;
-- SENTIENCE with Beta Trust disabled.
+`results/raw.jsonl`, `results/RESULTS.md`, `results/environment.json`, and `results/scenarios.json`.
 
-However, these ablations are **blocked until independently controllable switches exist and are verified**. Current `lite_mode` disables multiple functions and therefore cannot be used as a memory-only or trust-only ablation. Removing sign claims from the input is a different-information control, not a Beta Trust ablation. Do not publish those substitutions under the requested ablation labels.
+The report must contain all failures, paired intervals, latency percentiles, ablation results, and a mandatory section titled **Where SENTIENCE Lost**.
 
-Before ablations are enabled, add isolated runtime switches, prove by unit tests that only the named subsystem changes, and record all other configuration values as identical.
+## 9. Acceptance and interpretation
 
-## 8. Predeclared analysis and decision rules
-
-- Primary outcome: paired task-success difference versus each eligible baseline.
-- Secondary outcomes: Oracle-relative path cost, collision/blocked-action counts, decision latency, peak RSS, and replanning cost.
-- A superiority statement requires a positive paired success difference with a 95% confidence interval excluding zero and no unacceptable regression in collision/blocked-action outcomes. Path-cost and latency superiority must be evaluated separately.
-- If SENTIENCE loses on static maps or incurs higher latency/resource use, those results remain in the report.
-- If the benchmark lacks an eligible baseline, valid ablation, or enough successful harness runs, state that the corresponding question remains unanswered.
-- No aggregate score may conceal a critical failure category.
-
-## 9. Mandatory report section: Where SENTIENCE Lost
-
-The generated report must include:
-- scenarios/seeds where SENTIENCE failed or was slower;
-- static-map overhead versus A*/Dijkstra;
-- path-cost gap to Oracle;
-- budget exhaustion and blocked-action cases;
-- memory and latency overhead;
-- capabilities outside the grid abstraction that were not tested.
-
-This section may not be deleted or manually rewritten to improve the narrative.
-
-## 10. Safety and interpretation
-
-This is a software-only, deterministic simulation. It does not validate robot hardware, continuous motion, braking distance, perception, localization, human interaction, safety-rated controls, or operational reliability. No generated command is to be sent to a physical robot. Any future hardware work requires a separate safety case, independent review, and supervised test plan.
-
-## 11. Version 2 boundary
-
-ROS 2, Nav2, Gazebo, TurtleBot3, continuous kinematics, and multi-agent path finding are deferred until v1 is implemented, reproduced, and reviewed. Their presence in a future roadmap must not be represented as current support.
+A successful CI run proves only that the benchmark code built and ran in the recorded CI environment. It does not prove physical safety, ROS 2 integration, production reliability, or superiority over all robotics systems. Any failure, blocked move, timeout, or memory-pressure stop must remain visible in the report.
