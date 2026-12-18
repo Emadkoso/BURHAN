@@ -260,3 +260,92 @@ def test_explicit_subject_bound_correction_preserves_supersession_history():
     assert current["history"][0]["value"] == "رعود"
     old_id = current["history"][0]["evidence_node_id"]
     assert memory.knowledge_nodes[old_id].properties["superseded"] is True
+
+
+
+def test_archive_code_long_paraphrase_uses_canonical_slot_and_reaches_mizan(tmp_path):
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [item.get("value") for item in recalled if item.get("kind") == "user_fact"]
+            return encoded(values[0] if values else "لا أعلم")
+
+    path = tmp_path / "archive-facts.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("تم حفظ الرمز.")]),
+        persistence_path=str(path), agent_id="archive-slot-agent",
+    )
+    first.run("Remember this synthetic archive code: 6BTGLS8E-05")
+
+    second = UniversalAgentBrain(
+        RecallDrivenModel(), persistence_path=str(path), agent_id="archive-slot-agent",
+    )
+    result = second.run(
+        "After our unrelated exchanges and restarting the agent, could you remind me "
+        "which code I previously asked you to keep for the archive?"
+    )
+    assert result["response"] == "6BTGLS8E-05", recall_diagnostic_message(second)
+    assert result["memory_hits"] == 1, recall_diagnostic_message(second)
+    diag = second._last_recall_diagnostics
+    assert diag["fact_query"] is True
+    assert diag["mizan_decision"]["accept"] is True, recall_diagnostic_message(second)
+    assert diag["raw_candidates"][0]["kind"] == "user_fact"
+    assert diag["raw_candidates"][0]["entity"] == "archive"
+    assert diag["raw_candidates"][0]["slot"] == "archive_code"
+
+
+def test_generic_fact_correction_supersedes_old_archive_code():
+    from burhan.tii import TIIEngine
+
+    memory = TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_fact("archive", "archive_code", "OLD-0001", "turn:1")
+    corrected = manager.observe_fact(
+        "archive", "archive_code", "NEW-0002", "turn:2", change_type="correction"
+    )
+    current = manager.current("archive", "archive_code")
+    assert corrected["value"] == "NEW-0002"
+    assert current["value"] == "NEW-0002"
+    assert current["status"] == "ACTIVE"
+    assert current["history"][-1]["value"] == "OLD-0001"
+    assert current["history"][-1]["status"] == "SUPERSEDED"
+    old_id = current["history"][-1]["evidence_node_id"]
+    assert memory.knowledge_nodes[old_id].properties["superseded"] is True
+
+
+def test_unknown_archive_slot_does_not_recall_archive_code(tmp_path):
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [item.get("value") for item in recalled if item.get("kind") == "user_fact"]
+            return encoded(values[0] if values else "لا أعلم")
+
+    path = tmp_path / "archive-negative.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("تم حفظ الرمز.")]),
+        persistence_path=str(path), agent_id="archive-negative-agent",
+    )
+    first.run("Remember this synthetic archive code: 6BTGLS8E-05")
+
+    second = UniversalAgentBrain(
+        RecallDrivenModel(), persistence_path=str(path), agent_id="archive-negative-agent",
+    )
+    result = second.run("What is the archive date?")
+    assert result["response"] == "لا أعلم", recall_diagnostic_message(second)
+    assert result["memory_hits"] == 0
+    assert second._last_recall_diagnostics["fact_query"] is True
+    assert second._last_recall_diagnostics["mizan_decision"] is None
+    assert "6BTGLS8E-05" not in json.dumps(result["memory_recall"], ensure_ascii=False)
+
+
+def test_archive_fact_extraction_requires_explicit_user_statement():
+    from burhan.fact_lifecycle import extract_user_fact
+
+    parsed = extract_user_fact("Remember this synthetic archive code: 6BTGLS8E-05")
+    assert parsed == {
+        "entity": "archive", "slot": "archive_code",
+        "key": "archive::archive_code", "value": "6BTGLS8E-05", "kind": "assertion",
+    }
+    assert extract_user_fact("The assistant says the archive code is 6BTGLS8E-05") is None
