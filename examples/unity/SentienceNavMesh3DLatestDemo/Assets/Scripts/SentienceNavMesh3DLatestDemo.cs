@@ -53,6 +53,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public float LastProgressRemaining = float.PositiveInfinity;
         public float LastProgressTime;
         public int RepathAttempts;
+        public bool ManualExecution;
         public Renderer Renderer;
     }
 
@@ -81,6 +82,11 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
 
     private void Update()
     {
+        // The brain chooses discrete grid steps; this fallback executes an accepted step
+        // through the NavMeshAgent when path-following repeatedly stalls.
+        for (int i = 0; i < _npcs.Count; i++)
+            ExecuteManualMovement(_npcs[i], Time.deltaTime);
+
         _tickTimer += Time.deltaTime;
         if (_tickTimer < CognitiveTick) return;
         _tickTimer = 0f;
@@ -240,6 +246,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
 
         if (npc.HasPendingMove)
         {
+            if (npc.ManualExecution) return;
             // Recover an agent detached by a runtime NavMesh update before waiting on its path.
             if (!npc.Agent.isOnNavMesh)
             {
@@ -306,8 +313,12 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 npc.LastEvent = restored ? "stalled_repath_" + npc.RepathAttempts : "stalled_repath_failed";
                 if (!restored || npc.RepathAttempts >= 3)
                 {
-                    npc.HasPendingMove = false;
-                    npc.LastEvent = "stalled_execution_aborted";
+                    // Preserve the brain's selected adjacent cell and execute that same
+                    // step through NavMeshAgent.Move instead of silently dropping it.
+                    npc.Agent.ResetPath();
+                    npc.Agent.isStopped = false;
+                    npc.ManualExecution = true;
+                    npc.LastEvent = "manual_execution_fallback";
                 }
                 return;
             }
@@ -368,6 +379,40 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             else npc.LastEvent = "set_destination_failed";
         }
         else npc.LastEvent = "destination_off_navmesh";
+    }
+
+    private void ExecuteManualMovement(NpcState npc, float deltaTime)
+    {
+        if (npc == null || !npc.ManualExecution || !npc.HasPendingMove || npc.Agent == null)
+            return;
+
+        if (!npc.Agent.isOnNavMesh)
+        {
+            npc.LastEvent = "manual_fallback_off_navmesh";
+            npc.ManualExecution = false;
+            npc.HasPendingMove = false;
+            return;
+        }
+
+        npc.Agent.isStopped = false;
+        Vector3 target = npc.IssuedDestination;
+        target.y = npc.Agent.transform.position.y;
+        Vector3 offset = target - npc.Agent.transform.position;
+        float distance = offset.magnitude;
+        float arrival = Mathf.Max(0.16f, npc.Agent.stoppingDistance + 0.04f);
+
+        if (distance <= arrival)
+        {
+            npc.GridPosition = npc.PendingPosition;
+            npc.HasPendingMove = false;
+            npc.ManualExecution = false;
+            npc.LastEvent = "moved_manual_fallback";
+            return;
+        }
+
+        // Move is still constrained to the NavMesh; only the execution mechanism changes.
+        Vector3 displacement = offset.normalized * Mathf.Min(npc.Agent.speed * deltaTime, distance);
+        npc.Agent.Move(displacement);
     }
 
     private WorldObservation BuildObservation(NpcState npc)
