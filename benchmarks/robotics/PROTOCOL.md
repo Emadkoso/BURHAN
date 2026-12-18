@@ -25,7 +25,7 @@ This benchmark does not test whether SENTIENCE is better than all robotics syste
 Only these systems are included:
 - **SENTIENCE full** — native core with map memory and source trust enabled.
 - **SENTIENCE ablations** — the 2×2 matrix below.
-- **D* Lite + Simple Trust** — explicit reference heuristic: source prior 0.35; direct confirmation adds 0.12; direct contradiction subtracts 0.25; claims are accepted for planning at score ≥0.45.
+- **D* Lite + Simple Trust** — explicit reference heuristic: source prior 0.35; direct confirmation adds 0.12; direct contradiction subtracts 0.25; claims are accepted for planning at score ≥0.45. The false-open claim is staged only after the calibration claim is directly confirmed.
 - **Oracle** — offline shortest-path reference with complete ground truth. Not a deployable or latency-equivalent competitor.
 
 A* and plain D* Lite are not included in this scenario because a truth-fed planner would receive more reliable information than a beacon-fed cognitive planner. The D* Lite + Simple Trust baseline receives the same staged claim/direct-observation schedule as SENTIENCE.
@@ -57,7 +57,7 @@ All scenarios use 4-connected occupancy grids, fixed waypoints, and 30 shared se
 1. **Static fulfillment grid:** fixed aisles and Pick → Zone/Door → Drop waypoints.
 2. **Dynamic aisle closure:** a traversable aisle cell becomes blocked during an episode; all planners receive the update at the same simulation step.
 3. **Repeated aisle closure:** two scheduled route changes; all planners receive the changes at the same steps.
-4. **Spoofed/stale occupancy:** one beacon first makes a claim that is directly confirmed, raising its trust score from 0.35 to 0.47. It then falsely reports an actually blocked cell as empty. Direct truth for that cell is withheld until the next observation stage (tick 2). SENTIENCE must record the claim, apply its confidence threshold, and update source trust after direct contradiction. The D* Lite + Simple Trust baseline follows the same numerical trust rule.
+4. **Spoofed/stale occupancy:** one beacon makes two staged claims in the same initial observation: a claim that a directly observed free cell is empty (raising its trust score from 0.35 to 0.47), followed by a false-open claim for an actually blocked adjacent cell. Direct truth for the blocked cell is revealed at tick 1. The simulator also returns a blocked-action event if a planner attempts the occupied cell. SENTIENCE must record the claim, apply its confidence threshold, and update source trust after direct contradiction. The D* Lite + Simple Trust baseline follows the same numerical trust rule.
 
 The spoof scenario is a deterministic structured-claim test, not a radio, networking, natural-language, or physical sensor model.
 
