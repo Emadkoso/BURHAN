@@ -3,23 +3,23 @@ from abc import ABC
 
 import pytest
 
-from sentience.covenant import CovenantKernel
 from sentience.truth import Claim, Evidence, EvidenceBundle, TruthVerdict, TruthVerifier
 
 
-def _observation():
-    kernel = CovenantKernel("npc.adapter", "npc", session_id="truth-types-test")
-    return kernel.observe(
-        "obs-1",
-        "sensor-1",
-        "SENSOR",
-        "visible_cells.v1",
-        {"cells": [{"x": 1, "y": 2, "tile": "wall"}]},
-        {"integrity_status": "VERIFIED"},
-        observed_sequence=1,
-        monotonic_time_ns=10,
-        declared_confidence=0.9,
-    )
+def _covenant_observation():
+    # Canonical observation-record shape emitted by CovenantKernel.observe().
+    # The week-1 types wrap this record; they do not call the kernel.
+    return {
+        "observation_id": "obs-1",
+        "source_id": "sensor-1",
+        "source_kind": "SENSOR",
+        "observed_sequence": 1,
+        "content_type": "visible_cells.v1",
+        "content": {"cells": [{"x": 1, "y": 2, "tile": "wall"}]},
+        "provenance": {"integrity_status": "VERIFIED"},
+        "declared_confidence": 0.9,
+        "calibration_profile_id": None,
+    }
 
 
 def test_truth_verdict_is_a_strict_three_member_enum():
@@ -33,7 +33,7 @@ def test_truth_verdict_is_a_strict_three_member_enum():
 
 
 def test_evidence_wraps_canonical_covenant_observation():
-    observation = _observation()
+    observation = _covenant_observation()
     evidence = Evidence(observation, interpretation="visible wall observation")
     assert evidence.observation == observation
     assert evidence.id == observation["observation_id"]
@@ -57,7 +57,7 @@ def test_evidence_bundle_rejects_unknown_domain(domain):
 @pytest.mark.parametrize("domain", ["npc", "agent", "robot"])
 def test_evidence_bundle_accepts_supported_domains(domain):
     bundle = EvidenceBundle(
-        [Evidence(_observation())], domain=domain, adapter_id="adapter-1"
+        [Evidence(_covenant_observation())], domain=domain, adapter_id="adapter-1"
     )
     assert bundle.domain == domain
     assert len(bundle.evidence) == 1
@@ -96,8 +96,8 @@ def test_truth_verifier_contract_annotations_are_domain_neutral():
     assert list(supports.parameters) == ["self", "claim_type"]
 
 
-def test_import_has_no_optional_runtime_dependency():
-    # Importing the package is intentionally standard-library-only.
+def test_import_has_no_optional_truth_verifier_dependency():
+    # The Truth package itself uses only the Python standard library.
     import sentience.truth as truth
 
     assert truth.TruthVerifier is TruthVerifier
