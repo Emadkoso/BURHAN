@@ -65,7 +65,8 @@ def test_live_runner_executes_both_arms_without_provider_network():
     assert len(report["rows"]) == 2
     assert {row["condition"] for row in report["rows"]} == set(CONDITIONS)
     assert all(row["success"] for row in report["rows"])
-    assert report["live_provider_calls"] == 2
+    assert report["live_provider_calls"] == 0
+    assert report["provider_http_requests_attempted"] == 2
     assert report["qualification"] == "offline_smoke_wiring_check_only"
     assert report["benchmark_evidence_class"] == "offline_smoke_wiring_check_not_scientific_quality_evidence"
 
@@ -230,7 +231,8 @@ def test_provider_429_aborts_pair_without_retrying_other_cases():
     )
     assert report["budget"]["requests_used"] == 1
     assert report["budget"]["abort_reason"].startswith("provider rate/quota error")
-    assert report["live_provider_calls"] == 1
+    assert report["live_provider_calls"] == 0
+    assert report["provider_http_requests_attempted"] == 1
     assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
 
 
