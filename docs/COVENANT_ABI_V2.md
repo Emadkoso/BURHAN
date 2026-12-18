@@ -92,6 +92,18 @@ Rules:
 - Missing provenance is represented as unknown; it is never silently upgraded to trusted.
 - The kernel records the observation and reports schema/provenance findings. It cannot independently prove sensor truth merely from the submitted payload.
 
+### Scope separation: Provenance, Trust and Truth
+
+These are independent assessments and MUST remain separately measurable:
+
+- **Provenance** answers where an observation came from and whether its recorded reference chain is structurally intact. In this implementation, `verify()` follows `observation_id` references and their `parent_observation_ids`. A cycle is an invalid chain and produces `REJECT`.
+- **Trust** estimates a source's historical reliability. Covenant `verify()` does **not** query `EvidenceTracker`, source-trust scores, or calibration history. A prior failed claim from source X does not automatically taint a later observation from X through this Provenance check. Trust calibration is a separate, optional layer and is not part of this implementation slice.
+- **Truth** asks whether the claim's content corresponds to reality. A structurally intact Provenance chain, even one whose observations are marked `VERIFIED`, does not establish semantic or real-world truth. `ALLOW` is not a truth verdict.
+
+The current Python proposal contract defines `evidence_refs` as references to existing `observation_id` values in the same session. They are not `claim_id` references. Passing a claim identifier that is not an observation identifier is rejected when the proposal is created. Cross-claim traversal is not part of this contract.
+
+Do not combine Provenance status, historical source Trust, and claim Truth into one score or one `ALLOW` meaning. Any future Trust or Truth layer requires its own contract, calibration/evaluation protocol, and independently reported metrics.
+
 ## 5. Contract B — Decision proposal (Witness)
 
 The adapter submits its own proposed decision before the host dispatches it.
@@ -147,7 +159,7 @@ Rules:
 - `REJECT` means the host execution gateway must not dispatch that proposal.
 - `REVISE` asks the adapter to submit a new proposal; it does not authorize the old one.
 - `INDETERMINATE` is used when evidence, schema, freshness or policy is insufficient. The default host response is no dispatch.
-- The kernel may check generic invariants (schema validity, provenance availability, freshness policy, decision/observation linkage, configured trust thresholds and auditability). Domain-specific physical limits must be supplied and enforced by a qualified domain safety layer.
+- The kernel may check generic invariants (schema validity, provenance availability, freshness policy, decision/observation linkage and auditability). Trust calibration is outside the current Provenance verifier and must not be inferred from its verdict. Domain-specific physical limits must be supplied and enforced by a qualified domain safety layer.
 - No universal numerical safety threshold is assumed across NPCs, agents, ground robots and aerial systems.
 
 ## 7. Contract D — Audit record (Kitab)
