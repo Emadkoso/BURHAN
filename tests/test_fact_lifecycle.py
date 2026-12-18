@@ -300,9 +300,9 @@ def test_generic_fact_correction_supersedes_old_archive_code():
 
     memory = TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
-    manager.observe_fact("archive", "archive_code", "OLD-0001", "turn:1")
-    corrected = manager.observe_fact(
-        "archive", "archive_code", "NEW-0002", "turn:2", change_type="correction"
+    manager.observe_user_text("Remember this synthetic archive code: OLD-0001", "turn:1")
+    corrected = manager.observe_user_text(
+        "Correction: the archive code is NEW-0002", "turn:2"
     )
     current = manager.current("archive", "archive_code")
     assert corrected["value"] == "NEW-0002"
