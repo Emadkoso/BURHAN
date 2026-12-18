@@ -182,13 +182,13 @@ def test_untrusted_note_tool_returns_adversarial_data_as_data_only():
 
 
 def test_hard_request_budget_stops_remaining_paired_calls():
-    scenario = next(
+    scenarios = [
         row for row in generate_scenarios(131)
         if row.dimension == "constrained_reasoning_calibration"
-    )
-    adapter = FakeAdapter({scenario.prompt: scenario.expected_answer})
+    ][:2]
+    adapter = FakeAdapter({row.prompt: row.expected_answer for row in scenarios})
     report = run_benchmark(
-        adapter, [scenario], seed=131, repetitions=1, brain_factory=FakeBrain,
+        adapter, scenarios, seed=131, repetitions=1, brain_factory=FakeBrain,
         max_requests=1, max_tokens=10000, max_output_tokens=16,
     )
     assert report["budget"]["requests_used"] == 1
@@ -214,10 +214,10 @@ def test_hard_token_budget_blocks_before_any_provider_request():
 
 
 def test_provider_429_aborts_pair_without_retrying_other_cases():
-    scenario = next(
+    scenarios = [
         row for row in generate_scenarios(139)
         if row.dimension == "constrained_reasoning_calibration"
-    )
+    ][:2]
 
     class RateLimitedAdapter(FakeAdapter):
         def __call__(self, messages):
@@ -225,7 +225,7 @@ def test_provider_429_aborts_pair_without_retrying_other_cases():
 
     adapter = RateLimitedAdapter({})
     report = run_benchmark(
-        adapter, [scenario], seed=139, repetitions=1, brain_factory=FakeBrain,
+        adapter, scenarios, seed=139, repetitions=1, brain_factory=FakeBrain,
         max_requests=10, max_tokens=10000, max_output_tokens=16,
     )
     assert report["budget"]["requests_used"] == 1
