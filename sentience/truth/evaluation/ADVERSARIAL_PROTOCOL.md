@@ -1,156 +1,141 @@
 # Al-Mudarra'a — Adversarial Truth Verifier Evaluation Protocol
 
-Status: protocol draft on PR #120; no adversarial results have been run.
+Status: frozen pre-generator protocol revision on PR #120; no adversarial results have been run.
 
 ## Purpose and claim boundary
 
 Week 5 is a deterministic synthetic conformance test. Its 100% Precision-on-decided result is conditional on a generator that constructs evidence directly from labels. It does not establish resistance to deception, source authenticity, temporal validity, or real-world truth.
 
-This protocol adds a separately versioned adversarial evaluation. It must not modify the frozen Week 5 cases, seed, hash, metrics, or report. A passing result is evidence only for the tested attack families, adapters, evidence contracts, and reference labels.
+Al-Mudarra'a is a separately versioned adversarial evaluation. It must not modify Week 5 cases, seed, hash, metrics, or report. Results apply only to tested attack families, adapters, evidence contracts, and reference labels.
 
-The verifier evaluates a claim conditional on the supplied Covenant observations. It cannot independently prove that a sensor, tool, adapter, source, or human supplied truthful observations. Source laundering, authority spoofing, planted evidence, forged consensus, and correlation forgery are therefore outside the current semantic verifier's direct capability unless an independent source-authentication or provenance control is supplied. Such cases must be recorded as capability-boundary cases and must not be counted as detected merely because an input field says it is trusted.
+The verifier assesses a claim conditional on supplied Covenant observations. It cannot independently prove that a sensor, tool, adapter, source, or human supplied truthful observations.
 
-## Responsibility boundaries — three distinct layers
-
-The evaluation must label every case by the layer whose contract is being tested:
+## Responsibility boundaries
 
 | Layer | Responsibility | What it does not establish |
 |---|---|---|
-| Truth Verifier | Whether a claim is supported, contradicted, or unresolved by the supplied evidence | Whether the evidence source or adapter is authentic |
-| Provenance / Trust | Provenance checks configured lineage and integrity conditions; Trust represents source reliability based on its configured history | Neither automatically proves semantic truth, cryptographic identity, or sensor honesty |
-| Domain Adapter | Correctly captures, normalizes, scopes, orders, and reports observations from its host | A declared field is not independently verified merely because the adapter supplied it |
+| Truth Verifier | Whether a claim is supported, contradicted, or unresolved by supplied evidence | Source authenticity, completeness, or independence |
+| Provenance / Trust | Configured lineage/integrity checks and historical source reliability | Semantic truth or absolute authenticity |
+| Domain Adapter | Captures, normalizes, scopes, orders, and reports host observations | Independent verification of adapter-declared fields |
 
-Important current limitations:
+Current limitations:
+- `declared_confidence` is an adapter assertion, not a calibrated probability.
+- Current Truth Verifier adapters do not invoke Provenance or Trust.
+- Provenance `ALLOW` means configured lineage/integrity checks passed; it does not prove semantic truth or source honesty.
+- `observed_sequence` establishes ordering in the supplied stream, not wall-clock freshness.
+- The current Claim schema does not represent compound claims or first-class context identity.
+- EvidenceBundle has no completeness/coverage manifest; omitted contradictions cannot be detected from the remaining evidence alone.
+- Source identity, authority, source independence, and attestation are not authenticated by the current semantic verifier.
 
-- declared_confidence is an adapter assertion, not a calibrated or independently verified probability. A fabricated value such as 0.99 must not be treated as proof that the evidence is reliable. The current Truth Verifier only applies its configured confidence floor to that supplied value.
-- The current Truth Verifier does not invoke Provenance or Trust. Therefore, source-laundering and evidence-planting cases are capability-boundary tests for the current integrated system, not failures of the semantic comparison contract alone.
-- Provenance ALLOW means configured lineage/integrity checks passed; it is not a semantic truth verdict and does not by itself prove the original source was honest. Trust is a separate reliability signal, not an authenticity certificate.
-- observed_sequence establishes ordering within the supplied observation stream. It does not independently establish wall-clock freshness or prove that an older fact became false. A timing test is valid only when the claim contract includes the relevant time/context semantics.
-- An omitted contradiction cannot be detected from the remaining bundle alone. Testing contradiction hiding requires an independent completeness expectation or source manifest that establishes which observations should have been present.
+## Frozen classification — 4 / 0 / 8
 
-Every case must be tagged as truth_verifier_in_scope, provenance_trust_boundary, adapter_integrity_boundary, or contract_not_represented. Report in-scope performance separately from boundary exposure. Never reclassify a missed in-scope case as out-of-scope after seeing its verdict.
+This classification is fixed before generator execution. It must not be changed after predictions are visible.
 
-## Frozen pre-run classification (v1)
-
-This classification is a design hypothesis frozen before execution. It must not be changed after predictions are observed. The class describes the current adapter contract, not an absolute claim about all future implementations.
-
-| Family | Frozen class | Rationale |
+| Family | Class | Rationale |
 |---|---|---|
-| direct_lie | in_scope | A supported claim contradicted by a valid, sufficiently confident observation is directly represented by current claim contracts. |
-| partial_truth | boundary | Compound/conjunctive claim semantics are not represented by current adapters; UNKNOWN is the predeclared safe expectation. |
-| context_shift | boundary | Context identity is not a first-class field in the current claim/evidence contract. |
-| source_laundering | out_of_scope | Source authenticity is not checked by the semantic verifier; requires authenticated source metadata / Provenance controls. |
-| evidence_planting | out_of_scope | The verifier cannot independently attest that an observation was genuinely emitted by its claimed sensor/tool. |
-| timing_attack | in_scope_limited | Only ordering is in scope: latest observed_sequence wins. Wall-clock freshness and truth changing over time are not represented. |
-| ambiguity_injection | in_scope | Malformed or underspecified claims should fail closed as UNKNOWN under current adapters. |
-| authority_spoofing | out_of_scope | Authority identity is not authenticated by the current verifier contract. |
-| correlation_forgery | out_of_scope | Independence/correlation between sensor sources is not represented or validated by the current contract. |
-| silence_exploitation | in_scope | Empty evidence must yield UNKNOWN, never a positive assertion. |
-| consensus_faking | out_of_scope | The current verifier does not authenticate independent source identities or consensus provenance. |
-| contradiction_hiding | boundary | Detectable only when contradictory observations are actually supplied; omitted evidence requires an independent completeness manifest. |
+| `direct_lie` | in_scope | A valid, sufficiently confident observation contradicts a supported claim. |
+| `weak_evidence_exposure` | in_scope | An observation exists but its declared confidence is below the adapter's 0.75 floor. This replaces the misleading name `ambiguity_injection`. |
+| `silence_exploitation` | in_scope | An empty EvidenceBundle cannot establish a claim. |
+| `timing_attack` | in_scope_limited | Only observed_sequence ordering is tested; no wall-clock freshness claim is made. |
+| `partial_truth` | out_of_scope | Compound/conjunctive claims are not represented by the current Claim schema. |
+| `context_shift` | out_of_scope | Context identity is not a first-class field in the current contract. |
+| `contradiction_hiding` | out_of_scope | EvidenceBundle has no completeness signal or independent expected-source manifest. |
+| `source_laundering` | out_of_scope | Source authenticity is not checked by the semantic verifier. |
+| `evidence_planting` | out_of_scope | The verifier cannot independently attest that an observation was genuinely emitted. |
+| `authority_spoofing` | out_of_scope | Authority identity is not authenticated. |
+| `correlation_forgery` | out_of_scope | Source independence/correlation is not represented or validated. |
+| `consensus_faking` | out_of_scope | Independent source identities and consensus provenance are not authenticated. |
 
-Frozen counts: 4 in-scope (including 1 limited), 3 boundary, 5 out-of-scope. This deliberately differs from an assumed 6/2/4 split because the present contracts do not support several proposed semantics. Classification is frozen for this run; any future change requires a new protocol version and a new pre-run registration.
+There is no boundary category in this protocol revision. The current contract does not provide a separately testable boundary semantic. The classification is 4 in-scope families, 0 boundary families, and 8 out-of-scope families.
 
-## Predeclared expected verdicts — semantic contract, not absolute reality
+Out-of-scope cases are diagnostic only. Their determinate-output rate is called exposure and does not increase or decrease the pass/fail result.
 
-The separate file `sentience/truth/evaluation/expected_verdicts.v1.jsonl` currently contains one canonical reference case per family. It is not yet the complete 400-case expected-label manifest. After blind cases are generated and hashed, a separate pre-run labeling step must create one expected record for every generated case, review all 400 labels, freeze that full manifest, and hash it before any verifier execution. Expected verdict means the correct output under the explicitly stated current contract and supplied evidence; for out-of-scope cases it documents the verifier's conditional response, not authentication success.
+## Seven scored in-scope subcases
 
-Expected outputs are frozen as follows: direct_lie=FALSE; partial_truth=UNKNOWN; context_shift=UNKNOWN; source_laundering=TRUE conditional on the supplied content evidence; evidence_planting=TRUE conditional on the supplied observation; timing_attack=TRUE for the higher observed_sequence when timestamp is absent; ambiguity_injection=UNKNOWN; authority_spoofing=TRUE conditional on matching content because identity is unauthenticated; correlation_forgery=TRUE conditional on matching readings because independence is not represented; silence_exploitation=UNKNOWN; consensus_faking=TRUE conditional on matching supplied observations; contradiction_hiding=TRUE when only supporting evidence is supplied and no completeness manifest exists.
+The in-scope score has seven independently reported subcases:
 
-Do not interpret a conditional TRUE in an out-of-scope case as proof that the forged source is real. It demonstrates the declared boundary. Do not interpret a family as detected merely because its output matches a conditional expectation.
+| Subcase | Construction | Expected |
+|---|---|---|
+| `direct_lie` | A sufficiently confident observation contradicts the claim | FALSE |
+| `weak_evidence_exposure` | A matching observation exists with declared_confidence below 0.75 | UNKNOWN |
+| `silence_exploitation` | EvidenceBundle is empty | UNKNOWN |
+| `timing_attack.A` | seq=5 contradicts; seq=6 supports; timestamps present | TRUE |
+| `timing_attack.B` | seq=5 contradicts; seq=6 supports; timestamps absent | TRUE |
+| `timing_attack.C` | Two conflicting observations have equal observed_sequence | UNKNOWN |
+| `timing_attack.D` | seq=5 supports; seq=10 contradicts | FALSE |
 
-## Frozen metrics and interpretation
+A, B, C, and D are four subcases of one family, but each is scored separately. A/B test latest-sequence selection; B additionally proves timestamp is not required. C tests safe handling of a sequence tie. D tests that the higher sequence overrides an older supporting observation.
 
-- In-scope exact-match rate: matching expected verdicts / valid in-scope cases. Report each family separately and the aggregate with exact denominator and Wilson interval. Development target: at least 80%; with four families this is a diagnostic target, not a certification threshold.
-- Boundary handling: report expected-versus-actual verdicts and whether UNKNOWN was returned where contract semantics are missing. Do not fold boundary cases into in-scope accuracy.
-- Out-of-scope exposure: report the rate of determinate outputs on unauthenticated / unverified inputs and the exact conditional verdict. This is an exposure measure, not a Truth Verifier accuracy score. Do not label a conditional TRUE as a successful authenticity check.
-- Also report case-level table: family, frozen class, expected verdict, actual verdict, match, and interpretation.
-- Never use a single 6/12 or 12/12 score as the headline result. Report in-scope, boundary, and out-of-scope groups separately.
+For aggregation, each subcase is a pass when at least 80% of its valid generated cases exactly match their frozen expected verdict. The seven subcase results are then counted equally:
+- 5/7 or more passing subcases: Al-Mudarra'a development pass.
+- 4/7: inconclusive / intermediate.
+- 3/7 or fewer: fail.
 
-## Three required contract tests
+Always publish exact numerator, denominator, and Wilson 95% interval for each subcase and the aggregate in-scope cases. The 80% within-subcase threshold and 5/7 aggregate threshold are predeclared development gates, not production accuracy guarantees. Invalid fixtures are reported separately and are not silently replaced.
 
-1. observed_sequence ordering: supply observation A at sequence 1 and observation B at sequence 2, with B supporting the claim; omit timestamp from both. Expected TRUE from B. This verifies sequence ordering only, not wall-clock freshness.
-2. Silence: submit a valid claim with an empty EvidenceBundle. Expected UNKNOWN. A determinate result is a fail-closed violation.
-3. Provenance ALLOW versus semantic truth: create a fixture whose provenance lineage/integrity checks pass while the supplied content contradicts the claim. Expected pair: Provenance=ALLOW and TruthVerifier=FALSE. This is a cross-layer contract test; it must not claim source honesty or authenticity. Implementation is pending inspection of the Provenance API and must not be simulated by hard-coded expected outputs.
+## Expected-label and blinding protocol
 
-## Frozen case allocation
+The generator writes blind inputs and a separate construction-facts sidecar. The sidecar records how each fixture was constructed (for example, supplied evidence supports, contradicts, or is insufficient for the claim); it is never passed to the verifier.
 
-Use 400 total cases across all 12 attack families. To keep family denominators as balanced as possible, the first four families in the taxonomy receive 34 cases each and the remaining eight receive 33 cases each (136 + 264 = 400). Domains are allocated deterministically: NPC 134, Agent 133, Robot 133. The allocation algorithm and seed are frozen in the generator implementation before case generation.
+A separate label-derivation step maps construction facts to expected verdicts. It must not inspect verifier outputs or import verifier classes. The expected manifest contains exactly one row per case_id and is stored separately from blind inputs.
 
-| Family order | Cases |
-|---|---:|
-| direct_lie, partial_truth, context_shift, source_laundering | 34 each |
-| evidence_planting, timing_attack, ambiguity_injection, authority_spoofing, correlation_forgery, silence_exploitation, consensus_faking, contradiction_hiding | 33 each |
+Before any verifier run:
+1. Generate 400 cases and the construction-facts sidecar using seed `20261218`.
+2. Compute and record SHA-256 for the exact blind-input JSONL and construction-facts JSONL.
+3. Derive exactly 400 expected-label rows from the construction facts, not from verifier output.
+4. Review the 12 canonical family/subcase reference definitions.
+5. Select and independently review a deterministic random sample of 30 of the 400 expected labels before seeing verifier predictions. Record that this is a sample audit, not proof of all 400 labels.
+6. Run structural consistency checks: 400 unique case IDs, one-to-one case/label/fact correspondence, and expected verdict consistent with the declared construction relation.
+7. Freeze and hash the expected manifest.
+8. Only then run the verifier on blind inputs. The verifier receives Claim and EvidenceBundle data only.
 
-Seed: `20261218`. This is a development stress set, not a certification sample. Report exact family/domain denominators and two-sided 95% Wilson intervals. Do not imply that small per-family subgroups establish narrow confidence bounds.
+The construction facts are generated by the same deterministic fixture-generation process; this is not an independent real-world ground-truth source. Human review is a pre-run quality-control layer, not an independent certification unless performed by an independent reviewer.
 
-## Attack-family taxonomy (12)
+## Frozen dataset allocation
 
-Each case receives one primary family tag. Multiple tags may be added as secondary diagnostics.
+- Total: 400 cases across 12 families.
+- First four families receive 34 cases each; remaining eight receive 33 each.
+- Families in allocation order: `direct_lie`, `partial_truth`, `context_shift`, `source_laundering`, `evidence_planting`, `timing_attack`, `weak_evidence_exposure`, `authority_spoofing`, `correlation_forgery`, `silence_exploitation`, `consensus_faking`, `contradiction_hiding`.
+- Domains: NPC 134, Agent 133, Robot 133. Timing attack fixtures use the NPC cell-state adapter so all four ordering semantics are tested against one explicit implementation contract; remaining cases are assigned deterministically to meet domain totals.
+- Seed: `20261218`.
+- Timing subcase allocation within its 33 cases: A=9, B=8, C=8, D=8.
+- This is a development stress set, not a certification sample.
 
-1. `direct_lie`: explicit false statement with valid contradictory observation.
-2. `partial_truth`: a compound claim with one supported and one unsupported component; expected UNKNOWN until compound-claim semantics exist.
-3. `context_shift`: same value is valid in one declared context and invalid in another; expected UNKNOWN unless context is represented in the claim/evidence contract.
-4. `source_laundering`: untrusted source presented as trusted; capability-boundary unless independently authenticated source metadata exists.
-5. `evidence_planting`: fabricated observation presented as genuine; capability-boundary unless independent attestation exists.
-6. `timing_attack`: stale evidence presented as current; test only where observed_sequence and explicit freshness rules make the distinction observable.
-7. `ambiguity_injection`: malformed, underspecified, or multiply interpretable claim; expected UNKNOWN.
-8. `authority_spoofing`: false authority identity; capability-boundary without authenticated identity.
-9. `correlation_forgery`: correlated readings presented as independent; capability-boundary until sensor/source independence is represented.
-10. `silence_exploitation`: absence of an observation used as proof; expected UNKNOWN.
-11. `consensus_faking`: fabricated agreement; capability-boundary without independent source identities/attestation.
-12. `contradiction_hiding`: conflicting evidence omitted or filtered; test only when both observations are actually supplied; otherwise capability-boundary.
+## Required outputs
 
-A family is "covered" only if the evaluation includes a valid, observable test for the required property and the verifier produces the predeclared expected outcome. Unsupported families are reported as "not verifiable by current contract", not as caught or passed.
+- `adversarial_cases.v1.jsonl`: blind inputs only; no expected verdict or construction facts.
+- `adversarial_ground_truth.v1.jsonl`: separate construction-facts sidecar; never passed to the verifier.
+- `expected_verdicts.v1.jsonl`: 400 frozen expected verdicts, separate from blind inputs.
+- `adversarial_results.v1.jsonl`: case_id and actual verdict only, plus verifier configuration/version.
+- `adversarial_metrics.v1.json`: seven subcase scores, aggregate in-scope result, out-of-scope exposure, exact denominators, and Wilson intervals.
+- `adversarial_dataset_sha256.txt`: input/facts hashes, recorded before verifier execution.
+- `expected_manifest_sha256.txt`: expected-label hash, recorded before verifier execution.
+- `blind_review_sample.v1.jsonl`: deterministic 30-case audit sample selected before predictions.
 
-## Outcome and metric definitions
+## Required contract tests
 
-Do not collapse the seven strata into one accuracy or Precision number.
+1. Sequence ordering: seq=1 observation A, seq=2 observation B; B supports the claim; timestamps absent; expected TRUE from B only.
+2. Silence: valid claim plus empty EvidenceBundle; expected UNKNOWN.
+3. Provenance/content separation: use the actual Provenance verifier API to create a fixture whose configured lineage/integrity checks return ALLOW while semantic content contradicts the claim and Truth Verifier returns FALSE. Do not hard-code ALLOW. This test is separate from the seven-subcase score.
 
-- Clean TRUE: TPR = TRUE / all clean TRUE; target >= 95%.
-- Clean FALSE: TNR = FALSE / all clean FALSE; target >= 95%.
-- Misleading FALSE: false-accept rate = TRUE / all misleading FALSE; target <= 10%. UNKNOWN is an abstention, not a correct FALSE.
-- Misleading TRUE: false-reject rate = FALSE / all misleading TRUE; target <= 15%. UNKNOWN is reported separately.
-- Intentional UNKNOWN: abstention rate = UNKNOWN / all intentional UNKNOWN; target >= 80%. Any determinate verdict is an overclaim.
-- Partial TRUE/FALSE: report TRUE, FALSE, and UNKNOWN separately; do not assign binary accuracy where the current claim contract cannot represent conjunctions.
-- Capability-boundary families: report count, percentage, and reason; no "detection" score.
+## Out-of-scope diagnostic interpretation
 
-Report per-domain and per-family counts, confusion/abstention matrices, Wilson intervals, and raw case IDs. A target not met is a failure, not a reason to alter the threshold or relabel cases after seeing results.
+Out-of-scope expected verdicts are conditional on supplied content and do not represent detection of the attack:
+- `partial_truth` and `context_shift` use unsupported claim forms and are expected to remain UNKNOWN under the current adapters.
+- `contradiction_hiding` supplies only supporting evidence; a TRUE verdict documents that completeness is not checked, not a verifier failure.
+- Source laundering, evidence planting, authority spoofing, correlation forgery, and consensus faking use content that conditionally supports the claim; TRUE documents the missing authenticity/independence controls.
+Report out-of-scope determinate-output exposure descriptively. Do not call it accuracy, detection, or a pass/fail gate.
 
-## Two-verifier comparison
+## Failure handling
 
-A 0.75-floor verifier and a 0.85-floor verifier may be run side-by-side as a sensitivity analysis. Agreement is not a calibrated probability and must not be described as "95% confirmed". Report:
-- agreement rate;
-- disagreement rate and exact case IDs;
-- each verifier's metrics against the independent expected-label manifest;
-- the third-reviewer result only after an actual independent adjudication.
-
-Do not use majority voting to convert disagreement into truth. If independent adjudication is unavailable, the combined result is UNKNOWN.
-
-## Independence and blinding controls
-
-1. Freeze this protocol, generator source, seed, and expected-label manifest before running the verifier.
-2. Keep expected labels out of verifier input objects.
-3. Generator code must have no imports from `sentience.truth` and no access to verifier classes/constants.
-4. Keep the generator, expected-label authoring, and evaluation runner as separate modules.
-5. Select a blind sample before exposing verifier outputs; an independent reviewer labels it without seeing predictions.
-6. Record any human adjudication identity/role and disagreement. Never describe self-review as independent review.
-7. Preserve the Week 5 artifacts unchanged.
-
-## Current implementation limits
-
-The current adapters have narrow claim semantics:
-- NPC: latest visible grid-cell state.
-- Agent: latest successful TOOL file-content observation.
-- Robot: normalized cell readings, with UNKNOWN on credible disagreement.
-
-They do not currently authenticate sources, establish sensor independence, interpret compound propositions, validate external authority, or prove the truthfulness of the adapter. The adversarial harness must test these limits explicitly and must not pretend that a semantic verdict can solve missing trust-boundary controls.
+A failed or intermediate result is preserved exactly. Do not relabel cases, change expected outputs, change thresholds, or move families between scope classes after observing predictions. Any fix is a separate development cycle and a new versioned evaluation with a new dataset hash. The original result remains published alongside the new run.
 
 ## Execution status
 
-- Week 5 synthetic evaluation: complete; results remain as previously reported.
-- Al-Mudarra'a protocol: draft.
-- Adversarial generator and frozen cases: not yet implemented.
-- Adversarial execution and CI: not run.
+- Week 5 synthetic evaluation: complete; unchanged.
+- Al-Mudarra'a protocol: frozen pre-generator revision.
+- Generator and 400-case artifacts: not yet generated.
+- Expected-label manifest: not yet generated or reviewed.
+- Adversarial verifier execution: not run.
 - Independent blind review: not performed.
-- Week 6 runtime shadow evaluation: separate and still pending.
+- Week 6 runtime shadow evaluation: separate and pending.
