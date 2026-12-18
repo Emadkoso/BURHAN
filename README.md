@@ -10,7 +10,7 @@ BURHAN adds evidence-aware state, source-trust tracking, temporal memory, planni
 Requires Python 3.9+. This first-user preview installs directly from GitHub main; it is not yet published to PyPI.
 
 ```bash
-python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@main"
+python -m pip install "git+https://github.com/Emadkoso/BURHAN.git@main"
 ```
 
 ## Run in seconds
