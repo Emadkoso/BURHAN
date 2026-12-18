@@ -1174,3 +1174,52 @@ def test_agent_brain_uses_documented_logical_tick_default():
     brain = UniversalAgentBrain(ScriptedModel([]))
     assert brain.ticks_per_game_day == 86400
     assert brain.memory.ticks_per_game_day == 86400
+
+
+@pytest.mark.parametrize(
+    "message,finish_reason,expected_type",
+    [
+        ({"content": "", "reasoning_content": "private internal reasoning"}, "length", "truncated_by_length"),
+        ({"content": "", "refusal": "not allowed"}, "stop", "refusal"),
+        ({"content": ""}, "stop", "empty_response"),
+        ({"content": 17}, "stop", "malformed_payload"),
+    ],
+)
+def test_openai_compatible_adapter_classifies_empty_provider_responses(
+    monkeypatch, message, finish_reason, expected_type
+):
+    from types import SimpleNamespace
+    from burhan.universal_agent import OpenAICompatibleChatAdapter
+
+    payload = {
+        "id": "safe-test-id",
+        "model": "offline-fake",
+        "choices": [{"finish_reason": finish_reason, "message": message}],
+        "usage": {"prompt_tokens": 12, "completion_tokens": 128, "total_tokens": 140},
+    }
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, size=-1):
+            return json.dumps(payload).encode("utf-8")
+
+    monkeypatch.setattr(
+        "burhan.universal_agent.urllib.request.urlopen",
+        lambda request, timeout: FakeResponse(),
+    )
+    adapter = OpenAICompatibleChatAdapter(
+        "https://provider.invalid/v1", "offline-fake", max_tokens=1024, max_retries=0,
+    )
+    with pytest.raises(ValueError) as exc:
+        adapter([{"role": "user", "content": "test"}])
+    assert getattr(exc.value, "error_type", None) == expected_type
+    meta = adapter.response_history[-1]
+    assert meta["finish_reason"] == finish_reason
+    assert meta["completion_tokens"] == 128
+    assert meta["message_keys"] == sorted(message.keys())
+    assert meta["reasoning_present"] is ("reasoning_content" in message)
+    assert meta["refusal_present"] is ("refusal" in message)
+    assert "private internal reasoning" not in json.dumps(meta)
