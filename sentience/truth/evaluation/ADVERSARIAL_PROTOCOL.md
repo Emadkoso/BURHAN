@@ -83,7 +83,7 @@ Before any verifier run:
 1. Generate 400 cases and the construction-facts sidecar using seed `20261218`.
 2. Compute and record SHA-256 for the exact blind-input JSONL and construction-facts JSONL.
 3. Derive exactly 400 expected-label rows from the construction facts, not from verifier output.
-4. Review the 12 canonical family/subcase reference definitions.
+4. Review the 12 canonical family definitions plus the four timing subcase definitions (15 reference rows in the canonical file).
 5. Select and independently review a deterministic random sample of 30 of the 400 expected labels before seeing verifier predictions. Record that this is a sample audit, not proof of all 400 labels.
 6. Run structural consistency checks: 400 unique case IDs, one-to-one case/label/fact correspondence, and expected verdict consistent with the declared construction relation.
 7. Freeze and hash the expected manifest.
