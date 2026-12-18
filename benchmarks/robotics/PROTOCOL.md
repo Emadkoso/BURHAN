@@ -48,6 +48,7 @@ These are independent controls. `lite_mode` is not used as an ablation because i
 - Directly observed hard obstacles are retained in a separate sparse safety cache, outside compressible beliefs.
 - A later direct observation can clear a dynamic obstacle entry.
 - If the safety-cache capacity is exhausted, navigation latches closed for the episode rather than silently dropping an obstacle.
+- A directly observed hazard whose documented damage meets or exceeds current energy is treated as non-traversable across A*, cached-path validation, frontier exploration, fallback, and anti-stuck escape.
 - The host remains responsible for validating every action against current sensors, geometry, robot footprint, braking distance, and hardware safety controls. This software benchmark does not establish collision avoidance on a physical robot.
 
 ## 4. Warehouse scenarios
