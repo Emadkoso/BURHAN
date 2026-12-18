@@ -413,6 +413,10 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
         "steps": steps,
         "false_trust": false_trust,
         "avg_step_ms": total_ms / max(1, steps),
+        "final_position": pos,
+        "final_energy": energy,
+        "last_event": last_event,
+        "remaining_goal_distance": abs(pos[0] - world.goal[0]) + abs(pos[1] - world.goal[1]),
     }
 
 
