@@ -25,13 +25,29 @@ public sealed class MovementExecutor
     public MovementExecutor(NavMeshAgent agent)
     {
         _agent = agent;
+        if (_agent != null)
+        {
+            // The NavMeshAgent is the sole physical-position authority.
+            _agent.updatePosition = true;
+            _agent.updateRotation = true;
+        }
     }
 
     /// <summary>Starts one movement. A Moving command cannot be silently replaced.</summary>
     public bool Begin(Vector2Int targetGrid, Vector3 targetWorld)
     {
-        if (CurrentState == State.Moving || _agent == null || !_agent.enabled || !_agent.isOnNavMesh)
+        if (CurrentState == State.Moving)
             return false;
+        if (_agent == null || !_agent.enabled)
+        {
+            Fail(State.Blocked, "agent_unavailable");
+            return false;
+        }
+        if (!_agent.isOnNavMesh)
+        {
+            Fail(State.Blocked, "agent_off_navmesh");
+            return false;
+        }
 
         if (!NavMesh.SamplePosition(targetWorld, out var hit, 0.45f, NavMesh.AllAreas))
         {
