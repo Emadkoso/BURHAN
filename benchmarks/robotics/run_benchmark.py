@@ -130,6 +130,7 @@ def episode(system,seed,scenario):
             times.append(elapsed)
             if nxt is None:
                 failure="no_path"; break
+            attempted_block = nxt in blocked and nxt != pos
             if nxt==pos:
                 stalls+=1
             elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1:
@@ -140,7 +141,7 @@ def episode(system,seed,scenario):
                         "algorithm":native_cmd.algorithm_used,"nodes_expanded":native_cmd.nodes_expanded})
             else:
                 pos=nxt; length+=1
-            last_event="blocked" if nxt in blocked and nxt!=pos else "moved" if nxt!=pos else "none"
+            last_event="blocked" if attempted_block else "moved" if nxt!=pos else "none"
             tick+=1
             if stalls>=20:
                 failure="repeated_no_progress"; break
@@ -188,14 +189,14 @@ def main():
         import resource
         rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: rss=None
-    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"dirty_tree":dirty,"compiler":compiler,"compiler_flags":"-O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type","ram_bytes":ram,"started_utc":started,"command":"make reproduce","native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.0-draft"}
+    env={"os":platform.platform(),"kernel":platform.release(),"cpu":platform.processor() or platform.machine(),"cpu_count":os.cpu_count(),"python":platform.python_version(),"commit":commit,"dirty_tree":dirty,"compiler":compiler,"compiler_flags":"-O3 -std=c++17 -fPIC -Wall -Wextra -Werror=return-type","ram_bytes":ram,"started_utc":started,"command":"make reproduce","native_sha256":hashlib.sha256(lib.read_bytes()).hexdigest(),"peak_rss_bytes_process_scope":rss,"protocol":"1.1-draft"}
     OUT.mkdir(parents=True,exist_ok=True); rows=[]
     with (OUT/"raw.jsonl").open("w",encoding="utf-8") as f:
         for sc in SCENARIOS:
             for seed in SEEDS:
                 for system in systems_for(sc):
                     r=episode(system,seed,sc); rows.append(r); f.write(json.dumps(r,sort_keys=True)+"\n"); f.flush()
-    lines=["# SENTIENCE Robotics Benchmark v1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
+    lines=["# SENTIENCE Robotics Benchmark v1.1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
     for system in SYSTEMS:
         for sc in SCENARIOS:
             g=[r for r in rows if r["system"]==system and r["scenario"]==sc]
@@ -228,13 +229,13 @@ def main():
         g=[r for r in rows if r["system"]=="sentience_native" and r["scenario"]==sc]
         bad=[r for r in g if not r["success"]]
         lines.append(f"- {sc}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
-    lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- No isolated memory-only or Beta-Trust-only ablation; lite_mode disables multiple subsystems.","- Misleading-beacon scenario is excluded until information-equivalent baselines and isolated trust controls exist.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
+    lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- Spoofed/stale occupancy is a deterministic grid abstraction: one source is calibrated by a directly confirmed claim, then issues one false-open claim; it is not a physical radio/beacon model.","- D* Lite + Simple Trust uses an explicit fixed heuristic (prior 0.35, +0.12 on direct confirmation, -0.25 on contradiction, acceptance threshold 0.45); it is a reference baseline, not a production trust algorithm.","- Native 2x2 ablations independently toggle retained map memory and source-trust processing; lite_mode is not used for these ablations.","- SENTIENCE wrapper latency includes Python-to-ctypes marshaling; native tick time is separate. Python planner times are not a same-language comparison to C++ native tick times.","- Unknown, forgotten, or low-confidence claimed cells are non-traversable. The separate direct-obstacle cache is not consolidated; this is a software invariant, not physical collision prevention.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
     try:
         import resource
         env["peak_rss_bytes_process_scope"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)
     except Exception: pass
     env["finished_utc"]=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
-    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed)) for seed in SEEDS}} for sc in SCENARIOS}}
+    manifest={"seeds":list(SEEDS),"scenarios":{sc:{"changes_by_seed":{str(seed):changes(seed,sc) for seed in SEEDS},"blocked_cells_by_seed":{str(seed):sorted(warehouse(seed) | ({(3,2)} if sc=="spoofed_stale_occupancy" else set())) for seed in SEEDS},"spoof_schedule":({"trusted_calibration_claim":{"tick":0,"claim":"empty","target":[4,2],"direct_truth":"empty"},"spoofed_claim":{"tick":1,"claim":"empty","target":[3,2],"direct_truth":"wall","direct_truth_revealed_tick":2}} if sc=="spoofed_stale_occupancy" else None)} for sc in SCENARIOS}}
     (OUT/"scenarios.json").write_text(json.dumps(manifest,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"environment.json").write_text(json.dumps(env,indent=2,sort_keys=True)+"\n",encoding="utf-8")
     (OUT/"RESULTS.md").write_text("\n".join(lines),encoding="utf-8")
