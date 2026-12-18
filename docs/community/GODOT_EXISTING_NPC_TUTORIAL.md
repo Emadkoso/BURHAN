@@ -1,12 +1,14 @@
-# Godot Existing-NPC Integration
+# BURHAN Godot Existing-NPC Integration
+
+BURHAN was previously named SENTIENCE. The Godot source paths and extension identifiers retain legacy `sentience` names.
 
 ## ملخص بالعربية
 
-يوضح هذا الدليل مسار GDExtension وGDScript المتاح لـ Godot، وحدود التحقق لكل إصدار ومنصة.
+يوضح هذا الدليل مسار GDExtension وGDScript المتاح لربط BURHAN بشخصية موجودة في Godot، مع إبقاء الحركة والفيزياء والتنفيذ داخل اللعبة.
 
-## Runtime evidence boundary
+## Runtime evidence
 
-A Godot 4.8 demo runtime screenshot is recorded in the repository. This is evidence for that demo run only; it does not establish every Godot version, platform, deployment configuration, or 3D integration path.
+The project owner supplied a screenshot showing a running Godot 4 demo with Guard Alpha, Scout Beta, and Runner Gamma status panels. This is visual evidence for that demo run. It does not independently establish a clean-machine build, every Godot 4 minor version, exported builds, all operating systems, or 3D support.
 
 ## Current source entry points
 
@@ -17,19 +19,15 @@ A Godot 4.8 demo runtime screenshot is recorded in the repository. This is evide
 - `sentience/community/godot/SentienceDemo/addons/sentience_ai/nodes/sentience_existing_npc_bridge.gd`
 - `sentience/community/godot/SentienceDemo/addons/sentience_ai/sentience_native.gdextension`
 
-The current GDScript bridge exports `existing_npc: Node2D`, so it is suitable
-at source level for a `Node2D` / `CharacterBody2D` hierarchy. It does **not**
-currently support a `Node3D` / `CharacterBody3D` typed attachment. A separate
-3D path and scene are not implemented.
+## Supported source path and limits
 
-The observation source and action executor are game-owned Nodes. No concrete
-executor is present. It must route requests into the NPC's current movement
-implementation; SENTIENCE must not modify the body, velocity, collision, or
-animation itself.
+The current GDScript bridge exports `existing_npc: Node2D`. The documented typed attachment path is therefore `Node2D` / `CharacterBody2D`. A typed `Node3D` / `CharacterBody3D` adapter and separate 3D demo are not established.
 
-## GDExtension build command
+The observation source and action executor are game-owned Nodes. The host game must implement the executor and route requests into the NPC's existing movement/controller system. BURHAN must not directly take over the body's transform, velocity, collision, physics, or animation.
 
-With an installed, matching Godot 4.3+ `godot-cpp` checkout:
+## GDExtension build path
+
+With an installed `godot-cpp` checkout compatible with the selected Godot version:
 
 ```sh
 cmake -S sentience/community/godot/SentienceGDExtension \
@@ -40,5 +38,31 @@ cmake --build sentience/community/godot/SentienceGDExtension/build --config Rele
 godot4 --headless --path sentience/community/godot/SentienceDemo --quit
 ```
 
-These commands document one reproducible build path; they are not a claim
-that every Godot target or both 2D and 3D node paths have been tested. The documented GDScript bridge currently targets the `Node2D` / `CharacterBody2D` path; a separate `Node3D` / `CharacterBody3D` adapter is not included.
+This is the documented build/run procedure, not a claim that every target has passed. Record the exact Godot version, godot-cpp revision, compiler, OS, architecture, command exit codes, and logs for each qualified target.
+
+## Existing NPC integration contract
+
+1. The game produces structured observations from its own world state.
+2. The bridge passes observations to BURHAN and obtains a proposed decision.
+3. The game-side executor validates the proposal against current game rules.
+4. The existing controller performs movement/action execution.
+5. The executor reports truthful terminal feedback for the decision ID.
+
+The host remains responsible for permissions, movement, collision, physics, animation, and side effects. A proposed decision is not authorization to execute it.
+
+## Qualification checklist
+
+- [ ] Clean checkout imports in the exact declared Godot version without manual source edits.
+- [ ] GDExtension builds against the recorded godot-cpp revision.
+- [ ] Headless project startup succeeds and logs are retained.
+- [ ] Graphical editor run succeeds and logs/recording are retained.
+- [ ] Existing `CharacterBody2D` NPC integration uses a game-owned executor.
+- [ ] Accepted, rejected, completed, interrupted, failed, cancelled, duplicate, and stale feedback paths are tested.
+- [ ] Missing/incompatible extension behavior leaves the host NPC under its original controller.
+- [ ] Exported project runs on each declared OS/architecture.
+- [ ] Performance and memory are measured on named hardware under a reproducible workload.
+- [ ] Binary hashes, source commit, compiler/toolchain, godot-cpp revision, dependency inventory, and license notices are retained.
+
+## Production scope
+
+Until the checklist is completed, describe Godot support as **implemented with a demonstrated Godot 4 sample**, not as universally production-qualified. Do not advertise 3D support or untested Godot versions/platforms.
