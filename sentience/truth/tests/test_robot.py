@@ -107,3 +107,21 @@ def test_irrelevant_low_confidence_imu_makes_unfiltered_bundle_unknown():
     bundle = _bundle(_evidence(1, "obstacle", 0.9, "lidar"),
                      _evidence(2, "obstacle", 0.9, "camera"), imu)
     assert RobotTruthVerifier().verify(_claim(), bundle) is TruthVerdict.UNKNOWN
+
+
+def test_equal_sequence_agreeing_robot_observations_return_true():
+    # Robot evaluates every reading, rather than selecting a latest item.
+    # Equal sequence is not itself ambiguous when all readings agree.
+    bundle = _bundle(
+        _evidence(5, "obstacle", 0.95, "lidar"),
+        _evidence(5, "obstacle", 0.95, "camera"),
+    )
+    assert RobotTruthVerifier().verify(_claim(), bundle) is TruthVerdict.TRUE
+
+
+def test_equal_sequence_conflicting_robot_observations_return_unknown():
+    bundle = _bundle(
+        _evidence(5, "obstacle", 0.95, "lidar"),
+        _evidence(5, "empty", 0.95, "camera"),
+    )
+    assert RobotTruthVerifier().verify(_claim(), bundle) is TruthVerdict.UNKNOWN
