@@ -23,8 +23,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
-from sentience.native_bridge import NativeBatchRunner, NativeNPCBrain
-from sentience.types import (
+from burhan.native_bridge import NativeBatchRunner, NativeNPCBrain
+from burhan.types import (
     ACTION_DELTAS,
     ActionType,
     BudgetConfig,

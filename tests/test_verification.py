@@ -1,7 +1,7 @@
 import pytest
 
-from sentience.al_mizan import AlMizanGovernance, EvidenceItem
-from sentience.verification import verify
+from burhan.al_mizan import AlMizanGovernance, EvidenceItem
+from burhan.verification import verify
 
 
 CLAIM = "The account holder lives in Amman"

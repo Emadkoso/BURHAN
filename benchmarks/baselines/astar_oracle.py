@@ -5,7 +5,7 @@ from __future__ import annotations
 import heapq
 from typing import Dict, List, Optional, Tuple
 
-from sentience.types import DELTA_TO_ACTION, ActionType, Coord, NPCCommand, TileType, WorldObservation
+from burhan.types import DELTA_TO_ACTION, ActionType, Coord, NPCCommand, TileType, WorldObservation
 
 
 class AStarOracleAgent:

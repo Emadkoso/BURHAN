@@ -2,7 +2,7 @@ import pytest
 
 mujoco = pytest.importorskip("mujoco")
 
-from sentience.humanoid_3d_physics import (  # noqa: E402
+from burhan.humanoid_3d_physics import (  # noqa: E402
     Humanoid3DConfig,
     Humanoid3DPhysicsSimulator,
 )

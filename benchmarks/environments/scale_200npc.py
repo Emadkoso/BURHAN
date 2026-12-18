@@ -6,8 +6,8 @@ import time
 from typing import Dict, List
 
 from benchmarks.environments.base import GridWorld
-from sentience.brain import NPCBrain
-from sentience.types import BudgetConfig, TileType
+from burhan.brain import NPCBrain
+from burhan.types import BudgetConfig, TileType
 
 
 def run_scale_200npc(seed: int = 0, ticks: int = 20, num_npcs: int = 200) -> Dict[str, float]:

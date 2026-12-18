@@ -1,4 +1,4 @@
-from sentience.evaluator_demo import main
+from burhan.evaluator_demo import main
 
 
 def test_five_minute_evaluator_demo_runs(capsys):

@@ -24,9 +24,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
       - name: Regenerate frozen blind inputs
-        run: python -m sentience.truth.evaluation.adversarial_generator --output-dir artifacts/al_mudarraa_v1
+        run: python -m burhan.truth.evaluation.adversarial_generator --output-dir artifacts/al_mudarraa_v1
       - name: Derive frozen expected manifest separately
-        run: python -m sentience.truth.evaluation.adversarial_labels --input-dir artifacts/al_mudarraa_v1 --output-dir artifacts/al_mudarraa_v1
+        run: python -m burhan.truth.evaluation.adversarial_labels --input-dir artifacts/al_mudarraa_v1 --output-dir artifacts/al_mudarraa_v1
       - name: Execute post-fix 400-case regression and gates
         run: python scripts/run_al_mudarraa_postfix_regression.py
       - name: Upload post-fix predictions and report

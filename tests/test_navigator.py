@@ -1,6 +1,6 @@
-from sentience.beliefs import BeliefStore
-from sentience.navigator import Navigator
-from sentience.types import BudgetConfig, CellPerception, TileType
+from burhan.beliefs import BeliefStore
+from burhan.navigator import Navigator
+from burhan.types import BudgetConfig, CellPerception, TileType
 
 
 def test_astar_finds_path_around_wall():

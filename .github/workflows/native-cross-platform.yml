@@ -10,20 +10,20 @@ on:
       - main
       - fix/macos-15-cross-platform-build
     paths:
-      - "sentience/core/native/**"
-      - "sentience/native_bridge.py"
-      - "sentience/types.py"
-      - "sentience/bridges/unity/**"
+      - "burhan/core/native/**"
+      - "burhan/native_bridge.py"
+      - "burhan/types.py"
+      - "burhan/bridges/unity/**"
       - "scripts/unity_package.py"
       - ".github/workflows/native-cross-platform.yml"
   pull_request:
     branches:
       - main
     paths:
-      - "sentience/core/native/**"
-      - "sentience/native_bridge.py"
-      - "sentience/types.py"
-      - "sentience/bridges/unity/**"
+      - "burhan/core/native/**"
+      - "burhan/native_bridge.py"
+      - "burhan/types.py"
+      - "burhan/bridges/unity/**"
       - "scripts/unity_package.py"
       - ".github/workflows/native-cross-platform.yml"
 
@@ -57,15 +57,15 @@ jobs:
           python-version: "3.12"
       - name: Configure
         shell: bash
-        run: cmake -S sentience/core/native -B sentience/core/native/build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
+        run: cmake -S burhan/core/native -B burhan/core/native/build -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
       - name: Build
-        run: cmake --build sentience/core/native/build --config Release --parallel
+        run: cmake --build burhan/core/native/build --config Release --parallel
       - name: Run C ABI consumer test
-        run: ctest --test-dir sentience/core/native/build -C Release --output-on-failure
+        run: ctest --test-dir burhan/core/native/build -C Release --output-on-failure
       - name: Check exported symbols (Linux)
         if: runner.os == 'Linux'
         run: |
-          nm -D --defined-only sentience/core/native/build/libsentience_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
+          nm -D --defined-only burhan/core/native/build/libsentience_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
           cat exports.txt
           test "$(grep -c '^sentience_' exports.txt)" -eq 19
           test "$(grep -vc '^sentience_' exports.txt)" -eq 0
@@ -77,26 +77,26 @@ jobs:
           python -m pytest tests/test_v12_native_core.py -q
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-core-${{ matrix.name }}
-          path: sentience/core/native/build/${{ matrix.library }}
+          name: burhan-core-${{ matrix.name }}
+          path: burhan/core/native/build/${{ matrix.library }}
           if-no-files-found: error
           retention-days: 30
       - name: Record Linux native build provenance
         if: runner.os == 'Linux'
         run: |
           mkdir -p native-provenance
-          sha256sum sentience/core/native/build/libsentience_core.so | tee native-provenance/SHA256SUMS.txt
+          sha256sum burhan/core/native/build/libsentience_core.so | tee native-provenance/SHA256SUMS.txt
           git rev-parse HEAD > native-provenance/source-commit.txt
           g++ --version > native-provenance/compiler.txt
           cmake --version > native-provenance/cmake.txt
-          readelf -n sentience/core/native/build/libsentience_core.so > native-provenance/elf-notes.txt
-          readelf -p .comment sentience/core/native/build/libsentience_core.so > native-provenance/compiler-marker.txt
+          readelf -n burhan/core/native/build/libsentience_core.so > native-provenance/elf-notes.txt
+          readelf -p .comment burhan/core/native/build/libsentience_core.so > native-provenance/compiler-marker.txt
       - name: Record Windows native build provenance
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force native-provenance | Out-Null
-          (Get-FileHash sentience/core/native/build/sentience_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
+          (Get-FileHash burhan/core/native/build/sentience_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
           git rev-parse HEAD | Set-Content native-provenance/source-commit.txt
           cmake --version | Set-Content native-provenance/cmake.txt
           "VisualStudioVersion=$env:VisualStudioVersion" | Set-Content native-provenance/compiler.txt
@@ -105,7 +105,7 @@ jobs:
           if ($compiler) { $compiler.Source | Add-Content native-provenance/compiler.txt; cmd /c "cl /Bv" 2>&1 | Out-File native-provenance/compiler-details.txt }
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-core-provenance-${{ matrix.name }}
+          name: burhan-core-provenance-${{ matrix.name }}
           path: native-provenance/
           if-no-files-found: error
           retention-days: 90
@@ -122,11 +122,11 @@ jobs:
         run: python scripts/unity_package.py metas --check
       - uses: actions/download-artifact@v4
         with:
-          pattern: sentience-core-*
+          pattern: burhan-core-*
           path: native
       - name: Assemble Unity package (Linux + Windows; macOS deferred)
         run: |
-          VERSION="$(python -c 'import json; print(json.load(open("sentience/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
+          VERSION="$(python -c 'import json; print(json.load(open("burhan/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
           python scripts/unity_package.py assemble \
             --out unity-package/com.entity8.sentience-cognitive-ai \
             --linux native/sentience-core-linux-x86_64/libsentience_core.so \

@@ -17,11 +17,11 @@ VENDOR_ROOT = Path(__file__).resolve().parents[1] / 'runtime_vendor'
 import sys
 sys.path.insert(0, str(VENDOR_ROOT))
 
-from sentience import UniversalAgentBrain
-from sentience.agent_storage import namespaced_path
+from burhan import UniversalAgentBrain
+from burhan.agent_storage import namespaced_path
 
 try:
-    from sentience.semantic_embeddings import (
+    from burhan.semantic_embeddings import (
         MultilingualE5Small, MultilingualMMARCOCrossEncoder,
     )
     _SEMANTIC_PROVIDER = MultilingualE5Small()

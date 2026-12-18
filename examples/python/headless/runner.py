@@ -38,9 +38,9 @@ import json
 import sys
 from typing import Any, Dict
 
-from sentience.brain import NPCBrain
-from sentience.registry import ToolRegistry
-from sentience.types import CellPerception, SignClaim, WorldObservation
+from burhan.brain import NPCBrain
+from burhan.registry import ToolRegistry
+from burhan.types import CellPerception, SignClaim, WorldObservation
 
 
 def _error_response(error_type: str, message: str) -> str:

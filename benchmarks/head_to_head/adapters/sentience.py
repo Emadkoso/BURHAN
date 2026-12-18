@@ -31,9 +31,9 @@ class SentienceAdapter:
         self._modules = None
 
     def load(self):
-        from sentience.brain import NPCBrain
-        from sentience.types import CellPerception, SignClaim, TileType, WorldObservation
-        import sentience
+        from burhan.brain import NPCBrain
+        from burhan.types import CellPerception, SignClaim, TileType, WorldObservation
+        import burhan
         self._modules = (NPCBrain, CellPerception, SignClaim, TileType, WorldObservation)
         version = getattr(sentience, "__version__", self.expected_version)
         if version != self.expected_version:

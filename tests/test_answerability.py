@@ -4,11 +4,11 @@ import urllib.error
 
 import pytest
 
-from sentience.answerability import (
+from burhan.answerability import (
     build_semantic_answerability_policy,
     is_semantic_answerability_gate_passed,
 )
-from sentience.universal_agent import (
+from burhan.universal_agent import (
     OpenAICompatibleChatAdapter,
     _redact_model_error_detail,
 )
@@ -156,8 +156,8 @@ def test_provider_rate_limit_is_cached_without_repeating_http_requests(monkeypat
 def test_provider_request_pacing_enforces_minimum_interval(monkeypatch):
     sleeps = []
     clock = iter([100.0, 100.1, 100.2, 103.3, 103.4, 106.6])
-    monkeypatch.setattr("sentience.universal_agent.time.monotonic", lambda: next(clock))
-    monkeypatch.setattr("sentience.universal_agent.time.sleep", sleeps.append)
+    monkeypatch.setattr("burhan.universal_agent.time.monotonic", lambda: next(clock))
+    monkeypatch.setattr("burhan.universal_agent.time.sleep", sleeps.append)
 
     def unavailable_urlopen(request, timeout):
         raise urllib.error.URLError("offline")

@@ -1,6 +1,6 @@
 import math
 
-from sentience.humanoid_daily_life_sim import (
+from burhan.humanoid_daily_life_sim import (
     DailyTask,
     Furniture,
     HouseholdObject,

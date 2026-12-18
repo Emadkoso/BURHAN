@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from sentience import NPCBrain, StaggeredScheduler
-from sentience.types import CellPerception, TileType, WorldObservation
+from burhan import NPCBrain, StaggeredScheduler
+from burhan.types import CellPerception, TileType, WorldObservation
 
 sched = StaggeredScheduler(stagger_groups=2)
 sched.register("guard_1", NPCBrain(ticks_per_game_day=86400, seed=1, max_energy=100.0))

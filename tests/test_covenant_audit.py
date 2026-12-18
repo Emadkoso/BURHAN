@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from sentience.covenant_audit import SQLiteAuditStore
+from burhan.covenant_audit import SQLiteAuditStore
 
 
 @dataclass

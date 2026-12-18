@@ -1,5 +1,5 @@
-from sentience.prediction import PredictionEngine
-from sentience.types import ActionType, TileType
+from burhan.prediction import PredictionEngine
+from burhan.types import ActionType, TileType
 
 
 def test_prediction_error_belief_and_single_update_per_cause():

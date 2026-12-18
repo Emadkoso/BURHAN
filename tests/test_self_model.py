@@ -1,5 +1,5 @@
-from sentience.meta import MetaMonitor
-from sentience.self_model import SelfModel
+from burhan.meta import MetaMonitor
+from burhan.self_model import SelfModel
 
 
 def test_self_model_records_episode_and_brier_score():

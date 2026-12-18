@@ -7,9 +7,9 @@ import json
 import random
 from typing import Dict, List, Tuple
 
-from sentience import NPCBrain
-from sentience.collective import KnowledgeCommons
-from sentience.types import (
+from burhan import NPCBrain
+from burhan.collective import KnowledgeCommons
+from burhan.types import (
     ACTION_DELTAS, BudgetConfig, CellPerception, SignClaim, WorldObservation,
 )
 

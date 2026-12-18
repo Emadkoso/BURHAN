@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Dict, List
 
-from sentience.covenant import CovenantKernel
+from burhan.covenant import CovenantKernel
 
 
 DOMAINS = {

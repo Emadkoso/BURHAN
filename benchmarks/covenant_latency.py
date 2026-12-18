@@ -12,8 +12,8 @@ import tempfile
 import time
 from pathlib import Path
 
-from sentience.covenant import CovenantKernel
-from sentience.covenant_audit import SQLiteAuditStore
+from burhan.covenant import CovenantKernel
+from burhan.covenant_audit import SQLiteAuditStore
 
 
 PROFILES = {

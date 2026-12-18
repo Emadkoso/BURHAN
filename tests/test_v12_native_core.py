@@ -1,8 +1,8 @@
 """Tests for the C++17 native cognitive core and Python ctypes bindings."""
 
 import math
-from sentience.native_bridge import NativeBatchRunner, NativeNPCBrain, is_native_available
-from sentience.types import ActionType, BudgetConfig, CellPerception, SignClaim, TileType, WorldObservation
+from burhan.native_bridge import NativeBatchRunner, NativeNPCBrain, is_native_available
+from burhan.types import ActionType, BudgetConfig, CellPerception, SignClaim, TileType, WorldObservation
 from benchmarks.v12_aaa_stress_suite import _build_resource_pressure, run_episode
 
 

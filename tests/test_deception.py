@@ -1,5 +1,5 @@
-from sentience.beliefs import BeliefStore
-from sentience.types import BudgetConfig, CellPerception, SignClaim, TileType
+from burhan.beliefs import BeliefStore
+from burhan.types import BudgetConfig, CellPerception, SignClaim, TileType
 
 
 def test_liar_sign_detected_and_trust_drops():

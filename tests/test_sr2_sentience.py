@@ -11,7 +11,7 @@ from copy import deepcopy
 from dataclasses import asdict
 import json
 
-from sentience import NPCBrain, WorldObservation
+from burhan import NPCBrain, WorldObservation
 
 
 def _observation(step: int, position=(0, 0), event="blocked", energy=100.0):

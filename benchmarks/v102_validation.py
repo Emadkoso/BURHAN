@@ -26,8 +26,8 @@ from benchmarks.environments.base import GridWorld
 from benchmarks.metrics import run_episode
 from benchmarks.run_all import make_hidden_obstacles_env, make_stuck_recovery_env
 from benchmarks.statistics import bootstrap_ci_95, cohens_d, holm_bonferroni, paired_bootstrap_p
-from sentience.brain import NPCBrain
-from sentience.types import BudgetConfig, TileType
+from burhan.brain import NPCBrain
+from burhan.types import BudgetConfig, TileType
 
 
 def run_scaling_matrix(ticks: int = 50) -> List[Dict[str, float]]:

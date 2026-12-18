@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import math
 
-from sentience import NPCBrain
-from sentience.types import (
+from burhan import NPCBrain
+from burhan.types import (
     ACTION_DELTAS,
     ActionType,
     BudgetConfig,

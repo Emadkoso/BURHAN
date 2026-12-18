@@ -1,6 +1,6 @@
 """Regression tests for per-agent TII snapshot persistence and isolation."""
 
-from sentience import TIIEngine
+from burhan import TIIEngine
 
 
 def _assert_agent_snapshot(engine, agent_id, restart_count):

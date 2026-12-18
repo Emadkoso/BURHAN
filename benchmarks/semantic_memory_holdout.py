@@ -17,11 +17,11 @@ import resource
 import time
 from pathlib import Path
 
-from sentience.semantic_embeddings import (
+from burhan.semantic_embeddings import (
     MultilingualE5Small, MultilingualMMARCOCrossEncoder,
 )
-from sentience.universal_agent import OpenAICompatibleChatAdapter, UniversalAgentBrain
-from sentience.answerability import (
+from burhan.universal_agent import OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan.answerability import (
     build_semantic_answerability_policy,
     is_semantic_answerability_gate_passed,
 )

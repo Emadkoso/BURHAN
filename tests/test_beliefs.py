@@ -1,5 +1,5 @@
-from sentience.beliefs import BeliefStore
-from sentience.types import BudgetConfig, CellPerception, SignClaim, SourceType, TileType
+from burhan.beliefs import BeliefStore
+from burhan.types import BudgetConfig, CellPerception, SignClaim, SourceType, TileType
 
 
 def test_direct_observation_sets_confidence_1():

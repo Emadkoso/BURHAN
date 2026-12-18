@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from sentience import AgentTool, UniversalAgentBrain
+from burhan import AgentTool, UniversalAgentBrain
 from agent_brain_paired import raw_agent_turn
 
 STRATA = ("memory", "planning", "tool_execution", "evidence")

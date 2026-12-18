@@ -1,3 +1,10 @@
+## Unreleased — BURHAN 2.0.0 identity migration
+
+- Adopt **BURHAN — The Evidence Kernel** as the public project and Python distribution identity.
+- Move the import package from `sentience` to `burhan`; no legacy `sentience` import shim is provided.
+- Preserve domain component names and native ABI identifiers where compatibility requires them, including NPCBrain, AgentBrain, and Covenant ABI.
+- This entry records the identity migration only; it does not claim a public v2.0.0 release or completed release qualification.
+
 ## Unreleased — Agent Brain provider response normalization
 
 - Normalize OpenAI-compatible native `tool_calls` and legacy `function_call` response envelopes when message text content is absent.

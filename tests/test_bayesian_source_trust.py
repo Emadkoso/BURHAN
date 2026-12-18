@@ -1,4 +1,4 @@
-from sentience.beliefs import EvidenceTracker
+from burhan.beliefs import EvidenceTracker
 
 
 def _record(tracker, source, outcomes, domain="goal"):

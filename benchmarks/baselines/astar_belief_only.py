@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import random
 
-from sentience.beliefs import BeliefStore
-from sentience.navigator import Navigator
-from sentience.types import DELTA_TO_ACTION, ActionType, BudgetConfig, Coord, NPCCommand, TileType, WorldObservation
+from burhan.beliefs import BeliefStore
+from burhan.navigator import Navigator
+from burhan.types import DELTA_TO_ACTION, ActionType, BudgetConfig, Coord, NPCCommand, TileType, WorldObservation
 
 
 class AStarBeliefOnlyAgent:

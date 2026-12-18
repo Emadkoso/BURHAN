@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from sentience.ground_robot_sim import (
+from burhan.ground_robot_sim import (
     CircularObstacle,
     ContinuousGroundRobotSimulator,
     RobotConfig,

@@ -1,4 +1,4 @@
-from sentience.meta import MetaMonitor
+from burhan.meta import MetaMonitor
 
 
 def test_meta_monitor_resets_consecutive_failures_on_success():

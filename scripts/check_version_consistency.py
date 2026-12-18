@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify that canonical SENTIENCE release metadata agrees."""
+"""Verify that canonical BURHAN release metadata agrees."""
 
 import json
 import re
@@ -29,23 +29,23 @@ def check(path: str, pattern: str, *, group: int = 1) -> str:
 def main() -> int:
     checks = [
         ("pyproject.toml", r'^version = "([^"]+)"$'),
-        ("README.md", r"^# SENTIENCE.*\(v([^)]+)\)$"),
+        ("README.md", r"^# BURHAN.*\(v([^)]+)\)$"),
         ("docs/LIMITATIONS.md", r"^# .*\(v([^)]+)\)$"),
-        ("sentience/__init__.py", r'^__version__ = "([^"]+)"$'),
-        ("sentience/brain.py", r'^\s+"version": "([^"]+)",$'),
+        ("burhan/__init__.py", r'^__version__ = "([^"]+)"$'),
+        ("burhan/brain.py", r'^\s+"version": "([^"]+)",$'),
         (
-            "sentience/bridges/unity/SentienceCognitiveAI/package.json",
+            "burhan/bridges/unity/SentienceCognitiveAI/package.json",
             r'"version":\s*"([^"]+)"',
         ),
         (
-            "sentience/community/unreal/SentienceUE5/SentienceUE5.uplugin",
+            "burhan/community/unreal/SentienceUE5/SentienceUE5.uplugin",
             r'"VersionName":\s*"([^"]+)"',
         ),
         ("release/manifest.json", r'"version":\s*"([^"]+)"'),
     ]
     checks.extend(
         (str(path.relative_to(ROOT)), r'^version="([^"]+)"$')
-        for path in sorted((ROOT / "sentience/community/godot").rglob("plugin.cfg"))
+        for path in sorted((ROOT / "burhan/community/godot").rglob("plugin.cfg"))
     )
 
     try:
@@ -55,7 +55,7 @@ def main() -> int:
         for path, pattern in checks:
             check(path, pattern)
         archive_script = (ROOT / "scripts/package_release_candidate.sh").read_text(encoding="utf-8")
-        if 'OUT="$ROOT/dist/sentience-$VERSION"' not in archive_script:
+        if 'OUT="$ROOT/dist/burhan-$VERSION"' not in archive_script:
             raise ValueError("scripts/package_release_candidate.sh: output directory must derive from VERSION")
         manifest = json.loads((ROOT / "release/manifest.json").read_text(encoding="utf-8"))
         if manifest.get("version") != EXPECTED:
@@ -64,7 +64,7 @@ def main() -> int:
         print(error, file=sys.stderr)
         return 1
 
-    print(f"All canonical SENTIENCE release versions match {EXPECTED}.")
+    print(f"All canonical BURHAN release versions match {EXPECTED}.")
     return 0
 
 

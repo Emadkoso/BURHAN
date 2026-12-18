@@ -1,4 +1,4 @@
-from sentience import Brain
+from burhan import Brain
 
 
 def test_every_thought_is_recorded_and_act_updates_its_status():

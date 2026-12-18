@@ -1,4 +1,4 @@
-# SENTIENCE Universal Agent Brain — Development Preview
+# BURHAN Universal Agent Brain — Development Preview
 
 **Persistent cognitive middleware for model-driven agents.**
 
@@ -25,9 +25,9 @@ See [Universal Agent Brain integration guide](docs/UNIVERSAL_AGENT_BRAIN.md) for
 
 ## Current status
 
-- The Agent Brain runtime is present on `main` as part of SENTIENCE.
+- The Agent Brain runtime is present on `main` as part of BURHAN.
 - It remains a development-preview component, not a separately released Agent product or production-certified service.
-- The existing Python distribution is the SENTIENCE package; an independent Agent distribution is not published.
+- The existing Python distribution is the BURHAN package; an independent Agent distribution is not published.
 - The host application supplies the model, credentials, tool handlers, identity, authorization, and external side-effect controls.
 
 ## Evidence and limitations
@@ -35,7 +35,7 @@ See [Universal Agent Brain integration guide](docs/UNIVERSAL_AGENT_BRAIN.md) for
 - Main CI baseline documented for commit `58472eb84d92f772373a1c30055d22475f56ab60`: eight executable jobs passed; live GPT acceptance was skipped. A skipped live-provider job is not a pass.
 - The CI suite includes offline runtime tests, a deterministic 1,000-task scripted suite, and a verified-feedback transfer benchmark using a scripted test double. These do not prove autonomous learning or live-LLM reasoning uplift.
 - Live paired benchmark tooling is present, but broad held-out live-model capability improvement is not established by the cited main CI.
-- Lexical retrieval is the default. Embedding-assisted ranking is optional and requires a configured provider/callback; no embedding model is bundled or hosted by SENTIENCE.
+- Lexical retrieval is the default. Embedding-assisted ranking is optional and requires a configured provider/callback; no embedding model is bundled or hosted by BURHAN.
 - Local persistence and file locking do not provide distributed transactions or distributed locks.
 - Storage namespacing does not authenticate users or authorize tenant access. The host must enforce both.
 - Tool allowlists and approval workflows do not make unsafe handlers safe. The host owns handler design, identity, authorization, approval UI, credentials, and external side effects.

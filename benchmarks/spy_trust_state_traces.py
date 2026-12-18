@@ -7,7 +7,7 @@ import json
 import random
 from typing import Dict, List
 
-from sentience.beliefs import EvidenceTracker
+from burhan.beliefs import EvidenceTracker
 
 
 def state(tracker: EvidenceTracker, source_id: str) -> Dict[str, float]:

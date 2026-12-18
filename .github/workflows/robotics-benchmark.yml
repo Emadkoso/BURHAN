@@ -4,9 +4,9 @@ on:
   pull_request:
     paths:
       - "benchmarks/robotics/**"
-      - "sentience/core/native/**"
-      - "sentience/native_bridge.py"
-      - "sentience/types.py"
+      - "burhan/core/native/**"
+      - "burhan/native_bridge.py"
+      - "burhan/types.py"
       - ".github/workflows/robotics-benchmark.yml"
   workflow_dispatch:
 

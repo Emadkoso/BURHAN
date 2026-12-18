@@ -9,8 +9,8 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sentience.universal_agent import OpenAICompatibleChatAdapter
-from sentience.verification import SemanticVerdict, make_llm_semantic_checker
+from burhan.universal_agent import OpenAICompatibleChatAdapter
+from burhan.verification import SemanticVerdict, make_llm_semantic_checker
 
 
 LABELS = [item.value for item in SemanticVerdict]

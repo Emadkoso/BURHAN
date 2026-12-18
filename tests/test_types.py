@@ -1,4 +1,4 @@
-from sentience.types import (
+from burhan.types import (
     ActionType,
     BeliefCell,
     BudgetConfig,

@@ -1,4 +1,4 @@
-from sentience import Brain
+from burhan import Brain
 
 
 def test_identical_input_produces_identical_decision_one_hundred_times():

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from sentience.types import DELTA_TO_ACTION, ActionType, NPCCommand, TileType, WorldObservation
+from burhan.types import DELTA_TO_ACTION, ActionType, NPCCommand, TileType, WorldObservation
 
 
 class ReactiveAgent:

@@ -43,7 +43,7 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
+          cmake -S burhan/community/godot/SentienceGDExtension -B build-gdext \
             -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
       - name: Build
         timeout-minutes: 30
@@ -51,7 +51,7 @@ jobs:
       - name: Check the library matches sentience_native.gdextension
         shell: bash
         run: |
-          BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
+          BIN=burhan/community/godot/SentienceDemo/addons/sentience_ai/bin
           ls -la "$BIN"
           case "${{ runner.os }}" in
             Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
@@ -59,8 +59,8 @@ jobs:
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-gdextension-${{ matrix.name }}
-          path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          name: burhan-gdextension-${{ matrix.name }}
+          path: burhan/community/godot/SentienceDemo/addons/sentience_ai/bin/
           if-no-files-found: error
           retention-days: 30
 
@@ -81,7 +81,7 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          cmake -S sentience/community/godot/SentienceGDExtension -B build-gdext \
+          cmake -S burhan/community/godot/SentienceGDExtension -B build-gdext \
             -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Build
         timeout-minutes: 30
@@ -89,13 +89,13 @@ jobs:
       - name: Check the library matches sentience_native.gdextension
         shell: bash
         run: |
-          BIN=sentience/community/godot/SentienceDemo/addons/sentience_ai/bin
+          BIN=burhan/community/godot/SentienceDemo/addons/sentience_ai/bin
           ls -la "$BIN"
           test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
           lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-gdextension-macos-universal
-          path: sentience/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          name: burhan-gdextension-macos-universal
+          path: burhan/community/godot/SentienceDemo/addons/sentience_ai/bin/
           if-no-files-found: error
           retention-days: 30

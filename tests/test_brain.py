@@ -1,6 +1,6 @@
 import pytest
 
-from sentience import Brain, act, observe, think
+from burhan import Brain, act, observe, think
 
 
 def test_guard_warns_when_weapon_threat_is_observed():

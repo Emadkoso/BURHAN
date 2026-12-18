@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Optional, Tuple
 from urllib.parse import urlparse
 
-from sentience import OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan import OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"

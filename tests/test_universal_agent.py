@@ -5,7 +5,7 @@ from threading import Thread
 
 import pytest
 
-from sentience import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 
 class ScriptedModel:

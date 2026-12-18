@@ -1,4 +1,4 @@
-# SENTIENCE / AL-MIZAN — Current Limitations
+# BURHAN / AL-MIZAN — Current Limitations
 
 ## Meaning of decision states
 

@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 VERSION=$(sed -n 's/^version = "\([^"]*\)"$/\1/p' "$ROOT/pyproject.toml")
 test -n "$VERSION"
-OUT="$ROOT/dist/sentience-$VERSION"
+OUT="$ROOT/dist/burhan-$VERSION"
 
 rm -rf "$OUT"
 mkdir -p "$OUT"
@@ -30,7 +30,7 @@ tar \
   --exclude='audit_tests.log' \
   -C "$ROOT" \
   -cf - \
-  docs examples sentience scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
+  docs examples burhan scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
   tar -C "$OUT" -xf -
 
 test ! -e "$OUT/archive"
