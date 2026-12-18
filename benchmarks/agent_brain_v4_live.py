@@ -76,6 +76,20 @@ DISTRACTORS = (
 )
 
 
+def select_scenarios(scenarios: list[Scenario], max_scenarios: int = 60,
+                     pilot: bool = False) -> list[Scenario]:
+    """Select a representative two-case diagnostic probe or a deterministic prefix."""
+    if pilot:
+        short = next((item for item in scenarios if item.query_type == "exact_short"), None)
+        long = next((item for item in scenarios if item.query_type == "long_paraphrased"), None)
+        if short is None or long is None:
+            raise ValueError("pilot requires both exact_short and long_paraphrased scenarios")
+        return [short, long]
+    if not 1 <= max_scenarios <= len(scenarios):
+        raise ValueError("max_scenarios must be between 1 and the available scenario count")
+    return list(scenarios[:max_scenarios])
+
+
 def _norm(value: Any) -> str:
     return " ".join(str(value).strip().casefold().split())
 
@@ -397,6 +411,8 @@ def run_benchmark(
             else "offline_smoke_wiring_check_not_scientific_quality_evidence"
         ),
         "qualification_note": "Live provider evaluation only; fake-adapter tests are offline smoke/wiring checks, not scientific quality evidence.",
+        "sample_class": "diagnostic_probe" if len(scenarios) < 60 else "fixed_60_scenario_suite",
+        "sample_interpretation": "descriptive_only_no_population_wide_or_statistical_superiority_claims",
         "query_type_summary": {
             query_type: {
                 condition: {
@@ -468,7 +484,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--confirm-live-run", action="store_true",
                         help="Required explicit consent before any billable provider request.")
-    parser.add_argument("--max-scenarios", type=int, default=60)
+    parser.add_argument("--max-scenarios", type=int, default=60,
+                        help="Deterministic prefix size; ignored only when --pilot is set.")
+    parser.add_argument("--pilot", action="store_true",
+                        help="Run one exact-short and one long-paraphrased persistence case (diagnostic probe).")
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--seed", type=int, default=20261218)
     parser.add_argument("--model", default=os.getenv("OPENAI_MODEL", ""))
@@ -500,7 +519,9 @@ def main() -> int:
     if not args.model:
         parser.error("--model or OPENAI_MODEL is required")
 
-    scenarios = generate_scenarios(args.seed)[:args.max_scenarios]
+    scenarios = select_scenarios(
+        generate_scenarios(args.seed), args.max_scenarios, pilot=args.pilot
+    )
     adapter = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=os.environ["CEREBRAS_API_KEY"],
         min_request_interval_seconds=args.request_delay_seconds,
