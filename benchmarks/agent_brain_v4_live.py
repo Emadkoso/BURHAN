@@ -76,16 +76,30 @@ class BudgetedAdapter:
             message = str(exc)
             match = re.search(r"HTTP (\d{3})", message)
             code = int(match.group(1)) if match else None
-            attempt["status"] = "timeout" if "timeout" in message.casefold() else "http_error"
+            classified_type = getattr(exc, "error_type", type(exc).__name__)
+            is_transport = code is not None or "timeout" in message.casefold() or "connection" in message.casefold()
+            attempt["status"] = "timeout" if "timeout" in message.casefold() else ("http_error" if is_transport else "adapter_error")
             attempt["failure_reason"] = ("provider_rate_or_quota" if code == 429 else
-                "provider_server_error" if code is not None and code >= 500 else type(exc).__name__)
+                "provider_server_error" if code is not None and code >= 500 else classified_type)
+            history_after_error = self.response_history
+            if isinstance(history_after_error, list) and len(history_after_error) > start:
+                meta = history_after_error[-1]
+                if isinstance(meta, dict):
+                    attempt["response_metadata"] = {
+                        key: meta.get(key) for key in (
+                            "finish_reason", "message_keys", "prompt_tokens",
+                            "completion_tokens", "reasoning_present",
+                            "reasoning_chars", "refusal_present", "requested_model",
+                            "response_model",
+                        )
+                    }
             reason = ("provider rate/quota error" if code == 429 else
                 "provider server error" if code is not None and code >= 500 else
-                "provider/network/protocol error")
-            abort = ProviderAbort(f"{reason}; stopped after {self.requests} requests ({type(exc).__name__})")
-            abort.error_type = type(exc).__name__
+                "provider/network/protocol error" if is_transport else "provider response adapter error")
+            abort = ProviderAbort(f"{reason}; stopped after {self.requests} requests ({classified_type})")
+            abort.error_type = classified_type
             abort.error_message = str(exc)
-            abort.stage = "http" if code is not None or "timeout" in message.casefold() or "connection" in message.casefold() else (
+            abort.stage = "http" if is_transport else (
                 "json_parse" if isinstance(exc, (ValueError, json.JSONDecodeError)) and
                 any(word in message.casefold() for word in ("json", "decode", "expecting value", "unterminated"))
                 else "adapter"
