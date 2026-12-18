@@ -1,17 +1,19 @@
-"""SQLite-backed append-only persistence for Covenant audit events.
+"""SQLite-backed append-only Covenant audit events and external checkpoints.
 
-This is an integrity aid, not a tamper-proof store. A party able to alter the
-database and its schema can rewrite local history; independent signed
-checkpoints are required to detect whole-database replacement.
+SQLite triggers block ordinary application UPDATE/DELETE operations. They are
+not a security boundary against a database owner. HMAC checkpoints detect a
+rewritten local history only when the signing key and checkpoint are kept
+outside the database writer's control.
 """
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import sqlite3
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping
+from typing import Any, Dict, List, Mapping
 
 
 _FIELDS = (
@@ -28,8 +30,23 @@ def _canonical(value: Mapping[str, Any]) -> bytes:
     ).encode("utf-8")
 
 
+def _checkpoint_payload(session_id: str, sequence: int, head_hash: str) -> bytes:
+    return _canonical({
+        "schema": "sentience.covenant.checkpoint.v1",
+        "session_id": session_id,
+        "audit_sequence": sequence,
+        "head_hash": head_hash,
+    })
+
+
 class SQLiteAuditStore:
-    """Persist audit events and verify their per-session hash chain."""
+    """Persist audit events and verify hash chains against optional HMAC anchors.
+
+    The caller supplies a secret key and must store the returned checkpoint in
+    an independent system (for example, a separately administered service).
+    Storing both key and checkpoint beside this SQLite file defeats the trust
+    boundary. HMAC provides authenticity, not confidentiality or availability.
+    """
 
     def __init__(self, path: str) -> None:
         if not isinstance(path, str) or not path.strip():
@@ -69,7 +86,7 @@ class SQLiteAuditStore:
         encoded = _canonical(safe).decode("utf-8")
         with self._connection:
             previous = self._connection.execute(
-                "SELECT audit_sequence, event_json FROM covenant_audit_events "
+                "SELECT audit_sequence FROM covenant_audit_events "
                 "WHERE session_id=? ORDER BY audit_sequence DESC LIMIT 1",
                 (safe["session_id"],),
             ).fetchone()
@@ -97,14 +114,61 @@ class SQLiteAuditStore:
                 return False
             if event.get("previous_event_hash") != previous_hash:
                 return False
-            body = {field: event[field] for field in _FIELDS if field != "event_hash"}
-            expected_hash = hashlib.sha256(
-                bytes.fromhex(previous_hash) + _canonical(body)
-            ).hexdigest()
+            try:
+                body = {field: event[field] for field in _FIELDS if field != "event_hash"}
+                expected_hash = hashlib.sha256(
+                    bytes.fromhex(previous_hash) + _canonical(body)
+                ).hexdigest()
+            except (KeyError, TypeError, ValueError):
+                return False
             if event.get("event_hash") != expected_hash:
                 return False
             previous_hash = expected_hash
         return True
+
+    def create_hmac_checkpoint(self, session_id: str, key: bytes) -> Dict[str, Any]:
+        """Create an HMAC checkpoint; caller must anchor it outside this DB."""
+        if not isinstance(key, bytes) or len(key) < 32:
+            raise ValueError("checkpoint key must contain at least 32 bytes")
+        if not self.verify(session_id):
+            raise ValueError("cannot checkpoint an invalid audit chain")
+        events = self.events(session_id)
+        if not events:
+            raise ValueError("cannot checkpoint an empty audit session")
+        head = events[-1]
+        payload = _checkpoint_payload(session_id, head["audit_sequence"], head["event_hash"])
+        signature = hmac.new(key, payload, hashlib.sha256).hexdigest()
+        return {
+            "schema": "sentience.covenant.checkpoint.v1",
+            "session_id": session_id,
+            "audit_sequence": head["audit_sequence"],
+            "head_hash": head["event_hash"],
+            "hmac_sha256": signature,
+        }
+
+    def verify_hmac_checkpoint(
+        self, session_id: str, checkpoint: Mapping[str, Any], key: bytes
+    ) -> bool:
+        """Verify chain and compare its head to an independently stored anchor."""
+        if not isinstance(key, bytes) or len(key) < 32:
+            raise ValueError("checkpoint key must contain at least 32 bytes")
+        if not isinstance(checkpoint, Mapping):
+            return False
+        if checkpoint.get("schema") != "sentience.covenant.checkpoint.v1":
+            return False
+        if checkpoint.get("session_id") != session_id or not self.verify(session_id):
+            return False
+        events = self.events(session_id)
+        if not events:
+            return False
+        head = events[-1]
+        if checkpoint.get("audit_sequence") != head["audit_sequence"]:
+            return False
+        if not hmac.compare_digest(str(checkpoint.get("head_hash", "")), head["event_hash"]):
+            return False
+        payload = _checkpoint_payload(session_id, head["audit_sequence"], head["event_hash"])
+        expected = hmac.new(key, payload, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(str(checkpoint.get("hmac_sha256", "")), expected)
 
     def close(self) -> None:
         self._connection.close()
