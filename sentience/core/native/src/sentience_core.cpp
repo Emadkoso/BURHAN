@@ -978,10 +978,25 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
                        (last_pred_.exp_passable &&
                         (last_pred_.exp_x != obs.pos_x || last_pred_.exp_y != obs.pos_y) &&
                         last_pred_.action < SENTIENCE_ACTION_WAIT);
+        bool predicted_cell_directly_observed = false;
+        if (obs.visible_cells && obs.visible_cell_count > 0) {
+            for (int32_t i = 0; i < obs.visible_cell_count; ++i) {
+                if (obs.visible_cells[i].x == last_pred_.exp_x &&
+                    obs.visible_cells[i].y == last_pred_.exp_y) {
+                    predicted_cell_directly_observed = true;
+                    break;
+                }
+            }
+        }
         if (blocked) {
             pred_err = 0.8f;
             beliefs_.lower_confidence(last_pred_.exp_x, last_pred_.exp_y, 0.5f);
-            if (last_pred_.used_source_id >= 0) {
+            /* Avoid counting the same contradiction twice when the direct map
+               update below will process it. In the no-memory ablation, the
+               candidate map is cleared before that update, so feedback remains
+               the only available source of contradiction evidence. */
+            if (last_pred_.used_source_id >= 0 &&
+                (config_.reserved[0] != 0 || !predicted_cell_directly_observed)) {
                 beliefs_.contradict_source(last_pred_.used_source_id);
                 ++false_trust_count_;
             }
