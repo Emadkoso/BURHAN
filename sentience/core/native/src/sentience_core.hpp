@@ -197,6 +197,7 @@ public:
     FlatCoordMap<BeliefCell> cells;
     /* Non-consolidated cache of direct hard-obstacle observations. */
     FlatCoordMap<uint8_t> safety_obstacles;
+    bool safety_overflow_ = false;
 
 private:
     friend class BrainInstance;
