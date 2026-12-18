@@ -1,3 +1,11 @@
+## Unreleased — Unity NavMesh ground-plane movement repair
+- Send grid destinations on the arena's actual walkable surface (`y=0`) instead of inheriting the NavMeshAgent/capsule pivot height.
+- Restore the reference demo movement speed (4.6 units/s) while retaining the 0.25s cognitive tick.
+- Replace nearest-point acceptance with bounded projection: 0.35m search radius, maximum 0.25m horizontal and 0.15m vertical displacement; reject farther projections as BLOCKED.
+- Emit a compact rejection diagnostic with triangulation vertices, agent state/position, destination, sampled hit, and axis deltas.
+- Update the Unity PlayMode rejection assertion to the canonical projection-rejected reason.
+- Unity Editor PlayMode and six-agent key/goal completion still require execution in Unity 2021.3.45f1; GitHub CI cannot prove physical scene movement.
+
 ## Unreleased — Unity NavMesh target projection diagnostics
 
 - Use each NavMeshAgent's area mask for strict destination projection and the bounded proximity probe.
