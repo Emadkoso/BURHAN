@@ -51,60 +51,126 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
                     return {"entity":"pet","slot":"pet_name","key":"pet_name","value":value,"kind":"correction"}
     return None
 
-def extract_user_fact(text: str, current_fact: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
-    pet = extract_pet_name(text, str(current_fact.get("value")) if current_fact else None)
-    if pet:
-        return pet
+FACT_SCHEMA: Dict[str, Dict[str, Any]] = {}
+
+def register_fact_schema(
+    entity: str,
+    slot: str,
+    *,
+    query_patterns: Tuple[str, ...] = (),
+    assertion_patterns: Tuple[str, ...] = (),
+    correction_patterns: Tuple[str, ...] = (),
+    extractor: Any = None,
+    max_value_length: int = 256,
+) -> None:
+    """Register one typed fact field; extraction and query routing are schema-driven."""
+    entity_key, slot_key = _norm(entity), _norm(slot)
+    if not entity_key or not slot_key:
+        raise ValueError("fact schema entity and slot must be non-empty")
+    if not query_patterns and not extractor and not assertion_patterns:
+        raise ValueError("fact schema requires a query or extraction rule")
+    key = _storage_key(entity_key, slot_key)
+    FACT_SCHEMA[key] = {
+        "entity": entity_key,
+        "slot": slot_key,
+        "query_patterns": tuple(query_patterns),
+        "assertion_patterns": tuple(assertion_patterns),
+        "correction_patterns": tuple(correction_patterns),
+        "extractor": extractor,
+        "max_value_length": int(max_value_length),
+    }
+
+
+# Field definitions live in this registry. Adding a field requires a schema
+# entry, not another branch in the lifecycle or retrieval implementation.
+register_fact_schema(
+    "pet", "pet_name",
+    query_patterns=(
+        r"اسم\s+(?:قطتي|قطتك|حيواني\s+الاليف)",
+        r"\bwhat(?:'s|\s+is)\s+(?:my\s+)?(?:cat|pet)\s+(?:name|called)\b",
+        r"\bwhat(?:'s|\s+is)\s+the\s+name\s+of\s+my\s+(?:cat|pet)\b",
+    ),
+    extractor=extract_pet_name,
+    max_value_length=80,
+)
+register_fact_schema(
+    "archive", "archive_code",
+    query_patterns=(
+        r"\barchive\b.*\b(?:code|identifier|reference)\b",
+        r"\b(?:code|identifier|reference)\b.*\barchive\b",
+    ),
+    assertion_patterns=(
+        r"^remember\s+(?:this\s+)?(?:synthetic\s+)?archive\s+code\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+        r"^(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+    ),
+    correction_patterns=(
+        r"^(?:correction|correct(?:ion)?|update)\s*[:,-]?\s*(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+        r"^(?:the\s+)?correct\s+archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+    ),
+    max_value_length=64,
+)
+register_fact_schema(
+    "archive", "archive_date",
+    query_patterns=(
+        r"\barchive\b.*\bdate\b",
+        r"\bdate\b.*\barchive\b",
+    ),
+)
+
+def _normalize_fact_query(query: str) -> str:
+    import unicodedata
+    lowered = unicodedata.normalize("NFKC", query).lower()
+    lowered = "".join(
+        char for char in lowered
+        if unicodedata.category(char) != "Mn" and char != "\u0640"
+    )
+    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
+    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
+    return lowered
+
+def extract_user_fact(text: str, current_facts: Optional[Dict[str, Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(text, str):
         return None
     raw = text.strip()
-    initial = (
-        r"^remember\s+(?:this\s+)?(?:synthetic\s+)?archive\s+code\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
-        r"^(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
-    )
-    for pattern in initial:
-        match = re.match(pattern, raw, re.I)
-        if match:
-            return {"entity":"archive","slot":"archive_code","key":"archive::archive_code","value":_clean_value(match.group(1)),"kind":"assertion"}
-    if current_fact:
-        for pattern in (
-            r"^(?:correction|correct(?:ion)?|update)\s*[:,-]?\s*(?:the\s+)?archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
-            r"^(?:the\s+)?correct\s+archive\s+code\s+is\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
-        ):
-            match = re.match(pattern, raw, re.I)
-            if match and match.group(1) != str(current_fact.get("value")):
-                return {"entity":"archive","slot":"archive_code","key":"archive::archive_code","value":_clean_value(match.group(1)),"kind":"correction"}
+    if not raw:
+        return None
+    current_facts = current_facts or {}
+    for key, schema in FACT_SCHEMA.items():
+        current = current_facts.get(key)
+        extractor = schema.get("extractor")
+        if callable(extractor):
+            parsed = extractor(raw, str(current.get("value")) if current else None)
+            if parsed:
+                return parsed
+        for kind, field_name in (("assertion", "assertion_patterns"), ("correction", "correction_patterns")):
+            if kind == "correction" and not current:
+                continue
+            for pattern in schema.get(field_name, ()):
+                match = re.match(pattern, raw, flags=re.IGNORECASE)
+                if not match:
+                    continue
+                value = _clean_value(match.group(1))
+                if not value or len(value) > schema["max_value_length"]:
+                    continue
+                if kind == "correction" and value == str(current.get("value")):
+                    continue
+                return {
+                    "entity": schema["entity"],
+                    "slot": schema["slot"],
+                    "key": key,
+                    "value": value,
+                    "kind": kind,
+                }
     return None
 
 def extract_fact_query(query: str) -> Optional[Tuple[str, str]]:
     if not isinstance(query, str):
         return None
-    normalized = re.sub(r"[^a-z0-9_\s]", " ", query.lower())
-    words = set(normalized.split())
-    if "archive" in words:
-        for slot in ("code", "identifier", "reference"):
-            if slot in words:
-                return ("archive", "archive_code")
-        for slot in ("password", "date", "location", "owner", "name"):
-            if slot in words:
-                return ("archive", "archive_" + slot)
-    import unicodedata
-    lowered = unicodedata.normalize("NFKC", query).lower()
-    lowered = "".join(
-        char for char in lowered
-        if unicodedata.category(char) != "Mn" and char != "\\u0640"
-    )
-    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
-    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
-    if any(x in lowered for x in (
-        "اسم قطتي", "اسم قطتك", "اسم حيواني الاليف",
-        "what is my cat name", "what's my cat name",
-        "what is my cat called", "what's my cat called",
-        "what is my pet name", "what's my pet name",
-        "what is the name of my cat", "what's the name of my cat",
-        "what is the name of my pet", "what's the name of my pet",
-    )):
-        return ("pet", "pet_name")
+    normalized = _normalize_fact_query(query)
+    for schema in FACT_SCHEMA.values():
+        for pattern in schema.get("query_patterns", ()):
+            if re.search(pattern, normalized, flags=re.IGNORECASE):
+                return (schema["entity"], schema["slot"])
     return None
 
 class FactLifecycleManager:
@@ -202,9 +268,13 @@ class FactLifecycleManager:
             "value":value,"change_type":change_type}
 
     def observe_user_text(self, text: str, turn_id: str) -> Optional[Dict[str, Any]]:
-        pet = self.current("pet_name")
-        archive = self.current("archive","archive_code")
-        parsed = extract_user_fact(text, pet or archive)
+        current_facts = {
+            key: fact for key, fact in (
+                (key, self.current(schema["entity"], schema["slot"]))
+                for key, schema in FACT_SCHEMA.items()
+            ) if fact is not None
+        }
+        parsed = extract_user_fact(text, current_facts)
         if not parsed:
             return None
         existing = self.current(parsed["entity"], parsed["slot"])
