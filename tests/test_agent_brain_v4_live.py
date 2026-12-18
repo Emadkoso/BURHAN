@@ -332,3 +332,37 @@ def test_precheck_blocked_attempt_is_logged_without_provider_call():
         budgeted([{"role": "user", "content": json.dumps({"current_input": "hello"})}])
     assert budgeted.attempts[0]["status"] == "precheck_blocked"
     assert adapter.response_history == []
+
+def test_budgeted_adapter_preserves_safe_response_metadata_on_adapter_error():
+    from benchmarks.agent_brain_v4_live import BudgetedAdapter, ProviderAbort
+
+    class ClassifiedAdapterError(ValueError):
+        error_type = "truncated_by_length"
+
+    class FailingAdapter:
+        def __init__(self):
+            self.response_history = []
+        def __call__(self, messages):
+            self.response_history.append({
+                "finish_reason": "length",
+                "message_keys": ["content", "reasoning_content"],
+                "prompt_tokens": 20,
+                "completion_tokens": 512,
+                "reasoning_present": True,
+                "reasoning_chars": 900,
+                "refusal_present": False,
+                "requested_model": "offline-fake",
+                "response_model": "offline-fake",
+            })
+            raise ClassifiedAdapterError("provider response ended at length")
+
+    adapter = BudgetedAdapter(FailingAdapter(), max_requests=1, max_tokens=2000, max_output_tokens=512)
+    with pytest.raises(ProviderAbort) as exc:
+        adapter([{"role": "user", "content": "test"}])
+    assert exc.value.error_type == "truncated_by_length"
+    assert exc.value.stage == "adapter"
+    attempt = adapter.attempts[0]
+    assert attempt["status"] == "adapter_error"
+    assert attempt["response_metadata"]["finish_reason"] == "length"
+    assert attempt["response_metadata"]["reasoning_present"] is True
+    assert attempt["response_metadata"]["completion_tokens"] == 512
