@@ -1,3 +1,5 @@
+- Add a reproducible Week 5 synthetic Truth Verifier evaluation harness: 600 cases across balanced and 70/30 cohorts, frozen seed, per-case JSONL, SHA-256 dataset hash, three evidence-confidence-floor sensitivity points, and explicit coverage/decided-accuracy/FPR metrics. Synthetic results are not production accuracy claims.
+
 - Add a Robot Truth Verifier that evaluates multiple normalized cell-reading observations, returns UNKNOWN on credible disagreement or low-confidence readings, and fails closed if non-cell modalities (for example IMU) enter a claim-scoped bundle; the domain adapter must filter modalities before bundling. The shared ABC and EvidenceBundle remain unchanged; add fourteen focused acceptance tests.
 
 - Add an Agent file-content Truth Verifier that compares claims with the latest successful TOOL observation, returns UNKNOWN for missing/failed/low-confidence results, and leaves the shared ABC and EvidenceBundle unchanged; add ten focused adapter tests.
