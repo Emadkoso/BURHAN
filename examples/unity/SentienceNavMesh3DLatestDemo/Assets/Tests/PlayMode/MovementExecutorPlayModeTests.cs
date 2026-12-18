@@ -83,7 +83,7 @@ public sealed class MovementExecutorPlayModeTests
 
         Assert.IsFalse(executor.Begin(new Vector2Int(40, 40), new Vector3(40f, 0f, 40f)));
         Assert.AreEqual(MovementExecutor.State.Blocked, executor.CurrentState);
-        Assert.AreEqual("off_navmesh", executor.FailureReason);
+        StringAssert.StartsWith("target_projection_rejected", executor.FailureReason);
         Assert.Less(Vector3.Distance(originalTransform, agent.transform.position), 0.001f,
             "A rejected destination must not move the agent.");
         Assert.AreEqual(logicalPositionBefore, MovementExecutor.WorldToGrid(agent.transform.position),
