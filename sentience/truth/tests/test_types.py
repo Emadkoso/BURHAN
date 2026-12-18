@@ -63,6 +63,14 @@ def test_evidence_bundle_accepts_supported_domains(domain):
     assert len(bundle.evidence) == 1
 
 
+def test_evidence_bundle_rejects_observation_domain_mismatch():
+    observation = _covenant_observation()
+    observation["domain"] = "npc"
+    evidence = Evidence(observation)
+    with pytest.raises(ValueError, match="does not match bundle domain"):
+        EvidenceBundle([evidence], domain="agent", adapter_id="adapter-1")
+
+
 def test_evidence_bundle_requires_evidence_wrappers_and_adapter_id():
     with pytest.raises(TypeError, match="every evidence item"):
         EvidenceBundle([{"observation_id": "obs"}], "npc", "adapter-1")
