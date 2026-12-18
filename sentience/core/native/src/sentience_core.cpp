@@ -137,6 +137,7 @@ BeliefStore::BeliefStore(const SentienceBudgetConfig& budget)
 void BeliefStore::reset_episode(bool preserve_sources) {
     cells.clear();
     safety_obstacles.clear();
+    safety_overflow_ = false;
     boundary_changed = false;
     if (!preserve_sources) {
         sources_.clear();
@@ -175,6 +176,7 @@ void BeliefStore::support_source(int32_t source_id) noexcept {
 }
 
 bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept {
+    if (safety_overflow_) return false;
     const uint64_t key = pack_coord(x, y);
     const uint8_t* safety_blocked = safety_obstacles.find(key);
     if (safety_blocked && *safety_blocked != 0) return false;
@@ -281,7 +283,21 @@ void BeliefStore::update_from_observation(
             cp.tile_type == SENTIENCE_TILE_PIT ||
             cp.tile_type == SENTIENCE_TILE_UNKNOWN ||
             (cp.tile_type == SENTIENCE_TILE_GATE && cp.gate_open == 0);
-        safety_obstacles.upsert(key) = directly_blocked ? 1u : 0u;
+        if (directly_blocked) {
+            uint8_t* cached = safety_obstacles.find(key);
+            if (cached) {
+                *cached = 1u;
+            } else if (budget_.max_belief_size > 0 &&
+                       safety_obstacles.size() >= static_cast<size_t>(budget_.max_belief_size)) {
+                /* Never discard a hard obstacle silently: latch all movement closed. */
+                safety_overflow_ = true;
+            } else {
+                safety_obstacles.upsert(key) = 1u;
+            }
+        } else {
+            uint8_t* cached = safety_obstacles.find(key);
+            if (cached) *cached = 0u;
+        }
 
         /* Handle sign claims only when trust processing is enabled. */
         if (!budget_.lite_mode && !budget_.reserved[1] && cp.has_sign_claim && cp.sign_source_id >= 0) {
@@ -983,6 +999,7 @@ void BrainInstance::observe(const SentienceObservationInput& obs, bool evaluate_
     if (config_.reserved[0] != 0) {
         beliefs_.cells.clear();
         beliefs_.safety_obstacles.clear();
+        beliefs_.safety_overflow_ = false;
         beliefs_.boundary_changed = true;
         navigator_.cached_path.clear();
         navigator_.cached_path_index = 0;
