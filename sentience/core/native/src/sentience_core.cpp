@@ -181,6 +181,8 @@ bool BeliefStore::is_passable(int32_t x, int32_t y, bool has_key) const noexcept
     const BeliefCell* c = cells.find(key);
     /* Fail closed: absent or explicitly unknown cells are not traversable. */
     if (!c || c->tile_type == SENTIENCE_TILE_UNKNOWN) return false;
+    /* Low-confidence claims are evidence candidates, never traversable space. */
+    if (c->source_type == 1 && c->confidence < 0.45f) return false;
     if (c->tile_type == SENTIENCE_TILE_WALL || c->tile_type == SENTIENCE_TILE_PIT) return false;
     if (c->tile_type == SENTIENCE_TILE_DOOR && !has_key) return false;
     if (c->tile_type == SENTIENCE_TILE_GATE && !c->gate_open) return false;
@@ -285,21 +287,22 @@ void BeliefStore::update_from_observation(
         if (!budget_.lite_mode && !budget_.reserved[1] && cp.has_sign_claim && cp.sign_source_id >= 0) {
             SourceTrust& st = ensure_source(cp.sign_source_id);
             st.claims_made += 1;
-            if (st.trust_score >= 0.45f) {
-                uint64_t skey = pack_coord(cp.sign_x, cp.sign_y);
-                BeliefCell* existing = cells.find(skey);
-                if (!existing || existing->source_type == 1) {
-                    bool sinserted = false;
-                    BeliefCell& sc = cells.upsert(skey, &sinserted);
-                    sc.x = cp.sign_x;
-                    sc.y = cp.sign_y;
-                    sc.tile_type = cp.sign_kind;
-                    sc.source_type = 1;
-                    sc.sign_source_id = cp.sign_source_id;
-                    sc.first_seen_step = sinserted ? step : sc.first_seen_step;
-                    sc.last_seen_step = step;
-                    sc.confidence = st.trust_score;
-                }
+            /* Retain even low-trust claims as non-traversable candidates so a later
+               direct observation can calibrate the source. is_passable() fails closed
+               while the candidate confidence is below the acceptance threshold. */
+            uint64_t skey = pack_coord(cp.sign_x, cp.sign_y);
+            BeliefCell* existing = cells.find(skey);
+            if (!existing || existing->source_type == 1) {
+                bool sinserted = false;
+                BeliefCell& sc = cells.upsert(skey, &sinserted);
+                sc.x = cp.sign_x;
+                sc.y = cp.sign_y;
+                sc.tile_type = cp.sign_kind;
+                sc.source_type = 1;
+                sc.sign_source_id = cp.sign_source_id;
+                sc.first_seen_step = sinserted ? step : sc.first_seen_step;
+                sc.last_seen_step = step;
+                sc.confidence = st.trust_score;
             }
         }
     }
