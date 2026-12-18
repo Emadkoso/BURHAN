@@ -775,51 +775,98 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     const BeliefStore& beliefs,
     int32_t step,
     bool has_key,
-    const AntiStuckMonitor& anti_stuck
+    const AntiStuckMonitor& anti_stuck,
+    int32_t goal_x,
+    int32_t goal_y,
+    bool has_goal
 ) {
     PlanOutput out;
     out.algorithm = SENTIENCE_ALGO_BFS;
     out.replanned = true;
 
-    int32_t max_nodes = budget_.max_nodes_expanded_per_tick > 0 ? budget_.max_nodes_expanded_per_tick : 200;
+    const int32_t max_nodes = budget_.max_nodes_expanded_per_tick > 0
+                                  ? budget_.max_nodes_expanded_per_tick
+                                  : 200;
     next_search_gen();
     bfs_queue_.clear();
 
-    uint64_t start_key = pack_coord(start_x, start_y);
-    SearchSlot& s_start = get_slot(start_key);
-    s_start.closed = 1;
+    const uint64_t start_key = pack_coord(start_x, start_y);
+    SearchSlot& start_slot = get_slot(start_key);
+    start_slot.closed = 1;
+    start_slot.g = 0.0f;
     bfs_queue_.push_back(start_key);
 
+    uint64_t best_frontier = 0;
+    float best_frontier_h = std::numeric_limits<float>::infinity();
+    float best_frontier_depth = std::numeric_limits<float>::infinity();
     size_t q_head = 0;
     int32_t nodes = 0;
+
     while (q_head < bfs_queue_.size() && nodes < max_nodes) {
-        uint64_t curr = bfs_queue_[q_head++];
+        const uint64_t curr = bfs_queue_[q_head++];
         ++nodes;
-        int32_t cx, cy;
+        int32_t cx = 0, cy = 0;
         unpack_coord(curr, cx, cy);
+        const SearchSlot& curr_slot = get_slot(curr);
+        const float depth = curr_slot.g;
+        bool touches_unknown = false;
 
         for (int d = 0; d < 4; ++d) {
-            int32_t nx = cx + DIRS[d][0];
-            int32_t ny = cy + DIRS[d][1];
-            uint64_t nkey = pack_coord(nx, ny);
+            const int32_t nx = cx + DIRS[d][0];
+            const int32_t ny = cy + DIRS[d][1];
+            const uint64_t nkey = pack_coord(nx, ny);
             const BeliefCell* bcell = beliefs.get(nx, ny);
-            /* Unknown frontiers are information targets, not executable moves.
-               The host must provide a fresh observation before they become traversable. */
-            if (!bcell) continue;
+
+            if (!bcell) {
+                if (!anti_stuck.is_blacklisted(nx, ny, step)) {
+                    touches_unknown = true;
+                }
+                continue;
+            }
+
             const SearchSlot* existing = peek_slot(nkey);
-            if (existing && existing->closed) continue;
-            if (!beliefs.is_passable(nx, ny, has_key)) continue;
+            if ((existing && existing->closed) ||
+                anti_stuck.is_blacklisted(nx, ny, step) ||
+                !beliefs.is_passable(nx, ny, has_key)) {
+                continue;
+            }
 
             SearchSlot& nslot = get_slot(nkey);
             nslot.closed = 1;
             nslot.parent = curr;
             nslot.has_parent = 1;
+            nslot.g = depth + 1.0f;
             bfs_queue_.push_back(nkey);
+        }
+
+        /* A frontier is the last known-safe cell before unknown space.
+           Move to that known cell; never emit the unknown neighbor as an action. */
+        if (touches_unknown && curr != start_key) {
+            const float h = has_goal
+                ? static_cast<float>(std::abs(cx - goal_x) + std::abs(cy - goal_y))
+                : 0.0f;
+            if (h < best_frontier_h ||
+                (h == best_frontier_h && depth < best_frontier_depth)) {
+                best_frontier = curr;
+                best_frontier_h = h;
+                best_frontier_depth = depth;
+            }
         }
     }
 
     total_nodes_expanded += nodes;
     out.nodes_expanded = nodes;
+    if (q_head < bfs_queue_.size()) out.info_loss = true;
+
+    if (best_frontier != 0) {
+        reconstruct_path(start_key, best_frontier);
+        if (cached_path.size() >= 2) {
+            out.found = true;
+            out.has_next = true;
+            out.next_x = cached_path[1].x;
+            out.next_y = cached_path[1].y;
+        }
+    }
     return out;
 }
 
@@ -1136,7 +1183,8 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         }
         if (!plan_res.has_next) {
             auto bfs_res = navigator_.find_frontier_bfs(
-                obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_
+                obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_,
+                obs.goal_x, obs.goal_y, obs.has_goal != 0
             );
             plan_res.nodes_expanded += bfs_res.nodes_expanded;
             if (bfs_res.has_next) {
