@@ -2,12 +2,12 @@ import ast
 import json
 from pathlib import Path
 
-from sentience.truth.evaluation.adversarial_generator import (
+from burhan.truth.evaluation.adversarial_generator import (
     FAMILY_COUNTS,
     SEED,
     generate,
 )
-from sentience.truth.evaluation.adversarial_labels import derive_manifest
+from burhan.truth.evaluation.adversarial_labels import derive_manifest
 
 
 def test_generator_isolated_from_verifier_and_expected_labels():
