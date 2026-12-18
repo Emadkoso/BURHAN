@@ -1,0 +1,70 @@
+name: Agent Brain V4 Cerebras Diagnostic Pilot
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_live_run:
+        description: "Explicitly authorize the bounded live Cerebras pilot (max 20 requests / 15,000 conservative tokens)"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  v4-diagnostic-pilot:
+    if: ${{ inputs.confirm_live_run == true }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install BURHAN and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7.0"
+
+      - name: Validate V4 runner offline
+        run: |
+          python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py tests/test_agent_brain_v4_live.py
+          python - <<'PY'
+          from benchmarks.agent_brain_v4_core import generate_scenarios
+          from benchmarks.agent_brain_v4_live import select_scenarios
+          chosen = select_scenarios(generate_scenarios(20261218), pilot=True)
+          assert len(chosen) == 2
+          assert {item.query_type for item in chosen} == {"exact_short", "long_paraphrased"}
+          print("Offline pilot selection validated: one short and one long query.")
+          PY
+
+      - name: Run strictly bounded V4 Cerebras pilot
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        run: |
+          test -n "$CEREBRAS_API_KEY" || { echo "Repository Actions secret CEREBRAS_API_KEY is missing."; exit 1; }
+          python benchmarks/agent_brain_v4_live.py \
+            --confirm-live-run \
+            --pilot \
+            --repetitions 1 \
+            --seed 20261218 \
+            --model "qwen-3.8-27b" \
+            --base-url "https://api.cerebras.ai/v1" \
+            --temperature 0 \
+            --max-requests 20 \
+            --max-tokens 15000 \
+            --max-output-tokens 256 \
+            --request-delay-seconds 1.0 \
+            --output agent-brain-v4-cerebras-pilot.json
+
+      - name: Upload V4 diagnostic report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-agent-brain-v4-cerebras-pilot
+          path: agent-brain-v4-cerebras-pilot.json
+          if-no-files-found: warn
+          retention-days: 30
