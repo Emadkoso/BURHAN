@@ -47,6 +47,14 @@ def _redact_model_error_detail(value: Any, limit: int = 500) -> str:
     detail = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[REDACTED]", detail)
     return detail[:limit]
 
+class ModelResponseError(ValueError):
+    """Classified provider response error; message contains no raw payload."""
+
+    def __init__(self, error_type: str, message: str) -> None:
+        super().__init__(message)
+        self.error_type = error_type
+
+
 class OpenAICompatibleChatAdapter:
     """Standard-library adapter for OpenAI-compatible chat-completions APIs."""
 
@@ -166,17 +174,26 @@ class OpenAICompatibleChatAdapter:
                         "Model endpoint connection failed: %s"
                         % _redact_model_error_detail(exc.reason)
                     )
-        # Keep only non-secret response metadata needed for reproducibility.
+        # Keep only sanitized response metadata. Never persist reasoning text or raw payloads.
         usage = data.get("usage") if isinstance(data, dict) else None
+        choices_meta = data.get("choices") if isinstance(data, dict) else None
+        first_choice_meta = choices_meta[0] if isinstance(choices_meta, list) and choices_meta else {}
+        message_meta = first_choice_meta.get("message") if isinstance(first_choice_meta, dict) else {}
+        message_meta = message_meta if isinstance(message_meta, dict) else {}
+        reasoning_meta = message_meta.get("reasoning_content", message_meta.get("reasoning"))
+        refusal_meta = message_meta.get("refusal")
         self.response_history.append({
             "requested_model": self.model,
             "response_model": data.get("model") if isinstance(data, dict) else None,
             "usage": usage if isinstance(usage, dict) else None,
+            "prompt_tokens": usage.get("prompt_tokens") if isinstance(usage, dict) else None,
+            "completion_tokens": usage.get("completion_tokens") if isinstance(usage, dict) else None,
             "id": data.get("id") if isinstance(data, dict) else None,
-            "finish_reason": (
-                data.get("choices", [{}])[0].get("finish_reason")
-                if isinstance(data, dict) and data.get("choices") else None
-            ),
+            "finish_reason": first_choice_meta.get("finish_reason") if isinstance(first_choice_meta, dict) else None,
+            "message_keys": sorted(str(key) for key in message_meta.keys()),
+            "reasoning_present": isinstance(reasoning_meta, str) and bool(reasoning_meta.strip()),
+            "reasoning_chars": len(reasoning_meta) if isinstance(reasoning_meta, str) else 0,
+            "refusal_present": bool(refusal_meta),
             "temperature": self.temperature,
             "max_tokens": self.max_tokens,
         })
@@ -234,9 +251,17 @@ class OpenAICompatibleChatAdapter:
                 "tool_call": {"name": legacy.get("name"), "arguments": arguments},
             }, ensure_ascii=False)
 
+        if message.get("refusal"):
+            raise ModelResponseError("refusal", "Provider returned a refusal without usable text content")
+        finish_reason = choices[0].get("finish_reason") if isinstance(choices[0], dict) else None
+        if finish_reason == "length":
+            raise ModelResponseError(
+                "truncated_by_length",
+                "Provider response ended at finish_reason=length without usable text or tool calls",
+            )
         if content is None or content == "":
-            raise ValueError("Model response has neither text content nor a tool call")
-        raise ValueError("Model response content must be text")
+            raise ModelResponseError("empty_response", "Provider returned empty message content and no tool call")
+        raise ModelResponseError("malformed_payload", "Provider message content must be text or a supported content-part list")
 
 
 @dataclass
