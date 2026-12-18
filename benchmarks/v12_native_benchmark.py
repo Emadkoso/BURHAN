@@ -2,7 +2,7 @@
 
 import time
 import resource
-from sentience.native_bridge import NativeBatchRunner
+from burhan.native_bridge import NativeBatchRunner
 
 
 def run_benchmark(npc_count: int, ticks: int, lite_mode: bool, use_cached_fast: bool) -> dict:

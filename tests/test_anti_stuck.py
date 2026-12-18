@@ -1,4 +1,4 @@
-from sentience.anti_stuck import AntiStuckMonitor
+from burhan.anti_stuck import AntiStuckMonitor
 
 
 def test_detects_stall_and_triggers_escape():

@@ -1,10 +1,10 @@
-# SENTIENCE v1.5 API Reference
+# BURHAN v1.5 API Reference
 
 ## ملخص بالعربية
 
 يوثق هذا المرجع واجهات Python والأنواع الأساسية والجسر الأصلي. تعتمد القرارات على مدخلات اللعبة؛ وتظل الحركة والتحقق من الأفعال مسؤولية اللعبة.
 
-Zero-dependency cognitive SDK (`sentience`). Works locally with Python 3.9+ standard library only.
+Zero-dependency cognitive SDK (`burhan`). Works locally with Python 3.9+ standard library only.
 
 ## Beginner API: `Brain(personality="neutral")`
 
@@ -16,7 +16,7 @@ The beginner-friendly deterministic API accepts text events:
   not execute movement or game actions.
 - `audit_trail() -> list` returns detached, ordered decision records.
 
-`from sentience import Brain, observe, think, act` also exposes functional
+`from burhan import Brain, observe, think, act` also exposes functional
 wrappers. The quickstart's rule policy is deliberately small and offline; it
 does not interpret arbitrary natural language.
 
@@ -47,12 +47,12 @@ does not interpret arbitrary natural language.
 - **`step_all(observations: Dict[str, WorldObservation], tick: int)`**: Runs full `brain.step()` on scheduled buckets or whenever a critical event, route-relevant observation change, goal change, or low-energy cache decision occurs; reuses valid cached A* paths otherwise.
 
 ### Native C++17 Bridge
-- Build the shared library with `make -C sentience/core/native`.
+- Build the shared library with `make -C burhan/core/native`.
 - **`NativeNPCBrain(seed=0, max_energy=100.0, budget=None, lite_mode=False)`**: Uses the C++ core through the C ABI and Python `ctypes`.
 - **`step(obs, use_cached_fast=False)`**: Requests a cached continuation when enabled. The native core falls back to a full step if the goal, energy-critical state, action event, or visible route-relevant map changes invalidate that continuation.
 - **`NativeBatchRunner(count, seed_base=0, lite_mode=False, cells_per_npc=49)`**: Steps a fixed crowd with batch or frame-sliced calls.
 
-### Data Contracts (`sentience.types`)
+### Data Contracts (`burhan.types`)
 - **`WorldObservation(step, position, energy, max_energy, visible_cells, last_action_event="none", last_damage=0.0, active_goal=None, has_key=False, goal_reached=False)`**
 - **`CellPerception(x, y, tile_type="empty", overlay=None, sign_claim=None, sign_source=None, hazard_damage=None, relay_active=None, gate_open=None)`**
 - **`NPCCommand(action, target, intent_reason, confidence, stress, is_escaping_stuck, algorithm_used, nodes_expanded, tick_time_ms, subgoal, info_loss)`**

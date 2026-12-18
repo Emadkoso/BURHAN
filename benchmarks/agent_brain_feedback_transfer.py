@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from sentience import UniversalAgentBrain
+from burhan import UniversalAgentBrain
 
 DOMAINS = {
     "cooling": {

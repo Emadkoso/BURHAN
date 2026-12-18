@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from sentience import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 
 CONDITIONS = ("sentience_agent_brain", "raw_model_agent")

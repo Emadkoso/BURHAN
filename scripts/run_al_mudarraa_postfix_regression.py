@@ -9,10 +9,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sentience.truth import Claim, Evidence, EvidenceBundle, TruthVerdict
-from sentience.truth.npc import NPCTruthVerifier
-from sentience.truth.agent import AgentTruthVerifier
-from sentience.truth.robot import RobotTruthVerifier
+from burhan.truth import Claim, Evidence, EvidenceBundle, TruthVerdict
+from burhan.truth.npc import NPCTruthVerifier
+from burhan.truth.agent import AgentTruthVerifier
+from burhan.truth.robot import RobotTruthVerifier
 
 ROOT = Path("artifacts/al_mudarraa_v1")
 OUT = Path("artifacts/al_mudarraa_postfix_regression")

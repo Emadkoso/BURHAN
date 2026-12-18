@@ -1,4 +1,4 @@
-# SENTIENCE Architecture
+# BURHAN Architecture
 
 **Status:** repository architecture reference. See [Project Status](PROJECT_STATUS.md) for the current evidence baseline.
 
@@ -9,7 +9,7 @@
 ## System map
 
 ```text
-                         SENTIENCE
+                         BURHAN
                              |
               +--------------+--------------+
               |                             |
@@ -53,7 +53,7 @@ World observation
 
 Important boundaries:
 
-- SENTIENCE proposes an action; it does not own game physics, movement, collision, animation, combat, or permissions.
+- BURHAN proposes an action; it does not own game physics, movement, collision, animation, combat, or permissions.
 - The game must report actual execution outcomes. An accepted request is not a completed action.
 - AL-MIZAN evaluates supplied evidence/provenance metadata. It does not independently prove that a source or claim is objectively true.
 - The C# SemanticMemoryStore is bounded, structured, and in-process. It is not a multilingual vector store, and this store currently has no serialization contract. Do not describe its facts as persistent across process restarts.
@@ -76,7 +76,7 @@ AL-MIZAN is integrated into the Python NPCBrain evidence-assessment path. It pro
 ```text
 Game / host application
   -> observations and authenticated context
-  -> SENTIENCE runtime
+  -> BURHAN runtime
   -> proposed decision / tool request
   -> host policy, validation, approval and executor
   -> actual outcome and feedback

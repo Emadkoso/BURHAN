@@ -1,6 +1,6 @@
-# SENTIENCE for GPT — local prototype
+# BURHAN for GPT — local prototype
 
-A local chat UI that wraps a host-provided LLM with SENTIENCE UniversalAgentBrain and persistent TII memory.
+A local chat UI that wraps a host-provided LLM with BURHAN UniversalAgentBrain and persistent TII memory.
 
 ## Provider configuration
 
@@ -41,7 +41,7 @@ python -m apps.sentience_gpt.server
 
 Open http://127.0.0.1:8765.
 
-The app uses only the Python standard library plus SENTIENCE's existing package unless optional local embeddings are configured. Memory is persisted beneath `apps/sentience_gpt/data/` and isolated by a random browser session identifier.
+The app uses only the Python standard library plus BURHAN's existing package unless optional local embeddings are configured. Memory is persisted beneath `apps/sentience_gpt/data/` and isolated by a random browser session identifier.
 
 ## Safety and deployment boundary
 

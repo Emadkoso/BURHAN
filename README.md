@@ -1,9 +1,9 @@
-# SENTIENCE (v1.7.0)
+# BURHAN — The Evidence Kernel (v2.0.0)
 
-**Release notes:** [v1.7.0](release/v1.7.0.md)
+**Release notes:** [v2.0.0](release/v2.0.0.md)
 **Local cognitive runtime for game NPCs and structured agents.**
 
-SENTIENCE adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Your game or application remains responsible for validating and executing actions.
+BURHAN adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Your game or application remains responsible for validating and executing actions.
 
 ## Install
 
@@ -16,13 +16,13 @@ python -m pip install "git+https://github.com/Emadkoso/Npc-brain-.git@main"
 ## Run in seconds
 
 ```bash
-python -c "from sentience.quickstart import run_demo; print(run_demo())"
+python -c "from burhan.quickstart import run_demo; print(run_demo())"
 ```
 
 Expected result:
 
 ```text
-SENTIENCE quickstart: PASS (3/3); checks: deception-feedback, temporal-memory, decision-audit
+BURHAN quickstart: PASS (3/3); checks: deception-feedback, temporal-memory, decision-audit
 ```
 
 The quickstart runs locally, uses only the Python standard library, and requires no API key. It is a smoke demonstration—not the Spy Navigation benchmark and not a claim of 78/100 navigation performance.
@@ -30,7 +30,7 @@ The quickstart runs locally, uses only the Python standard library, and requires
 ## Use the NPC runtime
 
 ```python
-from sentience import NPCBrain
+from burhan import NPCBrain
 
 brain = NPCBrain(ticks_per_game_day=86400, seed=0)
 # Adapt your game's structured observations to the NPC runtime.
@@ -69,11 +69,11 @@ Compound partial-truth claims, context-shift detection, source authenticity, aut
 
 ## Evidence and limitations
 
-Benchmark results are workload-specific. The reported synthetic Spy Navigation comparison (78/100 for SENTIENCE versus 62/100 for Smart A*) is not a general performance guarantee. Trust-calibration results are episode-level threshold outcomes, not a universal source-trust accuracy score. Live-LLM acceptance and real-hardware safety certification have not been established.
+Benchmark results are workload-specific. The reported synthetic Spy Navigation comparison (78/100 for BURHAN versus 62/100 for Smart A*) is not a general performance guarantee. Trust-calibration results are episode-level threshold outcomes, not a universal source-trust accuracy score. Live-LLM acceptance and real-hardware safety certification have not been established.
 
 ## Covenant reference implementation status
 
-`sentience/covenant.py` is a **partial Python reference implementation**, not the completed Covenant ABI or a production execution-control system. It records observations and decision proposals, checks configured provenance conditions, and can persist audit-event metadata through the optional `SQLiteAuditStore`.
+`burhan/covenant.py` is a **partial Python reference implementation**, not the completed Covenant ABI or a production execution-control system. It records observations and decision proposals, checks configured provenance conditions, and can persist audit-event metadata through the optional `SQLiteAuditStore`.
 
 A returned `ALLOW` verdict means only that the configured provenance checks passed for that proposal. It does **not** establish semantic truth, calibrated trust, action safety, policy compliance beyond the checks actually implemented, or authorization to execute the action. The host application remains responsible for its own validation and execution controls.
 
@@ -81,4 +81,4 @@ SQLite persistence and hash-chain verification after reopening are implemented, 
 
 ## License and services
 
-SENTIENCE follows an **open-source + paid-services** business model. The root project and Python package declare MIT for project-owned materials, while third-party components and separately noticed files retain their own terms. Important: the Unity package currently contains a separate proprietary notice whose relationship to the root MIT grant and historical grants remains unresolved; do not assume the entire repository or Unity package is uniformly open source until the rights review is complete. Planned paid services include integration, custom adapters, engineering, maintenance/support, training, and consulting—not exclusive access to MIT-covered code. Services are not yet commercially launched. See [LICENSE](LICENSE), [NOTICE](NOTICE), [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md), [Service Intake Checklist](docs/SERVICE_INTAKE_CHECKLIST.md), [Service Scope Template](docs/SERVICE_SCOPE_TEMPLATE.md), and [Rights Audit](docs/RIGHTS_AUDIT.md).
+BURHAN follows an **open-source + paid-services** business model. The root project and Python package declare MIT for project-owned materials, while third-party components and separately noticed files retain their own terms. Important: the Unity package currently contains a separate proprietary notice whose relationship to the root MIT grant and historical grants remains unresolved; do not assume the entire repository or Unity package is uniformly open source until the rights review is complete. Planned paid services include integration, custom adapters, engineering, maintenance/support, training, and consulting—not exclusive access to MIT-covered code. Services are not yet commercially launched. See [LICENSE](LICENSE), [NOTICE](NOTICE), [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md), [Service Intake Checklist](docs/SERVICE_INTAKE_CHECKLIST.md), [Service Scope Template](docs/SERVICE_SCOPE_TEMPLATE.md), and [Rights Audit](docs/RIGHTS_AUDIT.md).

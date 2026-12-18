@@ -1,4 +1,4 @@
-from sentience.homeostasis import HomeostasisController
+from burhan.homeostasis import HomeostasisController
 
 
 def test_low_energy_doubles_hazard_multiplier():

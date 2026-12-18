@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from sentience.brain import NPCBrain
-from sentience.types import BudgetConfig, NPCCommand, WorldObservation
+from burhan.brain import NPCBrain
+from burhan.types import BudgetConfig, NPCCommand, WorldObservation
 
 
 class SentienceFullAgent:

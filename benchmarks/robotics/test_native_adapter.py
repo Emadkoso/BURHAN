@@ -1,5 +1,5 @@
-from sentience.native_bridge import NativeNPCBrain
-from sentience.types import ActionType, BudgetConfig, CellPerception, WorldObservation
+from burhan.native_bridge import NativeNPCBrain
+from burhan.types import ActionType, BudgetConfig, CellPerception, WorldObservation
 
 
 def test_native_brain_ingests_full_grid_and_does_not_step_into_known_wall():
@@ -89,7 +89,7 @@ def test_memory_pressure_never_allows_a_directly_observed_wall():
 
 
 def test_memory_ablation_discards_prior_belief_frame():
-    from sentience.types import BudgetConfig
+    from burhan.types import BudgetConfig
     width = height = 4
     brain = NativeNPCBrain(seed=23, budget=BudgetConfig(max_belief_size=100, enable_memory=False))
     try:
@@ -116,8 +116,8 @@ def test_memory_ablation_discards_prior_belief_frame():
 
 
 def test_trust_ablation_flag_is_independent_of_memory_flag():
-    from sentience.native_bridge import _to_c_config
-    from sentience.types import BudgetConfig
+    from burhan.native_bridge import _to_c_config
+    from burhan.types import BudgetConfig
     cfg = _to_c_config(BudgetConfig(enable_memory=True, enable_trust=False))
     assert cfg.reserved[0] == 0
     assert cfg.reserved[1] == 1
@@ -135,7 +135,7 @@ def test_low_trust_open_claim_is_not_traversable_and_direct_contradiction_downgr
         max_nodes_expanded_per_tick=500,
     ))
     try:
-        from sentience.types import SignClaim
+        from burhan.types import SignClaim
         first_frame = []
         for y in range(height):
             for x in range(width):
@@ -236,7 +236,7 @@ def test_known_lethal_hazard_is_not_a_planning_or_cached_path_target():
 
 
 def _calibrated_route_choice(enable_trust_ranking):
-    from sentience.types import SignClaim
+    from burhan.types import SignClaim
 
     width, height = 9, 7
     start, goal = (1, 3), (7, 3)
@@ -327,7 +327,7 @@ def _calibrated_route_choice(enable_trust_ranking):
         del brain
 
 def test_trust_route_ranking_has_an_independent_configuration_flag():
-    from sentience.native_bridge import _to_c_config
+    from burhan.native_bridge import _to_c_config
 
     cfg = _to_c_config(BudgetConfig(
         enable_memory=True, enable_trust=True, enable_trust_ranking=False,

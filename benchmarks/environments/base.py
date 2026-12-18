@@ -6,7 +6,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
-from sentience.types import (
+from burhan.types import (
     ACTION_DELTAS,
     ActionType,
     CellPerception,

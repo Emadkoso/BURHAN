@@ -1,4 +1,4 @@
-from sentience.embodied_sim import DeterministicGridWorld, replay_trace
+from burhan.embodied_sim import DeterministicGridWorld, replay_trace
 
 
 def test_grid_world_host_rejects_obstacles_and_out_of_bounds():

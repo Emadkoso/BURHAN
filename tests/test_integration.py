@@ -6,9 +6,9 @@ from benchmarks.environments.base import GridWorld
 from benchmarks.environments.deception import make_env as make_deception_env
 from benchmarks.metrics import run_episode
 from benchmarks.run_all import make_multi_hop_env, make_stuck_recovery_env
-from sentience.brain import NPCBrain
-from sentience.registry import ToolRegistry
-from sentience.types import ActionType, TileType
+from burhan.brain import NPCBrain
+from burhan.registry import ToolRegistry
+from burhan.types import ActionType, TileType
 
 
 def test_partial_observability_enforced_radius_3():

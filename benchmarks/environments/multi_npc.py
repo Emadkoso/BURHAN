@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from benchmarks.environments.base import GridWorld
-from sentience.types import Coord, TileType
+from burhan.types import Coord, TileType
 
 
 class MultiNPCWorld(GridWorld):

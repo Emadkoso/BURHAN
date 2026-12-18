@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from sentience import (
+from burhan import (
     Decision,
     Evidence,
     KnowledgeNode,

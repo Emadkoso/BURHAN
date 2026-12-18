@@ -3,9 +3,9 @@ requires = ["hatchling>=1.18.0"]
 build-backend = "hatchling.build"
 
 [project]
-name = "sentience-npc"
-version = "1.7.0"
-description = "Open-source cognitive runtime for game NPCs and structured agents, with paid integration and engineering services offered separately."
+name = "burhan"
+version = "2.0.0"
+description = "Burhan — The Evidence Kernel"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}
@@ -60,4 +60,4 @@ head-to-head = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["sentience"]
+packages = ["burhan"]

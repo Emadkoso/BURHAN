@@ -1,16 +1,16 @@
-# SENTIENCE Robotics Benchmark v1.1
+# BURHAN Robotics Benchmark v1.1
 
-This directory contains a reproducible, offline warehouse-grid evaluation of the existing native SENTIENCE NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
+This directory contains a reproducible, offline warehouse-grid evaluation of the existing native BURHAN NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
 
 ## v1.2 Ambiguous Corridor pilot
 
-The reproduce target also runs a separate, preregistered 30-seed Ambiguous Corridor pilot with partial visibility. It compares native SENTIENCE (memory, source calibration, and trust-based route-risk ranking) against a conservative A* frontier baseline. Primary outputs are success rate, hazard violations, and mean steps with failed episodes assigned the fixed action-budget penalty. The pilot does not replace the v1.1 540-episode regression benchmark and does not test ROS 2/Nav2 or physical hardware. See AMBIGUOUS_CORRIDOR_PROTOCOL.md. Results are written to results/ambiguous_corridor.json and results/ambiguous_corridor.md.
+The reproduce target also runs a separate, preregistered 30-seed Ambiguous Corridor pilot with partial visibility. It compares native BURHAN (memory, source calibration, and trust-based route-risk ranking) against a conservative A* frontier baseline. Primary outputs are success rate, hazard violations, and mean steps with failed episodes assigned the fixed action-budget penalty. The pilot does not replace the v1.1 540-episode regression benchmark and does not test ROS 2/Nav2 or physical hardware. See AMBIGUOUS_CORRIDOR_PROTOCOL.md. Results are written to results/ambiguous_corridor.json and results/ambiguous_corridor.md.
 
 ## Final v1.1 evidence
 
 - **540 episodes:** 30 paired seeds across three conventional scenarios and one spoofed/stale occupancy scenario.
-- **Conventional scenarios:** A*, Dijkstra, D* Lite, and SENTIENCE each completed 30/30 tasks in static, dynamic-closure, and repeated-closure grids.
-- **Spoofed occupancy:** D* Lite + Simple Trust recorded 30 blocked-action attempts (one per seed); SENTIENCE full recorded 0. All six systems/variants in this scenario completed 30/30 tasks.
+- **Conventional scenarios:** A*, Dijkstra, D* Lite, and BURHAN each completed 30/30 tasks in static, dynamic-closure, and repeated-closure grids.
+- **Spoofed occupancy:** D* Lite + Simple Trust recorded 30 blocked-action attempts (one per seed); BURHAN full recorded 0. All six systems/variants in this scenario completed 30/30 tasks.
 - **2×2 ablation:** full, no-map-memory, no-source-trust, and neither all recorded 30/30 completions and zero blocked actions. This scenario therefore does **not** establish incremental benefit from memory or trust; fail-closed handling of unknown occupancy is sufficient for this test.
 - **Path quality:** all completed routes had a path-cost / Oracle ratio of 1.0 in this grid workload. This is a narrow deterministic result, not a general optimality guarantee.
 
@@ -20,7 +20,7 @@ The spoofed scenario uses one structured beacon, a calibration claim, then one f
 
 On the recorded GitHub-hosted Linux run:
 
-- SENTIENCE Python integration-path mean: approximately **0.50–0.51 ms**.
+- BURHAN Python integration-path mean: approximately **0.50–0.51 ms**.
 - Native C++17 tick mean: approximately **0.0054–0.0062 ms**.
 - Estimated Python/object/ctypes integration portion: approximately **0.495–0.509 ms**.
 - Wrapper p95 was approximately **0.52–0.55 ms**; native tick p95 approximately **0.010–0.017 ms**.
@@ -49,8 +49,8 @@ These are software safeguards. The host still owns current-sensor validation, ro
 
 - sentience/ground_robot_sim.py: continuous 2-D differential-drive simulator with synthetic LiDAR and a host-side fail-closed safety gate; dynamics are simplified and not physically validated.
 - sentience/embodied_sim.py: deterministic grid-world contract harness; not a physical robot simulator.
-- sentience/native_bridge.py: ctypes bridge to the native C++17 core.
-- sentience/core/native/Makefile and CMakeLists.txt: native build definitions.
+- burhan/native_bridge.py: ctypes bridge to the native C++17 core.
+- burhan/core/native/Makefile and CMakeLists.txt: native build definitions.
 
 ## Reproduction
 

@@ -1,4 +1,4 @@
-# SENTIENCE Project Status and Evidence Baseline
+# BURHAN Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-18  
 **Canonical branch:** `main`  
@@ -12,7 +12,7 @@
 
 ## Product definition
 
-SENTIENCE contains two distinct runtimes:
+BURHAN contains two distinct runtimes:
 
 1. **NPC Brain:** local decision runtime for game NPCs. It processes structured observations and returns proposed decisions; the host game validates and executes actions.
 2. **Universal Agent Brain:** middleware around a model supplied by the host application. It adds persistent TII-backed memory, retrieval, bounded tool orchestration, approval controls, and audit records. It is not itself a language model.
@@ -73,7 +73,7 @@ See [Service Business Model](SERVICE_BUSINESS_MODEL.md), [Commercial Product Pla
 
 ## Claims that are not established
 
-- SENTIENCE is not a standalone language model and has not been shown to outperform general-purpose LLMs.
+- BURHAN is not a standalone language model and has not been shown to outperform general-purpose LLMs.
 - No broad held-out paired live-model evaluation currently establishes that Agent Brain improves a model's general reasoning or task success.
 - A deterministic offline benchmark validates only the runtime contracts it covers, not live provider behavior or autonomous learning.
 - Historical benchmark figures are specific to their source revision, scenarios, hardware, seeds, and methodology; they are not universal performance guarantees.

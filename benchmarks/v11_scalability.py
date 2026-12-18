@@ -11,8 +11,8 @@ import tracemalloc
 from typing import Dict, List
 
 from benchmarks.environments.base import GridWorld
-from sentience import NPCBrain, StaggeredScheduler
-from sentience.types import BudgetConfig, TileType
+from burhan import NPCBrain, StaggeredScheduler
+from burhan.types import BudgetConfig, TileType
 
 
 def _process_rss_kb() -> float:

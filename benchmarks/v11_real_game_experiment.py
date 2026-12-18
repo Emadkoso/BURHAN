@@ -20,7 +20,7 @@ from benchmarks.baselines import (
 from benchmarks.environments.base import GridWorld
 from benchmarks.metrics import run_episode
 from benchmarks.statistics import bootstrap_ci_95, cohens_d, paired_bootstrap_p
-from sentience.types import SignClaim, TileType
+from burhan.types import SignClaim, TileType
 
 
 class DynamicFacilityEnv(GridWorld):

@@ -1,6 +1,6 @@
 """Smoke tests for the dependency-free first-user quickstart."""
 
-from sentience.quickstart import run_demo
+from burhan.quickstart import run_demo
 
 
 def test_quickstart_runs_all_local_checks():

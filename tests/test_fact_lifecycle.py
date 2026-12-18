@@ -1,7 +1,7 @@
 import json
 
-from sentience import UniversalAgentBrain
-from sentience.fact_lifecycle import FactLifecycleManager, extract_pet_name
+from burhan import UniversalAgentBrain
+from burhan.fact_lifecycle import FactLifecycleManager, extract_pet_name
 
 
 def encoded(response):
@@ -30,7 +30,7 @@ def recall_diagnostic_message(brain):
 
 
 def test_arabic_negation_is_not_a_correction():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     assert manager.observe_user_text("رعود ليس رعد", "a:2") is None
@@ -38,7 +38,7 @@ def test_arabic_negation_is_not_a_correction():
 
 
 def test_reverse_correction_updates_current_fact():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعد", "a:1")
     result = manager.observe_user_text("لا، اسمها رعود", "a:2")
@@ -62,7 +62,7 @@ def test_reverse_correction_response_is_latest_value():
 
 
 def test_update_creates_new_tii_node_and_supersedes_old():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     old_id = manager.current("pet_name")["evidence_node_id"]
@@ -84,7 +84,7 @@ def test_update_creates_new_tii_node_and_supersedes_old():
 
 
 def test_explicit_arabic_correction_supersedes_previous_value():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     result = manager.observe_user_text("لا، اسمها رعد", "a:2")
@@ -101,7 +101,7 @@ def test_english_explicit_initial_fact_and_correction():
 
 
 def test_conflicting_assertion_does_not_silently_overwrite():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     assert manager.observe_user_text("اسم قطتي رعد", "a:2") is None
@@ -242,7 +242,7 @@ def test_explicit_subject_bound_english_correction_phrases():
 def test_ambiguous_correction_does_not_change_pet_name():
     assert extract_pet_name("الصحيح رعد", "رعود") is None
     assert extract_pet_name("Actually, the correct one is Luna", "Mishmish") is None
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     assert manager.observe_user_text("الصحيح رعد", "a:2") is None
@@ -250,7 +250,7 @@ def test_ambiguous_correction_does_not_change_pet_name():
 
 
 def test_explicit_subject_bound_correction_preserves_supersession_history():
-    memory = __import__("sentience.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
     manager.observe_user_text("اسم قطتي رعود", "a:1")
     result = manager.observe_user_text("اسم قطتي ليس رعود بل رعد", "a:2")

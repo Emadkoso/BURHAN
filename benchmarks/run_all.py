@@ -43,7 +43,7 @@ from benchmarks.statistics import (
     paired_bootstrap_p,
     wilcoxon_test,
 )
-from sentience.types import BudgetConfig, TileType
+from burhan.types import BudgetConfig, TileType
 
 
 def make_hidden_obstacles_env(seed: int) -> GridWorld:

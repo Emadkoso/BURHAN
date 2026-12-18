@@ -41,7 +41,7 @@ def pct(v,q):
     return a[lo] if lo==hi else a[lo]*(hi-p)+a[hi]*(p-lo)
 
 def native_step(brain,pos,goal,blocked,tick,scenario,last_event):
-    from sentience.types import CellPerception,WorldObservation,ActionType,SignClaim
+    from burhan.types import CellPerception,WorldObservation,ActionType,SignClaim
     t0=time.perf_counter_ns()
     spoof_target=(3,2)
     cells=[]
@@ -74,8 +74,8 @@ def episode(system,seed,scenario):
         p=shortest_path(cur,goal,final,W,H,False)
         if p is None: oracle=None; break
         oracle+=len(p)-1; cur=goal
-    from sentience.native_bridge import NativeNPCBrain
-    from sentience.types import BudgetConfig
+    from burhan.native_bridge import NativeNPCBrain
+    from burhan.types import BudgetConfig
     enable_memory=system not in ("sentience_no_memory","sentience_no_memory_no_trust")
     enable_trust=system not in ("sentience_no_trust","sentience_no_memory_no_trust")
     native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=10000,max_nodes_expanded_per_tick=2000,enable_memory=enable_memory,enable_trust=enable_trust)
@@ -179,7 +179,7 @@ def paired_success_ci(rows, baseline, scenario):
     return (sum(diffs)/len(diffs),pct(boot,.025),pct(boot,.975))
 
 def main():
-    lib=ROOT/"sentience/core/native/build/libsentience_core.so"
+    lib=ROOT/"burhan/core/native/build/libsentience_core.so"
     if not lib.is_file(): raise SystemExit(f"Native library missing: {lib}")
     started=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     try: commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()

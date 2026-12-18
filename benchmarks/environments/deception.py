@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from benchmarks.environments.base import GridWorld
-from sentience.types import SignClaim, TileType
+from burhan.types import SignClaim, TileType
 
 
 def make_env(seed: int = 0, size: int = 15) -> GridWorld:

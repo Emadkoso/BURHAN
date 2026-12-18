@@ -33,7 +33,7 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-UNITY_ROOT = REPO_ROOT / "sentience" / "bridges" / "unity"
+UNITY_ROOT = REPO_ROOT / "burhan" / "bridges" / "unity"
 PACKAGE_DIR = UNITY_ROOT / "SentienceCognitiveAI"
 PLUGIN_METAS_DIR = UNITY_ROOT / "native_plugin_metas"
 GUID_NAMESPACE = "com.entity8.sentience-cognitive-ai"

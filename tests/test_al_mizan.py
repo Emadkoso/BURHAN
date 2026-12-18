@@ -1,7 +1,7 @@
 import math
 import pytest
 
-from sentience.al_mizan import (
+from burhan.al_mizan import (
     AlMizanGovernance,
     EvidenceDecision,
     EvidenceItem,

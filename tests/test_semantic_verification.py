@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from sentience.al_mizan import EvidenceItem
-from sentience.verification import (
+from burhan.al_mizan import EvidenceItem
+from burhan.verification import (
     SemanticVerdict,
     make_llm_semantic_checker,
     parse_semantic_verdict,

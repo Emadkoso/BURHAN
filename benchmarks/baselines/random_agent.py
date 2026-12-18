@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import random
 
-from sentience.types import ActionType, NPCCommand, WorldObservation
+from burhan.types import ActionType, NPCCommand, WorldObservation
 
 
 class RandomAgent:

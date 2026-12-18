@@ -1,6 +1,6 @@
 PYTHON ?= python3
 ROOT := ../..
-NATIVE_DIR := $(ROOT)/sentience/core/native
+NATIVE_DIR := $(ROOT)/burhan/core/native
 
 .PHONY: reproduce native test
 

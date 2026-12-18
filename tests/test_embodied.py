@@ -1,6 +1,6 @@
 import pytest
 
-from sentience.embodied import UniversalEmbodiedAdapter
+from burhan.embodied import UniversalEmbodiedAdapter
 
 
 def test_observe_decide_feedback_lifecycle():

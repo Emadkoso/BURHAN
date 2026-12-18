@@ -1,4 +1,4 @@
-name: Deploy SENTIENCE marketing site
+name: Deploy BURHAN marketing site
 
 on:
   push:
@@ -14,7 +14,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "sentience-pages"
+  group: "burhan-pages"
   cancel-in-progress: true
 
 jobs:

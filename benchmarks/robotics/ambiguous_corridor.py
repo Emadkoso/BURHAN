@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-from sentience.native_bridge import NativeNPCBrain
-from sentience.types import ACTION_DELTAS, ActionType, BudgetConfig, CellPerception, SignClaim, WorldObservation
+from burhan.native_bridge import NativeNPCBrain
+from burhan.types import ACTION_DELTAS, ActionType, BudgetConfig, CellPerception, SignClaim, WorldObservation
 
 Coord = Tuple[int, int]
 SEEDS = tuple(range(30))

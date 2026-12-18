@@ -1,4 +1,4 @@
-name: SENTIENCE CI
+name: BURHAN CI
 
 on:
   push:
@@ -62,13 +62,13 @@ jobs:
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run Week 5 synthetic Truth Verifier evaluation
-        run: python -m sentience.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
+        run: python -m burhan.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
       - name: Test Al-Mudarra'a generator and label isolation
-        run: python -m pytest sentience/truth/evaluation/test_adversarial_generator.py -v
+        run: python -m pytest burhan/truth/evaluation/test_adversarial_generator.py -v
       - name: Generate frozen Al-Mudarra'a blind dataset
-        run: python -m sentience.truth.evaluation.adversarial_generator --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
+        run: python -m burhan.truth.evaluation.adversarial_generator --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
       - name: Derive separate Al-Mudarra'a expected manifest
-        run: python -m sentience.truth.evaluation.adversarial_labels --input-dir "al-mudarraa-results-${{ matrix.python-version }}" --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
+        run: python -m burhan.truth.evaluation.adversarial_labels --input-dir "al-mudarraa-results-${{ matrix.python-version }}" --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
       - name: Upload Al-Mudarra'a pre-run artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -110,14 +110,14 @@ jobs:
           sha256sum dist/* | tee dist/SHA256SUMS.txt
       - name: Install wheel in an isolated environment
         run: |
-          python -m venv "$RUNNER_TEMP/sentience-wheel-venv"
-          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -m pip install --no-deps dist/*.whl
-          "$RUNNER_TEMP/sentience-wheel-venv/bin/python" -c "from sentience import Brain; print('wheel import OK:', type(Brain()).__name__)"
+          python -m venv "$RUNNER_TEMP/burhan-wheel-venv"
+          "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -m pip install --no-deps dist/*.whl
+          "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -c "from burhan import Brain; print('wheel import OK:', type(Brain()).__name__)"
       - name: Upload verified distributions and checksums
         uses: actions/upload-artifact@v4
         with:
-          name: sentience-python-distributions-${{ github.sha }}
+          name: burhan-python-distributions-${{ github.sha }}
           path: dist/
           if-no-files-found: error
           retention-days: 30
@@ -135,25 +135,25 @@ jobs:
           sh scripts/package_release_candidate.sh
           VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
           test -n "$VERSION"
-          ARCHIVE="dist/sentience-$VERSION"
+          ARCHIVE="dist/burhan-$VERSION"
           test -f "$ARCHIVE/pyproject.toml"
           test -f "$ARCHIVE/LICENSE"
           test -f "$ARCHIVE/NOTICE"
-          test -f "$ARCHIVE/sentience/__init__.py"
+          test -f "$ARCHIVE/burhan/__init__.py"
       - name: Build public evaluation bundle
         run: |
           make release-eval
           VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
-          test -f "dist/sentience-eval-$VERSION.tar.gz"
+          test -f "dist/burhan-eval-$VERSION.tar.gz"
           test -f dist/eval/MANIFEST.txt
           test ! -e dist/eval/archive
       - name: Install archive in isolated environment
         run: |
-          python -m venv "$RUNNER_TEMP/sentience-archive-venv"
-          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --upgrade pip
+          python -m venv "$RUNNER_TEMP/burhan-archive-venv"
+          "$RUNNER_TEMP/burhan-archive-venv/bin/python" -m pip install --upgrade pip
           VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
-          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/sentience-$VERSION"
-          "$RUNNER_TEMP/sentience-archive-venv/bin/python" -c "from sentience import Brain; b=Brain(); print('archive import OK:', type(b).__name__)"
+          "$RUNNER_TEMP/burhan-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/burhan-$VERSION"
+          "$RUNNER_TEMP/burhan-archive-venv/bin/python" -c "from burhan import Brain; b=Brain(); print('archive import OK:', type(b).__name__)"
 
   research-validation:
     name: Embodied and Agent Brain research validation
@@ -180,7 +180,7 @@ jobs:
         run: python benchmarks/agent_brain_paired.py --help >/dev/null
       - name: Validate Agent Brain v3 benchmark runner and frozen dataset
         run: |
-          python -m py_compile benchmarks/agent_brain_v3_live.py sentience/universal_agent.py
+          python -m py_compile benchmarks/agent_brain_v3_live.py burhan/universal_agent.py
           python -m pytest -q tests/test_agent_brain_v3_dataset.py
           python benchmarks/agent_brain_v3_live.py --help >/dev/null
       - name: Run credential-free paired Agent Brain probe

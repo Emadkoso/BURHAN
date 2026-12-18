@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 from typing import Dict, List, Set
 
-from sentience.types import TileType
+from burhan.types import TileType
 
 
 @dataclass

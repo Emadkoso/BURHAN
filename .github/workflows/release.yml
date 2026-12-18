@@ -51,7 +51,7 @@ jobs:
         run: python -m build --outdir dist
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-${{ github.ref_name }}
+          name: burhan-${{ github.ref_name }}
           path: dist/*
           if-no-files-found: error
           retention-days: 14

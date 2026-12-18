@@ -7,11 +7,11 @@ import subprocess
 from pathlib import Path
 
 from examples.python.headless.runner import process_json_line
-from sentience.beliefs import BeliefStore
-from sentience.brain import NPCBrain
-from sentience.meta import MetaMonitor
-from sentience.self_model import SelfModel
-from sentience.types import (
+from burhan.beliefs import BeliefStore
+from burhan.brain import NPCBrain
+from burhan.meta import MetaMonitor
+from burhan.self_model import SelfModel
+from burhan.types import (
     ActionType,
     BudgetConfig,
     CellPerception,

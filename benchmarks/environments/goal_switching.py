@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from benchmarks.environments.base import GridWorld
-from sentience.types import TileType
+from burhan.types import TileType
 
 
 class GoalSwitchingWorld(GridWorld):

@@ -8,8 +8,8 @@ from __future__ import annotations
 import json
 import random
 
-from sentience.beliefs import BeliefStore, EvidenceTracker
-from sentience.types import BudgetConfig, CellPerception, SignClaim
+from burhan.beliefs import BeliefStore, EvidenceTracker
+from burhan.types import BudgetConfig, CellPerception, SignClaim
 
 
 def _pending_count(tracker: EvidenceTracker) -> int:
@@ -155,8 +155,8 @@ def test_belief_update_budget_drops_excess_input_without_exceeding_per_tick_limi
 def test_32_interleaved_npc_brains_keep_evidence_and_runtime_state_isolated():
     import math
 
-    from sentience import NPCBrain, WorldObservation
-    from sentience.types import BudgetConfig
+    from burhan import NPCBrain, WorldObservation
+    from burhan.types import BudgetConfig
 
     actor_count = 32
     ticks_per_actor = 256

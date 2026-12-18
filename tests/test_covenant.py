@@ -1,6 +1,6 @@
 import pytest
 
-from sentience.covenant import CovenantKernel
+from burhan.covenant import CovenantKernel
 
 
 def _kernel(domain="npc"):

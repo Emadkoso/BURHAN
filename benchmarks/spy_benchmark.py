@@ -12,8 +12,8 @@ import json
 import random
 from typing import Dict, List
 
-from sentience import NPCBrain
-from sentience.types import BudgetConfig, CellPerception, SignClaim, WorldObservation
+from burhan import NPCBrain
+from burhan.types import BudgetConfig, CellPerception, SignClaim, WorldObservation
 
 CALIBRATION_TRIALS = 20
 DRIFT_BEFORE = 20

@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 import threading
 
-from sentience import NPCBrain, StaggeredScheduler
-from sentience.types import (
+from burhan import NPCBrain, StaggeredScheduler
+from burhan.types import (
     BudgetConfig,
     CellPerception,
     SignClaim,

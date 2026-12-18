@@ -27,7 +27,7 @@ jobs:
       - name: Generate Unity package SBOM (SPDX JSON)
         uses: anchore/sbom-action@v0
         with:
-          path: sentience/bridges/unity/SentienceCognitiveAI
+          path: burhan/bridges/unity/SentienceCognitiveAI
           format: spdx-json
           output-file: sbom/sentience-unity-package.spdx.json
           upload-artifact: false
