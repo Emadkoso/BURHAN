@@ -15,7 +15,9 @@ def _storage_key(entity: str, slot: str) -> str:
     return "pet_name" if entity == "pet" and slot == "pet_name" else "%s::%s" % (entity, slot)
 
 def _norm(value: str) -> str:
-    return re.sub(r"[^a-z0-9_]+", "_", str(value).strip().lower()).strip("_")
+    # Keep Unicode letters (including Arabic identifiers) while making a
+    # deterministic storage key from whitespace and punctuation.
+    return re.sub(r"[^\\w]+", "_", str(value).strip().lower(), flags=re.UNICODE).strip("_")
 
 def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(text, str) or not text.strip():
