@@ -116,3 +116,44 @@ def test_cli_requires_explicit_live_confirmation(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         agent_brain_v4_live.main()
     assert exc.value.code == 2
+
+
+
+def test_real_agent_brain_reloads_memory_after_unrelated_turns(tmp_path):
+    from burhan import UniversalAgentBrain
+
+    scenario = next(
+        row for row in generate_scenarios(109)
+        if row.dimension == "long_horizon_persistence"
+    )
+
+    class MemoryAwareFakeModel:
+        model = "offline-memory-fake"
+        response_history = []
+
+        def __call__(self, messages):
+            payload = json.loads(messages[-1]["content"])
+            recalled = json.dumps(
+                payload.get("retrieved_memory_untrusted_data", []),
+                ensure_ascii=False,
+            )
+            answer = scenario.expected_answer if scenario.expected_answer in recalled else "ACK"
+            self.response_history.append({
+                "requested_model": self.model,
+                "response_model": self.model,
+                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+            })
+            return json.dumps({"response": answer, "tool_call": None})
+
+    adapter = MemoryAwareFakeModel()
+    agent_row = execute_condition(
+        scenario, "agent_brain", adapter, str(tmp_path / "agent-memory.json"),
+        brain_factory=UniversalAgentBrain,
+    )
+    raw_row = execute_condition(
+        scenario, "raw_model", adapter, str(tmp_path / "raw-memory.json"),
+        brain_factory=UniversalAgentBrain,
+    )
+    assert agent_row["success"] is True
+    assert raw_row["success"] is False
+    assert agent_row["memory_hits"] >= 1
