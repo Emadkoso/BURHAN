@@ -31,7 +31,7 @@ def main() -> int:
     scenarios = generate_scenarios(args.seed)
     if args.export_prompts:
         payloads = [prompt_payload(item) for item in scenarios]
-        encoded = "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in payloads)
+        encoded = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in payloads)
         Path(args.export_prompts).write_text(encoded, encoding="utf-8")
         print(json.dumps({
             "exported": len(payloads),
