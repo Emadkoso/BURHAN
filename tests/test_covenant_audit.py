@@ -1,3 +1,5 @@
+import hashlib
+import json
 import sqlite3
 from dataclasses import dataclass
 
@@ -22,14 +24,10 @@ class Event:
     event_hash: str
 
 
-def _events():
-    # Build a valid chain using the same canonical body/hash contract.
-    import hashlib
-    import json
-
+def _events(count=2):
     result = []
     previous = "0" * 64
-    for sequence in (1, 2):
+    for sequence in range(1, count + 1):
         body = {
             "audit_sequence": sequence,
             "event_id": "event-%d" % sequence,
@@ -92,3 +90,13 @@ def test_sqlite_audit_verifier_detects_database_tampering(tmp_path):
         )
         store._connection.commit()
         assert not store.verify("session-a")
+
+
+def test_sqlite_audit_handles_10000_sequential_events(tmp_path):
+    path = str(tmp_path / "audit.sqlite")
+    events = _events(10000)
+    with SQLiteAuditStore(path) as store:
+        for event in events:
+            store.append(event)
+        assert len(store.events("session-a")) == 10000
+        assert store.verify("session-a")
