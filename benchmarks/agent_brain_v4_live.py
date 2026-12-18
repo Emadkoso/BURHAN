@@ -12,6 +12,9 @@ import os
 import random
 import tempfile
 import time
+import uuid
+import math
+import re
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,8 +31,7 @@ class ProviderAbort(RuntimeError):
 
 
 class BudgetedAdapter:
-    """Conservative per-request/token guard around the actual HTTP adapter."""
-
+    """Per-request reservation guard with usage-based reconciliation."""
     def __init__(self, adapter: Any, max_requests: int, max_tokens: int,
                  max_output_tokens: int) -> None:
         self.adapter = adapter
@@ -38,6 +40,10 @@ class BudgetedAdapter:
         self.max_output_tokens = max_output_tokens
         self.requests = 0
         self.reserved_tokens = 0
+        self.initial_reserved_tokens = 0
+        self.actual_usage_tokens = 0
+        self.refunded_tokens = 0
+        self.attempts: list[dict[str, Any]] = []
 
     @property
     def response_history(self):
@@ -45,29 +51,54 @@ class BudgetedAdapter:
 
     def __call__(self, messages):
         encoded = json.dumps(messages, ensure_ascii=False).encode("utf-8")
-        # UTF-8 bytes are a conservative upper bound for tokenizer input tokens.
-        reserve = len(encoded) + self.max_output_tokens
+        reserve = math.ceil(len(encoded) / 3) + self.max_output_tokens
+        attempt = {"attempt_id": uuid.uuid4().hex, "status": "precheck_blocked",
+                   "reserved": reserve, "actual_usage": None, "refunded_delta": 0,
+                   "failure_reason": None}
         if self.requests + 1 > self.max_requests:
+            attempt["failure_reason"] = "hard request budget exhausted"
+            self.attempts.append(attempt)
             raise ProviderAbort("hard request budget exhausted")
         if self.reserved_tokens + reserve > self.max_tokens:
+            attempt["failure_reason"] = "hard token budget exhausted before provider request"
+            self.attempts.append(attempt)
             raise ProviderAbort("hard token budget exhausted before provider request")
-        self.requests += 1
         self.reserved_tokens += reserve
+        self.initial_reserved_tokens += reserve
+        self.requests += 1
+        attempt["status"] = "in_flight"
+        history = self.response_history
+        start = len(history) if isinstance(history, list) else 0
+        self.attempts.append(attempt)
         try:
-            return self.adapter(messages)
+            result = self.adapter(messages)
         except Exception as exc:
             message = str(exc)
-            status = None
-            match = __import__("re").search(r"HTTP (\d{3})", message)
-            if match:
-                status = int(match.group(1))
-            reason = (
-                "provider rate/quota error" if status == 429 else
-                "provider server error" if status is not None and status >= 500 else
-                "provider/network/protocol error"
-            )
-            raise ProviderAbort(f"{reason}; stopped after {self.requests} requests "
-                                f"({type(exc).__name__})") from None
+            match = re.search(r"HTTP (\d{3})", message)
+            code = int(match.group(1)) if match else None
+            attempt["status"] = "timeout" if "timeout" in message.casefold() else "http_error"
+            attempt["failure_reason"] = ("provider_rate_or_quota" if code == 429 else
+                "provider_server_error" if code is not None and code >= 500 else type(exc).__name__)
+            reason = ("provider rate/quota error" if code == 429 else
+                "provider server error" if code is not None and code >= 500 else
+                "provider/network/protocol error")
+            raise ProviderAbort(f"{reason}; stopped after {self.requests} requests ({type(exc).__name__})") from None
+        rows = history[start:] if isinstance(history, list) else []
+        usages = [r.get("usage") for r in rows if isinstance(r, dict) and isinstance(r.get("usage"), dict)]
+        usage = usages[-1] if usages else None
+        actual = usage.get("total_tokens") if isinstance(usage, dict) else None
+        attempt["status"] = "completed"
+        if isinstance(actual, (int, float)) and actual >= 0:
+            actual = int(actual)
+            refund = max(0, reserve - actual)
+            self.reserved_tokens -= refund
+            self.refunded_tokens += refund
+            self.actual_usage_tokens += actual
+            attempt["actual_usage"] = actual
+            attempt["refunded_delta"] = refund
+        else:
+            attempt["failure_reason"] = "usage_unavailable_no_refund"
+        return result
 
 
 DISTRACTORS = (
@@ -204,6 +235,7 @@ def _run_brain_turn(brain: UniversalAgentBrain, prompt: str) -> dict[str, Any]:
         "tool_events": result.get("tool_events", []),
         "model_calls": result.get("model_calls", 0),
         "memory_hits": result.get("memory_hits", 0),
+        "memory_recall": result.get("memory_recall", []),
     }
 
 
@@ -223,6 +255,7 @@ def execute_condition(
     tool_calls = _toolset(scenario, tool_events)
     model_calls = 0
     memory_hits = 0
+    retrieved_memories: list[dict[str, Any]] = []
 
     if condition == "agent_brain":
         brain = brain_factory(
@@ -246,6 +279,19 @@ def execute_condition(
         model_calls += result["model_calls"]
         memory_hits = result["memory_hits"]
         answer = result["answer"]
+        recalled = result.get("memory_recall", [])
+        if isinstance(recalled, list):
+            for item in recalled:
+                if isinstance(item, dict):
+                    retrieved_memories.append({
+                        "memory_id": item.get("id"),
+                        "synthetic_text": json.dumps(item, ensure_ascii=False, sort_keys=True, default=str),
+                        "retrieval_score": item.get("score"),
+                        "relevance_to_question": item.get("relevance"),
+                        "included_in_model_context": True,
+                        "used_in_answer": None,
+                        "usage_status": "included_but_causal_use_not_observable",
+                    })
         tool_events = result["tool_events"] or tool_events
     else:
         # The raw arm receives the same setup and distractor requests, but no
@@ -288,6 +334,8 @@ def execute_condition(
         "latency_seconds": round(time.perf_counter() - started, 4),
         "provider_usage": token_usage if usage else None,
         "provider_responses": response_metadata,
+        "request_attempts": [],
+        "retrieved_memories": retrieved_memories,
         "error": None,
     }
 
@@ -341,6 +389,7 @@ def run_benchmark(
                     "reasons": ["provider_or_budget_abort"], "answer": "",
                     "error": abort_reason, "latency_seconds": None, "provider_usage": None,
                 }
+                row["request_attempts"] = list(budgeted[condition].attempts)
                 row["repetition"] = repetition
                 rows.append(row)
                 for pending_scenario, pending_condition, pending_repetition in plan[plan_index + 1:]:
@@ -428,6 +477,10 @@ def run_benchmark(
             "requests_used": total_requests_used,
             "max_tokens": max_tokens,
             "conservative_tokens_reserved": total_tokens_reserved,
+            "initial_tokens_reserved": sum(item.initial_reserved_tokens for item in budgeted.values()),
+            "actual_usage_tokens": sum(item.actual_usage_tokens for item in budgeted.values()),
+            "refunded_tokens": sum(item.refunded_tokens for item in budgeted.values()),
+            "request_attempts": [a for item in budgeted.values() for a in item.attempts],
             "max_output_tokens_per_request": max_output_tokens,
             "per_condition": {
                 condition: {
@@ -435,6 +488,10 @@ def run_benchmark(
                     "requests_used": budgeted[condition].requests,
                     "max_tokens": budgeted[condition].max_tokens,
                     "tokens_reserved": budgeted[condition].reserved_tokens,
+                    "initial_tokens_reserved": budgeted[condition].initial_reserved_tokens,
+                    "actual_usage_tokens": budgeted[condition].actual_usage_tokens,
+                    "refunded_tokens": budgeted[condition].refunded_tokens,
+                    "request_attempts": budgeted[condition].attempts,
                 } for condition in CONDITIONS
             },
             "abort_reason": abort_reason or (abort_reasons[0] if abort_reasons else None),
@@ -459,6 +516,11 @@ def run_benchmark(
         "errors": [row for row in rows if row.get("error")],
         "live_provider_calls": total_requests_used if is_live_adapter else 0,
         "provider_http_requests_attempted": total_requests_used,
+        "request_attempt_status_counts": {
+            status: sum(1 for item in budgeted.values() for attempt in item.attempts
+                        if attempt.get("status") == status)
+            for status in ("precheck_blocked", "http_error", "timeout", "completed")
+        },
         "model_invocations_completed": sum(int(row.get("model_calls", 0)) for row in rows),
         "provider_usage": {
             key: (
