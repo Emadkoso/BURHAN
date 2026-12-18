@@ -236,3 +236,10 @@
 - Make the default `make test` target run the Agent Brain-focused suite only.
 - Preserve the full legacy Python and native/NPC validation behind the explicit `make test-npc-all` target.
 - Remove NPC/game-scale and head-to-head adapter checks from the default Agent Brain CI path; retain package build and release-install checks.
+
+
+## Unreleased — Agent Brain V4 audit hardening
+- Preserve strict exact-match scoring while adding conservative normalized matching with explicit rejection reasons for negation and conflicting codes.
+- Reconcile per-request token reservations only when provider usage is available; failed and unmetered calls are not refunded.
+- Record request-attempt states and synthetic retrieved-memory diagnostics in benchmark reports.
+- Add offline regression tests for scoring, budget reconciliation, and attempt auditing.

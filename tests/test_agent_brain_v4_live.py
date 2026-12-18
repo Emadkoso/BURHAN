@@ -301,7 +301,7 @@ def test_budget_usage_reconciliation_refunds_only_completed_usage():
     from benchmarks.agent_brain_v4_live import BudgetedAdapter
     adapter = FakeAdapter({})
     budgeted = BudgetedAdapter(adapter, 2, 10000, 16)
-    budgeted([{"role": "user", "content": "hello"}])
+    budgeted([{"role": "user", "content": json.dumps({"current_input": "hello"})}])
     item = budgeted.attempts[0]
     assert item["status"] == "completed"
     assert item["actual_usage"] == 2
@@ -317,7 +317,7 @@ def test_failed_request_is_not_refunded_without_provider_usage():
             raise RuntimeError("synthetic timeout")
     budgeted = BudgetedAdapter(Broken(), 2, 10000, 16)
     with pytest.raises(ProviderAbort):
-        budgeted([{"role": "user", "content": "hello"}])
+        budgeted([{"role": "user", "content": json.dumps({"current_input": "hello"})}])
     item = budgeted.attempts[0]
     assert item["status"] == "timeout"
     assert item["actual_usage"] is None and item["refunded_delta"] == 0
@@ -329,6 +329,6 @@ def test_precheck_blocked_attempt_is_logged_without_provider_call():
     adapter = FakeAdapter({})
     budgeted = BudgetedAdapter(adapter, 2, 1, 16)
     with pytest.raises(ProviderAbort):
-        budgeted([{"role": "user", "content": "hello"}])
+        budgeted([{"role": "user", "content": json.dumps({"current_input": "hello"})}])
     assert budgeted.attempts[0]["status"] == "precheck_blocked"
     assert adapter.response_history == []
