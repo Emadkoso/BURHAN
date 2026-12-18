@@ -284,3 +284,14 @@ def test_provider_5xx_aborts_without_retrying_remaining_trials():
     assert report["budget"]["abort_reason"].startswith("provider server error")
     assert report["provider_http_requests_attempted"] == 1
     assert any("not_run_after_provider_or_budget_abort" in row["reasons"] for row in report["rows"])
+
+
+
+def test_diagnostic_pilot_selects_both_persistence_query_strata():
+    from benchmarks.agent_brain_v4_live import select_scenarios
+
+    selected = select_scenarios(generate_scenarios(20261218), pilot=True)
+    assert len(selected) == 2
+    assert {item.query_type for item in selected} == {
+        "exact_short", "long_paraphrased"
+    }
