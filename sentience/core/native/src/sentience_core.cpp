@@ -692,7 +692,7 @@ Navigator::PlanOutput Navigator::plan(
     open_heap_.push_back({start_h, 0.0f, start_key});
 
     uint64_t best_partial = start_key;
-    float best_h = start_h;
+    float best_partial_score = start_h;
     int32_t nodes = 0;
 
     while (!open_heap_.empty()) {
@@ -712,8 +712,9 @@ Navigator::PlanOutput Navigator::plan(
         int32_t cx, cy;
         unpack_coord(top.key, cx, cy);
         float curr_h = static_cast<float>(std::abs(cx - goal_x) + std::abs(cy - goal_y));
-        if (curr_h < best_h && top.key != start_key) {
-            best_h = curr_h;
+        const float partial_score = top.g + curr_h;
+        if (partial_score < best_partial_score && top.key != start_key) {
+            best_partial_score = partial_score;
             best_partial = top.key;
         }
 
@@ -777,6 +778,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     int32_t step,
     bool has_key,
     const AntiStuckMonitor& anti_stuck,
+    float hazard_multiplier,
     int32_t goal_x,
     int32_t goal_y,
     bool has_goal
@@ -799,7 +801,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
 
     uint64_t best_frontier = 0;
     bool has_best_frontier = false;
-    float best_frontier_h = std::numeric_limits<float>::infinity();
+    float best_frontier_score = std::numeric_limits<float>::infinity();
     float best_frontier_depth = std::numeric_limits<float>::infinity();
     size_t q_head = 0;
     int32_t nodes = 0;
@@ -837,7 +839,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             nslot.closed = 1;
             nslot.parent = curr;
             nslot.has_parent = 1;
-            nslot.g = depth + 1.0f;
+            nslot.g = depth + cell_cost(nx, ny, beliefs, hazard_multiplier, anti_stuck, step);
             bfs_queue_.push_back(nkey);
         }
 
@@ -847,11 +849,12 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             const float h = has_goal
                 ? static_cast<float>(std::abs(cx - goal_x) + std::abs(cy - goal_y))
                 : 0.0f;
-            if (h < best_frontier_h ||
-                (h == best_frontier_h && depth < best_frontier_depth)) {
+            const float frontier_score = depth + h;
+            if (frontier_score < best_frontier_score ||
+                (frontier_score == best_frontier_score && depth < best_frontier_depth)) {
                 best_frontier = curr;
                 has_best_frontier = true;
-                best_frontier_h = h;
+                best_frontier_score = frontier_score;
                 best_frontier_depth = depth;
             }
         }
@@ -1187,7 +1190,7 @@ void BrainInstance::decide(const SentienceObservationInput& obs, SentienceComman
         if (!plan_res.has_next) {
             auto bfs_res = navigator_.find_frontier_bfs(
                 obs.pos_x, obs.pos_y, beliefs_, obs.step, obs.has_key != 0, anti_stuck_,
-                obs.goal_x, obs.goal_y, obs.has_goal != 0
+                h_mult, obs.goal_x, obs.goal_y, obs.has_goal != 0
             );
             plan_res.nodes_expanded += bfs_res.nodes_expanded;
             if (bfs_res.has_next) {
