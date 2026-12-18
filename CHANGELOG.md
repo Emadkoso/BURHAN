@@ -1,3 +1,10 @@
+## Unreleased — NPC Brain canonical fact lifecycle parity
+
+- Expose the shared schema-driven canonical fact lifecycle through the Python NPCBrain API: remember, explicitly correct, retrieve by exact entity/slot, query registered slots, and conservatively extract registered facts from text.
+- Preserve the active fact registry across Python NPCBrain episode resets and include it in the existing TII checkpoint save/restore path.
+- Add NPC regression tests for persistence/reload, episode reset, correction history, conflicting assertions, unknown-slot abstention, and untrusted-source rejection.
+- Keep Unity C# SemanticMemoryStore and Native C++ ABI unchanged; Unity persistence parity remains unimplemented and is not claimed.
+
 ## Unreleased — General canonical fact lifecycle and slot retrieval
 
 - Move canonical field recognition and explicit fact extraction into an extensible `FACT_SCHEMA` registry with `register_fact_schema`; pet and archive fields are registry entries rather than field-specific branches in the lifecycle/query router.
