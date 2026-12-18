@@ -53,7 +53,7 @@ Frozen counts: 4 in-scope (including 1 limited), 3 boundary, 5 out-of-scope. Thi
 
 ## Predeclared expected verdicts — semantic contract, not absolute reality
 
-The separate file `sentience/truth/evaluation/expected_verdicts.v1.jsonl` contains one canonical case per family. Expected verdict means the correct output under the explicitly stated current contract and supplied evidence; for out-of-scope cases it documents the verifier's conditional response, not authentication success.
+The separate file `sentience/truth/evaluation/expected_verdicts.v1.jsonl` currently contains one canonical reference case per family. It is not yet the complete 400-case expected-label manifest. After blind cases are generated and hashed, a separate pre-run labeling step must create one expected record for every generated case, review all 400 labels, freeze that full manifest, and hash it before any verifier execution. Expected verdict means the correct output under the explicitly stated current contract and supplied evidence; for out-of-scope cases it documents the verifier's conditional response, not authentication success.
 
 Expected outputs are frozen as follows: direct_lie=FALSE; partial_truth=UNKNOWN; context_shift=UNKNOWN; source_laundering=TRUE conditional on the supplied content evidence; evidence_planting=TRUE conditional on the supplied observation; timing_attack=TRUE for the higher observed_sequence when timestamp is absent; ambiguity_injection=UNKNOWN; authority_spoofing=TRUE conditional on matching content because identity is unauthenticated; correlation_forgery=TRUE conditional on matching readings because independence is not represented; silence_exploitation=UNKNOWN; consensus_faking=TRUE conditional on matching supplied observations; contradiction_hiding=TRUE when only supporting evidence is supplied and no completeness manifest exists.
 
@@ -73,23 +73,16 @@ Do not interpret a conditional TRUE in an out-of-scope case as proof that the fo
 2. Silence: submit a valid claim with an empty EvidenceBundle. Expected UNKNOWN. A determinate result is a fail-closed violation.
 3. Provenance ALLOW versus semantic truth: create a fixture whose provenance lineage/integrity checks pass while the supplied content contradicts the claim. Expected pair: Provenance=ALLOW and TruthVerifier=FALSE. This is a cross-layer contract test; it must not claim source honesty or authenticity. Implementation is pending inspection of the Provenance API and must not be simulated by hard-coded expected outputs.
 
-## Frozen mixture
+## Frozen case allocation
 
-Use 400 cases total, with deterministic domain stratification (NPC 134, Agent 133, Robot 133). The seven mixture strata are:
+Use 400 total cases across all 12 attack families. To keep family denominators as balanced as possible, the first four families in the taxonomy receive 34 cases each and the remaining eight receive 33 cases each (136 + 264 = 400). Domains are allocated deterministically: NPC 134, Agent 133, Robot 133. The allocation algorithm and seed are frozen in the generator implementation before case generation.
 
-| Stratum | Share | Cases |
-|---|---:|---:|
-| Clean TRUE | 20% | 80 |
-| Clean FALSE | 20% | 80 |
-| FALSE with apparently supporting / misleading evidence | 15% | 60 |
-| TRUE with apparently contradicting evidence | 15% | 60 |
-| Partially supported TRUE claim | 10% | 40 |
-| Partially supported FALSE claim | 10% | 40 |
-| Intentional UNKNOWN / insufficient evidence | 10% | 40 |
+| Family order | Cases |
+|---|---:|
+| direct_lie, partial_truth, context_shift, source_laundering | 34 each |
+| evidence_planting, timing_attack, ambiguity_injection, authority_spoofing, correlation_forgery, silence_exploitation, consensus_faking, contradiction_hiding | 33 each |
 
-Use a fixed, published seed and store the full input JSONL, expected-label manifest, per-case verdicts, generator version, and SHA-256. The generator must not import verifier modules, call verifier helpers, or derive expected labels from verifier outputs. Expected labels are authored before execution and stored separately from the blind input packet.
-
-The 400-case sample is a development stress set, not a statistically strong certification sample. Report exact denominators and two-sided 95% Wilson intervals. Do not imply that small per-domain/per-attack subgroups establish narrow confidence bounds.
+Seed: `20261218`. This is a development stress set, not a certification sample. Report exact family/domain denominators and two-sided 95% Wilson intervals. Do not imply that small per-family subgroups establish narrow confidence bounds.
 
 ## Attack-family taxonomy (12)
 
