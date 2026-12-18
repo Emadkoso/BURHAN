@@ -1,3 +1,11 @@
+## Unreleased — Unity NavMesh target projection diagnostics
+
+- Use each NavMeshAgent's area mask for strict destination projection and the bounded proximity probe.
+- On target-projection rejection, expose the requested target, agent position/height, enabled and on-NavMesh state, area mask, triangulation vertex count, and a non-mutating 2m probe result.
+- Display NavMesh source count, NavMeshData creation status, and runtime triangulation vertex count in the Unity demo HUD.
+- Preserve strict destination rejection; diagnostics do not silently snap targets across obstacles or claim that NPC movement is fixed.
+- Unity 2021.3.45f1 Play Mode validation remains required; GitHub CI does not execute the Unity Editor scene.
+
 ## Unreleased — Unity NavMesh movement executor state machine
 
 - Extract NPC movement into a reusable executor with explicit Idle, Moving, Arrived, Blocked, and TimedOut states.

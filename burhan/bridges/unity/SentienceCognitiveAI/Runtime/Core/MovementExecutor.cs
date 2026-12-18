@@ -49,9 +49,23 @@ public sealed class MovementExecutor
             return false;
         }
 
-        if (!NavMesh.SamplePosition(targetWorld, out var hit, 0.45f, NavMesh.AllAreas))
+        if (!NavMesh.SamplePosition(targetWorld, out var hit, 0.45f, _agent.areaMask))
         {
-            Fail(State.Blocked, "off_navmesh");
+            bool nearbyFound = NavMesh.SamplePosition(targetWorld, out var nearbyHit, 2f, _agent.areaMask);
+            int vertexCount = NavMesh.CalculateTriangulation().vertices.Length;
+            string nearby = nearbyFound
+                ? "yes@" + nearbyHit.position.ToString("F2") + "/d=" + Vector3.Distance(targetWorld, nearbyHit.position).ToString("F2")
+                : "no";
+            string diagnostic = "target_sample_failed"
+                + "; target=" + targetWorld.ToString("F2")
+                + "; agentPos=" + _agent.transform.position.ToString("F2")
+                + "; agentY=" + _agent.transform.position.y.ToString("F2")
+                + "; enabled=" + _agent.enabled
+                + "; onNav=" + _agent.isOnNavMesh
+                + "; areaMask=" + _agent.areaMask
+                + "; vertices=" + vertexCount
+                + "; probe2m=" + nearby;
+            Fail(State.Blocked, diagnostic);
             return false;
         }
 

@@ -32,6 +32,9 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     private double _lastTickMs;
     private int _deceptions;
     private bool _dynamicObstacleAdded;
+    private int _navMeshSourceCount;
+    private int _navMeshVertexCount;
+    private bool _navMeshDataCreated;
 
     private sealed class NpcState
     {
@@ -140,8 +143,12 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         var markups = new List<NavMeshBuildMarkup>();
         var bounds = new Bounds(new Vector3(7f, 1f, 7f), new Vector3(19f, 6f, 19f));
         NavMeshBuilder.CollectSources(bounds, ~0, NavMeshCollectGeometry.RenderMeshes, 0, markups, sources);
+        _navMeshSourceCount = sources.Count;
         var data = NavMeshBuilder.BuildNavMeshData(settings, sources, bounds, Vector3.zero, Quaternion.identity);
-        _navMeshInstance = NavMesh.AddNavMeshData(data);
+        _navMeshDataCreated = data != null;
+        if (data != null)
+            _navMeshInstance = NavMesh.AddNavMeshData(data);
+        _navMeshVertexCount = NavMesh.CalculateTriangulation().vertices.Length;
     }
 
     private void CreateMarkers()
@@ -386,7 +393,9 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         GUI.Box(new Rect(12, 12, 650, 300), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
         GUI.Label(new Rect(24, 42, 620, 20), "NPCs: " + _npcs.Count + " | Keys: " + withKey + " | Goals: " + reached +
             " | Cognitive step: " + _step + " | Deceptions: " + _deceptions);
-        GUI.Label(new Rect(24, 65, 620, 20), "Tick: " + _lastTickMs.ToString("F3") + " ms | Compare brain command with NavMeshAgent state.");
+        GUI.Label(new Rect(24, 65, 620, 20), "Tick: " + _lastTickMs.ToString("F3") +
+            " ms | NavMesh sources=" + _navMeshSourceCount + " data=" + _navMeshDataCreated +
+            " vertices=" + _navMeshVertexCount);
         for (int i = 0; i < _npcs.Count; i++)
         {
             var npc = _npcs[i];
