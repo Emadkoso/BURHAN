@@ -54,7 +54,8 @@ class OpenAICompatibleChatAdapter:
                  timeout: float = 45.0, max_response_bytes: int = 1048576,
                  min_request_interval_seconds: float = 0.0,
                  temperature: Optional[float] = None,
-                 max_tokens: Optional[int] = None) -> None:
+                 max_tokens: Optional[int] = None,
+                 max_retries: int = 2) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
         if not isinstance(model, str) or not model.strip():
@@ -82,6 +83,9 @@ class OpenAICompatibleChatAdapter:
             raise ValueError("max_tokens must be a positive integer")
         self.temperature = None if temperature is None else float(temperature)
         self.max_tokens = None if max_tokens is None else int(max_tokens)
+        if isinstance(max_retries, bool) or int(max_retries) < 0 or int(max_retries) > 2:
+            raise ValueError("max_retries must be between 0 and 2")
+        self.max_retries = int(max_retries)
         # Metadata is retained separately; the callable contract remains text-only.
         self.response_history: List[Dict[str, Any]] = []
         self._last_request_started_at: Optional[float] = None
@@ -112,7 +116,7 @@ class OpenAICompatibleChatAdapter:
             if self._rate_limit_error is not None:
                 raise RuntimeError(self._rate_limit_error)
             data = None
-            for attempt in range(3):
+            for attempt in range(self.max_retries + 1):
                 now = time.monotonic()
                 if self._last_request_started_at is not None:
                     elapsed = now - self._last_request_started_at
@@ -148,7 +152,7 @@ class OpenAICompatibleChatAdapter:
                     ):
                         self._rate_limit_error = message
                         raise RuntimeError(message)
-                    if attempt >= 2:
+                    if attempt >= self.max_retries:
                         self._rate_limit_error = message
                         raise RuntimeError(message)
                     retry_after = exc.headers.get("Retry-After") if exc.headers else None

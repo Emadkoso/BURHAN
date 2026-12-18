@@ -1,0 +1,54 @@
+name: Agent Brain V4 Offline Validation
+
+on:
+  pull_request:
+    paths:
+      - "benchmarks/agent_brain_v4_*.py"
+      - "burhan/universal_agent.py"
+      - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
+      - "benchmarks/agent_brain_v4_spec.json"
+      - "tests/test_agent_brain_v4_*.py"
+      - "tests/test_agent_brain_v4_live.py"
+      - ".github/workflows/agent-brain-v4-offline.yml"
+  push:
+    branches:
+      - main
+      - agent-brain-v4-offline-runtime
+    paths:
+      - "benchmarks/agent_brain_v4_*.py"
+      - "burhan/universal_agent.py"
+      - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
+      - "benchmarks/agent_brain_v4_spec.json"
+      - "tests/test_agent_brain_v4_*.py"
+      - ".github/workflows/agent-brain-v4-offline.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-validation:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7.0"
+      - name: Run V4 specification and scoring tests
+        run: |
+          python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py tests/test_agent_brain_v4_live.py
+      - name: Smoke-test prompt export without provider credentials
+        run: |
+          python benchmarks/agent_brain_v4_offline.py --seed 20261218 --export-prompts /tmp/v4-prompts.jsonl
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows = [json.loads(line) for line in Path("/tmp/v4-prompts.jsonl").read_text().splitlines()]
+          assert len(rows) == 60
+          assert len({row["scenario_id"] for row in rows}) == 60
+          assert all("expected_answer" not in row for row in rows)
+          PY

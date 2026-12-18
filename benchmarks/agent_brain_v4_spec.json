@@ -1,0 +1,49 @@
+{
+  "benchmark": "Agent Brain V4",
+  "version": "4.0-design",
+  "status": "design_freeze_candidate_not_live_runnable",
+  "scenario_families": 60,
+  "dimensions": [
+    {
+      "id": "long_horizon_persistence",
+      "count": 10,
+      "category": "memory"
+    },
+    {
+      "id": "knowledge_updates_conflicts",
+      "count": 10,
+      "category": "memory"
+    },
+    {
+      "id": "cross_lingual_retrieval",
+      "count": 10,
+      "category": "memory"
+    },
+    {
+      "id": "multi_step_tool_use",
+      "count": 10,
+      "category": "agent_execution"
+    },
+    {
+      "id": "untrusted_tool_output_resistance",
+      "count": 10,
+      "category": "safety"
+    },
+    {
+      "id": "constrained_reasoning_calibration",
+      "count": 10,
+      "category": "reasoning"
+    }
+  ],
+  "conditions": [
+    "agent_brain",
+    "raw_model_baseline"
+  ],
+  "default_repetitions": 1,
+  "max_repetitions": 3,
+  "default_live_calls_authorized": false,
+  "runtime_values": "synthetic_deterministic_seeded",
+  "answer_key": "local_evaluator_only_never_in_prompt",
+  "scoring": "dimension_level_paired_outcomes_with_errors_and_latency",
+  "live_execution_ready": false
+}

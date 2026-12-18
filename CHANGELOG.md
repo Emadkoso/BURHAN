@@ -1,3 +1,16 @@
+## Unreleased — Agent Brain V4 offline evaluation core
+
+- Preserve both exact/short and long/paraphrased persistence queries (five each); report them as separate strata rather than shortening away a retrieval weakness. Failures in the paraphrased stratum remain benchmark findings relevant to open Issue #80.
+- Label fake-adapter validation explicitly as an offline smoke/wiring check, not scientific evidence of live model quality or prompt-injection resistance.
+- Add hard total HTTP-request and conservative token-reservation budgets split equally between Agent Brain and raw-model conditions, per-request output caps, zero provider retries in V4 live mode, and immediate stop/denominator-preserving not-run rows after provider/network/quota errors.
+- Record paired fairness controls: one shared model adapter/model ID, temperature, output cap, tool fixtures, and global budget for both conditions. No live provider run is claimed.
+- Add a paired V4 live runner for Agent Brain versus raw-model control, including staged memory writes, unrelated turns, fresh-instance recall, deterministic tool handlers, provider usage capture, failure-preserving denominators, and an explicit `--confirm-live-run` gate. Its tests use fake adapters and make no provider calls.
+- Harden V4 model-visible tool metadata so expected verification codes remain evaluator-only; add bidirectional Arabic/English retrieval cases and varied constrained-reasoning tasks.
+- Add deterministic generation of 60 synthetic scenarios across six evaluation dimensions, with evaluator-only answer keys and separate memory setup/recall stages.
+- Add offline prompt export and response scoring, including ordered tool-event checks, critical-failure markers, and explicit missing-response accounting.
+- Add credential-free CI validation. This is an offline harness only; live model execution and comparative qualification remain pending.
+- Add a stratified two-case live pilot selecting one exact/short and one long/paraphrased persistence query; mark partial runs as diagnostic probes and prohibit population-wide/statistical superiority claims.
+
 ## v2.0.0 — BURHAN identity migration (GitHub source release published 2026-12-18)
 
 - Adopt **BURHAN — The Evidence Kernel** as the public project and Python distribution identity.
