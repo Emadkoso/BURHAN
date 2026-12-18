@@ -63,6 +63,8 @@ jobs:
         run: make test-agent
       - name: Run Week 5 synthetic Truth Verifier evaluation
         run: python -m sentience.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
+      - name: Test Al-Mudarra'a generator and label isolation
+        run: python -m pytest sentience/truth/evaluation/test_adversarial_generator.py -v
       - name: Upload Week 5 per-case dataset and report
         uses: actions/upload-artifact@v4
         with:
@@ -185,35 +187,4 @@ jobs:
           path: provenance-shadow-results.json
           if-no-files-found: error
           retention-days: 30
-      - name: Run verified-feedback transfer benchmark
-        run: python benchmarks/agent_brain_feedback_transfer.py --output agent-brain-feedback-transfer-results.json
-      - name: Upload verified-feedback transfer report
-        uses: actions/upload-artifact@v4
-        with:
-          name: agent-brain-feedback-transfer-${{ github.sha }}
-          path: agent-brain-feedback-transfer-results.json
-          if-no-files-found: error
-          retention-days: 30
 
-  sentience-gpt-live-acceptance:
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 79 }}
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install SENTIENCE
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .
-      - name: Run four live memory acceptance checks
-        env:
-          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-          CEREBRAS_MODEL: "gpt-oss-120b"
-          SENTIENCE_LLM_PROVIDER: "cerebras"
-        run: |
-          test -n "$CEREBRAS_API_KEY" || { echo "::error::Repository Actions secret CEREBRAS_API_KEY is required for the live acceptance gate."; exit 1; }
-          python scripts/sentience_gpt_live_acceptance.py
