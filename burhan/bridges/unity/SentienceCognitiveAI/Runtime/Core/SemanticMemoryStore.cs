@@ -62,6 +62,43 @@ namespace Sentience.CognitiveAI
         }
     }
 
+    // Plain public-field DTOs are compatible with Unity JsonUtility.
+    [Serializable]
+    public sealed class SemanticMemoryStoreSnapshot
+    {
+        public int Version = 1;
+        public int Capacity;
+        public int HistoryCapacityPerEntry;
+        public SemanticMemoryEntrySnapshot[] Entries = Array.Empty<SemanticMemoryEntrySnapshot>();
+    }
+
+    [Serializable]
+    public sealed class SemanticMemoryEntrySnapshot
+    {
+        public SemanticFactSnapshot Current;
+        public SemanticFactSnapshot[] History = Array.Empty<SemanticFactSnapshot>();
+        public SemanticFactSnapshot[] CompetingFacts = Array.Empty<SemanticFactSnapshot>();
+        public bool HasConflict;
+        public int ConflictCount;
+    }
+
+    [Serializable]
+    public sealed class SemanticFactSnapshot
+    {
+        public string EntityId;
+        public string Predicate;
+        public string Value;
+        public string SourceId;
+        public int EvidenceKind;
+        public float Confidence;
+        public int FirstSeenStep;
+        public int LastSeenStep;
+        public bool IsSuperseded;
+        public string SupersededBySourceId;
+        public int SupersededAtStep;
+        public bool HasSupersededAtStep;
+    }
+
     /// <summary>
     /// Bounded, deterministic, structured semantic facts for the real-time NPC core.
     /// This intentionally uses no embedding model, network call, or external dependency.
@@ -216,6 +253,103 @@ namespace Sentience.CognitiveAI
         {
             return "cell:" + x.ToString(CultureInfo.InvariantCulture) + ":" +
                    y.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Capture all bounded semantic memory for host-owned durable storage.</summary>
+        public SemanticMemoryStoreSnapshot CaptureSnapshot()
+        {
+            var snapshot = new SemanticMemoryStoreSnapshot
+            {
+                Version = 1, Capacity = Capacity,
+                HistoryCapacityPerEntry = HistoryCapacityPerEntry,
+                Entries = new SemanticMemoryEntrySnapshot[_entries.Count]
+            };
+            int index = 0;
+            foreach (var pair in _entries)
+            {
+                var entry = pair.Value;
+                var item = new SemanticMemoryEntrySnapshot
+                {
+                    Current = ToSnapshot(entry.Current),
+                    HasConflict = entry.HasConflict,
+                    ConflictCount = entry.ConflictCount,
+                    History = new SemanticFactSnapshot[entry.History.Count],
+                    CompetingFacts = new SemanticFactSnapshot[entry.CompetingFacts.Count]
+                };
+                for (int i = 0; i < entry.History.Count; i++) item.History[i] = ToSnapshot(entry.History[i]);
+                for (int i = 0; i < entry.CompetingFacts.Count; i++) item.CompetingFacts[i] = ToSnapshot(entry.CompetingFacts[i]);
+                snapshot.Entries[index++] = item;
+            }
+            return snapshot;
+        }
+
+        /// <summary>Restore a captured snapshot; malformed evidence is rejected.</summary>
+        public static SemanticMemoryStore FromSnapshot(SemanticMemoryStoreSnapshot snapshot)
+        {
+            if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
+            if (snapshot.Version != 1 || snapshot.Capacity < 1 ||
+                snapshot.HistoryCapacityPerEntry < 0 || snapshot.Entries == null ||
+                snapshot.Entries.Length > snapshot.Capacity)
+                throw new ArgumentException("Invalid semantic-memory snapshot.", nameof(snapshot));
+
+            var store = new SemanticMemoryStore(snapshot.Capacity, snapshot.HistoryCapacityPerEntry);
+            foreach (var item in snapshot.Entries)
+            {
+                if (item == null || item.Current == null || item.History == null ||
+                    item.CompetingFacts == null || item.History.Length > snapshot.HistoryCapacityPerEntry)
+                    throw new ArgumentException("Malformed semantic-memory entry.", nameof(snapshot));
+                var current = FromSnapshot(item.Current);
+                string key = MakeKey(current.EntityId, current.Predicate);
+                if (store._entries.ContainsKey(key))
+                    throw new ArgumentException("Duplicate semantic-memory key.", nameof(snapshot));
+                var entry = new SemanticMemoryEntry
+                {
+                    Current = current, HasConflict = item.HasConflict,
+                    ConflictCount = item.ConflictCount
+                };
+                foreach (var fact in item.History) entry.ArchiveEvidence(FromSnapshot(fact), snapshot.HistoryCapacityPerEntry);
+                foreach (var fact in item.CompetingFacts) entry.CompetingFacts.Add(FromSnapshot(fact));
+                if (entry.HasConflict != (entry.CompetingFacts.Count > 0) || entry.ConflictCount < 0)
+                    throw new ArgumentException("Inconsistent conflict metadata.", nameof(snapshot));
+                store._entries.Add(key, entry);
+            }
+            return store;
+        }
+
+        private static SemanticFactSnapshot ToSnapshot(SemanticFact fact)
+        {
+            if (fact == null) return null;
+            return new SemanticFactSnapshot
+            {
+                EntityId = fact.EntityId, Predicate = fact.Predicate, Value = fact.Value,
+                SourceId = fact.SourceId, EvidenceKind = (int)fact.EvidenceKind,
+                Confidence = fact.Confidence, FirstSeenStep = fact.FirstSeenStep,
+                LastSeenStep = fact.LastSeenStep, IsSuperseded = fact.IsSuperseded,
+                SupersededBySourceId = fact.SupersededBySourceId,
+                SupersededAtStep = fact.SupersededAtStep.GetValueOrDefault(),
+                HasSupersededAtStep = fact.SupersededAtStep.HasValue
+            };
+        }
+
+        private static SemanticFact FromSnapshot(SemanticFactSnapshot fact)
+        {
+            if (fact == null || string.IsNullOrWhiteSpace(fact.EntityId) ||
+                string.IsNullOrWhiteSpace(fact.Predicate) || fact.Value == null ||
+                string.IsNullOrWhiteSpace(fact.SourceId) || fact.EvidenceKind < 0 ||
+                fact.EvidenceKind > (int)SemanticEvidenceKind.DirectObservation ||
+                float.IsNaN(fact.Confidence) || float.IsInfinity(fact.Confidence) ||
+                fact.Confidence < 0f || fact.Confidence > 1f ||
+                fact.LastSeenStep < fact.FirstSeenStep)
+                throw new ArgumentException("Malformed semantic fact in snapshot.");
+            return new SemanticFact
+            {
+                EntityId = fact.EntityId, Predicate = fact.Predicate, Value = fact.Value,
+                SourceId = fact.SourceId, EvidenceKind = (SemanticEvidenceKind)fact.EvidenceKind,
+                Confidence = fact.Confidence, FirstSeenStep = fact.FirstSeenStep,
+                LastSeenStep = fact.LastSeenStep, IsSuperseded = fact.IsSuperseded,
+                SupersededBySourceId = fact.SupersededBySourceId,
+                SupersededAtStep = fact.HasSupersededAtStep ? (int?)fact.SupersededAtStep : null
+            };
         }
 
         public void Clear()

@@ -106,3 +106,16 @@ The repository's portable .NET Standard checks cover the portable managed/native
 هذا الدليل يوضح مسار البدء وربط طبقة SENTIENCE بشخصية موجودة مع إبقاء الحركة والتنفيذ والتحقق من الأفعال داخل اللعبة. يجب أن يتطابق مقياس الخلية بين مصدر الملاحظات والمنفذ، وأن تُسند المكونات الثلاثة إلى بعضها بصورة صحيحة. مثال NavMesh محدود بالحركة الاتجاهية الأساسية، وليس منفذًا عامًا لكل أنظمة الألعاب.
 
 **مهم:** لم يُثبت نجاح هذا المسار داخل Unity Editor أو Play Mode بعد. نجاح اختبارات .NET المحمولة لا يثبت تشغيل مشهد Unity. لا تصف التكامل بأنه جاهز للإنتاج قبل إكمال قائمة التحقق أعلاه وتسجيل نتائجها.
+
+
+## 3. Persist semantic NPC memory
+
+The Unity runtime exposes a versioned snapshot contract on `SemanticMemoryStore`:
+
+- Call `CaptureSnapshot()` to obtain a plain-field `SemanticMemoryStoreSnapshot` DTO suitable for host serialization (including Unity `JsonUtility`).
+- Persist that DTO using the game's own save system.
+- Reconstruct the store with `SemanticMemoryStore.FromSnapshot(snapshot)` when loading.
+- The snapshot preserves active facts, provenance, bounded history, supersession metadata, and unresolved competing evidence.
+- Unsupported versions, malformed facts, duplicate entity/predicate keys, and inconsistent conflict metadata are rejected.
+
+The store deliberately does not perform file I/O or network access. The game owns save timing, storage location, encryption, and lifecycle. This portable .NET round-trip check does not replace running the Unity Edit Mode and Play Mode suites in the target Unity version.

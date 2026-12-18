@@ -69,4 +69,39 @@ Require(resolvedConflict.TryGetEntry("door:east", "state", out var resolvedEntry
         resolvedEntry.History[1].SupersededBySourceId == "world_sensor",
     "resolved competing evidence must remain in bounded supersession history");
 
-Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history, conflict abstention).");
+
+var persisted = new SemanticMemoryStore(capacity: 32, historyCapacityPerEntry: 4);
+persisted.Observe("npc:guard", "mood", "calm", "dialogue_1",
+    SemanticEvidenceKind.VerifiedClaim, 0.8f, 10);
+persisted.Observe("npc:guard", "mood", "alert", "sensor_1",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 11);
+var restored = SemanticMemoryStore.FromSnapshot(persisted.CaptureSnapshot());
+Require(restored.TryGet("npc:guard", "mood", out var restoredCurrent) &&
+        restoredCurrent.Value == "alert",
+    "snapshot restore must preserve the active fact");
+Require(restored.TryGetEntry("npc:guard", "mood", out var restoredEntry) &&
+        restoredEntry.History.Count == 1 &&
+        restoredEntry.History[0].Value == "calm" &&
+        restoredEntry.History[0].IsSuperseded &&
+        restoredEntry.History[0].SupersededBySourceId == "sensor_1",
+    "snapshot restore must preserve bounded supersession history");
+
+var persistedConflict = new SemanticMemoryStore();
+persistedConflict.Observe("npc:guard", "location", "north", "sensor_A",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 12);
+persistedConflict.Observe("npc:guard", "location", "south", "sensor_B",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 12);
+var restoredConflict = SemanticMemoryStore.FromSnapshot(persistedConflict.CaptureSnapshot());
+Require(!restoredConflict.TryGet("npc:guard", "location", out _) &&
+        restoredConflict.TryGetEntry("npc:guard", "location", out var restoredConflictEntry) &&
+        restoredConflictEntry.HasConflict && restoredConflictEntry.CompetingFacts.Count == 1,
+    "snapshot restore must preserve unresolved conflict and abstention");
+
+var malformed = persisted.CaptureSnapshot();
+malformed.Version = 99;
+bool rejectedVersion = false;
+try { SemanticMemoryStore.FromSnapshot(malformed); }
+catch (ArgumentException) { rejectedVersion = true; }
+Require(rejectedVersion, "unknown snapshot versions must be rejected");
+
+Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history, conflict abstention, snapshot round-trip).");
