@@ -45,7 +45,7 @@ CONFIDENCE_LEVELS = (0.68, 0.78, 0.80, 0.82, 0.84, 0.86, 0.88, 0.90, 0.92, 0.94)
 
 def _labels(rng: random.Random, cohort: str) -> List[str]:
     if cohort == "balanced_50_50":
-        values = ["TRUE"] * 50 + ["FALSE"] * 50
+        values = ["TRUE"] * 200 + ["FALSE"] * 200
     elif cohort == "prevalence_70_30":
         values = ["TRUE"] * 70 + ["FALSE"] * 30
     else:
@@ -286,8 +286,8 @@ def _write_svg(path: Path, metrics: Mapping[str, Mapping[str, Any]]) -> None:
 
 def run(output_dir: Path, seed: int = SEED) -> Dict[str, Any]:
     cases = generate_cases(seed)
-    if len(cases) != 600:
-        raise AssertionError("expected 600 cases, got %d" % len(cases))
+    if len(cases) != 1500:
+        raise AssertionError("expected 1500 cases, got %d" % len(cases))
     for domain in DOMAINS:
         for cohort in COHORTS:
             subset = [c for c in cases if c["domain"] == domain and c["cohort"] == cohort]
