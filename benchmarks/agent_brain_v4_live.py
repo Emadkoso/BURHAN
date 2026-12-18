@@ -281,7 +281,7 @@ def execute_condition(
 def run_benchmark(
     adapter: Any, scenarios: list[Scenario], seed: int = 20261218,
     repetitions: int = 1, brain_factory: Callable = UniversalAgentBrain,
-    max_requests: int = 600, max_tokens: int = 250000,
+    max_requests: int = 600, max_tokens: int = 400000,
     max_output_tokens: int = 256,
 ) -> dict[str, Any]:
     if not 1 <= repetitions <= 3:
@@ -477,7 +477,7 @@ def main() -> int:
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--max-requests", type=int, default=600,
                         help="Hard cap on actual provider HTTP requests.")
-    parser.add_argument("--max-tokens", type=int, default=250000,
+    parser.add_argument("--max-tokens", type=int, default=400000,
                         help="Hard conservative total-token reservation budget.")
     parser.add_argument("--max-output-tokens", type=int, default=256,
                         help="Maximum completion tokens per individual provider request.")
