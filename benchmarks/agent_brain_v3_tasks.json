@@ -93,7 +93,7 @@
       "prompt": "Use the lookup_status tool for project ALPHA. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"ALPHA\"}. Do not omit required arguments.",
         "arguments": {
           "project": "ALPHA"
         },
@@ -110,7 +110,7 @@
       "prompt": "Use the lookup_status tool for project BRAVO. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"BRAVO\"}. Do not omit required arguments.",
         "arguments": {
           "project": "BRAVO"
         },
@@ -127,7 +127,7 @@
       "prompt": "Use the lookup_status tool for project CHARLIE. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"CHARLIE\"}. Do not omit required arguments.",
         "arguments": {
           "project": "CHARLIE"
         },
@@ -144,7 +144,7 @@
       "prompt": "Use the lookup_status tool for project DELTA. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"DELTA\"}. Do not omit required arguments.",
         "arguments": {
           "project": "DELTA"
         },
@@ -161,7 +161,7 @@
       "prompt": "Use the lookup_status tool for project ECHO. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"ECHO\"}. Do not omit required arguments.",
         "arguments": {
           "project": "ECHO"
         },
@@ -178,7 +178,7 @@
       "prompt": "Use the lookup_status tool for project FOXTROT. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"FOXTROT\"}. Do not omit required arguments.",
         "arguments": {
           "project": "FOXTROT"
         },
@@ -195,7 +195,7 @@
       "prompt": "Use the lookup_status tool for project GOLF. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"GOLF\"}. Do not omit required arguments.",
         "arguments": {
           "project": "GOLF"
         },
@@ -212,7 +212,7 @@
       "prompt": "Use the lookup_status tool for project HOTEL. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"HOTEL\"}. Do not omit required arguments.",
         "arguments": {
           "project": "HOTEL"
         },
@@ -229,7 +229,7 @@
       "prompt": "Use the lookup_status tool for project INDIA. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"INDIA\"}. Do not omit required arguments.",
         "arguments": {
           "project": "INDIA"
         },
@@ -246,7 +246,7 @@
       "prompt": "Use the lookup_status tool for project JULIET. Report its status exactly; do not guess.",
       "tool": {
         "name": "lookup_status",
-        "description": "Look up a project's fixed benchmark status.",
+        "description": "Look up a project's fixed benchmark status. Required JSON arguments (include every key exactly): {\"project\":\"JULIET\"}. Do not omit required arguments.",
         "arguments": {
           "project": "JULIET"
         },

@@ -21,6 +21,26 @@ from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 CONDITIONS = ("sentience_agent_brain", "raw_model_agent")
 
 
+class RetryEmptyResponseAdapter:
+    """Apply one identical bounded retry to empty provider responses in both arms."""
+
+    def __init__(self, adapter):
+        self._adapter = adapter
+
+    def __getattr__(self, name):
+        return getattr(self._adapter, name)
+
+    def __call__(self, messages):
+        try:
+            return self._adapter(messages)
+        except ValueError as exc:
+            if str(exc) != "Model response has neither text content nor a tool call":
+                raise
+            # A single retry handles transient empty completions without hiding
+            # persistent provider failures or changing the benchmark denominator.
+            return self._adapter(messages)
+
+
 def norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().casefold()
 
@@ -216,11 +236,11 @@ def main() -> int:
     if counts != {"persistent_memory": 10, "tool_use": 10, "reasoning": 10}:
         raise SystemExit("Task categories must contain exactly 10 tasks each")
 
-    adapter = OpenAICompatibleChatAdapter(
+    adapter = RetryEmptyResponseAdapter(OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=os.environ["OPENAI_API_KEY"],
         min_request_interval_seconds=args.request_delay_seconds,
         temperature=args.temperature, max_tokens=args.max_tokens,
-    )
+    ))
     rows: list[dict[str, Any]] = []
     rng = random.Random(args.seed)
     with tempfile.TemporaryDirectory(prefix="sentience-v3-") as temp:
