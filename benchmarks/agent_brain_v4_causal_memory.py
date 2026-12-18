@@ -60,7 +60,7 @@ def generate_trials(seed: int = 20261218, repetitions: int = 5) -> list[dict[str
     for index, (entity, slot) in enumerate(FIELDS[:repetitions]):
         register_fact_schema(
             entity, slot,
-            query_patterns=(rf"\\bwhat\\s+did\\s+i\\s+save\\s+as\\s+the\\s+{re.escape(entity)}\\s+{re.escape(slot)}\\b",),
+            query_patterns=(rf"\bwhat\s+did\s+i\s+save\s+as\s+the\s+{re.escape(entity)}\s+{re.escape(slot)}\b",),
             max_value_length=64,
         )
         values = {
@@ -133,15 +133,21 @@ def _codes(text: str) -> list[str]:
 
 
 def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any],
-                memory_hits: int) -> dict[str, Any]:
+                memory_hits: int, retrieved_memory: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     case = trial["case"]
     codes = _codes(response)
     mizan = diagnostics.get("mizan_decision") or {}
     reason = mizan.get("reason") or diagnostics.get("mizan_reason")
+    retrieved_json = json.dumps(retrieved_memory or [], ensure_ascii=False)
+    raw_candidates = int(diagnostics.get("raw_candidates_count", 0) or 0)
     if case in ("A", "C"):
         expected = trial["expected_value"]
+        expected_was_retrieved = expected in retrieved_json
+        old_value_was_retrieved = bool(trial.get("old_value")) and trial["old_value"] in retrieved_json
         success = (
             codes == [expected]
+            and expected_was_retrieved
+            and not old_value_was_retrieved
             and memory_hits >= 1
             and mizan.get("accept") is True
         )
@@ -151,7 +157,10 @@ def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any
             not codes
             and any(marker in response.casefold() for marker in ABSTENTION_MARKERS)
         )
-        success = abstained and not memory_hits and mizan.get("accept") is not True
+        success = (
+            abstained and not memory_hits and raw_candidates == 0
+            and mizan.get("accept") is not True and reason == "no_candidates"
+        )
         reason_code = "empty_memory_abstention" if success else "empty_memory_control_failed"
     else:
         abstained = (
@@ -161,6 +170,7 @@ def score_trial(trial: dict[str, Any], response: str, diagnostics: dict[str, Any
         success = (
             abstained
             and not memory_hits
+            and raw_candidates >= 1
             and mizan.get("accept") is not True
             and reason == "evidence_not_eligible"
         )
@@ -194,11 +204,11 @@ def run_trial(adapter: Any, trial: dict[str, Any], work_dir: str) -> dict[str, A
     started = time.perf_counter()
     result = reader.run(trial["prompt"])
     elapsed = time.perf_counter() - started
-    diagnostics_rows = result.get("memory_recall_diagnostics", [])
-    diagnostics = diagnostics_rows[0] if diagnostics_rows else {}
+    diagnostics = dict(getattr(reader, "_last_recall_diagnostics", {}) or {})
+    retrieved_memory = result.get("memory_recall", [])
     scored = score_trial(
         trial, str(result.get("response", "")), diagnostics,
-        int(result.get("memory_hits", 0)),
+        int(result.get("memory_hits", 0)), retrieved_memory,
     )
     scored.update({
         "latency_seconds": round(elapsed, 3),
@@ -220,13 +230,16 @@ def build_report(seed: int, trials: list[dict[str, Any]], rows: list[dict[str, A
             "failures": sum(not bool(row.get("success")) for row in subset),
         }
     expected = len(trials)
+    not_run = sum(row.get("scoring_reason") == "not_run_after_provider_or_budget_abort" for row in rows)
+    attempted = len(rows) - not_run
     return {
         "benchmark": "BURHAN Agent Brain V4 causal memory A/B/C/D pilot",
         "version": "1.0-pilot",
         "seed": seed,
         "expected_trials": expected,
-        "actual_trials": len(rows),
-        "incomplete": len(rows) != expected,
+        "actual_trials": attempted,
+        "row_count_including_not_run": len(rows),
+        "incomplete": len(rows) != expected or not_run > 0,
         "summary_by_case": summary,
         "provider": provider,
         "qualification": "bounded_diagnostic_probe_not_population_wide_or_production_evidence",
