@@ -4,9 +4,11 @@ on:
   pull_request:
     paths:
       - "benchmarks/agent_brain_v4_*.py"
+      - "benchmarks/agent_brain_v4_live.py"
       - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
       - "benchmarks/agent_brain_v4_spec.json"
       - "tests/test_agent_brain_v4_*.py"
+      - "tests/test_agent_brain_v4_live.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
   push:
     branches:
@@ -37,7 +39,7 @@ jobs:
           python -m pip install -e . "pytest>=7.0"
       - name: Run V4 specification and scoring tests
         run: |
-          python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py
+          python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py tests/test_agent_brain_v4_live.py
       - name: Smoke-test prompt export without provider credentials
         run: |
           python benchmarks/agent_brain_v4_offline.py --seed 20261218 --export-prompts /tmp/v4-prompts.jsonl
