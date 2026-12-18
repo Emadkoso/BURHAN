@@ -1,0 +1,37 @@
+name: Al-Mudarra'a v1 Original Verifier Run
+
+on:
+  push:
+    branches:
+      - al-mudarraa-original-verifier-run
+
+permissions:
+  contents: read
+
+jobs:
+  original-verifier-run:
+    name: Frozen 400-case evaluation (no adapter changes)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout exact run commit
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify repository code imports without installation
+        run: python -c "from sentience.truth.npc import NPCTruthVerifier; from sentience.truth.agent import AgentTruthVerifier; from sentience.truth.robot import RobotTruthVerifier; print('Truth Verifier adapters import OK')"
+      - name: Regenerate frozen blind inputs
+        run: python -m sentience.truth.evaluation.adversarial_generator --output-dir artifacts/al_mudarraa_v1
+      - name: Derive frozen expected manifest separately
+        run: python -m sentience.truth.evaluation.adversarial_labels --input-dir artifacts/al_mudarraa_v1 --output-dir artifacts/al_mudarraa_v1
+      - name: Execute original adapters and score frozen 400 cases
+        run: python scripts/run_al_mudarraa_verifier_v1.py
+      - name: Upload predictions and evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-mudarraa-v1-original-verifier-results-${{ github.sha }}
+          path: artifacts/al_mudarraa_verifier_run/
+          if-no-files-found: error
+          retention-days: 90
