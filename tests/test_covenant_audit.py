@@ -157,3 +157,15 @@ def test_hmac_checkpoint_rejects_wrong_key_and_modified_anchor(tmp_path):
         forged = dict(anchor)
         forged["head_hash"] = "f" * 64
         assert not store.verify_hmac_checkpoint("session-a", forged, key)
+
+
+def test_hmac_checkpoint_remains_valid_after_later_appends(tmp_path):
+    path = str(tmp_path / "periodic-anchor.sqlite")
+    key = b"test-only-external-checkpoint-key-32bytes"
+    with SQLiteAuditStore(path) as store:
+        events = _events(2)
+        store.append(events[0])
+        anchor = store.create_hmac_checkpoint("session-a", key)
+        store.append(events[1])
+        assert store.verify("session-a")
+        assert store.verify_hmac_checkpoint("session-a", anchor, key)
