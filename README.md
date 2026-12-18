@@ -7,7 +7,7 @@ BURHAN adds evidence-aware state, source-trust tracking, temporal memory, planni
 
 ## Install
 
-Requires Python 3.9+. This first-user preview installs directly from GitHub main; it is not yet published to PyPI.
+Requires Python 3.9+. The v2.0.0 GitHub source release is published and can be installed directly from GitHub main; it is not published to PyPI.
 
 ```bash
 python -m pip install "git+https://github.com/Emadkoso/BURHAN.git@main"
