@@ -797,6 +797,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     bfs_queue_.push_back(start_key);
 
     uint64_t best_frontier = 0;
+    bool has_best_frontier = false;
     float best_frontier_h = std::numeric_limits<float>::infinity();
     float best_frontier_depth = std::numeric_limits<float>::infinity();
     size_t q_head = 0;
@@ -848,6 +849,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             if (h < best_frontier_h ||
                 (h == best_frontier_h && depth < best_frontier_depth)) {
                 best_frontier = curr;
+                has_best_frontier = true;
                 best_frontier_h = h;
                 best_frontier_depth = depth;
             }
@@ -858,7 +860,7 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
     out.nodes_expanded = nodes;
     if (q_head < bfs_queue_.size()) out.info_loss = true;
 
-    if (best_frontier != 0) {
+    if (has_best_frontier) {
         reconstruct_path(start_key, best_frontier);
         if (cached_path.size() >= 2) {
             out.found = true;
