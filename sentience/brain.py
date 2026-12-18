@@ -818,7 +818,7 @@ class NPCBrain:
         """Serialize full cognitive state to a JSON-compatible dictionary."""
         with self._lock:
             return {
-                "version": "1.5.2",
+                "version": "1.7.0",
                 "state_version": 3,
                 "ticks_per_game_day": self.tii.ticks_per_game_day,
                 "seed": self.seed,
