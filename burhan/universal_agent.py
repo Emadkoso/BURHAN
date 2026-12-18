@@ -561,6 +561,10 @@ class UniversalAgentBrain:
             for fact_key, fact in fact_state.items():
                 if not isinstance(fact, dict) or fact.get("status", "ACTIVE") != "ACTIVE":
                     continue
+                # A fact written in this same user turn is not eligible for
+                # retrieval into its own prompt, even on the canonical path.
+                if exclude_turn_id and fact.get("turn_id") == exclude_turn_id:
+                    continue
                 entity = str(fact.get("entity") or ("pet" if fact_key == "pet_name" else ""))
                 slot = str(fact.get("slot") or ("pet_name" if fact_key == "pet_name" else ""))
                 if not entity or not slot:
