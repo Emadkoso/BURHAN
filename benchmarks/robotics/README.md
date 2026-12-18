@@ -2,6 +2,10 @@
 
 This directory contains a reproducible, offline warehouse-grid evaluation of the existing native SENTIENCE NPC core. It is a software benchmark, not a physical-robot qualification, ROS 2 integration, or safety certification.
 
+## v1.2 Ambiguous Corridor pilot
+
+The reproduce target also runs a separate, preregistered 30-seed Ambiguous Corridor pilot with partial visibility. It compares native SENTIENCE (memory, source calibration, and trust-based route-risk ranking) against a conservative A* frontier baseline. Primary outputs are success rate, hazard violations, and mean steps with failed episodes assigned the fixed action-budget penalty. The pilot does not replace the v1.1 540-episode regression benchmark and does not test ROS 2/Nav2 or physical hardware. See AMBIGUOUS_CORRIDOR_PROTOCOL.md. Results are written to results/ambiguous_corridor.json and results/ambiguous_corridor.md.
+
 ## Final v1.1 evidence
 
 - **540 episodes:** 30 paired seeds across three conventional scenarios and one spoofed/stale occupancy scenario.

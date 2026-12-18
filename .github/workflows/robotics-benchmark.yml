@@ -36,4 +36,6 @@ jobs:
             benchmarks/robotics/results/RESULTS.md
             benchmarks/robotics/results/environment.json
             benchmarks/robotics/results/scenarios.json
+            benchmarks/robotics/results/ambiguous_corridor.json
+            benchmarks/robotics/results/ambiguous_corridor.md
           if-no-files-found: warn

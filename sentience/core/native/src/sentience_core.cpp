@@ -263,9 +263,12 @@ void BeliefStore::update_from_observation(
                 if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                     contradict_source(cell.sign_source_id);
                     ++source_contradictions;
+                    boundary_changed = true;
                 }
             } else if (cell.source_type == 1 && cell.sign_source_id >= 0 && !budget_.lite_mode && !budget_.reserved[1]) {
                 support_source(cell.sign_source_id);
+                /* Calibration changes route-risk costs; invalidate cached paths. */
+                boundary_changed = true;
             }
 
             cell.tile_type = cp.tile_type;
@@ -850,7 +853,9 @@ Navigator::PlanOutput Navigator::find_frontier_bfs(
             const uint64_t nkey = pack_coord(nx, ny);
             const BeliefCell* bcell = beliefs.get(nx, ny);
 
-            if (!bcell) {
+            if (!bcell || bcell->source_type == 1) {
+                /* A source-only candidate remains unknown for exploration:
+                   it may define a frontier, but is never a traversable cell. */
                 if (!anti_stuck.is_blacklisted(nx, ny, step)) {
                     touches_unknown = true;
                 }
