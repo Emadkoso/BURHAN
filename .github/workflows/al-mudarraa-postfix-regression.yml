@@ -1,0 +1,39 @@
+name: Al-Mudarra'a Post-Fix Regression
+
+on:
+  push:
+    branches:
+      - feature/truth-verifier
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-postfix-regression:
+    name: Frozen 400-case post-fix regression
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SENTIENCE
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Regenerate frozen blind inputs
+        run: python -m sentience.truth.evaluation.adversarial_generator --output-dir artifacts/al_mudarraa_v1
+      - name: Derive frozen expected manifest separately
+        run: python -m sentience.truth.evaluation.adversarial_labels --input-dir artifacts/al_mudarraa_v1 --output-dir artifacts/al_mudarraa_v1
+      - name: Execute post-fix 400-case regression and gates
+        run: python scripts/run_al_mudarraa_postfix_regression.py
+      - name: Upload post-fix predictions and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-mudarraa-postfix-regression-${{ github.sha }}
+          path: artifacts/al_mudarraa_postfix_regression/
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,3 +1,13 @@
+## Unreleased — Truth Verifier (synthetic validation; Week 6 pending)
+
+- Add the shared `TruthVerifier` contract with `TRUE`, `FALSE`, and `UNKNOWN` verdicts, typed claims, and explicit evidence bundles.
+- Add NPC (`cell_state`), Agent (`file_content`), and Robot (`cell_state` / `obstacle_present`) adapters. The verifier is opt-in and evaluates only the evidence supplied to it.
+- Preserve fail-closed handling for insufficient confidence, missing or unsupported evidence, and ambiguous sequence ties according to each adapter's documented policy.
+- Add the frozen Al-Mudarra'a synthetic adversarial evaluation: 400/400 exact expected-verdict matches and 7/7 scored subcases passing their predeclared gates; post-fix timing_attack.C returned UNKNOWN in 8/8 cases.
+- Preserve the 30-case human review result (30/30 agreement with one reviewer's judgments); 370/400 cases were not human-reviewed.
+
+**Limitations:** These results establish conformance on the frozen synthetic cases, not production accuracy or independent real-world truth. The 0.75 confidence floor is not a generally calibrated probability. Source authenticity and source reliability are not established by semantic verification. Week 6 runtime shadow evaluation and live GPT acceptance remain pending; live GPT CI was skipped because credentials were not configured.
+
 ## Unreleased
 
 - Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.

@@ -61,6 +61,28 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run Week 5 synthetic Truth Verifier evaluation
+        run: python -m sentience.truth.evaluation.week5 --output-dir "truth-week5-results-${{ matrix.python-version }}" --enforce-gates
+      - name: Test Al-Mudarra'a generator and label isolation
+        run: python -m pytest sentience/truth/evaluation/test_adversarial_generator.py -v
+      - name: Generate frozen Al-Mudarra'a blind dataset
+        run: python -m sentience.truth.evaluation.adversarial_generator --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
+      - name: Derive separate Al-Mudarra'a expected manifest
+        run: python -m sentience.truth.evaluation.adversarial_labels --input-dir "al-mudarraa-results-${{ matrix.python-version }}" --output-dir "al-mudarraa-results-${{ matrix.python-version }}"
+      - name: Upload Al-Mudarra'a pre-run artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: al-mudarraa-pre-run-${{ matrix.python-version }}-${{ github.sha }}
+          path: al-mudarraa-results-${{ matrix.python-version }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Week 5 per-case dataset and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: truth-week5-${{ matrix.python-version }}-${{ github.sha }}
+          path: truth-week5-results-${{ matrix.python-version }}/
+          if-no-files-found: error
+          retention-days: 30
       - name: Run Universal Embodied Adapter contract tests
         run: python -m pytest tests/test_embodied.py -v
       - name: Test Unity package assembly provenance guard

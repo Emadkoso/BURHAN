@@ -37,6 +37,34 @@ brain = NPCBrain(ticks_per_game_day=86400, seed=0)
 
 See [API Reference](docs/API_REFERENCE.md), [Architecture](docs/ARCHITECTURE.md), and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
+## Truth Verifier (synthetic validation; Week 6 pending)
+
+The opt-in Truth Verifier evaluates a claim against the evidence explicitly supplied by its adapter. It does not independently establish that a source is authentic or reliable.
+
+### Implemented adapter scope
+
+- **NPC:** `cell_state`.
+- **Agent:** `file_content`.
+- **Robot:** `cell_state` and `obstacle_present`, using normalized claim-scoped readings.
+
+### Verdicts
+
+- `TRUE`: the supplied, supported evidence meets the adapter's support rule.
+- `FALSE`: the supplied, supported evidence contradicts the claim.
+- `UNKNOWN`: evidence is missing, insufficient, low-confidence, unsupported, or ambiguous.
+
+NPC and Agent return `UNKNOWN` when more than one observation shares the highest `observed_sequence`, even if the tied observations agree. Robot evaluates all claim-scoped readings: agreement can support `TRUE`; disagreement returns `UNKNOWN`.
+
+### Synthetic validation
+
+The frozen Al-Mudarra'a regression matched all 400 expected verdicts (400/400), and all 7 scored subcases passed their predeclared gates. The post-fix timing-attack tie case returned `UNKNOWN` in 8/8 cases. A 30-case sample agreed 30/30 with one reviewer's judgments; 370/400 cases were not human-reviewed.
+
+These are synthetic conformance results, not production accuracy, independent ground truth, or production certification. The confidence floor is not a universally calibrated probability. Week 6 runtime shadow evaluation remains pending, as does live GPT acceptance (skipped in CI because credentials were not configured).
+
+### Out of scope
+
+Compound partial-truth claims, context-shift detection, source authenticity, authority verification, and independent-consensus validation are not implemented by this verifier. Provenance checks origin/lineage conditions; semantic verification compares claims with supplied evidence. Source trust remains a separate concern.
+
 ## Evidence and limitations
 
 Benchmark results are workload-specific. The reported synthetic Spy Navigation comparison (78/100 for SENTIENCE versus 62/100 for Smart A*) is not a general performance guarantee. Trust-calibration results are episode-level threshold outcomes, not a universal source-trust accuracy score. Live-LLM acceptance and real-hardware safety certification have not been established.
