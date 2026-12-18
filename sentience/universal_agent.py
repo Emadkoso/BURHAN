@@ -177,16 +177,62 @@ class OpenAICompatibleChatAdapter:
             "max_tokens": self.max_tokens,
         })
         try:
-            content = data["choices"][0]["message"]["content"]
+            choices = data["choices"]
+            if not isinstance(choices, list) or not choices:
+                raise TypeError("choices must be a non-empty list")
+            message = choices[0]["message"]
+            if not isinstance(message, dict):
+                raise TypeError("message must be an object")
         except (KeyError, IndexError, TypeError) as exc:
             raise ValueError("Invalid chat-completions response schema") from exc
+
+        content = message.get("content")
         if isinstance(content, list):
             content = "".join(
                 str(part.get("text", "")) for part in content if isinstance(part, dict)
             )
-        if not isinstance(content, str):
-            raise ValueError("Model response content must be text")
-        return content
+        if isinstance(content, str) and content.strip():
+            return content
+
+        # Some OpenAI-compatible providers return native tool calls with a
+        # null/empty message.content. Adapt the first call to SENTIENCE's
+        # text-JSON contract; UniversalAgentBrain._decode validates/normalizes
+        # the argument object before any allowlisted tool can execute.
+        tool_calls = message.get("tool_calls")
+        if isinstance(tool_calls, list) and tool_calls:
+            call = tool_calls[0]
+            function = call.get("function", {}) if isinstance(call, dict) else {}
+            if isinstance(function, dict):
+                arguments = function.get("arguments", function.get("parameters", {}))
+                if isinstance(arguments, str):
+                    try:
+                        arguments = json.loads(arguments)
+                    except (TypeError, ValueError):
+                        pass
+                return json.dumps({
+                    "response": "",
+                    "tool_call": {
+                        "name": function.get("name") or call.get("name"),
+                        "arguments": arguments,
+                    },
+                }, ensure_ascii=False)
+
+        legacy = message.get("function_call")
+        if isinstance(legacy, dict):
+            arguments = legacy.get("arguments", legacy.get("parameters", {}))
+            if isinstance(arguments, str):
+                try:
+                    arguments = json.loads(arguments)
+                except (TypeError, ValueError):
+                    pass
+            return json.dumps({
+                "response": "",
+                "tool_call": {"name": legacy.get("name"), "arguments": arguments},
+            }, ensure_ascii=False)
+
+        if content is None or content == "":
+            raise ValueError("Model response has neither text content nor a tool call")
+        raise ValueError("Model response content must be text")
 
 
 @dataclass
