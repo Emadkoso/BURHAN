@@ -1,3 +1,12 @@
+## Unreleased — BURHAN documentation and engine evidence alignment
+
+- Refresh the canonical project status, compatibility matrix, documentation index, product brief, architecture, limitations, production integration guide, and release checklist for the BURHAN v2.0.0 identity.
+- Record the owner-provided Unity 2021.3.45f1 15-NPC demo and Godot 4 three-NPC demo as specific runtime demonstrations, not blanket production certification.
+- Clarify Unity portable C# versus Unity Editor/Play Mode/exported-player evidence.
+- Clarify Godot's documented 2D Node2D/CharacterBody2D bridge and that 3D support is not established.
+- Update engine onboarding and existing-NPC tutorials with explicit host-executor, lifecycle, native-loading, fallback, export, and performance qualification requirements.
+- Preserve legacy SENTIENCE package/source identifiers where required for compatibility and retain unresolved licensing/provenance boundaries.
+
 ## Unreleased — causal pilot report exit status
 
 - Fix the causal-memory pilot's final exit check to read the report's actual per-case `pass` field.
