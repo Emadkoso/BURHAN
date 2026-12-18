@@ -1,3 +1,10 @@
+## Unreleased — Unity grid-boundary guard and runtime fingerprint
+- Reject NPCBrain targets outside the finite 15x15 grid before NavMesh projection and return canonical blocked feedback; do not clamp or redirect out-of-bounds commands.
+- Make the walkable destination height explicitly y=0 at the caller, before MovementExecutor.Begin and its NavMesh.SamplePosition call.
+- Add an unmistakable runtime HUD fingerprint for this qualification build and widen/split diagnostic rows so target, hit, and per-axis projection deltas remain readable.
+- A screenshot still showing the legacy target_sample_failed diagnostic is not running this source revision; this build emits target_projection_rejected for bounded projection failures.
+- Unity 2021.3.45f1 PlayMode execution remains required to verify physical movement and key/goal completion.
+
 ## Unreleased — Unity NavMesh ground-plane movement repair
 - Send grid destinations on the arena's actual walkable surface (`y=0`) instead of inheriting the NavMeshAgent/capsule pivot height.
 - Restore the reference demo movement speed (4.6 units/s) while retaining the 0.25s cognitive tick.
