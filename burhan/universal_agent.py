@@ -467,12 +467,15 @@ class UniversalAgentBrain:
             "mizan_decision": None, "mizan_reason": None,
             "candidate_id_checks": [],
         }
+        fact_query_target = extract_fact_query(query)
         if not terms and self.embedding_fn is None:
             self._last_recall_diagnostics["early_return"] = "empty_query_terms"
             return []
         candidates = []
         query_vector = None
-        if self.embedding_fn:
+        # Exact typed-slot queries do not invoke embeddings; they go directly
+        # through canonical evidence checks and AL-MIZAN.
+        if self.embedding_fn and fact_query_target is None:
             try:
                 query_vector = self._embed(query, role="query")
             except Exception as exc:
@@ -555,7 +558,6 @@ class UniversalAgentBrain:
         # a known slot. This path deliberately bypasses lexical similarity;
         # generic conversation retrieval keeps the unchanged 0.35 threshold.
         fact_state = self.memory.working_memory.get("fact_lifecycle_v1", {})
-        fact_query_target = extract_fact_query(query)
         canonical_fact_evidence_node_ids = set()
         if isinstance(fact_state, dict):
             for fact_key, fact in fact_state.items():
@@ -616,6 +618,7 @@ class UniversalAgentBrain:
                 if score:
                     candidate = {
                         "kind": "user_fact", "id": candidate_id,
+                        "canonical_slot_match": fact_query_target is not None,
                         "key": fact_key, "entity": entity, "slot": slot,
                         "value": fact.get("value"), "status": "ACTIVE",
                         "source": fact.get("source", "user_input"),
@@ -712,7 +715,7 @@ class UniversalAgentBrain:
             for item in candidates if item[2].get("kind") == "user_fact"
         ]
 
-        if self.reranker_fn is not None and candidates:
+        if self.reranker_fn is not None and candidates and fact_query_target is None:
             # Retrieve broadly with E5, then verify the shortlist in a single model batch.
             candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
             shortlist = candidates[:max(50, self.recall_limit * 10)]
