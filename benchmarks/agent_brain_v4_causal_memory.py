@@ -309,12 +309,12 @@ def main() -> int:
 
     raw_adapter = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=api_key,
-        temperature=0.0, max_tokens=1024, max_retries=0,
+        temperature=0.0, max_tokens=512, max_retries=0,
         min_request_interval_seconds=1.0,
     )
     adapter = BudgetedAdapter(
         raw_adapter, max_requests=args.max_requests,
-        max_tokens=args.max_tokens, max_output_tokens=1024,
+        max_tokens=args.max_tokens, max_output_tokens=512,
     )
     trials = generate_trials(args.seed, args.repetitions)
     rows: list[dict[str, Any]] = []
@@ -355,7 +355,7 @@ def main() -> int:
         "requested_model": args.model,
         "base_url": args.base_url,
         "temperature": 0.0,
-        "max_output_tokens": 1024,
+        "max_output_tokens": 512,
         "http_requests_attempted": adapter.requests,
         "actual_usage_tokens": adapter.actual_usage_tokens,
         "reserved_tokens": adapter.reserved_tokens,
