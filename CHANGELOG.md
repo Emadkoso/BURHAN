@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an NPC grid-state Truth Verifier that evaluates the newest visible-cell observation, applies the 0.75 confidence floor, and remains independent of source trust and provenance verdicts; add focused adapter tests.
+
 - Document the approved Discovery-first Truth Verifier contract: calibrated domain thresholds, independent reference labels for Comparison evaluation, and the conditional trust boundary of adapter-supplied EvidenceBundles; implementation remains a later phase.
 
 - Add a report-only Provenance Shadow evaluation with 30 deterministic contract cases each for NPC and Agent, including valid, compromised-ancestor, unknown-ancestor, and broken-reference scenarios; publish its JSON report as a CI artifact.
