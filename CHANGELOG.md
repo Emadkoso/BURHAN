@@ -9,6 +9,7 @@
 - Add deterministic generation of 60 synthetic scenarios across six evaluation dimensions, with evaluator-only answer keys and separate memory setup/recall stages.
 - Add offline prompt export and response scoring, including ordered tool-event checks, critical-failure markers, and explicit missing-response accounting.
 - Add credential-free CI validation. This is an offline harness only; live model execution and comparative qualification remain pending.
+- Add a stratified two-case live pilot selecting one exact/short and one long/paraphrased persistence query; mark partial runs as diagnostic probes and prohibit population-wide/statistical superiority claims.
 
 ## v2.0.0 — BURHAN identity migration (GitHub source release published 2026-12-18)
 
