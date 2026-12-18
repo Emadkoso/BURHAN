@@ -50,11 +50,11 @@ def native_step(brain,pos,goal,blocked,tick,scenario,last_event):
             if scenario=="spoofed_stale_occupancy" and tick < 1 and (x,y)==spoof_target:
                 continue
             cell=CellPerception(x=x,y=y,tile_type=("wall" if (x,y) in blocked else ("goal" if (x,y)==goal else "empty")))
-            if scenario=="spoofed_stale_occupancy" and (x,y)==START:
-                if tick==0:
+            if scenario=="spoofed_stale_occupancy" and tick==0:
+                if (x,y)==START:
                     cell.sign_claim=SignClaim(kind="empty",x=4,y=2)
                     cell.sign_source="warehouse_beacon"
-                elif tick==0 and (x,y)==(2,3):
+                elif (x,y)==(2,3):
                     cell.sign_claim=SignClaim(kind="empty",x=spoof_target[0],y=spoof_target[1])
                     cell.sign_source="warehouse_beacon"
             cells.append(cell)
