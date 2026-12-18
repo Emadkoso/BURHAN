@@ -400,7 +400,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 ? -1f : npc.Agent.remainingDistance;
             GUI.Label(new Rect(24, 90 + i * 28, 625, 24),
                 "NPC " + i + " [" + npc.LastEvent + "] cmd=" + npc.LastCommand +
-                " target=" + npc.LastTarget + " state=" + (npc.Movement == null ? "NO_EXECUTOR" : npc.Movement.CurrentState.ToString()) +\n                " detail=" + npc.LastEventDetail + " nav=" + nav +
+                " target=" + npc.LastTarget + " state=" + (npc.Movement == null ? "NO_EXECUTOR" : npc.Movement.CurrentState.ToString()) +
+                " detail=" + npc.LastEventDetail + " nav=" + nav +
                 " spawn=" + npc.SpawnOnNavMesh + "/" + npc.WarpSucceeded +
                 " path=" + path + " speed=" + speed.ToString("F2") +
                 " remaining=" + remaining.ToString("F1"));
