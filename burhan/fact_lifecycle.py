@@ -160,8 +160,20 @@ class FactLifecycleManager:
         history = list(existing.get("history", [])) if existing else []
         previous_id = existing.get("evidence_node_id") if existing else None
         if existing:
-            old = dict(existing)
-            old.update({"status":SUPERSEDED,"superseded_at":now,"superseded_by_turn":str(turn_id)})
+            # Store a flat historical version; never recursively nest prior
+            # histories inside histories as corrections accumulate.
+            old = {
+                name: existing.get(name)
+                for name in (
+                    "entity", "slot", "key", "value", "source", "evidence_level",
+                    "confidence", "created_at", "updated_at", "timestamp",
+                    "turn_id", "evidence_node_id", "change_type",
+                )
+            }
+            old.update({
+                "status": SUPERSEDED, "superseded_at": now,
+                "superseded_by_turn": str(turn_id),
+            })
             history.append(old)
         node_id = self._node_id(turn_id, entity, slot)
         if previous_id:
