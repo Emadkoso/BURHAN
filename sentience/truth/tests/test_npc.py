@@ -93,3 +93,9 @@ def test_equal_latest_sequence_is_ambiguous_even_if_input_order_is_reversed():
     verifier = NPCTruthVerifier()
     assert verifier.verify(_claim("empty"), _bundle(first, second)) is TruthVerdict.UNKNOWN
     assert verifier.verify(_claim("empty"), _bundle(second, first)) is TruthVerdict.UNKNOWN
+
+
+def test_equal_latest_sequence_returns_unknown_even_when_observations_agree():
+    first = _evidence(5, "empty")
+    second = _evidence(5, "empty", source_id="other-sensor")
+    assert NPCTruthVerifier().verify(_claim("empty"), _bundle(first, second)) is TruthVerdict.UNKNOWN
