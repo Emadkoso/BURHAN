@@ -14,6 +14,14 @@
 
 **Limitations:** Historical Cerebras schema failures have not yet been tied to these exact response shapes. The Agent Brain T03 empty-arguments issue remains under investigation; no live provider requests were made.
 
+## Unreleased — Agent Brain v3 benchmark reliability fixes
+
+- Include the exact required JSON arguments in each tool-use benchmark tool description, shared by the Agent Brain and raw-model conditions.
+- Retry one empty provider completion once under the same bounded policy for both benchmark conditions; persistent empty responses remain recorded as failures.
+- Add regression tests for the explicit tool contract and bounded retry behavior.
+
+**Limitations:** The retry may issue one additional provider request when an empty completion occurs. It does not retry unrelated provider errors and does not remove failed trials from the denominator.
+
 ## Unreleased — Agent Brain v3 benchmark infrastructure
 
 - Add a frozen 30-task paired evaluation dataset covering persistent memory, deterministic tool use, and self-contained reasoning.
