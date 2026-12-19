@@ -12,9 +12,11 @@ that the Agent Brain can inspect as an allowlisted tool result.
 
 - Maintains recurrent CIM state for a monitoring episode.
 - Propagates current signed deviations over a configured directed graph.
-- Reports component impact, local deviations, and propagation candidates:
-  components whose CIM state exceeds a signal threshold while their current
-  local deviation remains below the local threshold.
+- Reports total component impact, the cross-component propagated contribution,
+  local deviations, and propagation candidates. A candidate must have both
+  sufficient total CIM state and sufficient cross-component contribution while
+  its current local deviation remains below the local threshold. Self-decay
+  alone is not labeled as propagation.
 - Supports explicit reset between independent episodes.
 
 A candidate is a model signal, not proof that an upstream component caused a
@@ -77,6 +79,8 @@ be registered in UniversalAgentBrain without an LLM or network request.
 
 ## Limits
 
+- The monitor reports cross-component contribution, not proof of physical
+  causation or correctness of the configured graph.
 - No real-world early-warning performance is established.
 - The supplied graph has not been validated against physical documentation.
 - No causal attribution or calibrated failure probability is established.
