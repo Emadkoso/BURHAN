@@ -39,6 +39,8 @@ jobs:
       - name: Test fail-closed challenge status logic
         run: python -m pytest -q tests/test_grand_challenge.py
       - name: Run frozen Grand Challenge local tracks
+        env:
+          BURHAN_CANDIDATE_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python -m benchmarks.grand_challenge --output-dir grand-challenge-results
       - name: Upload raw reports, logs, and SHA-256 manifest
         if: always()
