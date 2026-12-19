@@ -428,3 +428,10 @@
 - Evaluate six deterministic synthetic noise/outlier regimes using hidden clean-function and holdout scoring; report accuracy, paired outcomes, causal overclaims, latency, and provider usage.
 - Cap the pilot at 12 provider requests, 15,000 conservatively reserved tokens, and 160 output tokens per request; keep API credentials in Actions secrets.
 - Add offline fake-adapter tests while explicitly distinguishing harness validation from live-model quality evidence.
+
+## Unreleased — Agent Brain to NPC Brain canonical fact handoff contract
+
+- Add public-API integration tests for host-mediated transfer of explicit, user-authored canonical facts from UniversalAgentBrain to NPCBrain.
+- Verify NPC exact-slot retrieval, correction/supersession history, and fact persistence across episode reset.
+- Verify model-generated responses are not promoted into NPC canonical facts.
+- Scope: validates the host-side handoff contract only; it does not add automatic synchronization or establish Unity/game runtime integration.
