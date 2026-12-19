@@ -1,3 +1,7 @@
+## [Unreleased]
+
+- Fix initial pet-name fact extraction so trailing Arabic/English negated contrast clauses are not stored as part of the canonical name; add regression coverage.
+
 ## Unreleased — Unity frozen-NPC runtime diagnostics and boundary repair
 - Wire both Unity demo scene controllers explicitly; add stable script GUID metadata so the scenes do not depend on runtime bootstrap discovery alone.
 - Add the SentienceDemo scene GUID and include that scene in EditorBuildSettings so Windows Player builds have a configured startup scene.
