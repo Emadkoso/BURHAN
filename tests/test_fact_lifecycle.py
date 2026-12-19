@@ -37,6 +37,20 @@ def test_arabic_negation_is_not_a_correction():
     assert manager.current("pet_name")["value"] == "رعود"
 
 
+def test_initial_pet_name_assertion_excludes_negated_contrast_clause():
+    parsed = extract_pet_name("اسم قطتي رعود ليس رعد")
+    assert parsed["value"] == "رعود"
+    assert parsed["kind"] == "assertion"
+
+    english = extract_pet_name("My cat is called Luna, not Nala")
+    assert english["value"] == "Luna"
+
+    memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
+    manager = FactLifecycleManager(memory)
+    manager.observe_user_text("اسم قطتي رعود ليس رعد", "a:1")
+    assert manager.current("pet_name")["value"] == "رعود"
+
+
 def test_reverse_correction_updates_current_fact():
     memory = __import__("burhan.tii", fromlist=["TIIEngine"]).TIIEngine(ticks_per_game_day=24)
     manager = FactLifecycleManager(memory)
