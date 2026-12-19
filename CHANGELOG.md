@@ -1,4 +1,5 @@
 ## Unreleased — Unity grid-boundary guard and runtime fingerprint
+- Validate this stacked follow-up together with the ground-plane correction in PR #153.
 - Reject NPCBrain targets outside the finite 15x15 grid before NavMesh projection; report blocked without clamping or redirecting.
 - Normalize the destination to y=0 before MovementExecutor.Begin.
 - Add a runtime HUD fingerprint and split diagnostic rows for readable target and projection details.
