@@ -127,6 +127,6 @@ if __name__ == "__main__":
     print(rendered)
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(rendered + "\\n", encoding="utf-8")
+        args.output.write_text(rendered + "\n", encoding="utf-8")
     if not report["active_beats_random"] or not report["active_beats_boundary"]:
         raise SystemExit("active selection did not beat both baselines")
