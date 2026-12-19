@@ -176,6 +176,8 @@ def run_benchmark(data_dir: Path) -> dict[str, Any]:
     normal_test_path = data_dir / "d00_te.dat"
     normal_train = load_series(normal_train_path)
     normal_test = load_series(normal_test_path)
+    if len(normal_train) != 480 or len(normal_test) != 960:
+        raise ValueError("pinned TEP reference files must contain 480 normal-training and 960 normal-testing samples")
     mean, scale, weights = estimate_normalizer_and_graph(normal_train)
     calibration_z = (normal_train[FIT_END:] - mean) / scale
     normal_test_z = (normal_test - mean) / scale
@@ -195,6 +197,8 @@ def run_benchmark(data_dir: Path) -> dict[str, Any]:
         cim_rows: dict[str, Any] = {}
         for fault_id in range(1, 22):
             series = load_series(data_dir / f"d{fault_id:02d}_te.dat")
+            if len(series) != 960:
+                raise ValueError(f"fault {fault_id:02d} test file must contain 960 samples")
             z = (series - mean) / scale
             raw_scores = np.linalg.norm(z, axis=1)
             cim_scores = _cim_scores(z, weights, config)
