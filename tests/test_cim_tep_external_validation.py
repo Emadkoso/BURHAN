@@ -17,6 +17,10 @@ def test_load_series_requires_52_finite_columns(tmp_path: Path):
     np.savetxt(valid, np.ones((8, N_FEATURES)))
     assert load_series(valid).shape == (8, N_FEATURES)
 
+    transposed = tmp_path / "transposed.dat"
+    np.savetxt(transposed, np.ones((N_FEATURES, 500)))
+    assert load_series(transposed).shape == (500, N_FEATURES)
+
     invalid = tmp_path / "invalid.dat"
     np.savetxt(invalid, np.ones((8, N_FEATURES - 1)))
     with pytest.raises(ValueError):
