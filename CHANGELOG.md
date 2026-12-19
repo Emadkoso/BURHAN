@@ -1,3 +1,8 @@
+## Unreleased — CIM experimental reconstruction
+
+- Add signed synchronous CIM reference dynamics, contraction bound and externally reset memory.
+- Add unit tests and CI for Python 3.9 and 3.12; empirical validation remains open.
+
 ## Unreleased — Expanded Discovery Core contamination coverage
 
 - Add 1% and 20% gross-outlier regimes alongside existing clean, Gaussian-noise, 5%/10% outlier, and combined-corruption cases.
