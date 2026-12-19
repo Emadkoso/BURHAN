@@ -112,3 +112,38 @@ discover the hypotheses from raw data, and it does not validate causal claims,
 calibrated uncertainty, measurement-cost tradeoffs, or performance on physical
 systems. Results should be interpreted only for the frozen synthetic cases
 and stated noise model.
+
+
+## Noise and outlier robustness benchmark
+
+Run the deterministic six-regime stress benchmark:
+
+```bash
+python benchmarks/discovery_robustness.py --repetitions 20 --output discovery-robustness-report.json
+```
+
+It measures clean-function prediction error, observed holdout R², and the
+fraction of runs meeting the configured validation threshold across clean,
+Gaussian-noise, gross-outlier, and combined regimes. The target is a known
+cubic polynomial, while the engine receives only the observations and input
+column. The default benchmark is dependency-free.
+
+For an optional external symbolic-regression reference, install the
+`symbolic-benchmark` extra and run:
+
+```bash
+pip install -e ".[symbolic-benchmark]"
+python benchmarks/discovery_robustness.py --repetitions 20 --with-gplearn
+```
+
+This invokes `gplearn.SymbolicRegressor` on the same deterministic training
+and holdout partition for one seed per regime. It is a reference comparison,
+not a perfectly budget-matched leaderboard: gplearn uses a stochastic genetic
+search and a different compute budget. Compare the clean-function RMSE,
+observed holdout error, expression complexity, and runtime before drawing
+conclusions. The optional comparator is not run by the dependency-free CI job.
+
+The current BURHAN fitter minimizes ordinary least-squares error. The stress
+report is intended to quantify its degradation under specified corruptions,
+not to presume robustness. It does not establish performance on arbitrary
+noise distributions, high-dimensional systems, or physical experiments.
