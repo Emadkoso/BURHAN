@@ -42,7 +42,7 @@ jobs:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
         run: |
           python - <<'PY'
-          import json, os, urllib.request, urllib.error
+          import json, os, time, urllib.request, urllib.error
           base = "https://api.cerebras.ai/v1"
           headers = {"Authorization": "Bearer " + os.environ["CEREBRAS_API_KEY"], "Content-Type": "application/json"}
           req = urllib.request.Request(
@@ -57,19 +57,26 @@ jobs:
               method="POST"
           )
           try:
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  payload = json.loads(response.read().decode())
-                  print("Cerebras preflight: HTTP", response.status)
-                  choices = payload.get("choices") or []
-                  if not choices:
-                      raise SystemExit("Cerebras preflight returned HTTP 200 but no choices.")
-                  message = choices[0].get("message") or {}
-                  print("Cerebras preflight response structure: choices=", len(choices), "message_keys=", sorted(message.keys()))
-                  if not any(k in message for k in ("content", "reasoning", "tool_calls")):
-                      raise SystemExit("Cerebras preflight response had no recognized message payload.")
-          except urllib.error.HTTPError as exc:
-              body = exc.read().decode(errors="replace")[:1200]
-              raise SystemExit(f"Cerebras preflight failed: HTTP {exc.code}; body={body}")
+              for attempt in range(4):
+                  try:
+                      with urllib.request.urlopen(req, timeout=30) as response:
+                          payload = json.loads(response.read().decode())
+                          print("Cerebras preflight: HTTP", response.status)
+                          choices = payload.get("choices") or []
+                          if not choices:
+                              raise SystemExit("Cerebras preflight returned HTTP 200 but no choices.")
+                          message = choices[0].get("message") or {}
+                          print("Cerebras preflight response structure: choices=", len(choices), "message_keys=", sorted(message.keys()))
+                          if not any(k in message for k in ("content", "reasoning", "tool_calls")):
+                              raise SystemExit("Cerebras preflight response had no recognized message payload.")
+                      break
+                  except urllib.error.HTTPError as exc:
+                      body = exc.read().decode(errors="replace")[:1200]
+                      if exc.code == 429 and attempt < 3:
+                          print("Cerebras rate limit reached; waiting 30 seconds before retry.")
+                          time.sleep(30)
+                          continue
+                      raise SystemExit(f"Cerebras preflight failed: HTTP {exc.code}; body={body}")
           PY
       - name: Run 15-task three-arm evaluation on Cerebras
         env:
@@ -77,7 +84,7 @@ jobs:
           BURHAN_BASE_URL: https://api.cerebras.ai/v1
           BURHAN_MODEL: gpt-oss-120b
         run: |
-          python benchmarks/fair_memory_three_arm_live.py --api-key-env CEREBRAS_API_KEY --seed 20261219 --task-count 15 --request-delay 0.15 --output cerebras-fair-memory-results.json
+          python benchmarks/fair_memory_three_arm_live.py --api-key-env CEREBRAS_API_KEY --seed 20261219 --task-count 15 --request-delay 2.2 --output cerebras-fair-memory-results.json
       - name: Upload task-level results and summary
         if: always()
         uses: actions/upload-artifact@v4
