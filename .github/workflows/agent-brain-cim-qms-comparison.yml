@@ -2,7 +2,7 @@ name: Agent Brain Baseline CIM QMS Comparison
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/qms-methqal-agent-brain]
   workflow_dispatch:
     inputs:
       confirm_live_run:
