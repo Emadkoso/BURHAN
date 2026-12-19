@@ -62,17 +62,16 @@ def _safe_error_diagnostic(exc: Exception, limit: int = 300) -> str:
     """Keep actionable provider diagnostics while redacting credential-like values."""
     detail = str(exc)
     detail = re.sub(
-        r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+",
-        r"\\1[REDACTED]", detail,
+        r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s,;]+",
+        r"\1[REDACTED]", detail,
     )
     detail = re.sub(
-        r"(?i)(api[_-]?key|access[_-]?token|secret|bearer)\\s*[:=]\\s*['\\\"]?[^\\s,'\\\"}]+",
-        r"\\1=[REDACTED]", detail,
+        r"""(?i)(api[_-]?key|access[_-]?token|secret|bearer)\s*[:=]\s*['"]?[^\s,'"}]+""",
+        r"\1=[REDACTED]", detail,
     )
-    detail = re.sub(r"\\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\\b", "[REDACTED]", detail)
-    detail = re.sub(r"\\bAIza[0-9A-Za-z_-]{20,}\\b", "[REDACTED]", detail)
+    detail = re.sub(r"\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\b", "[REDACTED]", detail)
+    detail = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[REDACTED]", detail)
     return detail[:limit]
-
 
 def make_cases(seed: int = 20261219) -> list[dict[str, Any]]:
     """Build six fixed regimes and independently score the hidden clean function."""
