@@ -165,7 +165,7 @@ def run(args) -> int:
     tasks = build_tasks(args.seed, args.task_count)
     dataset_bytes = json.dumps(tasks, ensure_ascii=False, sort_keys=True).encode("utf-8")
     adapter = OpenAICompatibleChatAdapter(
-        args.base_url, args.model, api_key=os.environ["CEREBRAS_API_KEY"],
+        args.base_url, args.model, api_key=os.environ[args.api_key_env],
         temperature=0.0, max_tokens=64, timeout=60,
         min_request_interval_seconds=args.request_delay,
     )
@@ -256,15 +256,16 @@ def run(args) -> int:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--model", default=os.getenv("CEREBRAS_MODEL", "gpt-oss-120b"))
-    parser.add_argument("--base-url", default=os.getenv("CEREBRAS_BASE_URL", "https://api.cerebras.ai/v1"))
+    parser.add_argument("--model", default=os.getenv("BURHAN_MODEL", "openai/gpt-oss-120b"))
+    parser.add_argument("--base-url", default=os.getenv("BURHAN_BASE_URL", "https://api.groq.com/openai/v1"))
+    parser.add_argument("--api-key-env", default="GROQ_API_KEY", help="Environment variable containing provider key")
     parser.add_argument("--seed", type=int, default=20261219)
     parser.add_argument("--task-count", type=int, default=100, help="Total tasks; multiple of 5, 5..100")
     parser.add_argument("--request-delay", type=float, default=0.15)
     parser.add_argument("--output", default="fair-memory-results.json")
     args = parser.parse_args()
-    if not os.getenv("CEREBRAS_API_KEY"):
-        parser.error("CEREBRAS_API_KEY is required")
+    if not os.getenv(args.api_key_env):
+        parser.error(f"{args.api_key_env} is required")
     if not 0 <= args.request_delay <= 60:
         parser.error("--request-delay must be between 0 and 60")
     return run(args)
