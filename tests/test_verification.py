@@ -82,12 +82,12 @@ def test_close_conflicting_evidence_is_rejected():
         evidence(source="source-a", confidence=0.92),
         EvidenceItem(
             "evidence-2", "source-b", "conflicting excerpt",
-            0.88, True, False, CLAIM,
+            0.88, True, False, CLAIM, relation="contradicts",
         ),
     ], governance=AlMizanGovernance(min_margin=0.1))
     assert result["status"] == "rejected"
     assert result["source"] is None
-    assert result["rejection_reason"] == "top_evidence_confidence_margin_too_small"
+    assert result["rejection_reason"] == "eligible_evidence_contains_support_and_contradiction"
 
 
 @pytest.mark.parametrize("claim", ["", "   ", None])
