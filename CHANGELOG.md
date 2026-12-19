@@ -1,3 +1,8 @@
+## Unreleased — NPC semantic memory conflict capacity
+
+- Bound competing evidence to 32 records per entity/predicate; reject overflow without clearing conflict state or allowing an unsafe winner.
+- Validate restored snapshots against the same conflict-capacity limit and add a C# regression check.
+
 ## Unreleased — Agent Brain fact-query routing
 
 - Recognize possessive English pet-name questions, including straight and curly apostrophes, plus natural-language forms such as “What did I name my cat?”.
