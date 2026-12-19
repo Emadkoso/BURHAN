@@ -1,3 +1,9 @@
+## Unreleased — Randomized-topology CIM propagation stress
+
+- Add a fixed-seed evaluation over randomized eight-node directed acyclic graphs, including cascades, reversed/no-path controls, isolated sources, sink disturbances, disconnected components, and simultaneous independent sources.
+- Score candidate-node precision/recall and episode-level false-candidate rates against graph reachability; keep monitor parameters frozen and avoid test-set tuning.
+- Add deterministic regression tests and upload the JSON report in CI; classify all results as synthetic topology checks, not causal or real-world validation.
+
 ## Unreleased — Multi-node CIM specificity benchmark
 
 - Add a deterministic six-node directed-chain benchmark with positive propagation and four predeclared negative controls: no edge, reversed edge, isolated-node disturbance, and self-decay.
@@ -7,7 +13,7 @@
 ## Unreleased — CIM Agent Brain candidate specificity
 
 - Require a measurable cross-component contribution before labeling a component as a propagation candidate; self-decay alone is no longer sufficient.
-- Add deterministic controls for no-edge, reversed-edge, independent downstream events, and self-decay, alongside a positive forward-cascade control.
+- Add deterministic controls for no-edge, reversed-edge, isolated sink disturbance, and self-decay, alongside a positive forward-cascade control.
 - Run the candidate-specificity tests and report in the Cerebras probe workflow.
 - Keep the CIM recurrence and frozen research parameters unchanged.
 
