@@ -17,6 +17,14 @@ namespace Sentience.Demo
         [SerializeField] private LayerMask blockedLayers;
 
         private const int MaxVisionRadius = 32;
+
+        private void Awake()
+        {
+            if (goalTransform == null)
+                Debug.LogWarning("[BURHAN] Existing-NPC observation source has no goalTransform; observations will set has_goal=0.", this);
+            if (blockedLayers.value == 0)
+                Debug.LogWarning("[BURHAN] Existing-NPC observation source has an empty blockedLayers mask; Physics.CheckSphere will not detect world obstacles.", this);
+        }
         private const float MinGridScale = 0.01f;
         private ulong _sequence;
 
