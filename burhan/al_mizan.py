@@ -86,30 +86,58 @@ class AlMizanGovernance:
             raise TypeError("confidence must be an int or float")
         AlMizanGovernance._unit_interval(item.confidence, "confidence")
 
-    def assess(self, evidence: Iterable[EvidenceItem]) -> EvidenceAssessment:
+    @staticmethod
+    def _normalize_claim(claim: str) -> str:
+        """Normalize whitespace and case only; do not use fuzzy semantic matching."""
+        return " ".join(claim.split()).casefold()
+
+    def assess(
+        self,
+        evidence: Iterable[EvidenceItem],
+        claim: Optional[str] = None,
+    ) -> EvidenceAssessment:
         """Assess evidence without inventing facts or consulting a language model.
 
-        Evidence is eligible only when it is current, sufficiently confident,
-        and (by default) independently verified. Similar top scores without a
-        decisive margin produce CONFLICT rather than arbitrary selection.
+        When a target claim is supplied, only evidence explicitly bound to that
+        exact claim (after whitespace/case normalization) is eligible.
+        Evidence IDs must be unique within an assessment so duplicated records
+        cannot silently influence ranking or conflict detection.
         """
         if evidence is None:
             raise TypeError("evidence cannot be None")
+        if claim is not None and (not isinstance(claim, str) or not claim.strip()):
+            raise ValueError("claim must be a non-empty string when supplied")
         items = list(evidence)
         for item in items:
             self._validate_item(item)
 
+        evidence_ids = [item.evidence_id for item in items]
+        if len(evidence_ids) != len(set(evidence_ids)):
+            raise ValueError("evidence_id values must be unique within an assessment")
+
+        normalized_claim = self._normalize_claim(claim) if claim is not None else None
         eligible = [
             item for item in items
             if not item.superseded
             and item.confidence >= self.min_confidence
             and (item.verified or not self.require_verified)
+            and (
+                normalized_claim is None
+                or (
+                    bool(item.claim.strip())
+                    and self._normalize_claim(item.claim) == normalized_claim
+                )
+            )
         ]
         rejected = len(items) - len(eligible)
         if not eligible:
+            reason = (
+                "no_current_verified_evidence_bound_to_claim_meets_threshold"
+                if normalized_claim is not None
+                else "no_current_verified_evidence_meets_threshold"
+            )
             return EvidenceAssessment(
-                EvidenceDecision.ABSTAIN, None, 0, rejected,
-                "no_current_verified_evidence_meets_threshold",
+                EvidenceDecision.ABSTAIN, None, 0, rejected, reason,
             )
 
         # Deterministic ordering makes the result reproducible.

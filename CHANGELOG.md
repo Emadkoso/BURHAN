@@ -1,3 +1,10 @@
+## Unreleased — AL-MIZAN claim-bound evidence hardening
+
+- Add optional exact claim binding to evidence assessment; when a target claim is supplied, unbound or differently bound evidence cannot be selected.
+- Normalize claim comparison only by whitespace and case, not semantic/fuzzy similarity.
+- Reject duplicate evidence identifiers within one assessment so repeated records cannot silently affect ranking.
+- Preserve the legacy unbound assessment call for backward compatibility; this remains metadata governance, not source-authenticity or objective-truth verification.
+
 ## Unreleased — Discovery Core noise and outlier robustness evaluation
 
 - Record bounded, credential-redacted provider diagnostics in the Cerebras live pilot report so HTTP, quota, transport, and response-parsing failures can be distinguished without exposing secrets.
