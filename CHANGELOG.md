@@ -1,3 +1,10 @@
+## Unreleased — Cerebras Agent Brain interactive integration
+
+- Add a local interactive example that routes Cerebras chat-completions through `OpenAICompatibleChatAdapter` and `UniversalAgentBrain`.
+- Persist memory under stable tenant, agent, and user identifiers so the same local user can resume memory after process restart.
+- Read `CEREBRAS_API_KEY` from the environment only; document setup, data isolation, and the lexical-retrieval limitation.
+- This is a local integration example, not a hosted multi-user service or evidence of a live provider run.
+
 ## Unreleased — Unity NPC world-boundary observations
 
 - Expose the finite demo grid's one-cell perimeter as observed wall cells to NPCBrain.
