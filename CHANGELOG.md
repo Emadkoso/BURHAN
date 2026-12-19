@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## Unreleased — GitHub Actions efficiency and PR-safe execution
+
+- Add PR-only concurrency cancellation so newer commits supersede older runs without cancelling main-branch, push, or manually dispatched workflows.
+- Add manual workflow dispatch entry points for maintenance and validation workflows that previously lacked them.
+- Scope native, QMS-METHQAL, and Agent Brain V4 causal validation workloads to relevant changed files while retaining workflow/check creation for every pull request to avoid pending required checks when path filters do not match.
+- Keep BURHAN CI active on every pull request and preserve all existing test jobs and compatibility matrix coverage.
+
 ## Unreleased — Unity demo runtime acceptance baseline
 
 - Record owner-confirmed Unity Editor acceptance after PR #209: the demo project opened and ran without Console errors, three NPCs spawned and acted, the Quaternion warning was absent, and the simulation stopped after all NPC objectives were reached.
