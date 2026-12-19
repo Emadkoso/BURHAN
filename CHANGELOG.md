@@ -1,3 +1,9 @@
+## Unreleased — QMS-METHQAL offline CI workflow repair
+
+- Replace stale references to the removed live-comparison harness with the focused offline QMS-METHQAL core and Agent Brain adapter regression suite.
+- Make the focused test step safe on the current main branch, where the companion core-integration PR has not yet introduced those test files.
+- Remove the obsolete provider-secret/live-run job so pull-request CI remains deterministic and credential-free.
+
 ## Unreleased — CIM independent-event negative control
 
 - Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.
