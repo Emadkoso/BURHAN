@@ -3,7 +3,10 @@ name: BURHAN legacy identity scan
 on:
   push:
     branches:
-      - refactor/complete-burhan-identity-migration
+      - main
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
