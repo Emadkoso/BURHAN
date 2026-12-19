@@ -35,8 +35,11 @@ namespace Sentience.Demo
         public SentienceAdapterFeedbackStatus Submit(
             SentienceActionRequest request)
         {
-            if (_agent == null || !_agent.isOnNavMesh) return
-                SentienceAdapterFeedbackStatus.Rejected;
+            if (_agent == null || !_agent.isOnNavMesh)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected action: NavMeshAgent missing or off NavMesh.", this);
+                return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
             Vector3 destination = transform.position;
             switch ((SentienceActionType)request.Action)
@@ -60,7 +63,10 @@ namespace Sentience.Demo
                     if (onInteract == null ||
                         (onInteract.GetPersistentEventCount() == 0 &&
                          _runtimeInteractHandlers.Count == 0))
+                    {
+                        Debug.LogWarning("[BURHAN] Existing-NPC executor rejected Interact: no interaction handler is assigned.", this);
                         return SentienceAdapterFeedbackStatus.Rejected;
+                    }
 
                     try
                     {
@@ -72,16 +78,27 @@ namespace Sentience.Demo
                         return SentienceAdapterFeedbackStatus.Failed;
                     }
                 default:
+                    Debug.LogWarning("[BURHAN] Existing-NPC executor rejected unsupported action=" + request.Action, this);
                     return SentienceAdapterFeedbackStatus.Rejected;
             }
 
             NavMeshPath path = new NavMeshPath();
-            if (!_agent.CalculatePath(destination, path) ||
-                path.status != NavMeshPathStatus.PathComplete)
+            bool calculated = _agent.CalculatePath(destination, path);
+            if (!calculated || path.status != NavMeshPathStatus.PathComplete)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected target=" + destination.ToString("F2")
+                    + "; CalculatePath=" + calculated + "; pathStatus=" + path.status, this);
                 return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
-            if (!_agent.SetDestination(destination))
+            bool accepted = _agent.SetDestination(destination);
+            Debug.Log("[BURHAN] Existing-NPC NavMeshAgent.SetDestination returned " + accepted
+                + "; target=" + destination.ToString("F2"), this);
+            if (!accepted)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected destination because SetDestination returned false.", this);
                 return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
             _pendingId = request.DecisionId;
             _hasPending = true;
@@ -143,6 +160,8 @@ namespace Sentience.Demo
 
             if (!_agent.hasPath || _agent.pathStatus != NavMeshPathStatus.PathComplete)
             {
+                Debug.LogWarning("[BURHAN] Existing-NPC movement failed: hasPath=" + _agent.hasPath
+                    + "; pathStatus=" + _agent.pathStatus, this);
                 if (bridge != null)
                 {
                     bridge.ReportExecutionFeedback(
