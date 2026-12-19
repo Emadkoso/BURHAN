@@ -4,6 +4,17 @@
 - Extend the deterministic synthetic contamination benchmark to report OLS and Huber prediction error, holdout validation, and true-term recovery side by side.
 - Treat Huber as experimental until the full contamination matrix and regression suite establish its behavior; no universal outlier-resistance claim is made.
 
+## Unreleased — CIM rare-event generator correction
+
+- Replace the high-prevalence stress generator with sparse observable precursors, delayed latent impulses, and one-step downstream load propagation.
+- Add deterministic regression checks for event prevalence at all evaluated horizons to prevent degenerate all-positive AP results.
+- Keep the CIM equation and parameters frozen; benchmark outcomes remain exploratory.
+
+## Unreleased — CIM experimental reconstruction
+
+- Add signed synchronous CIM reference dynamics, contraction bound and externally reset memory.
+- Add unit tests and CI for Python 3.9 and 3.12; empirical validation remains open.
+
 ## Unreleased — Expanded Discovery Core contamination coverage
 
 - Add 1% and 20% gross-outlier regimes alongside existing clean, Gaussian-noise, 5%/10% outlier, and combined-corruption cases.
