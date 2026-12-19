@@ -33,7 +33,8 @@ print("validated:", result.validated)
 
 - Builds polynomial candidate terms from explicitly supplied numeric variables.
 - Selects a compact subset using a training-only information criterion.
-- Fits coefficients with a standard-library least-squares solver.
+- Fits coefficients with a standard-library, column-scaled QR least-squares solver using re-orthogonalization; this avoids the condition-number squaring of normal equations.
+- Builds an order-independent deterministic holdout partition from canonical row hashes, so simply reordering a dataset does not change train/test membership.
 - Evaluates the selected relation on rows not used for fitting.
 - Returns the expression, coefficients, train/test errors, baseline error,
   held-out R², and a thresholded validation flag.
@@ -48,6 +49,4 @@ prove a law, infer hidden variables, or guarantee extrapolation outside the
 observed domain. A high held-out score is evidence of predictive fit on that
 partition—not proof of a scientific law.
 
-The next research gates are noisy-data robustness, adversarial train/test
-splits, uncertainty intervals, experiment selection, causal intervention
-support, and comparisons against established symbolic-regression baselines.
+The QR solver and content-hash holdout improve numerical and partition stability; they do not solve noisy-data robustness or adversarial distribution shift. The next research gates are robust loss/outlier analysis, uncertainty intervals, active experiment selection, causal intervention support, and comparisons against established symbolic-regression baselines.

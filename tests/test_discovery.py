@@ -59,3 +59,41 @@ def test_rejects_non_finite_observations():
 def test_rejects_too_few_observations():
     with pytest.raises(ValueError, match="at least 12"):
         SymbolicLawDiscovery().discover([{"x": 1.0, "y": 2.0}] * 5, "y", ["x"])
+
+
+def test_holdout_partition_is_independent_of_input_row_order():
+    rows = [{"x": i / 13.0, "y": 4.0 - 2.25 * (i / 13.0)}
+            for i in range(-70, 71)]
+    first = SymbolicLawDiscovery(max_degree=1).discover(rows, "y", ["x"])
+    second = SymbolicLawDiscovery(max_degree=1).discover(
+        list(reversed(rows)), "y", ["x"])
+
+    assert first.train_rows == second.train_rows
+    assert first.test_rows == second.test_rows
+    assert first.test_mse == pytest.approx(second.test_mse, abs=1e-18)
+    assert first.test_r2 == pytest.approx(second.test_r2, abs=1e-12)
+
+
+def test_qr_solver_handles_predictors_with_different_scales():
+    rows = []
+    for i in range(-80, 81):
+        x = i / 20.0
+        tiny = (i * i) / 100000.0
+        rows.append({"x": x, "tiny": tiny,
+                     "y": 2.0 + 1.75 * x - 30000.0 * tiny})
+    result = SymbolicLawDiscovery(max_degree=1, max_terms=2).discover(
+        rows, "y", ["x", "tiny"])
+
+    assert result.validated
+    assert result.test_r2 > 0.999999
+    assert result.test_mse < 1e-16
+
+
+def test_rank_deficient_candidate_is_skipped_safely():
+    rows = [{"x": float(i), "twice_x": 2.0 * i,
+             "y": 3.0 + 5.0 * i} for i in range(-30, 31)]
+    result = SymbolicLawDiscovery(max_degree=1, max_terms=2).discover(
+        rows, "y", ["x", "twice_x"])
+
+    assert result.validated
+    assert result.test_r2 > 0.999999
