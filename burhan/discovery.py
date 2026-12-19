@@ -1,14 +1,15 @@
 """Bounded, dependency-free symbolic law discovery for numeric tabular systems.
 
 This is a polynomial-discovery baseline, not a universal scientific
-discovery system. It fits candidate relations on training rows and reports
-performance on untouched holdout rows.
+discovery system. Candidate selection is performed on training rows only;
+validation uses a seeded, shuffled holdout and a QR least-squares solver.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import combinations_with_replacement
-from math import isfinite, log
+from math import copysign, isfinite, log, sqrt
+import random
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 
@@ -57,39 +58,64 @@ class DiscoveredLaw:
         return [self.predict_one(row) for row in rows]
 
 
-def _solve(matrix: List[List[float]], vector: List[float]) -> Optional[List[float]]:
-    """Solve a small linear system with partial pivoting."""
-    size = len(vector)
-    augmented = [list(matrix[i]) + [vector[i]] for i in range(size)]
-    for column in range(size):
-        pivot = max(range(column, size), key=lambda row: abs(augmented[row][column]))
-        if abs(augmented[pivot][column]) < 1e-12:
+def _least_squares_qr(rows: Sequence[Mapping[str, float]], target: str,
+                      terms: Sequence[LawTerm]) -> Optional[Tuple[float, ...]]:
+    """Solve least squares with Householder QR, avoiding normal equations.
+
+    Returns None for rank-deficient or underdetermined designs.
+    """
+    design = [[1.0] + [term.evaluate(row) for term in terms] for row in rows]
+    response = [float(row[target]) for row in rows]
+    row_count = len(design)
+    width = len(terms) + 1
+    if row_count < width:
+        return None
+
+    for column in range(width):
+        norm = sqrt(sum(design[row][column] ** 2
+                        for row in range(column, row_count)))
+        if norm <= 1e-14:
             return None
-        augmented[column], augmented[pivot] = augmented[pivot], augmented[column]
-        divisor = augmented[column][column]
-        for j in range(column, size + 1):
-            augmented[column][j] /= divisor
-        for row in range(size):
-            if row == column:
-                continue
-            factor = augmented[row][column]
-            if factor:
-                for j in range(column, size + 1):
-                    augmented[row][j] -= factor * augmented[column][j]
-    return [augmented[i][size] for i in range(size)]
+        alpha = -copysign(norm, design[column][column])
+        reflector = [design[row][column] for row in range(column, row_count)]
+        reflector[0] -= alpha
+        denominator = sum(value * value for value in reflector)
+        if denominator <= 1e-28:
+            return None
+        scale = 2.0 / denominator
 
+        for j in range(column, width):
+            projection = scale * sum(
+                reflector[offset] * design[column + offset][j]
+                for offset in range(len(reflector))
+            )
+            for offset, value in enumerate(reflector):
+                design[column + offset][j] -= projection * value
 
-def _fit(rows: Sequence[Mapping[str, float]], target: str,
-         terms: Sequence[LawTerm]) -> Optional[Tuple[float, ...]]:
-    columns = [[1.0] * len(rows)]
-    columns.extend([[term.evaluate(row) for row in rows] for term in terms])
-    width = len(columns)
-    gram = [[sum(a * b for a, b in zip(columns[i], columns[j]))
-             for j in range(width)] for i in range(width)]
-    rhs = [sum(a * float(row[target]) for a, row in zip(columns[i], rows))
-           for i in range(width)]
-    solution = _solve(gram, rhs)
-    return tuple(solution) if solution is not None else None
+        projection = scale * sum(
+            reflector[offset] * response[column + offset]
+            for offset in range(len(reflector))
+        )
+        for offset, value in enumerate(reflector):
+            response[column + offset] -= projection * value
+
+        design[column][column] = alpha
+        for row in range(column + 1, row_count):
+            design[row][column] = 0.0
+
+    diagonal_scale = max(abs(design[i][i]) for i in range(width))
+    if diagonal_scale == 0.0:
+        return None
+    coefficients = [0.0] * width
+    for i in range(width - 1, -1, -1):
+        diagonal = design[i][i]
+        if abs(diagonal) <= diagonal_scale * 1e-12:
+            return None
+        residual = response[i] - sum(
+            design[i][j] * coefficients[j] for j in range(i + 1, width)
+        )
+        coefficients[i] = residual / diagonal
+    return tuple(coefficients)
 
 
 def _mse(rows: Sequence[Mapping[str, float]], target: str,
@@ -110,13 +136,15 @@ def _bic(mse: float, row_count: int, parameter_count: int) -> float:
 class SymbolicLawDiscovery:
     """Discover compact polynomial relations and validate on held-out rows.
 
-    Searches a bounded polynomial basis up to degree three. It cannot infer
-    arbitrary equations, prove causality from observational data, or establish
-    scientific truth. A passing holdout score is empirical validation only.
+    Searches a bounded polynomial basis up to degree three. A seeded shuffled
+    holdout reduces dependence on input row ordering. Householder QR is used
+    for least-squares fitting. A passing holdout score is empirical validation
+    only; it does not establish causality or scientific truth.
     """
 
     def __init__(self, max_degree: int = 2, max_terms: int = 4,
-                 min_test_r2: float = 0.90, holdout_modulus: int = 5) -> None:
+                 min_test_r2: float = 0.90, holdout_modulus: int = 5,
+                 split_seed: int = 1729) -> None:
         if max_degree not in (1, 2, 3):
             raise ValueError("max_degree must be 1, 2, or 3")
         if max_terms < 1 or max_terms > 12:
@@ -129,6 +157,7 @@ class SymbolicLawDiscovery:
         self.max_terms = max_terms
         self.min_test_r2 = min_test_r2
         self.holdout_modulus = holdout_modulus
+        self.split_seed = split_seed
 
     def discover(self, observations: Sequence[Mapping[str, float]], target: str,
                  variables: Optional[Sequence[str]] = None) -> DiscoveredLaw:
@@ -141,6 +170,8 @@ class SymbolicLawDiscovery:
             raise ValueError("provide input variables distinct from target")
         if len(selected) > 8:
             raise ValueError("at most 8 input variables are supported")
+        if len(set(selected)) != len(selected):
+            raise ValueError("input variables must be unique")
 
         required = set(selected) | {target}
         clean: List[Dict[str, float]] = []
@@ -152,8 +183,11 @@ class SymbolicLawDiscovery:
                 raise ValueError(f"observation {index} contains a non-finite value")
             clean.append(converted)
 
-        train = [row for i, row in enumerate(clean) if i % self.holdout_modulus != 0]
-        test = [row for i, row in enumerate(clean) if i % self.holdout_modulus == 0]
+        indices = list(range(len(clean)))
+        random.Random(self.split_seed).shuffle(indices)
+        test_indices = set(indices[::self.holdout_modulus])
+        train = [row for i, row in enumerate(clean) if i not in test_indices]
+        test = [row for i, row in enumerate(clean) if i in test_indices]
         if len(train) < 8 or len(test) < 3:
             raise ValueError("not enough rows in training or holdout partition")
 
@@ -166,7 +200,7 @@ class SymbolicLawDiscovery:
                 candidates.append(LawTerm(tuple(sorted(powers.items()))))
 
         active: List[LawTerm] = []
-        coefficients = _fit(train, target, active)
+        coefficients = _least_squares_qr(train, target, active)
         assert coefficients is not None
         train_mse = _mse(train, target, active, coefficients)
         current_bic = _bic(train_mse, len(train), 1)
@@ -176,7 +210,7 @@ class SymbolicLawDiscovery:
             best = None
             for candidate in remaining:
                 trial_terms = active + [candidate]
-                trial_coefficients = _fit(train, target, trial_terms)
+                trial_coefficients = _least_squares_qr(train, target, trial_terms)
                 if trial_coefficients is None:
                     continue
                 trial_mse = _mse(train, target, trial_terms, trial_coefficients)
