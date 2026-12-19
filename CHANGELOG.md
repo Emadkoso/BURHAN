@@ -1,3 +1,10 @@
+## Unreleased — Discovery Core numerical stability and validation determinism
+
+- Replace normal-equation least squares with column-scaled, re-orthogonalized modified Gram-Schmidt QR fitting to reduce numerical error on differently scaled predictors.
+- Make holdout membership deterministic from canonical row content hashes, independent of input row order.
+- Add regressions for row-order invariance, mixed predictor scales, and rank-deficient candidate rejection.
+- Scope: improved numerical conditioning and validation reproducibility; this does not establish causal discovery, calibrated uncertainty, robustness to arbitrary noise, or scientific truth.
+
 ## Unreleased — BURHAN symbolic law discovery core
 
 - Add a dependency-free, bounded polynomial discovery engine with compact model selection, train/holdout separation, and explicit empirical validation metrics.
