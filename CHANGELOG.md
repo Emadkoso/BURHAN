@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## Unreleased — Unity commercial customer archive
+
+- Define the additional commercial customer grant for the Unity-managed package components and document the separate MIT status of the Linux and Windows native runtime libraries.
+- Preserve the original licenses for the Python/native core and third-party components; add a bounded third-party license inventory.
+- Build the Unity customer ZIP from CI with both demo projects, quick-start and licensing files, a file manifest, and SHA-256 checksums; explicitly disclose that Unity PlayMode and Windows Player have not yet been manually validated.
+- Keep the generated archive as a CI artifact only; do not publish it to itch.io until Unity 2021.3.45f1 Windows Editor/PlayMode and Windows Player behavior are manually verified.
+
 - Fix initial pet-name fact extraction so trailing Arabic/English negated contrast clauses are not stored as part of the canonical name; add regression coverage.
 
 ## Unreleased — Unity frozen-NPC runtime diagnostics and boundary repair
