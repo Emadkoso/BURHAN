@@ -15,6 +15,13 @@ class QMSMethqalCoreTests(unittest.TestCase):
         self.assertEqual(result["dominant_component"], "a")
         self.assertAlmostEqual(result["S_max"], 4.03)
 
+    def test_s_mithqal_is_the_norm_of_temporal_memory(self):
+        monitor = self.make_monitor(eta=0.5)
+        result = monitor.observe({"a": 2.0, "b": 0.0})
+        expected = sum(value * value for value in result["mithqal_memory"].values()) ** 0.5
+        self.assertAlmostEqual(result["S_mithqal"], expected)
+        self.assertAlmostEqual(result["S_rank"], 1.0 + result["S_mithqal"])
+
     def test_temporal_memory_uses_new_p_state(self):
         monitor = self.make_monitor(eta=0.5)
         first = monitor.observe({"a": 2.0, "b": 0.0})
