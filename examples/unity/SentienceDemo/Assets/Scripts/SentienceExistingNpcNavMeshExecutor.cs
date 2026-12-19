@@ -165,7 +165,10 @@ namespace Sentience.Demo
                 return false;
             }
             _cancelled = true;
-            _agent.ResetPath();
+            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+                _agent.ResetPath();
+            else
+                Debug.LogWarning("[BURHAN] Cancellation cleared the pending decision, but the NavMeshAgent was unavailable/off-mesh for ResetPath.", this);
             if (bridge != null)
             {
                 bridge.ReportExecutionFeedback(
