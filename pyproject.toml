@@ -47,6 +47,11 @@ web = [
 ]
 
 [project.optional-dependencies]
+web = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "httpx>=0.24",
+]
 dev = [
   "pytest>=7.0",
   "numpy>=1.24",
