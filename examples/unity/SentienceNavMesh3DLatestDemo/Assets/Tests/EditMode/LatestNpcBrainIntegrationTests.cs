@@ -83,7 +83,7 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
             agent.worldTilemap = tilemapObject.GetComponent<Tilemap>();
 
             LogAssert.Expect(LogType.Warning,
-                "[BURHAN] SentienceAgent.wallTile is unassigned; empty Tilemap cells must not be interpreted as walls. Assign the wall tile to enable wall perception.");
+                "[BURHAN] SentienceAgent has unassigned Tilemap references: wallTile, hazardTile, goalTile, keyTile, doorTile, cacheTile. Empty Tilemap cells remain Empty; unassigned tile types cannot be recognized.");
 
             try
             {
