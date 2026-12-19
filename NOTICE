@@ -1,4 +1,4 @@
-SENTIENCE — PROJECT AND THIRD-PARTY RIGHTS NOTICE
+BURHAN — PROJECT AND THIRD-PARTY RIGHTS NOTICE
 
 The project owner's adopted business model is open source plus paid services.
 
@@ -9,7 +9,7 @@ or separate file/package notices.
 
 IMPORTANT COMPONENT-LEVEL EXCEPTION:
 The Unity package at
-sentience/bridges/unity/SentienceCognitiveAI/
+burhan/bridges/unity/BurhanCognitiveAI/
 currently contains a separate proprietary LICENSE and NOTICE. Their
 interaction with the root MIT grant, historical Apache-2.0 grants, public
 source availability, and prior distributions has not been legally resolved.
