@@ -139,15 +139,24 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     report = {}
     for arm in ARMS:
         subset = [r for r in rows if r["arm"] == arm]
-        latencies = [r["latency_seconds"] for r in subset]
+        valid_latencies = [float(r["latency_seconds"]) for r in subset
+                           if isinstance(r.get("latency_seconds"), (int, float))]
+        model_calls = [int(r.get("model_calls", 0)) for r in subset]
+        tool_calls = [int(r.get("tool_calls", 0)) for r in subset]
+        errors = [r for r in subset if r.get("error")]
+        correct = sum(bool(r.get("success")) for r in subset)
         report[arm] = {
             "trials": len(subset),
-            "correct": sum(bool(r["success"]) for r in subset),
-            "accuracy": round(sum(bool(r["success"]) for r in subset) / len(subset), 4) if subset else None,
-            "mean_latency_seconds": round(sum(latencies) / len(latencies), 3) if latencies else None,
-            "mean_model_calls": round(statistics.mean(r["model_calls"] for r in subset), 3) if subset else None,
-            "mean_tool_calls": round(statistics.mean(r["tool_calls"] for r in subset), 3) if subset else None,
-            "monitor_invocations": sum(bool(r["monitor_invoked"]) for r in subset),
+            "correct": correct,
+            "accuracy": round(correct / len(subset), 4) if subset else None,
+            "failed_trials": len(errors),
+            "errors": [{"episode": r.get("episode"), "repetition": r.get("repetition"),
+                        "error_type": r.get("error_type"), "error": r.get("error")}
+                       for r in errors],
+            "mean_latency_seconds": round(sum(valid_latencies) / len(valid_latencies), 3) if valid_latencies else None,
+            "mean_model_calls": round(sum(model_calls) / len(model_calls), 3) if model_calls else None,
+            "mean_tool_calls": round(sum(tool_calls) / len(tool_calls), 3) if tool_calls else None,
+            "monitor_invocations": sum(bool(r.get("monitor_invoked")) for r in subset),
         }
     return report
 
@@ -184,7 +193,11 @@ def main() -> int:
                         rows.append(run_trial(model, arm, episode_name, episode, rep + 1))
                     except Exception as exc:
                         rows.append({"arm": arm, "episode": episode_name,
-                                     "repetition": rep + 1, "success": False,
+                                     "repetition": rep + 1, "expected": episode["expected"],
+                                     "response": "", "success": False,
+                                     "model_calls": 0, "tool_calls": 0,
+                                     "successful_tools": [], "monitor_invoked": False,
+                                     "latency_seconds": None,
                                      "error_type": type(exc).__name__,
                                      "error": str(exc)[:400]})
     report = {
