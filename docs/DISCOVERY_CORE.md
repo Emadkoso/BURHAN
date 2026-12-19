@@ -90,3 +90,25 @@ execute experiments or authorize physical interventions. Models should be
 fitted on independent or otherwise justified data partitions. A useful next
 research gate is to compare selected experiments against random and boundary
 selection on frozen synthetic systems with hidden ground-truth equations.
+
+
+## Active experiment selection benchmark
+
+Run the frozen synthetic comparison:
+
+```bash
+python benchmarks/active_experiment_selection.py --output active-selection-report.json
+```
+
+The benchmark compares one-measurement classification accuracy for three
+supplied polynomial hypothesis pairs under seeded Gaussian measurement noise.
+It compares disagreement-based selection against a uniform random candidate
+and a domain-boundary candidate. The ground-truth equation is selected from
+the two supplied hypotheses, and the closer predicted value identifies the
+hypothesis after the noisy measurement.
+
+This is a narrow controlled benchmark. It does not test whether BURHAN can
+discover the hypotheses from raw data, and it does not validate causal claims,
+calibrated uncertainty, measurement-cost tradeoffs, or performance on physical
+systems. Results should be interpreted only for the frozen synthetic cases
+and stated noise model.

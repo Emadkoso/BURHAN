@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - "burhan/discovery.py"
+      - "burhan/experiment_selection.py"
+      - "benchmarks/active_experiment_selection.py"
+      - "tests/test_experiment_selection_benchmark.py"
+      - "docs/DISCOVERY_CORE.md"
       - "tests/test_discovery.py"
       - "benchmarks/discovery_hidden_laws.py"
       - ".github/workflows/discovery-core.yml"
@@ -33,9 +37,18 @@ jobs:
           pip install -e .
           pip install pytest
       - name: Run discovery regression tests
-        run: python -m pytest -q tests/test_discovery.py
+        run: python -m pytest -q tests/test_discovery.py tests/test_experiment_selection_benchmark.py
       - name: Run hidden-law benchmark
         run: python benchmarks/discovery_hidden_laws.py --output discovery-report.json
+      - name: Run active experiment selection benchmark
+        run: python benchmarks/active_experiment_selection.py --output active-selection-report.json
+      - name: Upload active selection benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-active-selection-report
+          path: active-selection-report.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload benchmark report
         uses: actions/upload-artifact@v4
         with:
