@@ -63,7 +63,7 @@ jobs:
           OPENAI_MODEL: ${{ github.event_name == 'push' && 'qwen-3.8-27b' || inputs.model }}
         run: |
           test -n "$OPENAI_API_KEY" || { echo "Missing Actions secret CEREBRAS_API_KEY"; exit 1; }
-          OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\\r\\n')"
+          OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
           export OPENAI_API_KEY
           python benchmarks/agent_brain_cim_qms_comparison.py \
             --confirm-live-run \
