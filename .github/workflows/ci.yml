@@ -210,6 +210,31 @@ jobs:
           path: cim-randomized-topology-stress-results.json
           if-no-files-found: error
           retention-days: 30
+      - name: Download pinned Tennessee Eastman reference trajectories
+        run: |
+          set -euo pipefail
+          DATA_DIR="$RUNNER_TEMP/tep-reference"
+          mkdir -p "$DATA_DIR"
+          BASE="https://huggingface.co/spaces/jkitchin/tennessee-eastman-process/resolve/ebf3e431712f0e213152bb24ffd952234a2b9212/data"
+          for file in d00.dat d00_te.dat; do
+            curl --fail --silent --show-error --location --retry 3 "$BASE/$file?download=true" -o "$DATA_DIR/$file"
+          done
+          for fault in $(seq -w 1 21); do
+            file="d${fault}_te.dat"
+            curl --fail --silent --show-error --location --retry 3 "$BASE/$file?download=true" -o "$DATA_DIR/$file"
+          done
+          test "$(find "$DATA_DIR" -maxdepth 1 -type f | wc -l)" -eq 23
+      - name: Run TEP external validation regression tests
+        run: python -m pytest -q tests/test_cim_tep_external_validation.py
+      - name: Run frozen CIM TEP external validation benchmark
+        run: python benchmarks/cim_tep_external_validation.py --data-dir "$RUNNER_TEMP/tep-reference" --output cim-tep-external-validation-results.json
+      - name: Upload TEP external validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-tep-external-validation-${{ github.sha }}
+          path: cim-tep-external-validation-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run CIM negative-control regression tests
         run: python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
       - name: Run frozen CIM negative-control benchmark
