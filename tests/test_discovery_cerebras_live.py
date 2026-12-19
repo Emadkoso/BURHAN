@@ -57,3 +57,21 @@ def test_live_runner_stops_before_exceeding_request_budget():
     adapter = FakeAdapter()
     with pytest.raises(ValueError):
         run_live(adapter, cases, max_requests=11, request_delay_seconds=0)
+
+
+class FailingAdapter:
+    def __call__(self, messages):
+        raise RuntimeError(
+            "Model endpoint returned HTTP 400: invalid parameter; api_key=sk-testsecretvalue123456"
+        )
+
+
+def test_live_runner_records_redacted_provider_diagnostic():
+    report = run_live(FailingAdapter(), make_cases(5678), request_delay_seconds=0)
+    attempt = report["attempts"][0]
+    assert attempt["status"] == "provider_or_parse_error"
+    assert "HTTP 400" in attempt["error_message"]
+    assert "invalid parameter" in attempt["error_message"]
+    assert "sk-testsecretvalue123456" not in attempt["error_message"]
+    assert "[REDACTED]" in attempt["error_message"]
+    assert report["qualification"] == "incomplete_live_pilot"
