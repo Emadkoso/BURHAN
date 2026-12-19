@@ -167,13 +167,13 @@ namespace Sentience.Demo
                     {
                         cp.TileType = TileType.Sign;
                         cp.SignSource = "lying_poster";
-                        cp.SignClaim = new SignClaim { Kind = "goal", X = 1, Y = 13 };
+                        cp.SignClaim = new SignClaim("goal", 1, 13);
                     }
                     else if (c.X == 3 && c.Y == 6)
                     {
                         cp.TileType = TileType.Sign;
                         cp.SignSource = "honest_radio";
-                        cp.SignClaim = new SignClaim { Kind = "goal", X = _goalCoord.X, Y = _goalCoord.Y };
+                        cp.SignClaim = new SignClaim("goal", _goalCoord.X, _goalCoord.Y);
                     }
 
                     visible.Add(cp);
