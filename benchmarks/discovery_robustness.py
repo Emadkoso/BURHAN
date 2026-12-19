@@ -138,7 +138,8 @@ def run(repetitions: int = 20, seed: int = 20261219,
     results = []
     for regime_index, (name, noise, outlier_rate) in enumerate(regimes):
         errors, r2_values, validation, term_counts = [], [], [], []
-        example_comparison: Optional[dict] = None
+        gplearn_errors, gplearn_holdout_errors, gplearn_expressions = [], [], []
+        gplearn_statuses = []
         for repetition in range(repetitions):
             case_seed = seed + regime_index * 10000 + repetition
             rows = build_observations(case_seed, noise, outlier_rate)
@@ -147,8 +148,13 @@ def run(repetitions: int = 20, seed: int = 20261219,
             r2_values.append(model.test_r2)
             validation.append(bool(model.validated))
             term_counts.append(len(model.terms))
-            if include_gplearn and repetition == 0:
-                example_comparison = _gplearn_comparison(rows, grid, case_seed)
+            if include_gplearn:
+                comparison = _gplearn_comparison(rows, grid, case_seed)
+                gplearn_statuses.append(comparison.get("status"))
+                if comparison.get("status") == "completed":
+                    gplearn_errors.append(comparison["normalized_clean_function_rmse"])
+                    gplearn_holdout_errors.append(comparison["holdout_rmse_observed_scale"])
+                    gplearn_expressions.append(comparison["expression"])
         results.append({
             "regime": name,
             "noise_sigma_fraction_of_signal_std": noise,
@@ -159,13 +165,19 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "median_observed_holdout_r2": _median(r2_values),
             "validation_rate": sum(validation) / len(validation),
             "median_terms_selected": _median(term_counts),
-            "gplearn_single_seed_comparison": example_comparison,
+            "gplearn_comparison": ({
+                "status": "completed" if len(gplearn_errors) == repetitions else "partial_or_unavailable",
+                "successful_repetitions": len(gplearn_errors),
+                "median_normalized_clean_function_rmse": _median(gplearn_errors) if gplearn_errors else None,
+                "median_holdout_rmse_observed_scale": _median(gplearn_holdout_errors) if gplearn_holdout_errors else None,
+                "expressions": gplearn_expressions,
+                "statuses": gplearn_statuses,
+            } if include_gplearn else None),
         })
     clean_error = results[0]["median_normalized_clean_function_rmse"]
     for item in results:
-        item["error_ratio_vs_clean"] = (
-            item["median_normalized_clean_function_rmse"] / clean_error
-            if clean_error > 1e-15 else None
+        item["excess_normalized_rmse_vs_clean"] = max(
+            0.0, item["median_normalized_clean_function_rmse"] - clean_error
         )
     return {
         "benchmark": "BURHAN Discovery Core noise and outlier robustness v1",
@@ -179,7 +191,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "synthetic evenly spaced inputs; not representative of all experimental designs",
             "outliers are target-only gross additive corruptions at a fixed amplitude",
             "the current BURHAN estimator is ordinary least squares and is not expected to be intrinsically robust to gross outliers",
-            "gplearn comparison is optional, single-seed per regime, and uses a distinct stochastic search budget",
+            "gplearn uses the same number of deterministic seeds and the same train/holdout partitions, but a distinct stochastic search budget and model grammar",
             "no causal identification, physical-system validation, or universal robustness claim",
         ],
     }
