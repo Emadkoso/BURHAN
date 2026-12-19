@@ -1,8 +1,16 @@
 import unittest
 
 from benchmarks.agent_brain_cim_qms_comparison import (
-    ARMS, EPISODES, _cim_tool, _qms_tool, _score, summarize,
+    ARMS, EPISODES, _cim_tool, _qms_tool, _score, run_trial, summarize,
 )
+
+
+class _SequenceModel:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+
+    def __call__(self, messages):
+        return next(self.responses)
 
 
 class AgentBrainCimQmsComparisonTests(unittest.TestCase):
@@ -30,6 +38,32 @@ class AgentBrainCimQmsComparisonTests(unittest.TestCase):
         self.assertIn("mithqal_memory", result["history"][-1])
         self.assertIn("score_pm", result["history"][-1])
         self.assertIn("score_max", result["history"][-1])
+
+    def test_qms_arm_completes_agent_tool_loop_without_provider(self):
+        model = _SequenceModel([
+            '{"response":"","tool_call":{"name":"read_episode","arguments":{}}}',
+            '{"response":"","tool_call":{"name":"qms_methqal_monitor","arguments":{}}}',
+            '{"response":"{\\"verdict\\":\\"ALERT\\"}"}',
+        ])
+        result = run_trial(model, "qms", "sustained_cascade",
+                           EPISODES["sustained_cascade"], 1)
+        self.assertTrue(result["success"])
+        self.assertTrue(result["monitor_invoked"])
+        self.assertEqual(result["tool_calls"], 2)
+        self.assertEqual(result["model_calls"], 3)
+
+    def test_cim_arm_completes_agent_tool_loop_without_provider(self):
+        model = _SequenceModel([
+            '{"response":"","tool_call":{"name":"read_episode","arguments":{}}}',
+            '{"response":"","tool_call":{"name":"cim_monitor","arguments":{}}}',
+            '{"response":"{\\"verdict\\":\\"ALERT\\"}"}',
+        ])
+        result = run_trial(model, "cim", "sustained_cascade",
+                           EPISODES["sustained_cascade"], 1)
+        self.assertTrue(result["success"])
+        self.assertTrue(result["monitor_invoked"])
+        self.assertEqual(result["tool_calls"], 2)
+        self.assertEqual(result["model_calls"], 3)
 
     def test_summary_keeps_arms_separate(self):
         rows = [
