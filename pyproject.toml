@@ -40,6 +40,11 @@ classifiers = [
 ]
 dependencies = []
 
+web = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+]
+
 [project.optional-dependencies]
 dev = [
   "pytest>=7.0",
