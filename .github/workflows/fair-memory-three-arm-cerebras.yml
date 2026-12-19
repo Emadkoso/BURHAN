@@ -50,7 +50,7 @@ jobs:
               data=json.dumps({
                   "model": "gpt-oss-120b",
                   "messages": [{"role": "user", "content": "Reply with exactly: CEREBRAS_OK"}],
-                  "max_tokens": 20,
+                  "max_tokens": 1024,
                   "temperature": 0
               }).encode(),
               headers=headers,
@@ -64,10 +64,20 @@ jobs:
                       choices = payload.get("choices") or []
                       if not choices:
                           raise SystemExit("Cerebras preflight returned HTTP 200 but no choices.")
-                      message = choices[0].get("message") or {}
-                      print("Cerebras preflight response structure: choices=", len(choices), "message_keys=", sorted(message.keys()))
-                      if not any(k in message for k in ("content", "reasoning", "tool_calls")):
-                          raise SystemExit("Cerebras preflight response had no recognized message payload.")
+                      choice = choices[0]
+                      message = choice.get("message") or {}
+                      content = message.get("content")
+                      if isinstance(content, list):
+                          content = "".join(part.get("text", "") for part in content if isinstance(part, dict))
+                      tool_calls = message.get("tool_calls") or []
+                      finish_reason = choice.get("finish_reason")
+                      print("Cerebras preflight response structure: finish_reason=", finish_reason,
+                            "content_chars=", len(content.strip()) if isinstance(content, str) else 0,
+                            "tool_calls=", len(tool_calls))
+                      if finish_reason == "length":
+                          raise SystemExit("Cerebras preflight reached the output-token limit; evaluation was not started.")
+                      if not ((isinstance(content, str) and content.strip()) or tool_calls):
+                          raise SystemExit("Cerebras preflight returned no usable text or tool calls.")
                   break
               except urllib.error.HTTPError as exc:
                   body = exc.read().decode(errors="replace")[:1200]
