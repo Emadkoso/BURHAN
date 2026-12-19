@@ -1,3 +1,10 @@
+## Unreleased — Mobile Cerebras Agent Brain web app
+
+- Add an Arabic-first, mobile-responsive browser interface for the existing BURHAN Agent Brain and Cerebras chat adapter.
+- Keep the provider API key on the server and require a configured access password for chat requests.
+- Carry a bounded memory snapshot through the user's browser storage to avoid reliance on ephemeral free-host filesystem storage.
+- Add a Render Blueprint and deployment instructions; this is a single-user prototype and has not yet completed a live hosted provider test.
+
 ## Unreleased — Cerebras Agent Brain interactive integration
 
 - Add a local interactive example that routes Cerebras chat-completions through `OpenAICompatibleChatAdapter` and `UniversalAgentBrain`.
