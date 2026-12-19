@@ -1,3 +1,10 @@
+## Unreleased — Unity NavMesh ground-plane movement repair
+- Send grid destinations on the arena's actual walkable surface (y=0) instead of inheriting the NavMeshAgent/capsule pivot height.
+- Restore the reference demo movement speed (4.6 units/s) while retaining the 0.25s cognitive tick.
+- Keep projection fail-closed: 0.35m sample radius, at most 0.25m horizontal and 0.15m vertical displacement.
+- Add detailed projection-rejection diagnostics and update the PlayMode rejection assertion.
+- Unity Editor PlayMode and six-agent key/goal completion still require execution in Unity 2021.3.45f1.
+
 ## Unreleased — QMS-METHQAL boolean input validation
 
 ## [Unreleased]
