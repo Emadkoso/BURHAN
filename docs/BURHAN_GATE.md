@@ -30,14 +30,25 @@ Each verdict includes an SHA-256 digest over canonical decision metadata, a dige
 
 ## Validation
 
-The exact PR head's CI results are the source of truth. This document does not pre-claim test counts or benchmark latency. Run:
+### Verified results (GitHub Actions run 1548, 2026-12-19)
+
+At PR #197 head `963eae5bcd2c97c5ef42fbde84a13e81e80f432c`:
+
+- `tests/test_gate.py`: **12 passed** on Python 3.9 and **12 passed** on Python 3.12.
+- `examples/gate_demo.py`: completed successfully on both Python versions; all four scenarios produced the expected verdicts and the audit chain verified.
+- Measured median latency over 100 checks: **0.039735 ms/check** on Python 3.9 and **0.038238 ms/check** on Python 3.12.
+- All configured CI jobs passed. The optional live-model acceptance job was skipped and is not claimed as a live-model test.
+
+These latency figures are measurements from that GitHub Actions run only; they are not performance guarantees.
+
+Run locally:
 
 ```bash
 python -m pytest -q tests/test_gate.py
 python examples/gate_demo.py
 ```
 
-The included script is a short 30-second walkthrough. It prints a measured median `ms/check` from its own run; that value is environment- and workload-specific, not a performance guarantee.
+The included script is a short 30-second walkthrough. It prints a fresh measured median `ms/check` from its own run; that value is environment- and workload-specific.
 
 ## Limitations
 
