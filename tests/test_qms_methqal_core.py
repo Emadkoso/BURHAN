@@ -57,6 +57,18 @@ class QMSMethqalCoreTests(unittest.TestCase):
         self.assertEqual(result["p_state"], {"a": 0.0, "b": 0.0})
         self.assertEqual(result["mithqal_memory"], {"a": 0.0, "b": 0.0})
 
+    def test_boolean_weights_are_rejected(self):
+        for value in (True, False):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "weights.*not bool"):
+                    QMSMethqal(["a", "b"], [[0.0, value], [1.0, 0.0]])
+
+    def test_numeric_weights_preserve_existing_behavior(self):
+        monitor = self.make_monitor()
+        self.assertEqual(monitor.w_tilde, ((0.0, 0.0), (1.0, 0.0)))
+        result = monitor.observe({"a": 2.0, "b": 0.0})
+        self.assertAlmostEqual(result["S_rank"], 1.03)
+
     def test_boolean_deviations_are_rejected(self):
         with self.assertRaisesRegex(ValueError, "not bool"):
             self.make_monitor().observe({"a": True, "b": 0.0})
