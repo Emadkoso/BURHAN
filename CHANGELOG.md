@@ -1,3 +1,9 @@
+## Unreleased — BURHAN symbolic law discovery core
+
+- Add a dependency-free, bounded polynomial discovery engine with compact model selection, train/holdout separation, and explicit empirical validation metrics.
+- Add synthetic linear, quadratic, and interaction-law regression tests plus a reproducible hidden-law benchmark workflow.
+- Document scientific limits: predictive fit is not causal proof or confirmation of a universal scientific law.
+
 ## Unreleased — Mobile Cerebras Agent Brain web app
 
 - Add an Arabic-first, mobile-responsive browser interface for the existing BURHAN Agent Brain and Cerebras chat adapter.

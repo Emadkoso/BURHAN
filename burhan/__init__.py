@@ -9,6 +9,7 @@ from burhan.anti_stuck import AntiStuckMonitor
 from burhan.audit import AuditTrail
 from burhan.beliefs import BeliefStore, EvidenceTracker
 from burhan.brain import Brain, NPCBrain, act, observe, think
+from burhan.discovery import DiscoveredLaw, LawTerm, SymbolicLawDiscovery
 from burhan.scheduler import StaggeredScheduler
 from burhan.homeostasis import HomeostasisController, HomeostasisState
 from burhan.meta import MetaIntervention, MetaMonitor
@@ -76,6 +77,9 @@ __all__ = [
     "verify",
     "SemanticVerdict",
     "make_llm_semantic_checker",
+    "SymbolicLawDiscovery",
+    "DiscoveredLaw",
+    "LawTerm",
     "TIIEngine",
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",
