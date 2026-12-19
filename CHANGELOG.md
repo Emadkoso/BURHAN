@@ -1,3 +1,8 @@
+## Unreleased — Agent Brain fact-query routing
+
+- Recognize possessive English pet-name questions, including straight and curly apostrophes, plus natural-language forms such as “What did I name my cat?”.
+- Add regression coverage for these typed fact-query variants.
+
 ## Unreleased — AL-MIZAN claim-bound evidence hardening
 
 - Add optional exact claim binding to evidence assessment; when a target claim is supplied, unbound or differently bound evidence cannot be selected.
