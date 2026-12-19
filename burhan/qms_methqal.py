@@ -92,6 +92,8 @@ class QMSMethqal:
     def _read_vector(values: Optional[Mapping[str, float]], names: tuple[str, ...], label: str) -> list[float]:
         if values is None or not isinstance(values, Mapping) or set(values) != set(names):
             raise ValueError("%s must provide exactly one value per component" % label)
+        if any(isinstance(values[name], bool) for name in names):
+            raise ValueError("%s values must be numeric, not bool" % label)
         try:
             vector = [float(values[name]) for name in names]
         except (TypeError, ValueError, OverflowError) as exc:
