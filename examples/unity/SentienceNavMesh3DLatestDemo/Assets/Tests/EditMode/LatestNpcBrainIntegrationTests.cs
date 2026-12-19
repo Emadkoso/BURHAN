@@ -4,6 +4,8 @@ using Sentience.CognitiveAI;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+using UnityEngine.TestTools;
 
 namespace BURHAN.Unity.LatestNpcBrain.Tests
 {
@@ -66,6 +68,39 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
             Assert.IsNotNull(command);
             Assert.IsTrue(brain.Beliefs.Cells.ContainsKey(new Coord(3, 1)));
             Assert.IsFalse(string.IsNullOrEmpty(command.AlgorithmUsed));
+        }
+
+        [Test]
+        public void UnassignedTileReferencesDoNotTurnEmptyTilemapCellsIntoWalls()
+        {
+            var gridObject = new GameObject("TestGrid", typeof(Grid));
+            var tilemapObject = new GameObject("TestTilemap", typeof(Tilemap), typeof(TilemapRenderer));
+            tilemapObject.transform.SetParent(gridObject.transform, false);
+
+            var npcObject = new GameObject("TestNpc");
+            npcObject.SetActive(false);
+            var agent = npcObject.AddComponent<SentienceAgent>();
+            agent.worldTilemap = tilemapObject.GetComponent<Tilemap>();
+
+            LogAssert.Expect(LogType.Warning,
+                "[BURHAN] SentienceAgent.wallTile is unassigned; empty Tilemap cells must not be interpreted as walls. Assign the wall tile to enable wall perception.");
+
+            try
+            {
+                npcObject.SetActive(true);
+                agent.StepTick();
+
+                Coord origin = new Coord(0, 0);
+                Assert.IsTrue(agent.Brain.Beliefs.Cells.ContainsKey(origin),
+                    "The empty Tilemap origin must be observed.");
+                Assert.AreEqual(TileType.Empty, agent.Brain.Beliefs.Cells[origin].TileType,
+                    "A null wallTile reference must not classify a null Tilemap cell as a wall.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(npcObject);
+                Object.DestroyImmediate(gridObject);
+            }
         }
 
         [Test]
