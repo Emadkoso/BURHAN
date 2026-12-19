@@ -58,6 +58,22 @@ def parse_response(raw: str) -> dict[str, Any]:
     }
 
 
+def _safe_error_diagnostic(exc: Exception, limit: int = 300) -> str:
+    """Keep actionable provider diagnostics while redacting credential-like values."""
+    detail = str(exc)
+    detail = re.sub(
+        r"(?i)(authorization\\s*[:=]\\s*bearer\\s+)[^\\s,;]+",
+        r"\\1[REDACTED]", detail,
+    )
+    detail = re.sub(
+        r"(?i)(api[_-]?key|access[_-]?token|secret|bearer)\\s*[:=]\\s*['\\\"]?[^\\s,'\\\"}]+",
+        r"\\1=[REDACTED]", detail,
+    )
+    detail = re.sub(r"\\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\\b", "[REDACTED]", detail)
+    detail = re.sub(r"\\bAIza[0-9A-Za-z_-]{20,}\\b", "[REDACTED]", detail)
+    return detail[:limit]
+
+
 def make_cases(seed: int = 20261219) -> list[dict[str, Any]]:
     """Build six fixed regimes and independently score the hidden clean function."""
     engine = SymbolicLawDiscovery(max_degree=3, max_terms=4, min_test_r2=0.90)
@@ -184,11 +200,16 @@ def run_live(
             except Exception as exc:
                 attempt["status"] = "provider_or_parse_error"
                 attempt["error_type"] = type(exc).__name__
-                # Do not copy provider exception text; it may contain sensitive data.
+                attempt["provider_error_code"] = getattr(exc, "error_type", None)
+                # Keep a bounded, credential-redacted diagnostic so live failures
+                # can be distinguished (HTTP 400, quota, timeout, malformed JSON).
+                attempt["error_message"] = _safe_error_diagnostic(exc)
                 rows.append({
                     "case_id": case["case_id"], "condition": condition,
-                    "error_type": type(exc).__name__, "correct": False,
-                    "causal_overclaim": False,
+                    "error_type": type(exc).__name__,
+                    "provider_error_code": getattr(exc, "error_type", None),
+                    "error_message": _safe_error_diagnostic(exc),
+                    "correct": False, "causal_overclaim": False,
                 })
                 aborted = "provider or response parsing error; run stopped"
                 break
