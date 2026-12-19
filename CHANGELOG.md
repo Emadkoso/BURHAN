@@ -1,3 +1,7 @@
+## Unreleased — QMS-METHQAL boolean input validation
+
+- Reject boolean values in QMS-METHQAL deviation and external vectors before numeric conversion; add regression tests for both paths.
+
 ## Unreleased — Standalone QMS-METHQAL Mithqal readout
 
 - Expose `S_mithqal` as the Euclidean norm of the updated temporal Mithqal memory, without changing existing `S_rank` or `S_max` equations.
