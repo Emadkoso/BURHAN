@@ -8,7 +8,7 @@
 |---|---:|---|---|
 | Python NPC Brain | Yes | Python CI matrix and package checks | Application-specific integration/deployment testing remains required |
 | Native C++ / C ABI | Yes | Native consumer and lifecycle tests | Exact target-platform packaging/loading qualification is separate |
-| Unity | Yes | Package, bridge, existing-NPC sample, portable C# lifecycle/snapshot tests; owner-provided Unity 2021.3.45f1 15-NPC demo screenshot | Clean Editor/Play Mode artifacts, native load/fallback, exported-player run, and target matrix remain to be retained |
+| Unity | Yes | Owner-confirmed Editor run after PR #209: three NPCs spawned and acted, clean Console, normalized camera warning absent, and simulation stopped after all goals were reached; package/bridge and portable C# tests also exist | Tested demo configuration accepted; native load/fallback and exported-player qualification remain target-specific |
 | Godot | Yes | GDExtension/GDScript source and owner-provided Godot 4 three-NPC demo screenshot | Exact minor version/platform/export qualification remains; documented typed bridge is 2D-oriented |
 | Unreal Engine | Yes | Community plugin/tutorial source | No UBT/UHT or runtime qualification established |
 
