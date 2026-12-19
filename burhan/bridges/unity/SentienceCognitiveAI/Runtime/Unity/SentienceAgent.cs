@@ -45,6 +45,10 @@ namespace Sentience.CognitiveAI
             var budget = config != null ? config.ToBudgetConfig() : new BudgetConfig();
             bool persist = config == null || config.persistSourceTrustAcrossEpisodes;
             _brain = new NPCBrain(seed, maxE, budget, persist);
+            if (worldTilemap == null)
+                Debug.LogWarning("[BURHAN] SentienceAgent has no worldTilemap assigned; it will receive empty world observations.", this);
+            else if (wallTile == null)
+                Debug.LogWarning("[BURHAN] SentienceAgent.wallTile is unassigned; empty Tilemap cells must not be interpreted as walls. Assign the wall tile to enable wall perception.", this);
         }
 
         private void Update()
@@ -82,6 +86,12 @@ namespace Sentience.CognitiveAI
             };
 
             _lastCommand = _brain.Step(obs);
+            string target = _lastCommand.Target.HasValue
+                ? _lastCommand.Target.Value.X + "," + _lastCommand.Target.Value.Y
+                : "-";
+            Debug.Log("[BURHAN][SentienceAgent] step=" + _step + "; position=" + currentCoord
+                + "; action=" + _lastCommand.Action + "; target=" + target
+                + "; tilemapAssigned=" + (worldTilemap != null));
             ExecuteCommand(_lastCommand, currentCoord);
             _step++;
         }
@@ -99,12 +109,12 @@ namespace Sentience.CognitiveAI
                     int y = center.Y + dy;
                     var tile = worldTilemap.GetTile(new Vector3Int(x, y, 0));
                     TileType tt = TileType.Empty;
-                    if (tile == wallTile) tt = TileType.Wall;
-                    else if (tile == hazardTile) tt = TileType.Hazard;
-                    else if (tile == doorTile) tt = TileType.Door;
-                    else if (tile == keyTile) tt = TileType.Key;
-                    else if (tile == cacheTile) tt = TileType.Cache;
-                    else if (tile == goalTile) tt = TileType.Goal;
+                    if (wallTile != null && tile == wallTile) tt = TileType.Wall;
+                    else if (hazardTile != null && tile == hazardTile) tt = TileType.Hazard;
+                    else if (doorTile != null && tile == doorTile) tt = TileType.Door;
+                    else if (keyTile != null && tile == keyTile) tt = TileType.Key;
+                    else if (cacheTile != null && tile == cacheTile) tt = TileType.Cache;
+                    else if (goalTile != null && tile == goalTile) tt = TileType.Goal;
 
                     list.Add(new CellPerception { X = x, Y = y, TileType = tt });
                 }
@@ -129,30 +139,33 @@ namespace Sentience.CognitiveAI
             if (worldTilemap != null)
             {
                 var tile = worldTilemap.GetTile(new Vector3Int(target.X, target.Y, 0));
-                if (tile == wallTile || (tile == doorTile && !_hasKey))
+                if ((wallTile != null && tile == wallTile) ||
+                    (doorTile != null && tile == doorTile && !_hasKey))
                 {
                     _lastEvent = "blocked";
+                    Debug.LogWarning("[BURHAN][SentienceAgent] Rejected movement into blocked tile at "
+                        + target + "; tile=" + tile.name + "; hasKey=" + _hasKey, this);
                     return;
                 }
-                if (tile == hazardTile)
+                if (hazardTile != null && tile == hazardTile)
                 {
                     _lastDamage = 5f;
                     _energy = Mathf.Max(0f, _energy - _lastDamage);
                     _lastEvent = "hazard";
                 }
-                else if (tile == keyTile)
+                else if (keyTile != null && tile == keyTile)
                 {
                     _hasKey = true;
                     worldTilemap.SetTile(new Vector3Int(target.X, target.Y, 0), null);
                     _lastEvent = "picked_key";
                 }
-                else if (tile == cacheTile)
+                else if (cacheTile != null && tile == cacheTile)
                 {
                     _energy = Mathf.Min(config != null ? config.maxEnergy : 100f, _energy + 35f);
                     worldTilemap.SetTile(new Vector3Int(target.X, target.Y, 0), null);
                     _lastEvent = "collected_cache";
                 }
-                else if (tile == goalTile)
+                else if (goalTile != null && tile == goalTile)
                 {
                     _goalReached = true;
                     _lastEvent = "goal_reached";
