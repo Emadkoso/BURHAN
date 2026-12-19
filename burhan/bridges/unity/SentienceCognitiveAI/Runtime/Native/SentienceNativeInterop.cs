@@ -126,6 +126,21 @@ namespace Sentience.CognitiveAI.Native
     {
         private const string LibName = "sentience_core";
 
+        // Mirrors sentience_default_config() without loading the native library.
+        // Safe to use before the optional native adapter has been probed.
+        public static SentienceBudgetConfig CreateDefaultBudgetConfig()
+        {
+            return new SentienceBudgetConfig
+            {
+                max_nodes_expanded_per_tick = 200,
+                max_belief_updates_per_tick = 50,
+                max_belief_size = 10000,
+                re_plan_interval = 5,
+                local_uncertainty_radius = 5,
+                lite_mode = 0
+            };
+        }
+
         [DllImport(LibName, CallingConvention = CallingConvention.Cdecl)]
         public static extern SentienceBudgetConfig sentience_default_config();
 

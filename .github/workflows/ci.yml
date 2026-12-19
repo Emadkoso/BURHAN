@@ -25,6 +25,8 @@ jobs:
           dotnet-version: "8.0.x"
       - name: Compile and exercise the production semantic-memory source
         run: dotnet run --project tests/csharp/SemanticMemoryStoreHarness.csproj --configuration Release
+      - name: Verify Unity native-unavailable fallback without native binaries
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-native-fallback
 
   python-sdk-and-benchmarks:
     runs-on: ubuntu-22.04
