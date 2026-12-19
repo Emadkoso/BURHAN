@@ -105,6 +105,9 @@ namespace Sentience.CognitiveAI
     /// </summary>
     public sealed class SemanticMemoryStore
     {
+        // Hard ceiling prevents untrusted or noisy sources from growing one key without bound.
+        public const int MaxCompetingFactsPerEntry = 32;
+
         private readonly Dictionary<string, SemanticMemoryEntry> _entries =
             new Dictionary<string, SemanticMemoryEntry>(StringComparer.Ordinal);
 
@@ -309,7 +312,8 @@ namespace Sentience.CognitiveAI
                 };
                 foreach (var fact in item.History) entry.ArchiveEvidence(FromSnapshot(fact), snapshot.HistoryCapacityPerEntry);
                 foreach (var fact in item.CompetingFacts) entry.CompetingFacts.Add(FromSnapshot(fact));
-                if (entry.HasConflict != (entry.CompetingFacts.Count > 0) || entry.ConflictCount < 0)
+                if (entry.CompetingFacts.Count > MaxCompetingFactsPerEntry ||
+                    entry.HasConflict != (entry.CompetingFacts.Count > 0) || entry.ConflictCount < 0)
                     throw new ArgumentException("Inconsistent conflict metadata.", nameof(snapshot));
                 store._entries.Add(key, entry);
             }
@@ -389,6 +393,9 @@ namespace Sentience.CognitiveAI
                     return;
                 }
             }
+            if (entry.CompetingFacts.Count >= MaxCompetingFactsPerEntry)
+                throw new InvalidOperationException(
+                    "Semantic-memory competing-fact capacity reached; refusing additional conflicting evidence.");
             entry.CompetingFacts.Add(fact);
             entry.ConflictCount++;
         }
