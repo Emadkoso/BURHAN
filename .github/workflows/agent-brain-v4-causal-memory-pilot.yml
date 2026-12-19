@@ -14,8 +14,37 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    outputs:
+      causal: ${{ steps.filter.outputs.causal }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
+          if grep -Eq '^(burhan/universal_agent\.py$|benchmarks/agent_brain_v4_.*|benchmarks/AGENT_BRAIN_V4_PROTOCOL\.md$|benchmarks/agent_brain_v4_spec\.json$|tests/test_agent_brain_v4_.*\.py$|\.github/workflows/agent-brain-v4-causal-memory-pilot\.yml$)' changed-files.txt; then
+            echo "causal=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "causal=false" >> "$GITHUB_OUTPUT"
+          fi
+
   offline-validation:
+    needs: changes
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.causal == 'true') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
@@ -40,8 +69,8 @@ jobs:
           PY
 
   causal-memory-pilot:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_run == true }}
-    needs: offline-validation
+    if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.confirm_live_run == true && needs.offline-validation.result == 'success' }}
+    needs: [changes, offline-validation]
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:

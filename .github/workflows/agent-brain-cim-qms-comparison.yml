@@ -8,8 +8,45 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    if: ${{ github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    outputs:
+      qms: ${{ steps.filter.outputs.qms }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
+          elif [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            echo "qms=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          else
+            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > changed-files.txt
+          fi
+          if grep -Eq '^(burhan/qms_methqal(_monitor)?\.py$|burhan/universal_agent\.py$|tests/test_qms_methqal_.*\.py$|tests/test_agent_brain_qms_.*\.py$|benchmarks/irrefutable_github_qms_suite\.py$|pyproject\.toml$|requirements-dev\.txt$|\.github/workflows/agent-brain-cim-qms-comparison\.yml$)' changed-files.txt; then
+            echo "qms=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "qms=false" >> "$GITHUB_OUTPUT"
+          fi
+
   offline-tests:
+    needs: changes
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.changes.outputs.qms == 'true') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:

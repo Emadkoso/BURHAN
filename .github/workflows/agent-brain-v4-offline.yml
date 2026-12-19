@@ -2,14 +2,6 @@ name: Agent Brain V4 Offline Validation
 
 on:
   pull_request:
-    paths:
-      - "benchmarks/agent_brain_v4_*.py"
-      - "burhan/universal_agent.py"
-      - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
-      - "benchmarks/agent_brain_v4_spec.json"
-      - "tests/test_agent_brain_v4_*.py"
-      - "tests/test_agent_brain_v4_live.py"
-      - ".github/workflows/agent-brain-v4-offline.yml"
   push:
     branches:
       - main
@@ -22,11 +14,42 @@ on:
       - "tests/test_agent_brain_v4_*.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
+          if grep -Eq '^(benchmarks/agent_brain_v4_.*|benchmarks/AGENT_BRAIN_V4_PROTOCOL\.md$|burhan/universal_agent\.py$|tests/test_agent_brain_v4_.*\.py$|\.github/workflows/agent-brain-v4-offline\.yml$)' changed-files.txt; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   offline-validation:
+    needs: changes
+    if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     steps:
