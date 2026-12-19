@@ -1,3 +1,11 @@
+## [2.0.0] — BURHAN identity migration
+
+- Complete the breaking product rename from SENTIENCE to BURHAN across Python, Unity, Godot, Unreal, native C/C++, package metadata, workflows, benchmarks, examples, and documentation.
+- Keep `burhan` as the sole Python package/import identity; no legacy import shim is provided.
+- Rename native C ABI symbols and shared-library filenames to BURHAN identifiers; rebuild the bundled Unity Linux plugin from the renamed source.
+- Preserve Unity `.meta` GUID contents and internal component identities (Al-Mizan, Tabayyun, Isnad, Al-Mudarra'a, Raqib, Covenant ABI, Truth Verifier, Provenance Kernel, Safety Gate, and Seedling Protocol).
+- Historical release entries retain their original naming for provenance. This migration does not certify Unity runtime movement or resolve separate package licensing questions.
+
 ## Unreleased — Unity existing-NPC native-unavailable fallback
 - Build the default adapter budget entirely in managed C#; Awake no longer calls the native default-config export before TryCreate probes library availability.
 - Extend the portable fallback check to assert the managed defaults and verify TryCreate reports a missing native library without creating a handle.
