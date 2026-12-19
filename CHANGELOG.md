@@ -1,3 +1,8 @@
+## Unreleased — Unity existing-NPC native-unavailable fallback
+- Build the default adapter budget entirely in managed C#; Awake no longer calls the native default-config export before TryCreate probes library availability.
+- Extend the portable fallback check to assert the managed defaults and verify TryCreate reports a missing native library without creating a handle.
+- This does not replace Unity Editor PlayMode validation on each supported platform.
+
 ## Unreleased — QMS-METHQAL boolean input validation
 
 ## [Unreleased]
