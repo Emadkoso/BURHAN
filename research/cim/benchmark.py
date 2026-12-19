@@ -97,8 +97,8 @@ def run(horizon=10, train_seeds=range(20), test_seeds=range(100,110), steps=150)
             x,y = [],[]
             for seed in seeds:
                 obs,resets,failures = episode(seed,steps=steps)
-                x.extend(features(obs,resets,kind,horizon))
-                y.extend(map(int,future_labels(failures,horizon)))
+                x.extend(features(obs,resets,kind,horizon)[3:])
+                y.extend(map(int,future_labels(failures,horizon)[3:]))
             return x,y
         x,y = collect(train_seeds)
         xt,yt = collect(test_seeds)
