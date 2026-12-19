@@ -6,6 +6,7 @@ from threading import Thread
 import pytest
 
 from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan.fact_lifecycle import extract_fact_query
 
 
 class ScriptedModel:
@@ -1223,3 +1224,15 @@ def test_openai_compatible_adapter_classifies_empty_provider_responses(
     assert meta["reasoning_present"] is ("reasoning_content" in message)
     assert meta["refusal_present"] is ("refusal" in message)
     assert "private internal reasoning" not in json.dumps(meta)
+
+
+def test_pet_fact_query_supports_possessive_and_natural_language_forms():
+    expected = ("pet", "pet_name")
+    for query in (
+        "What is my pet's name?",
+        "What's my cat's name?",
+        "What is my pet’s name?",
+        "What did I name my cat?",
+        "What did I call my pet?",
+    ):
+        assert extract_fact_query(query) == expected
