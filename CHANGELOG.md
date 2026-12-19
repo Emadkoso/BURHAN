@@ -1,3 +1,8 @@
+- Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
+- Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
+- Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.
+- Keep the engine read-only and experimental; dominant-component ranking is not a causal root-cause diagnosis or proof of deception.
+
 ## Unreleased — Experimental QMS-METHQAL Agent Brain bridge
 
 - Add an opt-in, stateful, read-only QMS-METHQAL monitor to UniversalAgentBrain with the frozen p recurrence, EWMA Mithqal memory, and three documented readout scores.
