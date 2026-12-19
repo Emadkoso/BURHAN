@@ -1,29 +1,34 @@
-# BURHAN identity migration audit
+# BURHAN identity migration — completion report
 
-## Decision
-The active product identity is **BURHAN**. The old `sentience` package/import namespace is not a supported compatibility surface. Do not add an import shim.
+## Outcome
 
-## Audit baseline
-Audited the complete Git tree at `0df862d6187e8a717bc5f32b2426ae632a6fa3c7` (522 tracked blobs). The path scan found 147 blob paths containing `Sentience`, `sentience`, or `SENTIENCE`. This includes Unity, Godot, Unreal, native ABI source, workflows, app examples, tests, and benchmarks.
+The repository's active product identity has been migrated to **BURHAN** on the dedicated branch `refactor/complete-burhan-identity-migration`.
 
-Examples of active legacy identifiers found:
-- Unity package folder and assembly definitions: `SentienceCognitiveAI`, `Sentience.CognitiveAI.*`
-- Unity C# types and filenames: `SentienceAgent`, `SentienceExistingNpcBridge`, `SentienceAdapterInterop`
-- Native library names: `sentience_core.dll`, `libsentience_core.so`, `libsentience_core.dylib`
-- Godot addon and Unreal plugin folders / class names
-- App and benchmark paths such as `apps/sentience_gpt` and `benchmarks/.../sentience.py`
+The migration was applied across Python applications and tests, benchmarks, Unity, Godot, Unreal, native C/C++ API identifiers, library filenames, package metadata, build scripts, documentation, and GitHub Actions workflows.
 
-## Protected names and historical material
-Do not rename internal component identities: Al-Mizan, Tabayyun, Isnad, Al-Mudarra'a, Raqib, Covenant ABI, Truth Verifier, Provenance Kernel, Safety Gate, and Seedling Protocol.
-Keep the SENTIENCE v1.5.2 release record as historical history. Preserve third-party attribution, license text, and Unity .meta GUID values.
+## Verified repository structure
 
-## Required migration sequence
-1. Rename active package, source, namespace, assembly, plugin, demo, workflow, test, benchmark, and runtime-library identifiers to BURHAN.
-2. Update every reference, build output, package manifest, import string, P/Invoke library name, CI artifact path, and documentation link.
-3. Preserve Unity .meta GUIDs and serialized references; validate scenes and prefabs by GUID after moves.
-4. Add tests proving `from burhan import NPCBrain` succeeds and `import sentience` fails, plus Unity/native/Godot/Unreal identifier checks.
-5. Run repository-wide case-insensitive searches for the legacy identity. Only historical release notes and necessary third-party/legal attribution may remain.
-6. Keep the migration separate from PR #204. Do not publish a release or itch.io ZIP until the owner confirms physical NPC movement in Unity 2021.3.45f1 on Windows.
+- The complete Git tree was scanned after the rename; no tracked file or directory path contains the retired product name.
+- The public Python package remains `burhan`, with `from burhan import NPCBrain` as the canonical API.
+- The legacy `sentience` import is deliberately unsupported; `tests/test_burhan_identity.py` contains a negative import test.
+- Unity package identity is `com.entity8.burhan-cognitive-ai`; assemblies and namespaces use `Burhan.CognitiveAI`.
+- Godot addon and Unreal plugin identifiers use BURHAN naming.
+- Native C ABI declarations and source identifiers use `burhan_*` / `Burhan*`; native library filenames use `burhan_core`.
+- Unity `.meta` file contents were preserved during path moves to retain GUID identity.
+- Al-Mizan, Tabayyun, Isnad, Al-Mudarra'a, Raqib, Covenant ABI, Truth Verifier, Provenance Kernel, Safety Gate, and Seedling Protocol remain unchanged as internal component identities.
 
-## Current status
-This file records the audit and acceptance gates; it does **not** claim that the rename has been implemented or that the migration is complete.
+## Deliberate historical exceptions
+
+The release changelog retains old identifiers when describing historical SENTIENCE releases and earlier implementation states. The negative import test retains the retired import string solely to assert that it fails. These are not compatibility shims or active product identifiers.
+
+## Validation and outstanding gates
+
+- The automated migration job completed successfully and pushed the rename commit.
+- The final scan workflow was run to identify residual references; the remaining references were in historical changelog entries, the negative import test, and the audit record itself. Root and Unity notices were subsequently aligned to BURHAN.
+- Full CI and cross-engine builds must pass on the final PR head before merge.
+- Unity Editor / PlayMode and Windows Player physical movement still require owner verification in Unity 2021.3.45f1. This migration does not certify NPC runtime movement.
+- PR #204 remains separate. No release, package publication, or itch.io ZIP is authorized by this migration.
+
+## Legal boundary
+
+This rename does not resolve the previously documented discrepancy between the repository-root MIT license, historical Apache-2.0 grants, and the Unity package's separate proprietary notice. No conclusion about commercial distribution rights is made here.
