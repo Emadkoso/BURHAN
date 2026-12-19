@@ -1618,7 +1618,10 @@ class UniversalAgentBrain:
         tool_events: List[Dict[str, Any]] = []
         model_calls = 0
         final_response = ""
-        for step in range(self.max_tool_calls + 1):
+        empty_response_retries = 0
+        # Allow one bounded recovery turn if a provider returns a valid envelope
+        # with an empty final response after tool execution.
+        for step in range(self.max_tool_calls + 2):
             prompt_chars = len(json.dumps(messages, ensure_ascii=False, default=str))
             input_tokens = max(1, math.ceil(prompt_chars / 4))
             if (self.max_estimated_tokens_per_run is not None
@@ -1659,6 +1662,18 @@ class UniversalAgentBrain:
             final_response = str(parsed.get("response", ""))
             tool_call = parsed.get("tool_call")
             if not tool_call:
+                if not final_response.strip() and empty_response_retries < 1:
+                    empty_response_retries += 1
+                    messages.append({"role": "assistant", "content": raw})
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "Your previous final response was empty. Provide a non-empty "
+                            "answer now. Do not call tools unless they are essential; "
+                            "if you have enough information, return the final answer."
+                        ),
+                    })
+                    continue
                 break
             if step >= self.max_tool_calls:
                 tool_events.append({"status": "blocked", "reason": "tool_call_limit_reached"})
