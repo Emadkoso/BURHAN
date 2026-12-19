@@ -1,3 +1,10 @@
+## Unreleased — Experimental QMS-METHQAL mathematical specification
+
+- Add a versioned transcription of the supplied QMS-METHQAL HAIEnd implementation: standardized local deviation, normalized CIM propagation, EWMA Mithqal memory, and explicit readout scores.
+- Record update order, initialization/reset behavior, dimensions, tested HAIEnd configurations, and stability caveats.
+- Identify Qur'anic concepts as conceptual inspiration rather than equations stated by scripture; preserve SKAB metrics as unverified pending artifact-level reproduction.
+- Separate implemented behavior from unimplemented counterfactual attribution, adaptive reference, causal inference, and probabilistic calibration.
+
 ## Unreleased — CIM independent-event negative control
 
 - Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.
