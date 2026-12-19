@@ -1,4 +1,8 @@
-## Unreleased — Discovery Core noise and outlier robustness evaluation
+## Unreleased
+
+- Record bounded, credential-redacted provider diagnostics in the Cerebras live pilot report so HTTP, quota, transport, and response-parsing failures can be distinguished without exposing secrets.
+
+ — Discovery Core noise and outlier robustness evaluation
 
 - Add a seeded six-regime stress benchmark covering clean observations, Gaussian noise, gross target outliers, and combined corruption.
 - Report clean-function prediction error, observed holdout R², validation rate, and degradation relative to the clean regime.
