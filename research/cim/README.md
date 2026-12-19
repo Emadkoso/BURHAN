@@ -46,3 +46,27 @@ Paired episode bootstrap (500 resamples, fixed fitted models): CIM+Reset minus M
 CIM+Reset minus threshold baseline: 0 [0,0], -0.00287 [-0.00866,0.00662], 0.00550 [-0.00070,0.01019].
 The threshold baseline is a direct horizon model with current observation and reset-memory features, not a true lagged autoregression. MLP is likewise direct, not recursive. These are not a fully matched model search. Ten test episodes, fixed hyperparameters, no training uncertainty, no multiplicity correction, no real data. Do not infer general superiority. The one-step MLP difference is nominal and exploratory.
 Next: predeclare a true lagged threshold AR, matched memory and tuning budgets; expand independent test episodes and bootstrap all comparisons, including VAR; reserve real data for external validation.
+
+## Prospective 40-episode results
+[CI run 50446019645](https://github.com/Emadkoso/BURHAN/actions/runs/50446019645), Python 3.9 log.
+Protocol: PROTOCOL_V02.md. New seeds 1000..1039, same synthetic generator.
+AP (CIM / threshold / MLP):
+- h=1: 0.209697 / 0.209731 / 0.214050
+- h=5: 0.661558 / 0.662164 / 0.665026
+- h=10: 0.902211 / 0.901251 / 0.901575
+
+CIM minus threshold, 95% paired episode bootstrap CI:
+h=1 -0.000034 [-0.000443, 0.000346];
+h=5 -0.000606 [-0.006799, 0.005314];
+h=10 +0.000961 [-0.002612, 0.004317].
+CIM minus MLP:
+h=1 -0.004353 [-0.010460, 0.001076];
+h=5 -0.003468 [-0.012119, 0.003754];
+h=10 +0.000637 [-0.004650, 0.006303].
+All 500 resamples valid. All intervals include zero; no demonstrated
+superiority or equivalence. CIM has lower MSE than threshold at all horizons,
+but MLP has slightly lower MSE at h=10. These are score errors, not necessarily
+probability calibration. CIM includes additional recurrent state; fixed
+training, one generator, no training uncertainty or multiplicity adjustment.
+No causal discovery or real-world validation claim. Do not tune v0.2 on this
+holdout; future CIM-R needs a new holdout and predeclared success criteria.
