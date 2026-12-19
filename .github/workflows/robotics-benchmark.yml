@@ -30,7 +30,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: sentience-robotics-benchmark-v1
+          name: burhan-robotics-benchmark-v1
           path: |
             benchmarks/robotics/results/raw.jsonl
             benchmarks/robotics/results/RESULTS.md
