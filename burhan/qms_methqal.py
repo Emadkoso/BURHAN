@@ -146,6 +146,7 @@ class QMSMethqal:
             "mithqal_memory": dict(zip(self.node_names, next_m)),
             "local_deviations": dict(zip(self.node_names, b)),
             "S_rank": s_rank,
+            "S_mithqal": m_norm,
             "S_max": s_max,
             "component_scores": contributions,
             "dominant_component": dominant,
