@@ -56,7 +56,10 @@ def _run_track(
         "return_code": completed.returncode,
         "elapsed_seconds": round(elapsed, 4),
         "command": command,
-        "console_log": (\n            str(log_path.relative_to(repository_root))\n            if log_path.is_relative_to(repository_root) else str(log_path)\n        ),
+        "console_log": (
+            str(log_path.relative_to(repository_root))
+            if log_path.is_relative_to(repository_root) else str(log_path)
+        ),
     }
 
 
