@@ -1,3 +1,10 @@
+## Unreleased — QMS-METHQAL API cleanup and CIM v1 comparison
+
+- Standardize readout coefficient names as `lambda_max` and `kappa_max`; retain `lambda_p` and `lambda_m` as compatibility aliases.
+- Remove an unused adapter local and document all default parameters, including the distinct EWMA half-lives for eta=0.97 and eta=0.95.
+- Add a deterministic, controlled synthetic comparison of CIM-v1 recurrent-state ranking and QMS-METHQAL S_max, with separate sustained-low-signal and isolated-spike scenarios.
+- Add regression tests and run the focused suite plus benchmark in CI. Results are exploratory and are not SKAB replication or evidence of general superiority.
+
 - Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
 - Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
 - Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.

@@ -50,6 +50,20 @@ class QMSMethqalCoreTests(unittest.TestCase):
         self.assertEqual(result["p_state"], {"a": 0.0, "b": 0.0})
         self.assertEqual(result["mithqal_memory"], {"a": 0.0, "b": 0.0})
 
+    def test_canonical_and_legacy_readout_parameter_names_match(self):
+        canonical = self.make_monitor(lambda_max=3.0, kappa_max=0.4)
+        legacy = self.make_monitor(lambda_p=3.0, lambda_m=0.4)
+        self.assertEqual(canonical.lambda_max, legacy.lambda_max)
+        self.assertEqual(canonical.kappa_max, legacy.kappa_max)
+        self.assertEqual(
+            canonical.observe({"a": 2.0, "b": 0.0})["S_max"],
+            legacy.observe({"a": 2.0, "b": 0.0})["S_max"],
+        )
+
+    def test_conflicting_canonical_and_legacy_names_are_rejected(self):
+        with self.assertRaises(ValueError):
+            self.make_monitor(lambda_max=3.0, lambda_p=2.0)
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             self.make_monitor(alpha=0.8, beta=0.3)
