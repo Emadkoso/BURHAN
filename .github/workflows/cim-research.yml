@@ -22,3 +22,6 @@ jobs:
 
       - name: Held-out benchmark (synthetic, exploratory)
         run: python research/cim/benchmark.py
+
+      - name: Recursive VAR-Lasso benchmark
+        run: python research/cim/var_lasso.py
