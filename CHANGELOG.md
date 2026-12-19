@@ -2,7 +2,7 @@
 
 - Add a seeded six-regime stress benchmark covering clean observations, Gaussian noise, gross target outliers, and combined corruption.
 - Report clean-function prediction error, observed holdout R², validation rate, and degradation relative to the clean regime.
-- Add an optional gplearn symbolic-regression comparator on the same deterministic train/holdout partition, without making it a core dependency.
+- Add an optional multi-seed gplearn symbolic-regression comparator on the same deterministic train/holdout partitions, without making it a core dependency.
 - Keep claims bounded: synthetic one-dimensional cubic target, fixed corruption models, and a non-budget-matched optional stochastic comparator.
 
 ## Unreleased — Active experiment selection benchmark
