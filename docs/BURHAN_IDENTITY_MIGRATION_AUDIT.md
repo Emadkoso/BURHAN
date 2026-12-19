@@ -14,7 +14,7 @@ The migration was applied across Python applications and tests, benchmarks, Unit
 - Unity package identity is `com.entity8.burhan-cognitive-ai`; assemblies and namespaces use `Burhan.CognitiveAI`.
 - Godot addon and Unreal plugin identifiers use BURHAN naming.
 - Native C ABI declarations and source identifiers use `burhan_*` / `Burhan*`; native library filenames use `burhan_core`.
-- Unity `.meta` file contents were preserved during path moves to retain GUID identity.
+- All 38 Unity `.meta` files associated with renamed paths were verified byte-for-byte identical to their pre-migration blobs; their GUIDs are preserved.
 - Al-Mizan, Tabayyun, Isnad, Al-Mudarra'a, Raqib, Covenant ABI, Truth Verifier, Provenance Kernel, Safety Gate, and Seedling Protocol remain unchanged as internal component identities.
 
 ## Deliberate historical exceptions
@@ -25,8 +25,8 @@ The release changelog retains old identifiers when describing historical SENTIEN
 
 - The automated migration job completed successfully and pushed the rename commit.\n- The bundled Unity Linux native plugin was rebuilt from the renamed native source; CMake build, CTest, and the 19-symbol BURHAN ABI export check passed.
 - The final scan workflow was run to identify residual references; the remaining references were in historical changelog entries, the negative import test, and the audit record itself. Root and Unity notices were subsequently aligned to BURHAN.
-- Full CI and cross-engine builds must pass on the final PR head before merge.
-- Unity Editor / PlayMode and Windows Player physical movement still require owner verification in Unity 2021.3.45f1. This migration does not certify NPC runtime movement.
+- BURHAN CI passed on the final PR head, including Python 3.9/3.12, C# semantic-memory lifecycle, release-archive installation smoke test, and the broader research/Agent Brain regression jobs.\n- Linux and Windows native builds passed; the 19-symbol BURHAN ABI export check, C ABI consumer tests, Python ctypes tests, and Unity package assembly passed. The bundled Linux Unity plugin was rebuilt from the renamed native source.
+- The live-model acceptance workflow remained skipped; no live LLM acceptance result is claimed.\n- Unity Editor / PlayMode and Windows Player physical movement still require owner verification in Unity 2021.3.45f1. This migration does not certify NPC runtime movement.
 - PR #204 remains separate. No release, package publication, or itch.io ZIP is authorized by this migration.
 
 ## Legal boundary
