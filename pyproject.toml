@@ -52,6 +52,10 @@ web = [
   "uvicorn[standard]>=0.27",
   "httpx>=0.24",
 ]
+symbolic-benchmark = [
+  "gplearn>=0.4.2",
+]
+
 dev = [
   "pytest>=7.0",
   "numpy>=1.24",
