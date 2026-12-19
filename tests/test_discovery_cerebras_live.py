@@ -62,7 +62,7 @@ def test_live_runner_stops_before_exceeding_request_budget():
 class FailingAdapter:
     def __call__(self, messages):
         raise RuntimeError(
-            "Model endpoint returned HTTP 400: invalid parameter; api_key=sk-testsecretvalue123456"
+            'Model endpoint returned HTTP 400: invalid parameter; {"api_key": "sk-testsecretvalue123456", "Authorization": "Bearer bearer-secret-value-987654"}; retry https://provider.invalid/?access_token=query-secret-value-123456'
         )
 
 
@@ -72,6 +72,12 @@ def test_live_runner_records_redacted_provider_diagnostic():
     assert attempt["status"] == "provider_or_parse_error"
     assert "HTTP 400" in attempt["error_message"]
     assert "invalid parameter" in attempt["error_message"]
-    assert "sk-testsecretvalue123456" not in attempt["error_message"]
-    assert "[REDACTED]" in attempt["error_message"]
+    diagnostic = attempt["error_message"]
+    for secret in (
+        "sk-testsecretvalue123456",
+        "bearer-secret-value-987654",
+        "query-secret-value-123456",
+    ):
+        assert secret not in diagnostic
+    assert diagnostic.count("[REDACTED]") >= 3
     assert report["qualification"] == "incomplete_live_pilot"
