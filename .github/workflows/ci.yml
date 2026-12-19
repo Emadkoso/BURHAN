@@ -199,6 +199,17 @@ jobs:
           path: cim-multinode-specificity-results.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run randomized-topology CIM stress regression tests
+        run: python -m pytest -q tests/test_cim_randomized_topology_stress.py
+      - name: Run randomized-topology CIM stress benchmark
+        run: python benchmarks/cim_randomized_topology_stress.py > cim-randomized-topology-stress-results.json
+      - name: Upload randomized-topology CIM stress report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-randomized-topology-stress-${{ github.sha }}
+          path: cim-randomized-topology-stress-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run CIM negative-control regression tests
         run: python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
       - name: Run frozen CIM negative-control benchmark
