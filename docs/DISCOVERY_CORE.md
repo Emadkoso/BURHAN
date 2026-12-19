@@ -1,48 +1,95 @@
-name: BURHAN Discovery Core
+# BURHAN Discovery Core
 
-on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "burhan/discovery.py"
-      - "tests/test_discovery.py"
-      - "benchmarks/discovery_hidden_laws.py"
-      - ".github/workflows/discovery-core.yml"
-  push:
-    branches: [research/burhan-law-discovery-core]
-    paths:
-      - "burhan/discovery.py"
-      - "tests/test_discovery.py"
-      - "benchmarks/discovery_hidden_laws.py"
-      - ".github/workflows/discovery-core.yml"
+## Purpose
 
-permissions:
-  contents: read
+The first research implementation of BURHAN's law-discovery direction is a
+bounded symbolic-regression engine. It searches polynomial candidate terms
+(up to degree three), selects a compact model using a training-only BIC score,
+and reports performance on a deterministic held-out partition.
 
-jobs:
-  symbolic-law-discovery:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install package and test runner
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .
-          pip install pytest
-      - name: Run discovery regression tests
-        run: python -m pytest -q tests/test_discovery.py
-      - name: Run hidden-law benchmark
-        run: python benchmarks/discovery_hidden_laws.py --output discovery-report.json
-      - name: Upload benchmark report
-        uses: actions/upload-artifact@v4
-        with:
-          name: burhan-discovery-report
-          path: discovery-report.json
-          if-no-files-found: error
-          retention-days: 30
+It is intentionally dependency-free and does not alter Agent Brain, NPC Brain,
+or their runtime interfaces.
+
+## Minimal example
+
+```python
+from burhan.discovery import SymbolicLawDiscovery
+
+observations = [
+    {"distance": x, "signal": 2.0 * x * x + 3.0 * x + 1.0}
+    for x in range(-20, 21)
+]
+
+result = SymbolicLawDiscovery(max_degree=2).discover(
+    observations, target="signal", variables=["distance"]
+)
+
+print(result.expression)
+print("held-out R²:", result.test_r2)
+print("validated:", result.validated)
+```
+
+## What it does
+
+- Builds polynomial candidate terms from explicitly supplied numeric variables.
+- Selects a compact subset using a training-only information criterion.
+- Fits coefficients with a standard-library, column-scaled QR least-squares solver using re-orthogonalization; this avoids the condition-number squaring of normal equations.
+- Builds an order-independent deterministic holdout partition from canonical row hashes, so simply reordering a dataset does not change train/test membership.
+- Evaluates the selected relation on rows not used for fitting.
+- Returns the expression, coefficients, train/test errors, baseline error,
+  held-out R², and a thresholded validation flag.
+- Provides prediction methods for new observations.
+
+## Scientific limits
+
+This is a first bounded baseline, not a universal law-discovery system.
+It only searches polynomial expressions in the supplied variables. It does not
+discover arbitrary functions, establish causality from observational data,
+prove a law, infer hidden variables, or guarantee extrapolation outside the
+observed domain. A high held-out score is evidence of predictive fit on that
+partition—not proof of a scientific law.
+
+The QR solver and content-hash holdout improve numerical and partition stability; they do not solve noisy-data robustness or adversarial distribution shift. The next research gates are robust loss/outlier analysis, uncertainty intervals, active experiment selection, causal intervention support, and comparisons against established symbolic-regression baselines.
+
+
+## Active experiment selection (disagreement heuristic)
+
+`recommend_discriminating_experiments` accepts at least two already-fitted
+`DiscoveredLaw` models for the same target and ordered input variables, plus
+a finite set of candidate input conditions. It ranks candidates by the
+population standard deviation of the models' predicted target values. A high
+score means the supplied models disagree more at that candidate, making it a
+potentially useful measurement for distinguishing them.
+
+`ExperimentRecommendation` returns the candidate inputs, each model's
+prediction, and the disagreement score. Ranking is deterministic and
+independent of candidate input order, with content-hash tie breaking.
+
+Example:
+
+```python
+from burhan.discovery import SymbolicLawDiscovery
+from burhan.experiment_selection import recommend_discriminating_experiments
+
+linear = SymbolicLawDiscovery(max_degree=1).discover(
+    linear_observations, "response", ["dose"])
+quadratic = SymbolicLawDiscovery(max_degree=2).discover(
+    quadratic_observations, "response", ["dose"])
+
+recommendations = recommend_discriminating_experiments(
+    [linear, quadratic],
+    [{"dose": value} for value in (0.0, 0.5, 1.0, 1.5, 2.0)],
+)
+```
+
+This is a model-disagreement heuristic, not calibrated epistemic uncertainty.
+It does not account for measurement cost, safety constraints, feasibility,
+measurement noise, parameter uncertainty, or causal confounding. Candidate
+conditions must be supplied by the experiment designer; the function does not
+execute experiments or authorize physical interventions. Models should be
+fitted on independent or otherwise justified data partitions. A useful next
+research gate is to compare selected experiments against random and boundary
+selection on frozen synthetic systems with hidden ground-truth equations.
 
 
 ## Active experiment selection benchmark
