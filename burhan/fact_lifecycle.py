@@ -30,7 +30,14 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
         match = re.match(pattern, raw, flags=re.IGNORECASE)
         if match:
             value = _clean_value(match.group(1))
-            if value and len(value) <= 80 and not re.match(r"^(?:ليس|مش|مو|الصحيح|isn't|is not)\b", value, re.I):
+            # A negated contrast after an asserted name is not part of the name.
+            # Example: "رعود ليس رعد" or "Luna, not Nala".
+            value = re.split(
+                r"\s+(?:ليس|مش|مو|is\s+not|isn't|not)\s+",
+                value, maxsplit=1, flags=re.IGNORECASE,
+            )[0]
+            value = _clean_value(value)
+            if value and len(value) <= 80 and not re.match(r"^(?:ليس|مش|مو|الصحيح|isn't|is not|not)\b", value, re.I):
                 return {"entity":"pet","slot":"pet_name","key":"pet_name","value":value,"kind":"assertion"}
     if current_value:
         patterns = (
