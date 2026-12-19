@@ -74,26 +74,32 @@ class CIMPropagationMonitor:
         if reset:
             self.reset()
         previous = self._state
+        propagated = [
+            self.beta * sum(self.w_tilde[i][j] * previous[j] for j in range(len(b)))
+            for i in range(len(self.node_names))
+        ]
         next_state = []
         for i in range(len(self.node_names)):
-            u = self.alpha * previous[i]
-            u += self.beta * sum(self.w_tilde[i][j] * previous[j] for j in range(len(b)))
+            u = self.alpha * previous[i] + propagated[i]
             u += self.gamma * b[i] + q[i]
             next_state.append((1.0 if u > 0 else -1.0 if u < 0 else 0.0)
                               * max(0.0, abs(u) - self.tau))
         self._state = next_state
         self._tick += 1
         impacts = dict(zip(self.node_names, next_state))
+        propagated_impacts = dict(zip(self.node_names, propagated))
         local = dict(zip(self.node_names, b))
         candidates = [
             name for i, name in enumerate(self.node_names)
             if abs(next_state[i]) >= self.signal_threshold
+            and abs(propagated[i]) >= self.signal_threshold
             and abs(b[i]) < self.local_threshold
         ]
         return {
             "tick": self._tick,
             "score_l2": sqrt(sum(v * v for v in next_state)),
             "component_impacts": impacts,
+            "propagated_impacts": propagated_impacts,
             "local_deviations": local,
             "local_anomaly_components": [
                 name for i, name in enumerate(self.node_names)
