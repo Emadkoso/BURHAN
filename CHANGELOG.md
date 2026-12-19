@@ -1,3 +1,9 @@
+## Unreleased — Unity NPC world-boundary observations
+
+- Expose the finite demo grid's one-cell perimeter as observed wall cells to NPCBrain.
+- Prevent frontier exploration and safe-neighbor fallback from selecting out-of-bounds coordinates that cannot be projected onto the NavMesh.
+- Preserve unknown-cell exploration inside the playable grid; this does not alter general NPCBrain behavior for unbounded worlds.
+
 ## Unreleased — Unity NavMesh target projection diagnostics
 
 - Use each NavMeshAgent's area mask for strict destination projection and the bounded proximity probe.
