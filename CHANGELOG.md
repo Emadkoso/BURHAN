@@ -1,8 +1,14 @@
-## Unreleased — QMS-METHQAL offline CI workflow repair
+- Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
+- Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
+- Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.
+- Keep the engine read-only and experimental; dominant-component ranking is not a causal root-cause diagnosis or proof of deception.
 
-- Replace stale references to the removed live-comparison harness with the focused offline QMS-METHQAL core and Agent Brain adapter regression suite.
-- Make the focused test step safe on the current main branch, where the companion core-integration PR has not yet introduced those test files.
-- Remove the obsolete provider-secret/live-run job so pull-request CI remains deterministic and credential-free.
+## Unreleased — Experimental QMS-METHQAL Agent Brain bridge
+
+- Add an opt-in, stateful, read-only QMS-METHQAL monitor to UniversalAgentBrain with the frozen p recurrence, EWMA Mithqal memory, and three documented readout scores.
+- Preserve the existing Agent Brain defaults; require callers to provide standardized deviations and reset state between independent episodes.
+- Add recurrence, memory-order, propagation, negative-control, reset, input-validation, and tool-registration tests; wire the tests into CI.
+- Treat the integration as experimental; no claim of improved general agent reasoning, calibrated probability, causal diagnosis, or deployment readiness.
 
 ## Unreleased — CIM independent-event negative control
 
