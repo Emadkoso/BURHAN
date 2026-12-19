@@ -1,3 +1,7 @@
+## Unreleased — QMS-METHQAL boolean input validation
+
+- Reject boolean values in QMS-METHQAL deviation and external vectors before numeric conversion; add regression tests for both paths.
+
 - Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
 - Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
 - Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.

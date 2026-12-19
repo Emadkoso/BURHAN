@@ -50,6 +50,14 @@ class QMSMethqalCoreTests(unittest.TestCase):
         self.assertEqual(result["p_state"], {"a": 0.0, "b": 0.0})
         self.assertEqual(result["mithqal_memory"], {"a": 0.0, "b": 0.0})
 
+    def test_boolean_deviations_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "deviations values must be numeric, not bool"):
+            self.make_monitor().observe({"a": True, "b": False})
+
+    def test_boolean_external_values_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "external values must be numeric, not bool"):
+            self.make_monitor().observe({"a": 0.0, "b": 0.0}, external={"a": True, "b": False})
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             self.make_monitor(alpha=0.8, beta=0.3)
