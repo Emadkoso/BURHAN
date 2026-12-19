@@ -1,0 +1,42 @@
+BURHAN UNITY CUSTOMER ARCHIVE — COMPONENT LICENSE INVENTORY
+Package version: 2.0.0
+Inventory scope: files shipped in the customer archive.
+
+A. COMMERCIAL UNITY PACKAGE
+The Unity-managed files under UPM/com.entity8.sentience-cognitive-ai/ are
+covered by the accompanying BURHAN / SENTIENCE Unity Package Commercial
+Customer License, subject to the existing-grant note in that license.
+Copyright attribution: Emad Koso, to the extent owned or controlled by him.
+
+B. MIT-LICENSED PROJECT COMPONENTS
+The following remain under the repository-root MIT License; the commercial
+package license does not replace or restrict these grants:
+- Python core and other project-owned repository materials covered by root
+  LICENSE.
+- Native core source under burhan/core/native/.
+- Linux runtime binary: Plugins/x86_64/libsentience_core.so
+- Windows runtime binary: Plugins/Windows/x86_64/sentience_core.dll
+
+The native binaries are built from the MIT-licensed native core source and are
+included in the Unity package for runtime convenience. Retain the MIT
+copyright and permission notice when redistributing these components. See
+the root LICENSE text reproduced in LICENSE.txt.
+
+C. THIRD-PARTY COMPONENTS
+The package manifest declares Unity built-in modules:
+- com.unity.modules.tilemap 1.0.0
+- com.unity.modules.ai 1.0.0
+
+These are Unity-provided modules and remain subject to Unity's applicable
+terms. No separate third-party source library is intentionally bundled by
+this package inventory. This statement is limited to files present in the
+archive; inspect included package files and notices before adding or replacing
+dependencies.
+
+D. ENGINE AND PLATFORM REQUIREMENTS
+Unity Editor compatibility is declared as Unity 2021.3. The demo projects
+identify Unity 2021.3.45f1. The archive contains Linux x86_64 and Windows
+x86_64 native binaries; macOS native support is not included.
+
+This inventory is a practical file-level notice, not a legal opinion or a
+substitute for each third-party component's own license.
