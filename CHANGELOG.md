@@ -1,5 +1,6 @@
 ## Unreleased — Unity frozen-NPC runtime diagnostics and boundary repair
 - Wire both Unity demo scene controllers explicitly; add stable script GUID metadata so the scenes do not depend on runtime bootstrap discovery alone.
+- Add the SentienceDemo scene GUID and include that scene in EditorBuildSettings so Windows Player builds have a configured startup scene.
 - Guard `SentienceAgent` tile classification and execution against null Inspector tile references; an unassigned `wallTile` no longer turns every empty Tilemap cell into a wall.
 - Restore the one-cell wall perimeter in the 15x15 NavMesh demo observations so NPCBrain does not repeatedly select out-of-grid frontier targets that the host rejects.
 - Log runtime NavMesh build/spawn status, every NPC action/goal/target, each rejection reason, and the boolean result of NavMeshAgent.SetDestination.
