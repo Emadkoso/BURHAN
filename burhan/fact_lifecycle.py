@@ -37,7 +37,7 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
                 value, maxsplit=1, flags=re.IGNORECASE,
             )[0]
             value = _clean_value(value)
-            if value and len(value) <= 80 and not re.match(r"^(?:ليس|مش|مو|الصحيح|isn't|is not|not)\\b", value, re.I):
+            if value and len(value) <= 80 and not re.match(r"^(?:ليس|مش|مو|الصحيح|isn't|is not|not)\b", value, re.I):
                 return {"entity":"pet","slot":"pet_name","key":"pet_name","value":value,"kind":"assertion"}
     if current_value:
         patterns = (
