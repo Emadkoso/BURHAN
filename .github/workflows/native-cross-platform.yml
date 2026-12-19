@@ -19,13 +19,6 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - "burhan/core/native/**"
-      - "burhan/native_bridge.py"
-      - "burhan/types.py"
-      - "burhan/bridges/unity/**"
-      - "scripts/unity_package.py"
-      - ".github/workflows/native-cross-platform.yml"
 
 permissions:
   contents: read
