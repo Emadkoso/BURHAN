@@ -3,20 +3,6 @@ name: BURHAN Discovery Core
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "burhan/discovery.py"
-      - "burhan/experiment_selection.py"
-      - "benchmarks/active_experiment_selection.py"
-      - "tests/test_experiment_selection_benchmark.py"
-      - "docs/DISCOVERY_CORE.md"
-      - "tests/test_discovery.py"
-      - "benchmarks/discovery_hidden_laws.py"
-      - "benchmarks/discovery_robustness.py"
-      - "tests/test_discovery_robustness.py"
-      - "benchmarks/discovery_cerebras_live.py"
-      - "tests/test_discovery_cerebras_live.py"
-      - "pyproject.toml"
-      - ".github/workflows/discovery-core.yml"
   push:
     branches: [research/burhan-law-discovery-core]
     paths:
@@ -35,7 +21,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
+          if grep -Eq '^(burhan/discovery\.py$|burhan/experiment_selection\.py$|benchmarks/active_experiment_selection\.py$|tests/test_experiment_selection_benchmark\.py$|docs/DISCOVERY_CORE\.md$|tests/test_discovery.*\.py$|benchmarks/discovery_.*\.py$|pyproject\.toml$|\.github/workflows/discovery-core\.yml$)' changed-files.txt; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   symbolic-law-discovery:
+    needs: changes
+    if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
