@@ -88,6 +88,8 @@ register_fact_schema(
     query_patterns=(
         r"اسم\s+(?:قطتي|قطتك|حيواني\s+الاليف)",
         r"\bwhat(?:'s|\s+is)\s+(?:my\s+)?(?:cat|pet)\s+(?:name|called)\b",
+        r"\bwhat(?:'s|\s+is)\s+my\s+(?:cat|pet)(?:['’]s)?\s+(?:name|called)\b",
+        r"\bwhat\s+did\s+i\s+(?:name|call)\s+my\s+(?:cat|pet)\b",
         r"\bwhat(?:'s|\s+is)\s+the\s+name\s+of\s+my\s+(?:cat|pet)\b",
     ),
     extractor=extract_pet_name,
