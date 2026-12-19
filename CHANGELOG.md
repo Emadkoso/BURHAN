@@ -5,7 +5,8 @@
 - Preserve negative findings: no significant overall NPC advantage over A* belief-only, weak deception precision/recall, and Robot Truth Verifier coverage failing the stronger Wilson lower-bound gate.
 - Explicitly retain the independent blind evaluation as NOT RUN.
 
-## Unreleased — BURHAN Grand Challenge v1 framework\n- Coordinate the existing NPC, Agent Brain, verified-feedback, Truth Verifier, adversarial-fixture, and runtime-regression tracks under one credential-free reproducibility runner.
+## Unreleased — BURHAN Grand Challenge v1 framework
+- Coordinate the existing NPC, Agent Brain, verified-feedback, Truth Verifier, adversarial-fixture, and runtime-regression tracks under one credential-free reproducibility runner.
 - Preserve native per-track reports, execution logs, environment metadata, and SHA-256 artifact hashes; deliberately avoid an invalid composite score across unlike metrics.
 - Add a fail-closed status rule that keeps independent blind replication explicitly NOT RUN until an external evaluator supplies a sequestered holdout and publishes its commitment and results.
 
