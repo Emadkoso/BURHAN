@@ -1,7 +1,9 @@
 """Multi-seed QMS-METHQAL benchmark, including the standalone S_mithqal readout.
 
-Reproduces the four regimes and 30 paired seeds from the supplied validation
-suite. Imports the repository production class directly.
+Exploratory synthetic harness for four named stress patterns. It imports the
+repository production class directly. It is NOT the user's original
+irrefutable_github_qms_suite.py and does NOT reproduce their reported results.
+QMS_p_only is the instantaneous QMS p-state norm, not CIM v1.
 """
 from __future__ import annotations
 
@@ -14,17 +16,25 @@ from burhan.qms_methqal import QMSMethqal
 
 
 def average_precision(y_true: Sequence[int], scores: Sequence[float]) -> float:
-    pairs = sorted(zip(scores, y_true), key=lambda item: item[0], reverse=True)
+    """Tie-aware non-interpolated AP; all equal-score samples enter together."""
     positives = sum(y_true)
     if positives == 0:
         return 0.0
+    groups: Dict[float, List[int]] = {}
+    for score, label in zip(scores, y_true):
+        groups.setdefault(float(score), []).append(int(label))
     true_positives = 0
-    total = 0.0
-    for rank, (_, label) in enumerate(pairs, 1):
-        if label:
-            true_positives += 1
-            total += true_positives / rank
-    return total / positives
+    seen = 0
+    ap = 0.0
+    for score in sorted(groups, reverse=True):
+        labels = groups[score]
+        group_positives = sum(labels)
+        seen += len(labels)
+        true_positives += group_positives
+        recall_increment = group_positives / positives
+        precision_at_threshold = true_positives / seen
+        ap += recall_increment * precision_at_threshold
+    return ap
 
 
 def sign_test_pvalue(wins: int, losses: int) -> float:
@@ -54,7 +64,7 @@ def run_detectors(sequence, names, weights, eta=0.97):
     dimension = len(names)
     monitor = QMSMethqal(names, weights, eta=eta)
     scores = {
-        "raw_L2": [], "plain_EWMA_97": [], "CIM_v1": [],
+        "raw_L2": [], "plain_EWMA_97": [], "QMS_p_only": [],
         "QMS_Srank_97": [], "QMS_Smax_97": [], "QMS_Smithqal_97": [],
     }
     ewma_memory = [0.0] * dimension
@@ -68,7 +78,7 @@ def run_detectors(sequence, names, weights, eta=0.97):
 
         output = monitor.observe(dict(zip(names, row)))
         p_norm = math.sqrt(sum(value * value for value in output["p_state"].values()))
-        scores["CIM_v1"].append(p_norm)
+        scores["QMS_p_only"].append(p_norm)
         scores["QMS_Srank_97"].append(output["S_rank"])
         scores["QMS_Smax_97"].append(output["S_max"])
         scores["QMS_Smithqal_97"].append(output["S_mithqal"])
@@ -135,7 +145,7 @@ def main():
     seeds = 30
     names, weights = make_graph(dimension)
     models = [
-        "raw_L2", "plain_EWMA_97", "CIM_v1", "QMS_Srank_97",
+        "raw_L2", "plain_EWMA_97", "QMS_p_only", "QMS_Srank_97",
         "QMS_Smax_97", "QMS_Smithqal_97",
     ]
     regimes = [
@@ -162,7 +172,7 @@ def main():
 
         comparisons = {}
         for candidate in ("QMS_Srank_97", "QMS_Smithqal_97", "QMS_Smax_97"):
-            for reference in ("plain_EWMA_97", "CIM_v1", "raw_L2"):
+            for reference in ("plain_EWMA_97", "QMS_p_only", "raw_L2"):
                 comparisons[f"{candidate}_vs_{reference}"] = paired_result(
                     ap[candidate], ap[reference]
                 )
