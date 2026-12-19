@@ -1,3 +1,10 @@
+## Unreleased — Active experiment selection and partition wiring correction
+
+- Wire the content-hash train/holdout partition into the actual discovery execution path; the earlier helper existed but the discovery method still used input-order splitting.
+- Add deterministic candidate-experiment ranking by disagreement among competing fitted models, with per-model predictions and finite-input validation.
+- Add regressions for order invariance, model compatibility, and selection of a discriminating candidate.
+- Scope: disagreement is a heuristic, not calibrated uncertainty, causal identification, experiment execution, or proof of scientific truth.
+
 ## Unreleased — Discovery Core numerical stability and validation determinism
 
 - Replace normal-equation least squares with column-scaled, re-orthogonalized modified Gram-Schmidt QR fitting to reduce numerical error on differently scaled predictors.
