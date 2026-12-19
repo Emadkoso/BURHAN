@@ -227,7 +227,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             {
                 Brain = new NPCBrain(seed: 100 + i, maxEnergy: MaxEnergy),
                 Agent = agent,
-                Movement = new MovementExecutor(agent),
+                Movement = new MovementExecutor(agent, targetSampleRadius: 1.25f),
                 GridPosition = start,
                 SpawnOnNavMesh = agent.isOnNavMesh,
                 WarpSucceeded = warped,
@@ -301,7 +301,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             return;
         }
 
-        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
+        // The agent transform is elevated above the flat NavMesh surface; use a bounded\n        // projection radius large enough to bridge that vertical offset.\n        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
         if (npc.Movement.Begin(new Vector2Int(next.X, next.Y), destination))
         {
             npc.LastEvent = "moving";
@@ -432,6 +432,6 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 " path=" + path + " speed=" + speed.ToString("F2") +
                 " remaining=" + remaining.ToString("F1"));
         }
-        GUI.Label(new Rect(24, 265, 620, 20), "Managed C# path; Windows native DLL is not exercised.");
+        GUI.Label(new Rect(24, 265, 620, 20), "Managed C# path; target projection radius=1.25m; Windows native DLL is not exercised.");
     }
 }
