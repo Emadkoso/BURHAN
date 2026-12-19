@@ -127,7 +127,7 @@ def run_trial(model: Any, arm: str, episode_name: str, episode: dict[str, Any],
         "After the required tool results have been provided, do not request another "
         "tool. Return exactly one JSON object with keys response and tool_call, where "
         "response is a NON-EMPTY string containing the final classification JSON "
-        "such as {\\"verdict\\":\\"NORMAL\\"} or {\\"verdict\\":\\"ALERT\\"}, "
+        'such as {\"verdict\":\"NORMAL\"} or {\"verdict\":\"ALERT\"}, '
         "and tool_call is null. Never return an empty response on the final turn. "
         "Do not add markdown or prose outside these JSON objects."
     )
