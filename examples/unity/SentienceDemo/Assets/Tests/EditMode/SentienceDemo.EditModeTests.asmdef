@@ -1,0 +1,22 @@
+{
+  "name": "SentienceDemo.EditModeTests",
+  "rootNamespace": "Sentience.CognitiveAI.Tests",
+  "references": [
+    "Sentience.CognitiveAI.Runtime",
+    "Sentience.Demo.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
