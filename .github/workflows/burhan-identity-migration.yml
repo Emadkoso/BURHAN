@@ -1,0 +1,27 @@
+name: BURHAN identity migration
+
+on:
+  push:
+    branches:
+      - refactor/complete-burhan-identity-migration
+
+permissions:
+  contents: write
+
+concurrency:
+  group: burhan-identity-migration
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out dedicated migration branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run deterministic identity migration
+        run: python scripts/migrate_burhan_identity.py
