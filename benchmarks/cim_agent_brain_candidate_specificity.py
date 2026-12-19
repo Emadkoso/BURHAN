@@ -7,7 +7,14 @@ or independent local events are mislabeled as cross-component propagation.
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
 from typing import Any
+
+# Running a script by path puts benchmarks/ on sys.path, not the repository root.
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from burhan.cim_monitor import CIMPropagationMonitor
 
