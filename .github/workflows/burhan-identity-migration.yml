@@ -25,3 +25,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Run deterministic identity migration
         run: python scripts/migrate_burhan_identity.py
+
+      - name: Audit remaining legacy identity references
+        if: always()
+        run: |
+          git grep -n -i -E 'sentience' -- ':!CHANGELOG.md' ':!docs/BURHAN_IDENTITY_MIGRATION_AUDIT.md' ':!tests/test_burhan_identity.py' ':!LICENSE' ':!NOTICE' || true
