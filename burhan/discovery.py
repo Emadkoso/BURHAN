@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from itertools import combinations_with_replacement
-from math import isfinite, log
+from hashlib import sha256
+import json
+from math import isfinite, log, sqrt
 from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 
@@ -57,40 +59,74 @@ class DiscoveredLaw:
         return [self.predict_one(row) for row in rows]
 
 
-def _solve(matrix: List[List[float]], vector: List[float]) -> Optional[List[float]]:
-    """Solve a small linear system with partial pivoting."""
-    size = len(vector)
-    augmented = [list(matrix[i]) + [vector[i]] for i in range(size)]
-    for column in range(size):
-        pivot = max(range(column, size), key=lambda row: abs(augmented[row][column]))
-        if abs(augmented[pivot][column]) < 1e-12:
-            return None
-        augmented[column], augmented[pivot] = augmented[pivot], augmented[column]
-        divisor = augmented[column][column]
-        for j in range(column, size + 1):
-            augmented[column][j] /= divisor
-        for row in range(size):
-            if row == column:
-                continue
-            factor = augmented[row][column]
-            if factor:
-                for j in range(column, size + 1):
-                    augmented[row][j] -= factor * augmented[column][j]
-    return [augmented[i][size] for i in range(size)]
-
-
 def _fit(rows: Sequence[Mapping[str, float]], target: str,
          terms: Sequence[LawTerm]) -> Optional[Tuple[float, ...]]:
-    columns = [[1.0] * len(rows)]
-    columns.extend([[term.evaluate(row) for row in rows] for term in terms])
-    width = len(columns)
-    gram = [[sum(a * b for a, b in zip(columns[i], columns[j]))
-             for j in range(width)] for i in range(width)]
-    rhs = [sum(a * float(row[target]) for a, row in zip(columns[i], rows))
-           for i in range(width)]
-    solution = _solve(gram, rhs)
-    return tuple(solution) if solution is not None else None
+    """Fit least squares with column-scaled, re-orthogonalized MGS QR.
 
+    Unlike normal equations, QR avoids squaring the design matrix condition
+    number. Column scaling also reduces failures caused by mixed units.
+    """
+    raw_columns = [[1.0] * len(rows)]
+    raw_columns.extend([[term.evaluate(row) for row in rows] for term in terms])
+    width = len(raw_columns)
+    scales = [sqrt(sum(value * value for value in column)) for column in raw_columns]
+    if any(not isfinite(scale) or scale <= 1e-15 for scale in scales):
+        return None
+
+    columns = [[value / scale for value in column]
+               for column, scale in zip(raw_columns, scales)]
+    q_columns: List[List[float]] = []
+    r = [[0.0] * width for _ in range(width)]
+
+    # Modified Gram-Schmidt with a second pass limits loss of orthogonality.
+    for j, source in enumerate(columns):
+        vector = list(source)
+        for _ in range(2):
+            for i, basis in enumerate(q_columns):
+                projection = sum(a * b for a, b in zip(basis, vector))
+                r[i][j] += projection
+                vector = [value - projection * base
+                          for value, base in zip(vector, basis)]
+        norm = sqrt(sum(value * value for value in vector))
+        if not isfinite(norm) or norm <= 1e-11:
+            return None
+        r[j][j] = norm
+        q_columns.append([value / norm for value in vector])
+
+    y = [float(row[target]) for row in rows]
+    qty = [sum(a * b for a, b in zip(column, y)) for column in q_columns]
+    scaled_solution = [0.0] * width
+    for i in range(width - 1, -1, -1):
+        remainder = qty[i] - sum(r[i][j] * scaled_solution[j]
+                                 for j in range(i + 1, width))
+        if abs(r[i][i]) <= 1e-11:
+            return None
+        scaled_solution[i] = remainder / r[i][i]
+    solution = [value / scale
+                for value, scale in zip(scaled_solution, scales)]
+    if not all(isfinite(value) for value in solution):
+        return None
+    return tuple(solution)
+
+
+def _stable_partition(rows: Sequence[Mapping[str, float]],
+                      modulus: int) -> Tuple[List[Mapping[str, float]],
+                                             List[Mapping[str, float]]]:
+    """Order-independent deterministic holdout partition.
+
+    Rows are ranked by a canonical content hash before assigning holdout
+    positions. Reordering an input table therefore cannot change membership.
+    """
+    ranked = []
+    for row in rows:
+        canonical = json.dumps(dict(sorted(row.items())), sort_keys=True,
+                               separators=(",", ":"), allow_nan=False)
+        ranked.append((sha256(canonical.encode("utf-8")).hexdigest(), row))
+    ranked.sort(key=lambda item: item[0])
+    train, test = [], []
+    for index, (_, row) in enumerate(ranked):
+        (test if index % modulus == 0 else train).append(row)
+    return train, test
 
 def _mse(rows: Sequence[Mapping[str, float]], target: str,
          terms: Sequence[LawTerm], coefficients: Sequence[float]) -> float:
