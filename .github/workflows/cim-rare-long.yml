@@ -1,0 +1,19 @@
+name: CIM rare-event stress test
+on:
+  pull_request:
+    paths:
+      - 'research/cim/**'
+      - '.github/workflows/cim-rare-long.yml'
+  workflow_dispatch:
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Evaluate frozen CIM on rare-event generator
+        working-directory: research/cim
+        run: python rare_long.py
