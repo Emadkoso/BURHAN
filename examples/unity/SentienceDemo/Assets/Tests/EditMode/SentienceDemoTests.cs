@@ -14,6 +14,31 @@ namespace Sentience.Demo.Tests
     public class SentienceDemoTests
     {
         [Test]
+        public void SimulationStopsAfterEveryNpcHasReachedItsGoal()
+        {
+            var gameObject = new GameObject("simulation-completion-test");
+            try
+            {
+                var controller = gameObject.AddComponent<SentienceDemoController>();
+                for (int i = 0; i < 3; i++)
+                    controller.Npcs.Add(new DemoNpcState { Id = "npc-" + i, GoalReached = true });
+
+                controller.StepSimulation();
+
+                Assert.IsTrue(controller.SimulationCompleted);
+                int completedStep = controller.CurrentStep;
+
+                controller.StepSimulation();
+
+                Assert.AreEqual(completedStep, controller.CurrentStep);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(gameObject);
+            }
+        }
+
+        [Test]
         public void RuntimeInteractionHandlerCanBeRegisteredAndUnregistered()
         {
             var gameObject = new GameObject("interaction-handler-test");
