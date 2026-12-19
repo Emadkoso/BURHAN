@@ -2,11 +2,6 @@ name: Mobile web chat smoke tests
 
 on:
   pull_request:
-    paths:
-      - "mobile_web/**"
-      - "tests/test_mobile_web_app.py"
-      - "pyproject.toml"
-      - ".github/workflows/mobile-web-smoke.yml"
   push:
     branches: [main]
     paths:
@@ -22,7 +17,32 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    outputs:
+      relevant: ${{ steps.filter.outputs.relevant }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
+          if grep -Eq '^(mobile_web/|tests/test_mobile_web_app\.py$|pyproject\.toml$|\.github/workflows/mobile-web-smoke\.yml$)' changed-files.txt; then
+            echo "relevant=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+
   mobile-web-smoke:
+    needs: changes
+    if: ${{ always() && (github.event_name != 'pull_request' || needs.changes.outputs.relevant == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
