@@ -35,6 +35,7 @@ namespace Sentience.Demo
         public readonly List<DemoNpcState> Npcs = new List<DemoNpcState>();
         public int CurrentStep { get; private set; }
         public bool GateOpen { get; private set; } = true;
+        public bool SimulationCompleted { get; private set; }
 
         private readonly Dictionary<Coord, TileType> _world = new Dictionary<Coord, TileType>();
         private readonly Coord _goalCoord = new Coord(13, 13);
@@ -50,6 +51,9 @@ namespace Sentience.Demo
 
         private void Update()
         {
+            if (SimulationCompleted)
+                return;
+
             _timer += Time.deltaTime;
             if (_timer >= TickIntervalSeconds)
             {
@@ -112,6 +116,9 @@ namespace Sentience.Demo
 
         public void StepSimulation()
         {
+            if (SimulationCompleted)
+                return;
+
             if (CurrentStep == DynamicGateFlipStep)
                 GateOpen = false; // Dynamic world change forces NPCs to revise plans
 
@@ -138,6 +145,13 @@ namespace Sentience.Demo
                 ApplyAction(npc, cmd);
                 if (npc.VisualObject != null)
                     npc.VisualObject.transform.position = new Vector3(npc.Position.X, 0.5f, npc.Position.Y);
+            }
+
+            if (Npcs.Count > 0 && Npcs.TrueForAll(npc => npc.GoalReached))
+            {
+                SimulationCompleted = true;
+                Debug.Log("[BURHAN] All NPC objectives completed. Simulation stopped at step "
+                    + CurrentStep + ".");
             }
 
             CurrentStep++;
