@@ -36,3 +36,8 @@ jobs:
 
       - name: Paired episode bootstrap
         run: python research/cim/paired_bootstrap.py
+
+      - name: Predeclared 40-episode lagged replication
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python research/cim/prospective_v02.py
