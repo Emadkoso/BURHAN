@@ -1,11 +1,39 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Sentience.CognitiveAI;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace BURHAN.Unity.LatestNpcBrain.Tests
 {
     public sealed class LatestNpcBrainIntegrationTests
     {
+        [Test]
+        public void LatestNavMeshSceneHasItsRuntimeControllerAttached()
+        {
+            EditorSceneManager.OpenScene(
+                "Assets/Scenes/SentienceNavMesh3DLatestDemo.unity",
+                OpenSceneMode.Single);
+
+            GameObject root = GameObject.Find("SentienceDemoRoot");
+            Assert.IsNotNull(root, "The demo root must exist in the serialized scene.");
+
+            bool controllerFound = false;
+            foreach (MonoBehaviour component in root.GetComponents<MonoBehaviour>())
+            {
+                if (component != null &&
+                    component.GetType().Name == "SentienceNavMesh3DLatestDemo")
+                {
+                    controllerFound = true;
+                    break;
+                }
+            }
+
+            Assert.IsTrue(controllerFound,
+                "The NavMesh demo controller must be attached in the scene, not depend only on runtime bootstrap.");
+        }
+
         [Test]
         public void CurrentPackageNpcBrainAcceptsWorldObservationAndReturnsCommand()
         {
