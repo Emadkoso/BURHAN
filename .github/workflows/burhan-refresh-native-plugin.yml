@@ -1,0 +1,44 @@
+name: Refresh bundled BURHAN Linux native plugin
+
+on:
+  push:
+    branches:
+      - refactor/complete-burhan-identity-migration
+    paths:
+      - "burhan/core/native/**"
+      - "burhan/bridges/unity/BurhanCognitiveAI/**"
+      - ".github/workflows/burhan-refresh-native-plugin.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - name: Configure and build renamed native core
+        run: cmake -S burhan/core/native -B build-native -DCMAKE_BUILD_TYPE=Release
+      - name: Build and test native core
+        run: |
+          cmake --build build-native --parallel
+          ctest --test-dir build-native --output-on-failure
+          nm -D --defined-only build-native/libburhan_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
+          test "$(grep -c '^burhan_' exports.txt)" -eq 19
+          test "$(grep -vc '^burhan_' exports.txt)" -eq 0
+      - name: Refresh bundled Unity Linux plugin
+        run: cp build-native/libburhan_core.so burhan/bridges/unity/BurhanCognitiveAI/Plugins/x86_64/libburhan_core.so
+      - name: Commit rebuilt binary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add burhan/bridges/unity/BurhanCognitiveAI/Plugins/x86_64/libburhan_core.so
+          if git diff --cached --quiet; then
+            echo "Bundled native plugin already matches the current source."
+            exit 0
+          fi
+          git commit -m "build: refresh bundled BURHAN Linux native plugin"
+          git push origin HEAD
