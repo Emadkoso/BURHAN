@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_live_run:
-        description: "Authorize a bounded live-model run (up to 90 model requests at 3 repetitions)"
+        description: "Authorize a bounded live-model run (27 trials at 3 repetitions; up to 108 model requests worst case)"
         required: true
         default: false
         type: boolean
