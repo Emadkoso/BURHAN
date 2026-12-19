@@ -141,7 +141,7 @@ and holdout partition for one seed per regime. It is a reference comparison,
 not a perfectly budget-matched leaderboard: gplearn uses a stochastic genetic
 search and a different compute budget. Compare the clean-function RMSE,
 observed holdout error, expression complexity, and runtime before drawing
-conclusions. The optional comparator is not run by the dependency-free CI job.
+conclusions. The dependency-free stress run and a separate optional-dependency gplearn comparison are both executed by the Discovery Core CI workflow. The gplearn report is uploaded as a separate artifact; its stochastic results are not treated as a pass/fail leaderboard.
 
 The current BURHAN fitter minimizes ordinary least-squares error. The stress
 report is intended to quantify its degradation under specified corruptions,
