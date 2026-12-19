@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: burhan-mobile-agent
+    runtime: python
+    plan: free
+    buildCommand: pip install . fastapi uvicorn
+    startCommand: uvicorn mobile_web.app:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: BURHAN_ACCESS_PASSWORD
+        sync: false
+      - key: CEREBRAS_MODEL
+        value: qwen-3.8-27b
