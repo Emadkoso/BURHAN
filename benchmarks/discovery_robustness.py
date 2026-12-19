@@ -137,10 +137,13 @@ def run(repetitions: int = 20, seed: int = 20261219,
     ]
     grid = [-3.0 + 6.0 * i / 240.0 for i in range(241)]
     engine = SymbolicLawDiscovery(max_degree=3, max_terms=4, min_test_r2=0.90)
+    huber_engine = SymbolicLawDiscovery(max_degree=3, max_terms=4, min_test_r2=0.90, fit_method="huber")
     results = []
     for regime_index, (name, noise, outlier_rate) in enumerate(regimes):
         errors, r2_values, validation, term_counts = [], [], [], []
         exact_term_recovery, false_terms, missed_terms = [], [], []
+        huber_errors, huber_r2_values, huber_validation = [], [], []
+        huber_term_recovery, huber_false_terms, huber_missed_terms = [], [], []
         gplearn_errors, gplearn_holdout_errors, gplearn_expressions = [], [], []
         gplearn_statuses = []
         for repetition in range(repetitions):
@@ -156,6 +159,14 @@ def run(repetitions: int = 20, seed: int = 20261219,
             exact_term_recovery.append(selected_terms == expected_terms)
             false_terms.append(len(selected_terms - expected_terms))
             missed_terms.append(len(expected_terms - selected_terms))
+            huber_model = huber_engine.discover(rows, "y", ["x"])
+            huber_errors.append(_normalized_prediction_rmse(huber_model, grid))
+            huber_r2_values.append(huber_model.test_r2)
+            huber_validation.append(bool(huber_model.validated))
+            huber_selected = {term.label for term in huber_model.terms}
+            huber_term_recovery.append(huber_selected == expected_terms)
+            huber_false_terms.append(len(huber_selected - expected_terms))
+            huber_missed_terms.append(len(expected_terms - huber_selected))
             if include_gplearn:
                 comparison = _gplearn_comparison(rows, grid, case_seed)
                 gplearn_statuses.append(comparison.get("status"))
@@ -176,6 +187,15 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "exact_true_term_set_recovery_rate": sum(exact_term_recovery) / len(exact_term_recovery),
             "median_false_terms_selected": _median(false_terms),
             "median_true_terms_missed": _median(missed_terms),
+            "huber_irls": {
+                "median_normalized_clean_function_rmse": _median(huber_errors),
+                "p90_normalized_clean_function_rmse": sorted(huber_errors)[max(0, int(0.9 * (len(huber_errors) - 1)))],
+                "median_observed_holdout_r2": _median(huber_r2_values),
+                "validation_rate": sum(huber_validation) / len(huber_validation),
+                "exact_true_term_set_recovery_rate": sum(huber_term_recovery) / len(huber_term_recovery),
+                "median_false_terms_selected": _median(huber_false_terms),
+                "median_true_terms_missed": _median(huber_missed_terms),
+            },
             "gplearn_comparison": ({
                 "status": "completed" if len(gplearn_errors) == repetitions else "partial_or_unavailable",
                 "successful_repetitions": len(gplearn_errors),
@@ -201,7 +221,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "one-dimensional cubic polynomial ground truth only",
             "synthetic evenly spaced inputs; not representative of all experimental designs",
             "outliers are target-only gross additive corruptions at a fixed amplitude",
-            "the current BURHAN estimator is ordinary least squares and is not expected to be intrinsically robust to gross outliers",
+            "the default BURHAN estimator remains ordinary least squares; optional Huber IRLS is an experimental alternative evaluated separately",
             "gplearn uses the same number of deterministic seeds and the same train/holdout partitions, but a distinct stochastic search budget and model grammar",
             "no causal identification, physical-system validation, or universal robustness claim",
         ],

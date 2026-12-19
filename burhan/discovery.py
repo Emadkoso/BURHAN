@@ -48,6 +48,7 @@ class DiscoveredLaw:
     test_rows: int
     validated: bool
     expression: str
+    fit_method: str = "ols"
 
     def predict_one(self, row: Mapping[str, float]) -> float:
         value = self.coefficients[0]
@@ -60,10 +61,14 @@ class DiscoveredLaw:
 
 
 def _fit(rows: Sequence[Mapping[str, float]], target: str,
-         terms: Sequence[LawTerm]) -> Optional[Tuple[float, ...]]:
-    """Fit least squares with column-scaled, re-orthogonalized MGS QR."""
-    raw_columns = [[1.0] * len(rows)]
-    raw_columns.extend([[term.evaluate(row) for row in rows] for term in terms])
+         terms: Sequence[LawTerm],
+         weights: Optional[Sequence[float]] = None) -> Optional[Tuple[float, ...]]:
+    """Fit (optionally weighted) least squares with scaled, re-orthogonalized MGS QR."""
+    if weights is not None and len(weights) != len(rows):
+        raise ValueError("weights must match the number of rows")
+    row_scales = [sqrt(max(0.0, float(weight))) for weight in weights] if weights is not None else [1.0] * len(rows)
+    raw_columns = [[scale for scale in row_scales]]
+    raw_columns.extend([[term.evaluate(row) * scale for row, scale in zip(rows, row_scales)] for term in terms])
     width = len(raw_columns)
     scales = [sqrt(sum(value * value for value in column)) for column in raw_columns]
     if any(not isfinite(scale) or scale <= 1e-15 for scale in scales):
@@ -85,7 +90,7 @@ def _fit(rows: Sequence[Mapping[str, float]], target: str,
             return None
         r[j][j] = norm
         q_columns.append([value / norm for value in vector])
-    y = [float(row[target]) for row in rows]
+    y = [float(row[target]) * scale for row, scale in zip(rows, row_scales)]
     qty = [sum(a * b for a, b in zip(column, y)) for column in q_columns]
     scaled_solution = [0.0] * width
     for i in range(width - 1, -1, -1):
@@ -99,6 +104,73 @@ def _fit(rows: Sequence[Mapping[str, float]], target: str,
     if not all(isfinite(value) for value in solution):
         return None
     return tuple(solution)
+
+
+def _median(values: Sequence[float]) -> float:
+    ordered = sorted(float(value) for value in values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
+
+
+def _residuals(rows: Sequence[Mapping[str, float]], target: str,
+               terms: Sequence[LawTerm],
+               coefficients: Sequence[float]) -> List[float]:
+    residuals = []
+    for row in rows:
+        prediction = coefficients[0]
+        for coefficient, term in zip(coefficients[1:], terms):
+            prediction += coefficient * term.evaluate(row)
+        residuals.append(float(row[target]) - prediction)
+    return residuals
+
+
+def _robust_scale(residuals: Sequence[float]) -> float:
+    center = _median(residuals)
+    return 1.4826 * _median([abs(value - center) for value in residuals])
+
+
+def _huber_loss_mse(rows: Sequence[Mapping[str, float]], target: str,
+                    terms: Sequence[LawTerm],
+                    coefficients: Sequence[float], delta: float) -> float:
+    residuals = _residuals(rows, target, terms, coefficients)
+    scale = _robust_scale(residuals)
+    if scale <= 1e-12:
+        return sum(value * value for value in residuals) / max(1, len(residuals))
+    cutoff = delta * scale
+    losses = []
+    for residual in residuals:
+        magnitude = abs(residual)
+        losses.append(0.5 * magnitude * magnitude if magnitude <= cutoff
+                      else cutoff * (magnitude - 0.5 * cutoff))
+    return 2.0 * sum(losses) / max(1, len(losses))
+
+
+def _fit_huber(rows: Sequence[Mapping[str, float]], target: str,
+               terms: Sequence[LawTerm], delta: float = 1.345,
+               max_iterations: int = 50) -> Optional[Tuple[float, ...]]:
+    """Huber IRLS fit; robust scale is estimated from residual MAD."""
+    coefficients = _fit(rows, target, terms)
+    if coefficients is None:
+        return None
+    for _ in range(max_iterations):
+        residuals = _residuals(rows, target, terms, coefficients)
+        scale = _robust_scale(residuals)
+        if scale <= 1e-12:
+            break
+        cutoff = delta * scale
+        weights = [1.0 if abs(value) <= cutoff else cutoff / abs(value)
+                   for value in residuals]
+        updated = _fit(rows, target, terms, weights)
+        if updated is None:
+            break
+        difference = max(abs(a - b) for a, b in zip(updated, coefficients))
+        magnitude = max(1.0, max(abs(value) for value in coefficients))
+        coefficients = updated
+        if difference <= 1e-10 * magnitude:
+            break
+    return coefficients
 
 
 def _stable_partition(rows: Sequence[Mapping[str, float]],
@@ -136,7 +208,9 @@ class SymbolicLawDiscovery:
     """Discover compact polynomial relations and validate on held-out rows."""
 
     def __init__(self, max_degree: int = 2, max_terms: int = 4,
-                 min_test_r2: float = 0.90, holdout_modulus: int = 5) -> None:
+                 min_test_r2: float = 0.90, holdout_modulus: int = 5,
+                 fit_method: str = "ols", huber_delta: float = 1.345,
+                 huber_max_iterations: int = 50) -> None:
         if max_degree not in (1, 2, 3):
             raise ValueError("max_degree must be 1, 2, or 3")
         if max_terms < 1 or max_terms > 12:
@@ -148,7 +222,16 @@ class SymbolicLawDiscovery:
         self.max_degree = max_degree
         self.max_terms = max_terms
         self.min_test_r2 = min_test_r2
+        if fit_method not in ("ols", "huber"):
+            raise ValueError("fit_method must be ols or huber")
+        if not isfinite(huber_delta) or huber_delta <= 0.0:
+            raise ValueError("huber_delta must be finite and positive")
+        if huber_max_iterations < 1 or huber_max_iterations > 500:
+            raise ValueError("huber_max_iterations must be between 1 and 500")
         self.holdout_modulus = holdout_modulus
+        self.fit_method = fit_method
+        self.huber_delta = huber_delta
+        self.huber_max_iterations = huber_max_iterations
 
     def discover(self, observations: Sequence[Mapping[str, float]], target: str,
                  variables: Optional[Sequence[str]] = None) -> DiscoveredLaw:
@@ -181,20 +264,27 @@ class SymbolicLawDiscovery:
                     powers[name] = powers.get(name, 0) + 1
                 candidates.append(LawTerm(tuple(sorted(powers.items()))))
         active: List[LawTerm] = []
-        coefficients = _fit(train, target, active)
+        fit = _fit_huber if self.fit_method == "huber" else _fit
+        coefficients = (fit(train, target, active, self.huber_delta, self.huber_max_iterations)
+                        if self.fit_method == "huber" else fit(train, target, active))
         assert coefficients is not None
         train_mse = _mse(train, target, active, coefficients)
-        current_bic = _bic(train_mse, len(train), 1)
+        selection_error = (_huber_loss_mse(train, target, active, coefficients, self.huber_delta)
+                           if self.fit_method == "huber" else train_mse)
+        current_bic = _bic(selection_error, len(train), 1)
         remaining = list(candidates)
         while remaining and len(active) < self.max_terms:
             best = None
             for candidate in remaining:
                 trial_terms = active + [candidate]
-                trial_coefficients = _fit(train, target, trial_terms)
+                trial_coefficients = (fit(train, target, trial_terms, self.huber_delta, self.huber_max_iterations)
+                                      if self.fit_method == "huber" else fit(train, target, trial_terms))
                 if trial_coefficients is None:
                     continue
                 trial_mse = _mse(train, target, trial_terms, trial_coefficients)
-                score = _bic(trial_mse, len(train), len(trial_terms) + 1)
+                trial_selection_error = (_huber_loss_mse(train, target, trial_terms, trial_coefficients, self.huber_delta)
+                                         if self.fit_method == "huber" else trial_mse)
+                score = _bic(trial_selection_error, len(train), len(trial_terms) + 1)
                 if best is None or score < best[0]:
                     best = (score, candidate, trial_coefficients, trial_mse)
             if best is None or best[0] >= current_bic - 1e-9:
@@ -219,5 +309,5 @@ class SymbolicLawDiscovery:
             coefficients=tuple(coefficients), train_mse=train_mse,
             test_mse=test_mse, baseline_test_mse=baseline, test_r2=test_r2,
             train_rows=len(train), test_rows=len(test), validated=validated,
-            expression=expression,
+            expression=expression, fit_method=self.fit_method,
         )
