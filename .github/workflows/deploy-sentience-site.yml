@@ -1,11 +1,8 @@
 name: Deploy BURHAN marketing site
 
+# The website is not currently available. Keep deployment manual until
+# website/ contains a real site and the project is ready to publish.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "website/**"
-      - ".github/workflows/deploy-sentience-site.yml"
   workflow_dispatch:
 
 permissions:
@@ -14,11 +11,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
+    if: ${{ hashFiles('website/**') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -31,6 +29,7 @@ jobs:
           path: website
 
   deploy:
+    if: ${{ hashFiles('website/**') != '' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
