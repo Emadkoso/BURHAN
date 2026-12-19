@@ -1,3 +1,8 @@
+## Unreleased — NPC semantic memory conflict capacity
+
+- Bound competing evidence to 32 records per entity/predicate; reject overflow without clearing conflict state or allowing an unsafe winner.
+- Validate restored snapshots against the same conflict-capacity limit and add a C# regression check.
+
 ## Unreleased — AL-MIZAN claim-bound evidence hardening
 
 - Add optional exact claim binding to evidence assessment; when a target claim is supplied, unbound or differently bound evidence cannot be selected.
