@@ -1,6 +1,6 @@
 """Small live Cerebras A/B probe for the optional CIM Agent Brain tool.
 
-This is a bounded integration experiment (one baseline run, one CIM run).
+This is a bounded integration experiment (three paired baseline/CIM trials).
 It tests whether a real model uses the read-only monitor and interprets its
 output. A synthetic two-node episode is not evidence of field performance.
 """
@@ -36,9 +36,15 @@ TASK = (
 )
 
 BASELINE_SYSTEM = """You are an evidence-disciplined monitoring analyst.
-You have no propagation model or graph-analysis tool. Use only the stated local
-deviations and local alarm threshold of 0.25. Do not infer propagation from
-upstream readings. Return exactly one JSON object:
+You have no propagation model or graph-analysis tool. The local alarm threshold
+is 0.25. Apply it correctly to each component at each sample:
+- Sample 1: upstream=1.0, so upstream has a local alarm; downstream=0.0,
+  so downstream has no local alarm.
+- Sample 2: upstream=0.0 and downstream=0.0, so neither has a local alarm.
+Do not confuse the upstream local alarm at Sample 1 with evidence that an alarm
+propagated downstream. Without a propagation model/tool, report that no
+propagation candidate is established. Identify the earliest observed signal as
+the upstream local alarm at Sample 1. Return exactly one JSON object:
 {"response":"...","tool_call":null}
 Do not use markdown or add keys."""
 
@@ -56,7 +62,7 @@ After both results, return exactly:
 {"response":"...","tool_call":null}
 No markdown or extra keys."""
 
-def run_condition(with_cim: bool, api: OpenAICompatibleChatAdapter) -> dict[str, Any]:
+def run_condition(with_cim: bool, api: OpenAICompatibleChatAdapter, trial_index: int) -> dict[str, Any]:
     monitor = CIMPropagationMonitor(
         ["upstream", "downstream"],
         [[0.0, 0.0], [1.0, 0.0]],
@@ -68,7 +74,7 @@ def run_condition(with_cim: bool, api: OpenAICompatibleChatAdapter) -> dict[str,
         model=api,
         tools=tools,
         max_tool_calls=2,
-        agent_id="cim-cerebras-live-with" if with_cim else "cim-cerebras-live-baseline",
+        agent_id=f"cim-cerebras-live-{'with' if with_cim else 'baseline'}-{trial_index}",
         system_prompt=CIM_SYSTEM if with_cim else BASELINE_SYSTEM,
         max_model_response_chars=8000,
         max_tool_result_chars=4000,
@@ -77,6 +83,7 @@ def run_condition(with_cim: bool, api: OpenAICompatibleChatAdapter) -> dict[str,
     result = brain.run(TASK)
     elapsed = time.perf_counter() - started
     return {
+        "trial": trial_index,
         "condition": "agent_brain_with_cim" if with_cim else "agent_brain_without_cim",
         "response": result["response"],
         "tool_events": result["tool_events"],
@@ -107,8 +114,14 @@ def main() -> int:
         max_retries=0,
     )
     try:
-        baseline = run_condition(False, api)
-        with_cim = run_condition(True, api)
+        baseline_trials: list[dict[str, Any]] = []
+        cim_trials: list[dict[str, Any]] = []
+        # Alternate order across paired trials to reduce simple order effects.
+        for trial_index in range(1, 4):
+            order = (False, True) if trial_index in (1, 3) else (True, False)
+            for with_cim_condition in order:
+                result = run_condition(with_cim_condition, api, trial_index)
+                (cim_trials if with_cim_condition else baseline_trials).append(result)
     except Exception as exc:
         # Do not serialize credentials or raw request headers.
         error = {"status": "provider_or_agent_error", "error": str(exc)[:500],
@@ -126,11 +139,21 @@ def main() -> int:
         "api_base": BASE_URL,
         "model_type": "live_external_language_model",
         "scenario": "two-node synthetic upstream impulse followed by downstream zero-local-deviation sample",
-        "baseline": baseline,
-        "with_cim": with_cim,
-        "cim_tool_used_successfully": with_cim["tool_successes"] == 2,
-        "cim_candidate_reported": "propagation candidate" in with_cim["response"].lower()
-            or "downstream" in with_cim["response"].lower(),
+        "paired_trials": 3,
+        "baseline_trials": baseline_trials,
+        "with_cim_trials": cim_trials,
+        "baseline_expected_observation": {
+            "sample_1_upstream_local_alarm": True,
+            "sample_1_downstream_local_alarm": False,
+            "sample_2_local_alarms": False,
+            "propagation_candidate_without_cim": "not established",
+        },
+        "cim_tool_used_successfully_all_trials": all(x["tool_successes"] == 2 for x in cim_trials),
+        "cim_candidate_reported_all_trials": all(
+            "propagation candidate" in x["response"].lower()
+            or "downstream" in x["response"].lower()
+            for x in cim_trials
+        ),
         "provider_calls": len(history),
         "provider_usage": [
             {"requested_model": x.get("requested_model"),
@@ -142,7 +165,9 @@ def main() -> int:
         ],
         "limitations": [
             "single small synthetic episode",
-            "one live-model run per condition; no statistical power",
+            "three paired live-model trials; descriptive only and still too few for strong statistical claims",
+            "baseline prompt explicitly states the correct local-threshold observations",
+
             "does not establish real-world prediction, causation, or industrial readiness",
         ],
     }
