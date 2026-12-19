@@ -38,3 +38,11 @@ interpreted as evidence of causal discovery or general superiority.
 - `python research/cim/var_reset.py`: recursive VAR with reset-memory input; future memory uses predicted resets and observations, not future truth. Its soft-reset recursion differs from observed hard resets.
 - `python research/cim/nonlinear_baselines.py`: direct horizon thresholded lag-free autoregression and a small MLP, using observed current inputs and reset memory. MLP requires NumPy. These are fixed, untuned exploratory baselines, not an exhaustive model search.
 - `python research/cim/paired_bootstrap.py`: paired episode bootstrap percentile intervals for CIM+Reset minus each nonlinear baseline's AP, conditional on fitted models. Resamples whole test episodes, not individual overlapping windows. Does not include training uncertainty or VAR comparisons. Ten test episodes are a small sample; intervals are exploratory, not independent replication. Requires NumPy.
+
+## Observed CI results (exploratory, not a final verdict)
+[Run 50444646609](https://github.com/Emadkoso/BURHAN/actions/runs/50444646609), Python 3.9 and 3.12 successful.
+AP at horizons 1/5/10: CIM+Reset 0.2284/0.6385/0.8735; threshold baseline 0.2284/0.6414/0.8680; MLP 0.2365/0.6470/0.8784.
+Paired episode bootstrap (500 resamples, fixed fitted models): CIM+Reset minus MLP AP: -0.00814 [-0.01824,-0.00014], -0.00848 [-0.01515,0.00247], -0.00491 [-0.01230,0.00218].
+CIM+Reset minus threshold baseline: 0 [0,0], -0.00287 [-0.00866,0.00662], 0.00550 [-0.00070,0.01019].
+The threshold baseline is a direct horizon model with current observation and reset-memory features, not a true lagged autoregression. MLP is likewise direct, not recursive. These are not a fully matched model search. Ten test episodes, fixed hyperparameters, no training uncertainty, no multiplicity correction, no real data. Do not infer general superiority. The one-step MLP difference is nominal and exploratory.
+Next: predeclare a true lagged threshold AR, matched memory and tuning budgets; expand independent test episodes and bootstrap all comparisons, including VAR; reserve real data for external validation.
