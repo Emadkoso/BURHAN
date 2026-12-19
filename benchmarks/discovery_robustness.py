@@ -129,8 +129,10 @@ def run(repetitions: int = 20, seed: int = 20261219,
         ("clean", 0.0, 0.0),
         ("gaussian_noise_1pct", 0.01, 0.0),
         ("gaussian_noise_5pct", 0.05, 0.0),
+        ("outliers_1pct", 0.0, 0.01),
         ("outliers_5pct", 0.0, 0.05),
         ("outliers_10pct", 0.0, 0.10),
+        ("outliers_20pct", 0.0, 0.20),
         ("noise_5pct_plus_outliers_5pct", 0.05, 0.05),
     ]
     grid = [-3.0 + 6.0 * i / 240.0 for i in range(241)]
@@ -138,6 +140,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
     results = []
     for regime_index, (name, noise, outlier_rate) in enumerate(regimes):
         errors, r2_values, validation, term_counts = [], [], [], []
+        exact_term_recovery, false_terms, missed_terms = [], [], []
         gplearn_errors, gplearn_holdout_errors, gplearn_expressions = [], [], []
         gplearn_statuses = []
         for repetition in range(repetitions):
@@ -148,6 +151,11 @@ def run(repetitions: int = 20, seed: int = 20261219,
             r2_values.append(model.test_r2)
             validation.append(bool(model.validated))
             term_counts.append(len(model.terms))
+            selected_terms = {term.label for term in model.terms}
+            expected_terms = {"x", "x^2", "x^3"}
+            exact_term_recovery.append(selected_terms == expected_terms)
+            false_terms.append(len(selected_terms - expected_terms))
+            missed_terms.append(len(expected_terms - selected_terms))
             if include_gplearn:
                 comparison = _gplearn_comparison(rows, grid, case_seed)
                 gplearn_statuses.append(comparison.get("status"))
@@ -165,6 +173,9 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "median_observed_holdout_r2": _median(r2_values),
             "validation_rate": sum(validation) / len(validation),
             "median_terms_selected": _median(term_counts),
+            "exact_true_term_set_recovery_rate": sum(exact_term_recovery) / len(exact_term_recovery),
+            "median_false_terms_selected": _median(false_terms),
+            "median_true_terms_missed": _median(missed_terms),
             "gplearn_comparison": ({
                 "status": "completed" if len(gplearn_errors) == repetitions else "partial_or_unavailable",
                 "successful_repetitions": len(gplearn_errors),

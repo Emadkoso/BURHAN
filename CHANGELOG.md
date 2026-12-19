@@ -1,3 +1,9 @@
+## Unreleased — Expanded Discovery Core contamination coverage
+
+- Add 1% and 20% gross-outlier regimes alongside existing clean, Gaussian-noise, 5%/10% outlier, and combined-corruption cases.
+- Report exact recovery of the known cubic term set, false terms selected, and true terms missed to expose model-selection instability separately from prediction error.
+- Extend deterministic regression checks for the added regimes and metrics.
+
 ## Unreleased — NPC semantic memory conflict capacity
 
 - Bound competing evidence to 32 records per entity/predicate; reject overflow without clearing conflict state or allowing an unsafe winner.
