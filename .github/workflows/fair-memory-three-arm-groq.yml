@@ -1,0 +1,54 @@
+name: BURHAN Groq Quick Three-Arm Evaluation
+
+on:
+  push:
+    branches: [ eval/groq-quick-live ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: burhan-groq-quick-evaluation
+  cancel-in-progress: false
+
+jobs:
+  groq-memory-live:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eval/groq-quick-live
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install BURHAN
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Compile benchmark before provider calls
+        run: python -m py_compile benchmarks/fair_memory_three_arm_live.py
+      - name: Verify Groq secret is configured
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          test -n "$GROQ_API_KEY" || {
+            echo "::error::GROQ_API_KEY repository secret is missing or unavailable."
+            exit 1
+          }
+      - name: Run quick 15-task three-arm evaluation on Groq
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          BURHAN_BASE_URL: https://api.groq.com/openai/v1
+          BURHAN_MODEL: openai/gpt-oss-120b
+        run: |
+          python benchmarks/fair_memory_three_arm_live.py --seed 20261219 --task-count 15 --request-delay 0.05 --output groq-fair-memory-results.json
+      - name: Upload task-level results and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-groq-three-arm-${{ github.sha }}
+          path: groq-fair-memory-results.json
+          if-no-files-found: warn
+          retention-days: 30
