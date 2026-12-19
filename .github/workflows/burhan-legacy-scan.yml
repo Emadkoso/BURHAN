@@ -15,17 +15,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
-      - name: Find active legacy identity references
+      - name: Reject active legacy identity references
         run: |
           set +e
-          git grep -n -i 'sentience' -- . \
+          git grep -I -n -i 'sentience' -- . \
+            ':!CHANGELOG.md' \
             ':!docs/CHANGELOG.md' \
             ':!docs/BURHAN_IDENTITY_MIGRATION_AUDIT.md' \
             ':!tests/test_burhan_identity.py' \
             ':!.github/workflows/burhan-legacy-scan.yml'
           status=$?
           if [ "$status" -eq 1 ]; then
-            echo "No unapproved legacy identity references found."
+            echo "PASS: no active legacy identity references."
             exit 0
+          elif [ "$status" -eq 0 ]; then
+            echo "FAIL: active legacy identity references remain."
+            exit 1
           fi
-          exit 0
+          exit "$status"
