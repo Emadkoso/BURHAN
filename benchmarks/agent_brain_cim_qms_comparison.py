@@ -157,6 +157,30 @@ def run_trial(model: Any, arm: str, episode_name: str, episode: dict[str, Any],
     }
 
 
+def summarize_monitor_readouts(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Expose monitor magnitudes separately from the model's final classification."""
+    report: dict[str, Any] = {}
+    for arm, tool_name, score_keys in (
+        ("cim", "cim_monitor", ("score_p_l2",)),
+        ("qms", "qms_methqal_monitor", ("score_p_l2", "score_pm", "score_max")),
+    ):
+        for episode_name in EPISODES:
+            maxima: dict[str, float] = {}
+            for row in rows:
+                if row.get("arm") != arm or row.get("episode") != episode_name:
+                    continue
+                for event in row.get("tool_events", []):
+                    if event.get("tool") != tool_name or event.get("status") != "success":
+                        continue
+                    for sample in event.get("result", {}).get("history", []):
+                        for key in score_keys:
+                            value = sample.get(key)
+                            if isinstance(value, (int, float)):
+                                maxima[key] = max(maxima.get(key, float("-inf")), float(value))
+            report[f"{arm}:{episode_name}"] = maxima
+    return report
+
+
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     report = {}
     for arm in ARMS:
@@ -229,8 +253,14 @@ def main() -> int:
         "model": args.model, "base_url": args.base_url,
         "seed": args.seed, "repetitions": args.repetitions,
         "episodes": list(EPISODES), "arms": list(ARMS),
-        "summary": summarize(rows), "rows": rows,
-        "qualification": "Synthetic, bounded live-model probe; not causal or production validation.",
+        "summary": summarize(rows),
+        "monitor_readout_summary": summarize_monitor_readouts(rows),
+        "rows": rows,
+        "qualification": (
+            "Synthetic, bounded live-model probe; monitor magnitudes are reported "
+            "separately from model verdicts and are not calibrated thresholds, "
+            "causal evidence, or production validation."
+        ),
     }
     Path(args.output).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(json.dumps({"summary": report["summary"], "output": args.output}, indent=2))
