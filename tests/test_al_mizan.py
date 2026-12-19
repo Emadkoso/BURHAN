@@ -78,3 +78,45 @@ def test_unverified_evidence_can_only_be_allowed_explicitly():
         item(verified=False)
     ])
     assert result.decision is EvidenceDecision.ACCEPT
+
+
+def test_claim_binding_excludes_evidence_for_another_claim():
+    matching = EvidenceItem("match", "source:match", "quote", 0.91, True, claim="The gate is open")
+    unrelated = EvidenceItem("other", "source:other", "quote", 0.99, True, claim="The gate is closed")
+    result = AlMizanGovernance().assess([unrelated, matching], claim="  THE gate   is open ")
+    assert result.decision is EvidenceDecision.ACCEPT
+    assert result.selected.evidence_id == "match"
+    assert result.eligible_count == 1
+    assert result.rejected_count == 1
+
+
+def test_claim_binding_abstains_when_no_evidence_matches():
+    result = AlMizanGovernance().assess(
+        [EvidenceItem("e", "src", "quote", 0.99, True, claim="different claim")],
+        claim="requested claim",
+    )
+    assert result.decision is EvidenceDecision.ABSTAIN
+    assert result.selected is None
+    assert result.rejected_count == 1
+    assert result.reason == "no_current_verified_evidence_bound_to_claim_meets_threshold"
+
+
+def test_claim_binding_rejects_unbound_evidence():
+    result = AlMizanGovernance().assess([item()], claim="specific claim")
+    assert result.decision is EvidenceDecision.ABSTAIN
+    assert result.rejected_count == 1
+
+
+def test_duplicate_evidence_ids_are_rejected():
+    with pytest.raises(ValueError, match="unique"):
+        AlMizanGovernance().assess([item("same"), item("same")])
+
+
+@pytest.mark.parametrize("claim", ["", "   "])
+def test_claim_binding_rejects_empty_claim(claim):
+    with pytest.raises(ValueError, match="claim"):
+        AlMizanGovernance().assess([item()], claim=claim)
+
+
+def test_legacy_unbound_assessment_remains_compatible():
+    assert AlMizanGovernance().assess([item()]).decision is EvidenceDecision.ACCEPT
