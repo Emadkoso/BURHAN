@@ -1,3 +1,9 @@
+## Unreleased — Unity NavMesh vertical target projection
+
+- Allow MovementExecutor callers to configure a bounded NavMesh target projection radius.
+- Configure the flat 3D qualification demo with a 1.25m projection radius because the NPC transform is elevated above the walkable NavMesh surface; the previous 0.45m radius rejected otherwise valid grid destinations before path creation.
+- Add a Play Mode regression test for elevated target projection and correct the off-mesh failure assertion.
+
 ## Unreleased — Unity NPC world-boundary observations
 
 - Expose the finite demo grid's one-cell perimeter as observed wall cells to NPCBrain.
