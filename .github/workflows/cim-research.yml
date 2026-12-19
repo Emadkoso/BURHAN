@@ -33,3 +33,6 @@ jobs:
         run: python -m pip install numpy
       - name: Threshold AR and MLP benchmarks
         run: python research/cim/nonlinear_baselines.py
+
+      - name: Paired episode bootstrap
+        run: python research/cim/paired_bootstrap.py
