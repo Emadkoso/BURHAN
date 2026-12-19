@@ -1,3 +1,9 @@
+## Unreleased — Experimental Huber IRLS discovery fit
+
+- Add an opt-in Huber IRLS fitting mode with MAD-based residual scale and robust-loss model selection; ordinary least squares remains the default.
+- Extend the deterministic synthetic contamination benchmark to report OLS and Huber prediction error, holdout validation, and true-term recovery side by side.
+- Treat Huber as experimental until the full contamination matrix and regression suite establish its behavior; no universal outlier-resistance claim is made.
+
 ## Unreleased — CIM rare-event generator correction
 
 - Replace the high-prevalence stress generator with sparse observable precursors, delayed latent impulses, and one-step downstream load propagation.
