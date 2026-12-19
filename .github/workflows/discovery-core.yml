@@ -13,6 +13,8 @@ on:
       - "benchmarks/discovery_hidden_laws.py"
       - "benchmarks/discovery_robustness.py"
       - "tests/test_discovery_robustness.py"
+      - "benchmarks/discovery_cerebras_live.py"
+      - "tests/test_discovery_cerebras_live.py"
       - "pyproject.toml"
       - ".github/workflows/discovery-core.yml"
   push:
@@ -40,7 +42,7 @@ jobs:
           pip install -e .
           pip install pytest
       - name: Run discovery regression tests
-        run: python -m pytest -q tests/test_discovery.py tests/test_experiment_selection_benchmark.py tests/test_discovery_robustness.py
+        run: python -m pytest -q tests/test_discovery.py tests/test_experiment_selection_benchmark.py tests/test_discovery_robustness.py tests/test_discovery_cerebras_live.py
       - name: Run hidden-law benchmark
         run: python benchmarks/discovery_hidden_laws.py --output discovery-report.json
       - name: Run active experiment selection benchmark
