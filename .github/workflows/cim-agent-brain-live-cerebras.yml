@@ -3,7 +3,7 @@ name: CIM Agent Brain live Cerebras probe
 on:
   push:
     branches:
-      - research/cim-cerebras-live
+      - 'research/cim-*'
   workflow_dispatch:
 
 permissions:
