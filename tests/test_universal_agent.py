@@ -23,6 +23,22 @@ def encoded(response, tool_call=None):
     return json.dumps({"response": response, "tool_call": tool_call})
 
 
+def test_empty_final_response_gets_one_bounded_recovery_after_tool_use():
+    model = ScriptedModel([
+        encoded("", {"name": "read", "arguments": {}}),
+        encoded(""),
+        encoded("Recovered final answer."),
+    ])
+    brain = UniversalAgentBrain(
+        model,
+        tools=[AgentTool("read", "Read data", lambda args: {"value": 42}, False)],
+    )
+    result = brain.run("Read the data and answer.")
+    assert result["response"] == "Recovered final answer."
+    assert result["tool_events"][0]["status"] == "success"
+    assert result["model_calls"] == 3
+
+
 def test_tool_loop_executes_allowlisted_tool_and_returns_result():
     model = ScriptedModel([
         encoded("Calculating.", {"name": "add", "arguments": {"a": 2, "b": 3}}),
