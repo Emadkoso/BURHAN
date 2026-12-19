@@ -63,6 +63,7 @@ class OpenAICompatibleChatAdapter:
                  min_request_interval_seconds: float = 0.0,
                  temperature: Optional[float] = None,
                  max_tokens: Optional[int] = None,
+                 reasoning_effort: Optional[str] = None,
                  max_retries: int = 2) -> None:
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("base_url is required")
@@ -91,6 +92,10 @@ class OpenAICompatibleChatAdapter:
             raise ValueError("max_tokens must be a positive integer")
         self.temperature = None if temperature is None else float(temperature)
         self.max_tokens = None if max_tokens is None else int(max_tokens)
+        allowed_reasoning_efforts = {"none", "low", "medium", "high"}
+        if reasoning_effort is not None and reasoning_effort not in allowed_reasoning_efforts:
+            raise ValueError("reasoning_effort must be one of: none, low, medium, high")
+        self.reasoning_effort = reasoning_effort
         if isinstance(max_retries, bool) or int(max_retries) < 0 or int(max_retries) > 2:
             raise ValueError("max_retries must be between 0 and 2")
         self.max_retries = int(max_retries)
@@ -113,6 +118,8 @@ class OpenAICompatibleChatAdapter:
             request_payload["temperature"] = self.temperature
         if self.max_tokens is not None:
             request_payload["max_tokens"] = self.max_tokens
+        if self.reasoning_effort is not None:
+            request_payload["reasoning_effort"] = self.reasoning_effort
         payload = json.dumps(request_payload, ensure_ascii=False).encode("utf-8")
         headers = {"Content-Type": "application/json"}
         if self.api_key:
