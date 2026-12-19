@@ -66,6 +66,19 @@ def test_rejects_invalid_policy_threshold(value):
         AlMizanGovernance(min_confidence=value)
 
 
+@pytest.mark.parametrize("parameter", ["min_confidence", "min_margin"])
+@pytest.mark.parametrize("value", [True, False])
+def test_rejects_boolean_policy_thresholds(parameter, value):
+    with pytest.raises(ValueError, match="not bool"):
+        AlMizanGovernance(**{parameter: value})
+
+
+def test_numeric_policy_thresholds_preserve_existing_behavior():
+    policy = AlMizanGovernance(min_confidence=0.8, min_margin=0.1)
+    assert policy.min_confidence == 0.8
+    assert policy.min_margin == 0.1
+
+
 def test_rejects_non_boolean_trust_flags():
     with pytest.raises(TypeError):
         AlMizanGovernance().assess([
