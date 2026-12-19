@@ -21,3 +21,15 @@ From repository root: python -m unittest discover -s research/cim -p 'test_*.py'
 5. Evaluate identifiability, signed normalization, delays, hidden confounders and real-data transfer. Prediction is not causal identification.
 
 Conceptual inspiration is not empirical proof; no religious text is claimed to specify this equation.
+
+## Exploratory benchmark
+Run `python research/cim/benchmark.py` from the repository root.
+The script compares fixed CIM features, CIM plus observed reset memory,
+and a four-lag L1-regularized linear classifier score using squared loss.
+It reports average precision and mean squared score error on disjoint
+synthetic episodes at horizons 1, 5, 10. Scores are not probabilities.
+This is not yet a fitted VAR-Lasso comparison, nor a blind preregistered
+study: the generator is visible, hyperparameters are fixed, and reset
+events are assumed observable at the current time. No uncertainty
+intervals or real-data validation are included. Results must not be
+interpreted as evidence of causal discovery or general superiority.
