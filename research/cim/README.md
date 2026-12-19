@@ -70,3 +70,20 @@ probability calibration. CIM includes additional recurrent state; fixed
 training, one generator, no training uncertainty or multiplicity adjustment.
 No causal discovery or real-world validation claim. Do not tune v0.2 on this
 holdout; future CIM-R needs a new holdout and predeclared success criteria.
+
+
+## Rare-event delayed-cascade stress test
+
+Run `python research/cim/rare_long.py` from the repository root.
+This is a separate generator: an observable noisy precursor occurs at a
+predeclared low rate, the corresponding latent load impulse is applied one
+step later, and load can propagate to a downstream node with one-step delay.
+The frozen CIM equation and parameters are not changed.
+
+The workflow reports the observed positive-label prevalence separately at
+horizons 15, 20, 30, and 50. Regression tests require prevalence to remain
+between 1% and 30% on a fixed 100-episode audit sample, preventing a nominal
+"rare-event" test from silently becoming an all-positive classification
+problem. These bounds are generator sanity checks, not performance targets.
+A passing run validates execution and non-degenerate labels only; it does not
+establish CIM superiority, calibration, or real-world early-warning ability.
