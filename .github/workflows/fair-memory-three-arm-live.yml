@@ -35,6 +35,36 @@ jobs:
             echo "::error::CEREBRAS_API_KEY repository secret is missing or unavailable."
             exit 1
           }
+      - name: Preflight Cerebras API with one minimal request
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          req = urllib.request.Request(
+              "https://api.cerebras.ai/v1/chat/completions",
+              data=json.dumps({
+                  "model": "gpt-oss-120b",
+                  "messages": [{"role": "user", "content": "Reply exactly: CEREBRAS_OK"}],
+                  "temperature": 0,
+                  "max_tokens": 12
+              }).encode(),
+              headers={
+                  "Authorization": "Bearer " + os.environ["CEREBRAS_API_KEY"],
+                  "Content-Type": "application/json"
+              },
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  body = json.loads(response.read().decode())
+                  print("Cerebras preflight HTTP:", response.status)
+                  print("Model reply:", body["choices"][0]["message"]["content"])
+          except urllib.error.HTTPError as error:
+              print("Cerebras preflight failed HTTP:", error.code)
+              print(error.read().decode(errors="replace")[:1500])
+              raise SystemExit(1)
+          PY
       - name: Run quick 15-task three-arm live evaluation
         env:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
