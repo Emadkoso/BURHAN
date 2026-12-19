@@ -10,6 +10,7 @@ from burhan.audit import AuditTrail
 from burhan.beliefs import BeliefStore, EvidenceTracker
 from burhan.brain import Brain, NPCBrain, act, observe, think
 from burhan.discovery import DiscoveredLaw, LawTerm, SymbolicLawDiscovery
+from burhan.experiment import ExperimentRecommendation, select_discriminating_experiment
 from burhan.scheduler import StaggeredScheduler
 from burhan.homeostasis import HomeostasisController, HomeostasisState
 from burhan.meta import MetaIntervention, MetaMonitor
@@ -80,6 +81,8 @@ __all__ = [
     "SymbolicLawDiscovery",
     "DiscoveredLaw",
     "LawTerm",
+    "ExperimentRecommendation",
+    "select_discriminating_experiment",
     "TIIEngine",
     "UniversalAgentBrain",
     "OpenAICompatibleChatAdapter",
