@@ -1,3 +1,44 @@
+## Unreleased — Experimental QMS-METHQAL mathematical specification
+
+- Freeze a versioned transcription of the supplied QMS-METHQAL HAIEnd implementation: local standardized deviation, normalized CIM propagation, EWMA Mithqal memory, and three explicit readout scores.
+- Record exact update order, initialization/reset behavior, dimensions, tested HAIEnd parameter configurations, and stability caveats.
+- Explicitly mark Qur'anic concepts as conceptual inspiration rather than equations stated by scripture; preserve reported SKAB metrics as unverified pending artifact-level reproduction.
+- Separate implemented behavior from unimplemented counterfactual attribution, adaptive reference, causal inference, and probabilistic calibration.
+
+## Unreleased — External Tennessee Eastman Process evaluation
+
+- Add a reproducible external-benchmark harness for the classic 52-variable Tennessee Eastman Process reference trajectories.
+- Estimate scaling and a lag-one association graph from normal training data only; calibrate alert thresholds on a separate normal-only training segment.
+- Evaluate all 21 fault scenarios and a held-out normal trajectory against a raw standardized-deviation baseline, without test-set tuning.
+- Evaluate two previously documented CIM parameter candidates independently; do not select a winner from test outcomes.
+- Download pinned public reference files only in CI and publish checksums plus a sanitized metrics report; do not commit or redistribute raw dataset files.
+- Explicitly classify TEP as simulated process data, not real plant telemetry, and avoid causal or industrial-readiness claims.
+
+## Unreleased — Randomized-topology CIM propagation stress
+
+- Add a fixed-seed evaluation over randomized eight-node directed acyclic graphs, including cascades, reversed/no-path controls, isolated sources, sink disturbances, disconnected components, and simultaneous independent sources.
+- Score candidate-node precision/recall and episode-level false-candidate rates against graph reachability; keep monitor parameters frozen and avoid test-set tuning.
+- Add deterministic regression tests and upload the JSON report in CI; classify all results as synthetic topology checks, not causal or real-world validation.
+
+## Unreleased — Multi-node CIM specificity benchmark
+
+- Add a deterministic six-node directed-chain benchmark with positive propagation and four predeclared negative controls: no edge, reversed edge, isolated-node disturbance, and self-decay.
+- Report episode-level detection, candidate-node recall, and false-candidate episode rates over reproducible amplitude variation.
+- Add a regression test and CI artifact; this remains synthetic software validation, not causal or real-world validation.
+
+## Unreleased — CIM Agent Brain candidate specificity
+
+- Require a measurable cross-component contribution before labeling a component as a propagation candidate; self-decay alone is no longer sufficient.
+- Add deterministic controls for no-edge, reversed-edge, isolated sink disturbance, and self-decay, alongside a positive forward-cascade control.
+- Run the candidate-specificity tests and report in the Cerebras probe workflow.
+- Keep the CIM recurrence and frozen research parameters unchanged.
+
+## Unreleased — Experimental CIM Agent Brain bridge
+
+- Add an optional, read-only CIM propagation monitor exposed as an allowlisted UniversalAgentBrain tool.
+- Add a deterministic two-node cascade test, a no-edge negative control, frozen-core parity, input validation, and episode reset coverage.
+- Keep the integration experimental: it reports propagation candidates, not causal diagnoses or failure probabilities; no end-to-end LLM benefit or real-world early-warning claim is made.
+
 ## Unreleased — CIM independent-event negative control
 
 - Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.

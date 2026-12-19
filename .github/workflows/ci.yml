@@ -188,6 +188,53 @@ jobs:
         run: python -m unittest discover -s research/cim -p 'test_hidden_topology.py' -v
       - name: Run frozen CIM hidden-topology benchmark
         run: python research/cim/hidden_topology_benchmark.py > cim-hidden-topology-results.json
+      - name: Run multi-node CIM specificity regression tests
+        run: python -m pytest -q tests/test_cim_multinode_specificity.py
+      - name: Run multi-node CIM specificity benchmark
+        run: python benchmarks/cim_multinode_specificity.py > cim-multinode-specificity-results.json
+      - name: Upload multi-node CIM specificity report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-multinode-specificity-${{ github.sha }}
+          path: cim-multinode-specificity-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Run randomized-topology CIM stress regression tests
+        run: python -m pytest -q tests/test_cim_randomized_topology_stress.py
+      - name: Run randomized-topology CIM stress benchmark
+        run: python benchmarks/cim_randomized_topology_stress.py > cim-randomized-topology-stress-results.json
+      - name: Upload randomized-topology CIM stress report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-randomized-topology-stress-${{ github.sha }}
+          path: cim-randomized-topology-stress-results.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Download pinned Tennessee Eastman reference trajectories
+        run: |
+          set -euo pipefail
+          DATA_DIR="$RUNNER_TEMP/tep-reference"
+          mkdir -p "$DATA_DIR"
+          BASE="https://huggingface.co/spaces/jkitchin/tennessee-eastman-process/resolve/ebf3e431712f0e213152bb24ffd952234a2b9212/data"
+          for file in d00.dat d00_te.dat; do
+            curl --fail --silent --show-error --location --retry 3 "$BASE/$file?download=true" -o "$DATA_DIR/$file"
+          done
+          for fault in $(seq -w 1 21); do
+            file="d${fault}_te.dat"
+            curl --fail --silent --show-error --location --retry 3 "$BASE/$file?download=true" -o "$DATA_DIR/$file"
+          done
+          test "$(find "$DATA_DIR" -maxdepth 1 -type f | wc -l)" -eq 23
+      - name: Run TEP external validation regression tests
+        run: python -m pytest -q tests/test_cim_tep_external_validation.py
+      - name: Run frozen CIM TEP external validation benchmark
+        run: python benchmarks/cim_tep_external_validation.py --data-dir "$RUNNER_TEMP/tep-reference" --output cim-tep-external-validation-results.json
+      - name: Upload TEP external validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-tep-external-validation-${{ github.sha }}
+          path: cim-tep-external-validation-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run CIM negative-control regression tests
         run: python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
       - name: Run frozen CIM negative-control benchmark
