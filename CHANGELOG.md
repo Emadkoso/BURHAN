@@ -1,5 +1,8 @@
 ## Unreleased — Discovery Core noise and outlier robustness evaluation
 
+- Record bounded, credential-redacted provider diagnostics in the Cerebras live pilot report so HTTP, quota, transport, and response-parsing failures can be distinguished without exposing secrets.
+- Extend redaction coverage to quoted JSON credentials, bearer authorization values, and URL query tokens.
+
 - Add a seeded six-regime stress benchmark covering clean observations, Gaussian noise, gross target outliers, and combined corruption.
 - Report clean-function prediction error, observed holdout R², validation rate, and degradation relative to the clean regime.
 - Add an optional multi-seed gplearn symbolic-regression comparator on the same deterministic train/holdout partitions, without making it a core dependency.
