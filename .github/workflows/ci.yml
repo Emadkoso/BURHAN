@@ -188,6 +188,17 @@ jobs:
         run: python -m unittest discover -s research/cim -p 'test_hidden_topology.py' -v
       - name: Run frozen CIM hidden-topology benchmark
         run: python research/cim/hidden_topology_benchmark.py > cim-hidden-topology-results.json
+      - name: Run CIM negative-control regression tests
+        run: python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
+      - name: Run frozen CIM negative-control benchmark
+        run: python research/cim/negative_control.py > cim-negative-control-results.json
+      - name: Upload CIM negative-control benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: cim-negative-control-${{ github.sha }}
+          path: cim-negative-control-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload CIM hidden-topology benchmark report
         uses: actions/upload-artifact@v4
         with:
