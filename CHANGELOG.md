@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## Unreleased — Unity demo runtime acceptance baseline
+
+- Record owner-confirmed Unity Editor acceptance after PR #209: the demo project opened and ran without Console errors, three NPCs spawned and acted, the Quaternion warning was absent, and the simulation stopped after all NPC objectives were reached.
+- Classify the demonstrated Unity demo configuration as working; keep native-plugin and exported-player qualification scoped to each advertised target rather than repeating the already accepted demo run.
+
+
 ## Unreleased — Unity demo completion lifecycle
 
 - Stop the managed grid simulation after every spawned NPC has reached its goal; prevent subsequent Update and manual StepSimulation calls from advancing the completed episode.
