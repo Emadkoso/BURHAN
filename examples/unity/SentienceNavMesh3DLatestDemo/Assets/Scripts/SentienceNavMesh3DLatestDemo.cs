@@ -294,6 +294,17 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         }
 
         var next = command.Target.Value;
+
+        // The cognitive planner may propose a coordinate beyond the finite 15x15 arena.
+        // Reject it before NavMesh projection; never clamp or silently redirect the action.
+        if (next.X < 0 || next.Y < 0 || next.X >= GridSize || next.Y >= GridSize)
+        {
+            npc.LastEvent = "blocked";
+            npc.LastEventDetail = "target_out_of_bounds; target=(" + next.X + "," + next.Y +
+                "); valid=[0.." + (GridSize - 1) + "]";
+            return;
+        }
+
         if (!npc.Agent.isOnNavMesh)
         {
             npc.LastEvent = "blocked";
@@ -301,8 +312,9 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             return;
         }
 
-        // The walkable top of this arena is y=0; never inherit the agent pivot height.
-        var destination = new Vector3(next.X, 0f, next.Y);
+        // Normalize the target to the walkable floor BEFORE MovementExecutor calls SamplePosition.
+        const float walkableGroundY = 0f;
+        var destination = new Vector3(next.X, walkableGroundY, next.Y);
         if (npc.Movement.Begin(new Vector2Int(next.X, next.Y), destination))
         {
             npc.LastEvent = "moving";
@@ -391,12 +403,13 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             if (npc.ReachedGoal) reached++;
             if (npc.HasKey) withKey++;
         }
-        GUI.Box(new Rect(12, 12, 650, 300), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
-        GUI.Label(new Rect(24, 42, 620, 20), "NPCs: " + _npcs.Count + " | Keys: " + withKey + " | Goals: " + reached +
-            " | Cognitive step: " + _step + " | Deceptions: " + _deceptions);
-        GUI.Label(new Rect(24, 65, 620, 20), "Tick: " + _lastTickMs.ToString("F3") +
-            " ms | NavMesh sources=" + _navMeshSourceCount + " data=" + _navMeshDataCreated +
-            " vertices=" + _navMeshVertexCount);
+        GUI.Box(new Rect(12, 12, 1180, 500), "BURHAN — Latest NPCBrain / Unity 3D NavMesh Diagnostics");
+        GUI.Label(new Rect(24, 42, 1140, 20), "RUNTIME BUILD: ground-y0 + grid-bounds-guard | expected PR #154 (based on #153)");
+        GUI.Label(new Rect(24, 65, 1140, 20), "NPCs: " + _npcs.Count + " | Keys: " + withKey + " | Goals: " + reached +
+            " | Cognitive step: " + _step + " | Deceptions: " + _deceptions +
+            " | Tick: " + _lastTickMs.ToString("F3") + " ms");
+        GUI.Label(new Rect(24, 88, 1140, 20), "NavMesh sources=" + _navMeshSourceCount + " data=" + _navMeshDataCreated +
+            " vertices=" + _navMeshVertexCount + " | grid=[0.." + (GridSize - 1) + "] | destination Y=0 BEFORE SamplePosition");
         for (int i = 0; i < _npcs.Count; i++)
         {
             var npc = _npcs[i];
@@ -406,14 +419,19 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             float speed = npc.Agent == null ? 0f : npc.Agent.velocity.magnitude;
             float remaining = npc.Agent == null || !npc.Agent.isOnNavMesh || !npc.Agent.hasPath
                 ? -1f : npc.Agent.remainingDistance;
-            GUI.Label(new Rect(24, 90 + i * 28, 625, 24),
+            int y = 116 + i * 54;
+            GUI.Label(new Rect(24, y, 1140, 20),
                 "NPC " + i + " [" + npc.LastEvent + "] cmd=" + npc.LastCommand +
                 " target=" + npc.LastTarget + " state=" + (npc.Movement == null ? "NO_EXECUTOR" : npc.Movement.CurrentState.ToString()) +
-                " detail=" + npc.LastEventDetail + " nav=" + nav +
-                " spawn=" + npc.SpawnOnNavMesh + "/" + npc.WarpSucceeded +
+                " nav=" + nav + " spawn=" + npc.SpawnOnNavMesh + "/" + npc.WarpSucceeded +
                 " path=" + path + " speed=" + speed.ToString("F2") +
                 " remaining=" + remaining.ToString("F1"));
+            string detail = string.IsNullOrEmpty(npc.LastEventDetail) ? "detail=none" : "detail=" + npc.LastEventDetail;
+            int split = Math.Min(125, detail.Length);
+            GUI.Label(new Rect(42, y + 19, 1120, 20), detail.Substring(0, split));
+            if (detail.Length > split)
+                GUI.Label(new Rect(42, y + 37, 1120, 20), detail.Substring(split));
         }
-        GUI.Label(new Rect(24, 265, 620, 20), "Managed C# path; Windows native DLL is not exercised.");
+        GUI.Label(new Rect(24, 475, 1140, 18), "Managed C# path; Windows native DLL is not exercised.");
     }
 }
