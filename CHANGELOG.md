@@ -1,3 +1,9 @@
+## Unreleased — Standalone QMS-METHQAL Mithqal readout
+
+- Expose `S_mithqal` as the Euclidean norm of the updated temporal Mithqal memory, without changing existing `S_rank` or `S_max` equations.
+- Add a regression test for the new readout and a deterministic paired multi-seed benchmark covering the four documented synthetic stress regimes.
+- Treat benchmark comparisons as exploratory until the suite is executed and its generator/protocol is independently reviewed.
+
 - Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
 - Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
 - Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.
