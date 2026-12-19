@@ -104,4 +104,30 @@ try { SemanticMemoryStore.FromSnapshot(malformed); }
 catch (ArgumentException) { rejectedVersion = true; }
 Require(rejectedVersion, "unknown snapshot versions must be rejected");
 
-Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history, conflict abstention, snapshot round-trip).");
+
+var boundedConflict = new SemanticMemoryStore();
+boundedConflict.Observe("npc:guard", "intent", "patrol", "sensor_0",
+    SemanticEvidenceKind.DirectObservation, 1.0f, 1);
+for (int i = 1; i <= SemanticMemoryStore.MaxCompetingFactsPerEntry; i++)
+{
+    boundedConflict.Observe("npc:guard", "intent", "idle_" + i, "sensor_" + i,
+        SemanticEvidenceKind.DirectObservation, 1.0f, i + 1);
+}
+Require(boundedConflict.TryGetEntry("npc:guard", "intent", out var boundedConflictEntry) &&
+        boundedConflictEntry.HasConflict &&
+        boundedConflictEntry.CompetingFacts.Count == SemanticMemoryStore.MaxCompetingFactsPerEntry,
+    "competing evidence must remain within its fixed per-entry capacity");
+bool rejectedOverflow = false;
+try
+{
+    boundedConflict.Observe("npc:guard", "intent", "chase", "sensor_overflow",
+        SemanticEvidenceKind.DirectObservation, 1.0f, 100);
+}
+catch (InvalidOperationException) { rejectedOverflow = true; }
+Require(rejectedOverflow &&
+        boundedConflict.TryGetEntry("npc:guard", "intent", out var afterOverflow) &&
+        afterOverflow.CompetingFacts.Count == SemanticMemoryStore.MaxCompetingFactsPerEntry &&
+        afterOverflow.HasConflict && !boundedConflict.TryGet("npc:guard", "intent", out _),
+    "overflow must be rejected without losing conflict abstention");
+
+Console.WriteLine("NPC semantic memory lifecycle checks passed (provenance, bounded history and conflict capacity, conflict abstention, snapshot round-trip).");
