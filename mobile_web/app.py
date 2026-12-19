@@ -8,15 +8,13 @@ import tempfile
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
-from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field
 
 from burhan import OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 app = FastAPI(title="BURHAN Mobile Agent Brain")
-security = HTTPBasic(auto_error=False)
 WEB_ROOT = Path(__file__).resolve().parent
 MAX_STATE_CHARS = 700_000
 
@@ -45,6 +43,11 @@ def verify_password(password: str) -> None:
 @app.get("/")
 def home():
     return FileResponse(WEB_ROOT / "index.html")
+
+
+@app.get("/static.js")
+def static_js():
+    return FileResponse(WEB_ROOT / "static.js", media_type="application/javascript")
 
 
 @app.get("/api/health")
