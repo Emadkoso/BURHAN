@@ -123,7 +123,7 @@ def run_challenge(output_dir: Path, repository_root: Path, seeds: int = 40) -> d
     report = {
         "challenge": "BURHAN Grand Challenge",
         "protocol_version": "1.0",
-        "candidate_commit": os.environ.get("GITHUB_SHA"),
+        "candidate_commit": os.environ.get("BURHAN_CANDIDATE_COMMIT") or os.environ.get("GITHUB_SHA"),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
         "seeds": {"npc": list(range(40))},
