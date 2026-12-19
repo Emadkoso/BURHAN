@@ -1,10 +1,10 @@
 # BURHAN Project Status and Evidence Baseline
 
-**Documentation baseline:** 2026-12-18  
+**Documentation baseline:** 2026-12-20  
 **Product identity:** BURHAN (formerly SENTIENCE; legacy package, namespace, and source paths may still use `sentience`).  
 **Canonical branch:** `main`  
 **Current release:** [v2.0.0](https://github.com/Emadkoso/BURHAN/releases/tag/v2.0.0)  
-**Latest verified main baseline available to this documentation update:** `e049d279d3bed9111c7efc54a9ae90526030d0b8` (merge of PR #140).  
+**Latest verified main baseline available to this documentation update:** `e9ebbd43431ad18ff19d6025b11424955eb3da8b` (merge of PR #209).  
 **Latest inspected CI evidence:** PR #140 head `9dd82b7...` passed BURHAN CI, Offline Validation, and the causal-pilot workflow's PR checks. The live-provider job was skipped for the PR event, as expected. These are checks on the PR head, not a new live-provider execution on the current main commit.
 
 ## ملخص بالعربية
@@ -33,7 +33,7 @@ Do not describe BURHAN as a replacement for GPT, Claude, Gemini, or another foun
 | Native C++ / C ABI | Native source, consumer tests, and lifecycle checks exist | Native test evidence; target-specific release qualification remains separate |
 | Unity portable C# | C# lifecycle and snapshot tests pass in CI | Portable .NET evidence; not equivalent to Unity Editor, Play Mode, or exported-player validation |
 | Unity runtime demo | Owner-provided Unity 2021.3.45f1 screenshot shows a 15-NPC stress-test run reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains | Owner-provided visual runtime evidence for that demo run; not an independently reproduced benchmark or production guarantee |
-| Unity package/integration | Unity package, bridge, and existing-NPC sample source are present | Integration implemented; exact Editor/Play Mode/export matrix still requires reproducible release evidence |
+| Unity package/integration | Owner-confirmed Unity Editor demo run after PR #209: project opened, Play ran without Console errors, three NPCs spawned and acted, Quaternion warning disappeared, and the simulation stopped after all NPC goals were reached | **Demo runtime accepted for the tested project/configuration**; this does not certify every Unity version, platform, native-plugin path, or exported player |
 | Godot runtime demo | Owner-provided Godot 4 demo screenshot shows three NPC status panels and a running scene | Owner-provided visual runtime evidence for that demo; not platform-wide or 3D qualification |
 | Godot integration | GDExtension and GDScript bridge source are present; documented bridge targets Node2D / CharacterBody2D | 2D integration path present; 3D path and target matrix are not established |
 | Unreal Engine | Community source/tutorial material exists | Source-level only; no engine build/runtime qualification established |
@@ -50,9 +50,9 @@ The result was reported as 20/20 passing, with five trials per arm. It does **no
 
 ## Unity and Godot release status
 
-The project has working engine integration implementations and owner-provided runtime demonstrations. The images are valid evidence that those particular demos ran; they do not establish a complete production support matrix.
+The project has working engine integration implementations and owner-provided runtime demonstrations. The Unity demo runtime has now also been explicitly confirmed by the owner after the PR #209 update. These results establish the tested demo path, not a complete production support matrix.
 
-**Unity:** the owner-provided screenshot identifies Unity 2021.3.45f1 and reports a 15-NPC scenario passing. The repository also contains a Unity package, runtime bridge, sample adapter, portable C# tests, and snapshot DTO contract. Production qualification still requires clean-project package installation, Edit Mode and Play Mode logs, an existing-NPC integration test, native plugin loading/fallback checks, exported-player execution, lifecycle/error tests, and reproducible performance measurements on declared hardware.
+**Unity:** the owner-provided screenshot identifies Unity 2021.3.45f1 and reports a 15-NPC scenario passing. The repository also contains a Unity package, runtime bridge, sample adapter, portable C# tests, and snapshot DTO contract. The tested Unity demo path is accepted as working. Remaining release qualification is narrower and target-specific: confirm the intended distribution archive contents, native-plugin loading/fallback and exported-player execution for each platform that will be advertised. These are not reasons to repeat the already successful demo run.
 
 **Godot:** the owner-provided screenshot shows a Godot 4 demo with Guard, Scout, and Runner status. The repository contains a GDExtension and GDScript bridge. The documented typed attachment is 2D-oriented (`Node2D` / `CharacterBody2D`); a `Node3D` / `CharacterBody3D` adapter is not established. Production qualification requires a clean import, headless and graphical run, exported-project execution, native extension loading/fallback, lifecycle tests, and a declared OS/architecture/version matrix.
 
@@ -87,7 +87,7 @@ See [Rights Audit](RIGHTS_AUDIT.md), [Commercial Technical Audit](COMMERCIAL_TEC
 - BURHAN is not a standalone language model and has not been shown to outperform general-purpose LLMs.
 - The bounded 20/20 live pilot is not broad evidence of general Agent Brain uplift.
 - AL-MIZAN does not independently prove source authenticity or objective truth.
-- A Unity screenshot does not establish a production-ready package for all Unity targets.
+- The confirmed Unity Editor demo establishes readiness for the tested demo configuration, not a production-ready package for every Unity target or exported-player environment.
 - A Godot 4 screenshot does not establish all Godot versions, platforms, or 3D support.
 - The Unity 15-NPC timing is a result shown by that demo run, not a hardware-independent performance guarantee.
 - Portable C# compilation is not Unity Editor, Play Mode, or built-player acceptance.
