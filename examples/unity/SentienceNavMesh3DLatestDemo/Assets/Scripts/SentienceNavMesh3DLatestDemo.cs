@@ -323,7 +323,26 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             {
                 int cx = npc.GridPosition.x + x;
                 int cy = npc.GridPosition.y + y;
-                if (cx < 0 || cy < 0 || cx >= GridSize || cy >= GridSize) continue;
+
+                // The planner treats unknown cells as traversable/frontier candidates.
+                // Explicitly observe the one-cell perimeter as walls so it cannot
+                // propose coordinates outside this finite Unity grid (for example -1, y).
+                if (cx < 0 || cy < 0 || cx >= GridSize || cy >= GridSize)
+                {
+                    bool boundaryCell = cx >= -1 && cy >= -1 &&
+                        cx <= GridSize && cy <= GridSize &&
+                        (cx == -1 || cy == -1 || cx == GridSize || cy == GridSize);
+                    if (boundaryCell)
+                    {
+                        visible.Add(new CellPerception
+                        {
+                            X = cx,
+                            Y = cy,
+                            TileType = TileType.Wall
+                        });
+                    }
+                    continue;
+                }
 
                 var cell = new CellPerception { X = cx, Y = cy, TileType = TileAt(cx, cy) };
                 if (cx == 3 && cy == 2)
