@@ -222,11 +222,70 @@ internal static class Program
         Console.WriteLine("Missing native adapter fallback check passed.");
     }
 
+    private static void CheckGridBoundaryPerception()
+    {
+        Coord[] starts =
+        {
+            new Coord(0, 0), new Coord(1, 0),
+            new Coord(0, 1), new Coord(1, 1),
+            new Coord(0, 2), new Coord(1, 2)
+        };
+
+        for (int i = 0; i < starts.Length; i++)
+        {
+            Coord start = starts[i];
+            var visible = new List<CellPerception>();
+            for (int x = start.X - 3; x <= start.X + 3; x++)
+            {
+                for (int y = start.Y - 3; y <= start.Y + 3; y++)
+                {
+                    if (x < 0 || y < 0 || x >= 15 || y >= 15) continue;
+                    visible.Add(new CellPerception
+                    {
+                        X = x,
+                        Y = y,
+                        TileType = (x == 2 && y == 12) ? TileType.Key : TileType.Empty
+                    });
+                }
+            }
+
+            GridBoundaryPerception.AddVisibleBoundaryWalls(
+                visible, start.X - 3, start.X + 3, start.Y - 3, start.Y + 3, 15, 15);
+            Require(visible.Exists(cell =>
+                    cell.X == -1 && cell.Y == start.Y && cell.TileType == TileType.Wall),
+                "Missing west boundary wall for demo spawn " + i + ".");
+
+            var brain = new NPCBrain(seed: 100 + i, maxEnergy: 200.0f);
+            NPCCommand command = brain.Step(new WorldObservation
+            {
+                Step = 0,
+                Position = start,
+                Energy = 200.0f,
+                MaxEnergy = 200.0f,
+                ActiveGoal = new Coord(2, 12),
+                VisibleCells = visible
+            });
+
+            if (command.Target.HasValue)
+            {
+                Coord target = command.Target.Value;
+                Require(target.X >= 0 && target.Y >= 0 && target.X < 15 && target.Y < 15,
+                    "Demo spawn " + i + " proposed out-of-grid target (" + target.X + "," + target.Y + ").");
+            }
+        }
+        Console.WriteLine("Six-spawn grid-boundary perception check passed.");
+    }
+
     private static void Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "--verify-native-fallback")
         {
             CheckNativeUnavailableFallback();
+            return;
+        }
+        if (args.Length > 0 && args[0] == "--verify-grid-boundaries")
+        {
+            CheckGridBoundaryPerception();
             return;
         }
         CheckLowEnergyCacheDiversion();
