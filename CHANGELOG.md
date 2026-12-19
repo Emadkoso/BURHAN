@@ -1,3 +1,9 @@
+## Unreleased — Experimental CIM Agent Brain bridge
+
+- Add an optional, read-only CIM propagation monitor exposed as an allowlisted UniversalAgentBrain tool.
+- Add a deterministic two-node cascade test, a no-edge negative control, frozen-core parity, input validation, and episode reset coverage.
+- Keep the integration experimental: it reports propagation candidates, not causal diagnoses or failure probabilities; no end-to-end LLM benefit or real-world early-warning claim is made.
+
 ## Unreleased — CIM independent-event negative control
 
 - Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.
