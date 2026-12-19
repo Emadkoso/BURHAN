@@ -31,6 +31,37 @@ class CIMAgentBridgeTests(unittest.TestCase):
         self.assertNotIn("downstream", second["propagation_candidates"])
         self.assertAlmostEqual(second["component_impacts"]["downstream"], 0.0)
 
+
+    def test_candidates_require_cross_component_influence_not_self_decay(self):
+        monitor = self.make_monitor(beta=0.0)
+        monitor.observe({"upstream": 1.0, "downstream": 0.0})
+        result = monitor.observe({"upstream": 0.0, "downstream": 0.0})
+        self.assertEqual(result["propagation_candidates"], [])
+        self.assertGreater(result["component_impacts"]["upstream"], 0.0)
+        self.assertEqual(result["propagated_impacts"]["upstream"], 0.0)
+        self.assertEqual(result["propagated_impacts"]["downstream"], 0.0)
+
+    def test_reversed_edge_does_not_report_downstream_candidate(self):
+        monitor = CIMPropagationMonitor(
+            ["upstream", "downstream"],
+            [[0.0, 1.0], [0.0, 0.0]],
+            alpha=0.30, beta=0.40, gamma=1.0, tau=0.01,
+            local_threshold=0.25, signal_threshold=0.10,
+        )
+        monitor.observe({"upstream": 1.0, "downstream": 0.0})
+        result = monitor.observe({"upstream": 0.0, "downstream": 0.0})
+        self.assertNotIn("downstream", result["propagation_candidates"])
+        self.assertAlmostEqual(result["propagated_impacts"]["downstream"], 0.0)
+
+    def test_independent_downstream_impulse_is_not_mislabeled_as_propagation(self):
+        monitor = self.make_monitor()
+        monitor.observe({"upstream": 0.0, "downstream": 0.0})
+        local_event = monitor.observe({"upstream": 0.0, "downstream": 1.0})
+        self.assertEqual(local_event["local_anomaly_components"], ["downstream"])
+        residual = monitor.observe({"upstream": 0.0, "downstream": 0.0})
+        self.assertNotIn("downstream", residual["propagation_candidates"])
+        self.assertAlmostEqual(residual["propagated_impacts"]["downstream"], 0.0)
+
     def test_bridge_update_matches_frozen_research_core(self):
         monitor = self.make_monitor()
         b = [1.0, 0.0]
