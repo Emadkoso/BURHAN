@@ -61,24 +61,17 @@ class DiscoveredLaw:
 
 def _fit(rows: Sequence[Mapping[str, float]], target: str,
          terms: Sequence[LawTerm]) -> Optional[Tuple[float, ...]]:
-    """Fit least squares with column-scaled, re-orthogonalized MGS QR.
-
-    Unlike normal equations, QR avoids squaring the design matrix condition
-    number. Column scaling also reduces failures caused by mixed units.
-    """
+    """Fit least squares with column-scaled, re-orthogonalized MGS QR."""
     raw_columns = [[1.0] * len(rows)]
     raw_columns.extend([[term.evaluate(row) for row in rows] for term in terms])
     width = len(raw_columns)
     scales = [sqrt(sum(value * value for value in column)) for column in raw_columns]
     if any(not isfinite(scale) or scale <= 1e-15 for scale in scales):
         return None
-
     columns = [[value / scale for value in column]
                for column, scale in zip(raw_columns, scales)]
     q_columns: List[List[float]] = []
     r = [[0.0] * width for _ in range(width)]
-
-    # Modified Gram-Schmidt with a second pass limits loss of orthogonality.
     for j, source in enumerate(columns):
         vector = list(source)
         for _ in range(2):
@@ -92,7 +85,6 @@ def _fit(rows: Sequence[Mapping[str, float]], target: str,
             return None
         r[j][j] = norm
         q_columns.append([value / norm for value in vector])
-
     y = [float(row[target]) for row in rows]
     qty = [sum(a * b for a, b in zip(column, y)) for column in q_columns]
     scaled_solution = [0.0] * width
@@ -112,11 +104,7 @@ def _fit(rows: Sequence[Mapping[str, float]], target: str,
 def _stable_partition(rows: Sequence[Mapping[str, float]],
                       modulus: int) -> Tuple[List[Mapping[str, float]],
                                              List[Mapping[str, float]]]:
-    """Order-independent deterministic holdout partition.
-
-    Rows are ranked by a canonical content hash before assigning holdout
-    positions. Reordering an input table therefore cannot change membership.
-    """
+    """Order-independent deterministic holdout partition."""
     ranked = []
     for row in rows:
         canonical = json.dumps(dict(sorted(row.items())), sort_keys=True,
@@ -127,6 +115,7 @@ def _stable_partition(rows: Sequence[Mapping[str, float]],
     for index, (_, row) in enumerate(ranked):
         (test if index % modulus == 0 else train).append(row)
     return train, test
+
 
 def _mse(rows: Sequence[Mapping[str, float]], target: str,
          terms: Sequence[LawTerm], coefficients: Sequence[float]) -> float:
@@ -144,12 +133,7 @@ def _bic(mse: float, row_count: int, parameter_count: int) -> float:
 
 
 class SymbolicLawDiscovery:
-    """Discover compact polynomial relations and validate on held-out rows.
-
-    Searches a bounded polynomial basis up to degree three. It cannot infer
-    arbitrary equations, prove causality from observational data, or establish
-    scientific truth. A passing holdout score is empirical validation only.
-    """
+    """Discover compact polynomial relations and validate on held-out rows."""
 
     def __init__(self, max_degree: int = 2, max_terms: int = 4,
                  min_test_r2: float = 0.90, holdout_modulus: int = 5) -> None:
@@ -177,7 +161,6 @@ class SymbolicLawDiscovery:
             raise ValueError("provide input variables distinct from target")
         if len(selected) > 8:
             raise ValueError("at most 8 input variables are supported")
-
         required = set(selected) | {target}
         clean: List[Dict[str, float]] = []
         for index, row in enumerate(observations):
@@ -187,12 +170,9 @@ class SymbolicLawDiscovery:
             if not all(isfinite(value) for value in converted.values()):
                 raise ValueError(f"observation {index} contains a non-finite value")
             clean.append(converted)
-
-        train = [row for i, row in enumerate(clean) if i % self.holdout_modulus != 0]
-        test = [row for i, row in enumerate(clean) if i % self.holdout_modulus == 0]
+        train, test = _stable_partition(clean, self.holdout_modulus)
         if len(train) < 8 or len(test) < 3:
             raise ValueError("not enough rows in training or holdout partition")
-
         candidates: List[LawTerm] = []
         for degree in range(1, self.max_degree + 1):
             for names in combinations_with_replacement(selected, degree):
@@ -200,14 +180,12 @@ class SymbolicLawDiscovery:
                 for name in names:
                     powers[name] = powers.get(name, 0) + 1
                 candidates.append(LawTerm(tuple(sorted(powers.items()))))
-
         active: List[LawTerm] = []
         coefficients = _fit(train, target, active)
         assert coefficients is not None
         train_mse = _mse(train, target, active, coefficients)
         current_bic = _bic(train_mse, len(train), 1)
         remaining = list(candidates)
-
         while remaining and len(active) < self.max_terms:
             best = None
             for candidate in remaining:
@@ -224,7 +202,6 @@ class SymbolicLawDiscovery:
             current_bic, chosen, coefficients, train_mse = best
             active.append(chosen)
             remaining.remove(chosen)
-
         test_mse = _mse(test, target, active, coefficients)
         mean_target = sum(row[target] for row in train) / len(train)
         baseline = sum((row[target] - mean_target) ** 2 for row in test) / len(test)
@@ -232,7 +209,6 @@ class SymbolicLawDiscovery:
             1.0 - test_mse / baseline if baseline > 1e-24 else 0.0
         )
         validated = test_r2 >= self.min_test_r2
-
         pieces = [f"{coefficients[0]:.8g}"]
         for coefficient, term in zip(coefficients[1:], active):
             sign = "+" if coefficient >= 0 else "-"
