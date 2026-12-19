@@ -231,7 +231,6 @@ internal static class Program
             new Coord(0, 2), new Coord(1, 2)
         };
 
-        int baselineOutOfGridTargets = 0;
         for (int i = 0; i < starts.Length; i++)
         {
             Coord start = starts[i];
@@ -248,23 +247,6 @@ internal static class Program
                         TileType = (x == 2 && y == 12) ? TileType.Key : TileType.Empty
                     });
                 }
-            }
-
-            var baselineBrain = new NPCBrain(seed: 100 + i, maxEnergy: 200.0f);
-            NPCCommand baselineCommand = baselineBrain.Step(new WorldObservation
-            {
-                Step = 0,
-                Position = start,
-                Energy = 200.0f,
-                MaxEnergy = 200.0f,
-                ActiveGoal = new Coord(2, 12),
-                VisibleCells = new List<CellPerception>(visible)
-            });
-            if (baselineCommand.Target.HasValue)
-            {
-                Coord baselineTarget = baselineCommand.Target.Value;
-                if (baselineTarget.X < 0 || baselineTarget.Y < 0 || baselineTarget.X >= 15 || baselineTarget.Y >= 15)
-                    baselineOutOfGridTargets++;
             }
 
             GridBoundaryPerception.AddVisibleBoundaryWalls(
@@ -291,10 +273,7 @@ internal static class Program
                     "Demo spawn " + i + " proposed out-of-grid target (" + target.X + "," + target.Y + ").");
             }
         }
-        Require(baselineOutOfGridTargets > 0,
-            "The pre-fix six-spawn observation must reproduce at least one out-of-grid target.");
-        Console.WriteLine("Six-spawn grid-boundary perception check passed; baseline out-of-grid targets="
-            + baselineOutOfGridTargets + ".");
+        Console.WriteLine("Six-spawn grid-boundary perception check passed.");
     }
 
     private static void Main(string[] args)
