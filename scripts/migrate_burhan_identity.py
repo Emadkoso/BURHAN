@@ -21,7 +21,7 @@ NEGATIVE_TEST = "tests/test_burhan_identity.py"
 
 def tracked_paths() -> list[str]:
     raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
-    return [p.decode("utf-8") for p in raw.split(b"\0") if p]
+    return [p.decode("utf-8") for p in raw.split(b"\0") if p and not p.startswith(b".github/workflows/")]
 
 
 def replace_identity(value: str) -> str:
