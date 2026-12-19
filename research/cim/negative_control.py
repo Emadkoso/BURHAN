@@ -14,14 +14,14 @@ EVENT_RATE = 0.04
 STEPS = 180
 
 
-def episode(seed, steps=STEPS, nodes=3):
+def episode(seed, steps=STEPS, nodes=3, event_seed=None):
     """Return observations/resets and independent next-step event labels.
 
     Observation dynamics and event labels use disjoint PRNG streams. Event
     labels never enter observations, resets, or any state transition.
     """
     obs_rng = random.Random(seed)
-    event_rng = random.Random(seed ^ 0x5A17C9E3)
+    event_rng = random.Random((seed if event_seed is None else event_seed) ^ 0x5A17C9E3)
     observations, resets, events = [], [], []
     state = [0.0] * nodes
     for _ in range(steps):
@@ -33,10 +33,10 @@ def episode(seed, steps=STEPS, nodes=3):
     return observations, resets, events
 
 
-def dataset(seeds, horizon):
+def dataset(seeds, horizon, steps=STEPS):
     groups = []
     for seed in seeds:
-        obs, resets, events = episode(seed)
+        obs, resets, events = episode(seed, steps=steps)
         rows = features(obs, resets, "cim_reset", horizon)
         # rows[3:] correspond to t=3 onward; labels are event[t+1].
         y = events[4:]
@@ -54,10 +54,12 @@ def ap(labels, scores):
 def run(horizon=1, train_count=120, test_count=120, steps=STEPS, resamples=500):
     if horizon != 1:
         raise ValueError("negative control is explicitly next-step only")
+    if train_count < 1 or test_count < 1 or steps < 5 or resamples < 1:
+        raise ValueError("counts, steps, and resamples must be positive; steps must be >= 5")
     train_seeds = range(0, train_count)
     test_seeds = range(10000, 10000 + test_count)
-    train = dataset(train_seeds, horizon)
-    test = dataset(test_seeds, horizon)
+    train = dataset(train_seeds, horizon, steps=steps)
+    test = dataset(test_seeds, horizon, steps=steps)
 
     x = [row for rows, labels in train for row in rows]
     y = [label for rows, labels in train for label in labels]
@@ -78,6 +80,13 @@ def run(horizon=1, train_count=120, test_count=120, steps=STEPS, resamples=500):
     metrics = {name: {"ap": ap(yt, scores)} for name, scores in predictions.items()}
     prevalence = sum(yt) / len(yt)
 
+    # Prefix offsets map each episode to its flattened prediction slice.
+    offsets = []
+    cursor = 0
+    for labels in yt_groups:
+        offsets.append((cursor, cursor + len(labels)))
+        cursor += len(labels)
+
     # Paired episode bootstrap; preserve within-episode temporal dependence.
     rng = random.Random(20261219)
     deltas = {name: [] for name in ("cim", "threshold", "mlp")}
@@ -87,10 +96,9 @@ def run(horizon=1, train_count=120, test_count=120, steps=STEPS, resamples=500):
         base = ap(labels, [sum(y) / len(y)] * len(labels))
         for name in deltas:
             scores = []
-        for i in ids:
-            start = sum(len(g) for g in yt_groups[:i])
-            end = start + len(yt_groups[i])
-            scores.extend(predictions[name][start:end])
+            for i in ids:
+                start, end = offsets[i]
+                scores.extend(predictions[name][start:end])
             deltas[name].append(ap(labels, scores) - base)
 
     intervals = {}
