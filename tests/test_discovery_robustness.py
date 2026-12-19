@@ -8,7 +8,7 @@ def test_noise_and_outlier_benchmark_is_deterministic_and_reports_all_regimes():
     second = run(repetitions=3, seed=24680)
 
     assert first == second
-    assert len(first["results"]) == 6
+    assert len(first["results"]) == 8
     assert [item["regime"] for item in first["results"]] == [
         "clean", "gaussian_noise_1pct", "gaussian_noise_5pct",
         "outliers_1pct", "outliers_5pct", "outliers_10pct",
