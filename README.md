@@ -78,6 +78,16 @@ These are synthetic conformance results, not production accuracy, independent gr
 
 Compound partial-truth claims, context-shift detection, source authenticity, authority verification, and independent-consensus validation are not implemented by this verifier. Provenance checks origin/lineage conditions; semantic verification compares claims with supplied evidence. Source trust remains a separate concern.
 
+## Reproducible Grand Challenge
+
+BURHAN includes a credential-free local evaluation bundle that coordinates its existing NPC, Agent Brain, verified-feedback, and Truth Verifier tracks:
+
+```bash
+python -m benchmarks.grand_challenge --output-dir grand-challenge-results
+```
+
+See the [Grand Challenge protocol](challenge/GRAND_CHALLENGE_PROTOCOL.md) for frozen workloads, baselines, artifact hashing, and interpretation limits. The runner deliberately reports independent blind replication as `NOT_RUN` until an external evaluator supplies a sequestered holdout and publishes its pre-run commitment and results. Scripted-model tests are runtime-contract checks, not evidence of LLM reasoning uplift.
+
 ## Evidence and limitations
 
 Benchmark results are workload-specific. The reported synthetic Spy Navigation comparison (78/100 for BURHAN versus 62/100 for Smart A*) is not a general performance guarantee. Trust-calibration results are episode-level threshold outcomes, not a universal source-trust accuracy score. Live-LLM acceptance and real-hardware safety certification have not been established.
