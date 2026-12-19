@@ -43,24 +43,24 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          cmake -S burhan/community/godot/SentienceGDExtension -B build-gdext \
+          cmake -S burhan/community/godot/BurhanGDExtension -B build-gdext \
             -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release ${{ matrix.cmake_args }}
       - name: Build
         timeout-minutes: 30
         run: cmake --build build-gdext --config Release --parallel 1
-      - name: Check the library matches sentience_native.gdextension
+      - name: Check the library matches burhan_native.gdextension
         shell: bash
         run: |
-          BIN=burhan/community/godot/SentienceDemo/addons/sentience_ai/bin
+          BIN=burhan/community/godot/BurhanDemo/addons/burhan_ai/bin
           ls -la "$BIN"
           case "${{ runner.os }}" in
-            Linux)   test -f "$BIN/libsentience_gdext.linux.release.x86_64.so" ;;
-            Windows) test -f "$BIN/sentience_gdext.windows.release.x86_64.dll" ;;
+            Linux)   test -f "$BIN/libburhan_gdext.linux.release.x86_64.so" ;;
+            Windows) test -f "$BIN/burhan_gdext.windows.release.x86_64.dll" ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
           name: burhan-gdextension-${{ matrix.name }}
-          path: burhan/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          path: burhan/community/godot/BurhanDemo/addons/burhan_ai/bin/
           if-no-files-found: error
           retention-days: 30
 
@@ -81,21 +81,21 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          cmake -S burhan/community/godot/SentienceGDExtension -B build-gdext \
+          cmake -S burhan/community/godot/BurhanGDExtension -B build-gdext \
             -DGODOT_CPP_PATH="$GITHUB_WORKSPACE/godot-cpp" -DCMAKE_BUILD_TYPE=Release "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
       - name: Build
         timeout-minutes: 30
         run: cmake --build build-gdext --config Release --parallel 1
-      - name: Check the library matches sentience_native.gdextension
+      - name: Check the library matches burhan_native.gdextension
         shell: bash
         run: |
-          BIN=burhan/community/godot/SentienceDemo/addons/sentience_ai/bin
+          BIN=burhan/community/godot/BurhanDemo/addons/burhan_ai/bin
           ls -la "$BIN"
-          test -f "$BIN/libsentience_gdext.macos.release.universal.dylib"
-          lipo "$BIN/libsentience_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64
+          test -f "$BIN/libburhan_gdext.macos.release.universal.dylib"
+          lipo "$BIN/libburhan_gdext.macos.release.universal.dylib" -verify_arch arm64 x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: burhan-gdextension-macos-universal
-          path: burhan/community/godot/SentienceDemo/addons/sentience_ai/bin/
+          path: burhan/community/godot/BurhanDemo/addons/burhan_ai/bin/
           if-no-files-found: error
           retention-days: 30
