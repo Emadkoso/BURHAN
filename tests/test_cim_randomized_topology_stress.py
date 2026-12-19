@@ -15,6 +15,8 @@ def test_randomized_topology_stress_detects_reachable_nodes_and_rejects_no_path_
     ):
         assert cases[name]["false_candidate_episode_rate"] == 0.0
         assert cases[name]["false_positive_nodes"] == 0
+        assert cases[name]["candidate_node_precision"] is None
+        assert cases[name]["candidate_node_recall"] is None
 
 
 def test_randomized_topology_report_is_reproducible():
