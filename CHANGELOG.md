@@ -1,3 +1,9 @@
+## Unreleased — CIM independent-event negative control
+
+- Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.
+- Compare frozen CIM features with threshold and MLP predictors plus a constant-prevalence AP baseline; report held-out prevalence and paired episode-bootstrap intervals.
+- Add explicit protocol and regression tests for stream separation and forward feature/label alignment; results are a leakage/control diagnostic, not real-world validation.
+
 ## Unreleased — CIM hidden-topology stress evaluation
 
 - Add a second synthetic stress environment with episode-specific hidden directed topology, heterogeneous local decay, weak noisy precursors, delayed latent impulses, and bounded propagation.
