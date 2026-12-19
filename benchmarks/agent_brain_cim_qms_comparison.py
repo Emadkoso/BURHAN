@@ -10,7 +10,6 @@ import argparse
 import json
 import os
 import random
-import statistics
 import tempfile
 import time
 from pathlib import Path
@@ -145,7 +144,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "trials": len(subset),
             "correct": sum(bool(r["success"]) for r in subset),
             "accuracy": round(sum(bool(r["success"]) for r in subset) / len(subset), 4) if subset else None,
-            "mean_latency_seconds": round(statistics.mean(latencies), 3) if latencies else None,
+            "mean_latency_seconds": round(sum(latencies) / len(latencies), 3) if latencies else None,
             "mean_model_calls": round(statistics.mean(r["model_calls"] for r in subset), 3) if subset else None,
             "mean_tool_calls": round(statistics.mean(r["tool_calls"] for r in subset), 3) if subset else None,
             "monitor_invocations": sum(bool(r["monitor_invoked"]) for r in subset),
