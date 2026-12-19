@@ -148,3 +148,34 @@ The current BURHAN fitter minimizes ordinary least-squares error. The stress
 report is intended to quantify its degradation under specified corruptions,
 not to presume robustness. It does not establish performance on arbitrary
 noise distributions, high-dimensional systems, or physical experiments.
+
+
+## Bounded live Cerebras interpretation pilot
+
+The live pilot compares two conditions using the same Cerebras model and the
+same small training sample for each of six deterministic synthetic regimes:
+
+- `model_only`: the model receives the observed training sample.
+- `model_plus_burhan`: the model receives the same sample plus BURHAN's
+  discovered expression and untouched holdout metrics.
+
+The hidden evaluation label is computed from the known synthetic function and
+held-out predictive performance; it is not sent to the model. The report
+scores verdict accuracy, causal overclaims, paired wins/losses, latency, and
+provider token usage. This is a diagnostic pilot, not a statistical
+superiority claim and not a test of arbitrary equation discovery.
+
+The pilot is manually triggered from GitHub Actions and requires the
+repository secret `CEREBRAS_API_KEY`. It is bounded to exactly 12 requests,
+a maximum of 15,000 conservatively reserved tokens, and 160 output tokens per
+request. No API key is stored in the repository. To run locally, configure
+`CEREBRAS_API_KEY` in the environment and execute:
+
+```bash
+python benchmarks/discovery_cerebras_live.py --confirm-live-run
+```
+
+The default model is `qwen-3.8-27b` at Cerebras' OpenAI-compatible endpoint.
+Live API results are uploaded as a GitHub Actions artifact. Offline tests use
+a fake adapter only to verify the harness; they are not evidence of live model
+quality.
