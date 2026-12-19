@@ -45,6 +45,7 @@ namespace Sentience.CognitiveAI
             var budget = config != null ? config.ToBudgetConfig() : new BudgetConfig();
             bool persist = config == null || config.persistSourceTrustAcrossEpisodes;
             _brain = new NPCBrain(seed, maxE, budget, persist);
+            Debug.Log("[BURHAN] SentienceAgent managed C# NPCBrain active; native DLL is not used by this component.", this);
             if (worldTilemap == null)
                 Debug.LogWarning("[BURHAN] SentienceAgent has no worldTilemap assigned; it will receive empty world observations.", this);
             else if (wallTile == null)
