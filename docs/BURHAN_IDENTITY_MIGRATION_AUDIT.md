@@ -23,7 +23,7 @@ The release changelog retains old identifiers when describing historical SENTIEN
 
 ## Validation and outstanding gates
 
-- The automated migration job completed successfully and pushed the rename commit.
+- The automated migration job completed successfully and pushed the rename commit.\n- The bundled Unity Linux native plugin was rebuilt from the renamed native source; CMake build, CTest, and the 19-symbol BURHAN ABI export check passed.
 - The final scan workflow was run to identify residual references; the remaining references were in historical changelog entries, the negative import test, and the audit record itself. Root and Unity notices were subsequently aligned to BURHAN.
 - Full CI and cross-engine builds must pass on the final PR head before merge.
 - Unity Editor / PlayMode and Windows Player physical movement still require owner verification in Unity 2021.3.45f1. This migration does not certify NPC runtime movement.
