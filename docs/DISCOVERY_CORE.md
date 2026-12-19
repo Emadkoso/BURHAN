@@ -137,9 +137,10 @@ python benchmarks/discovery_robustness.py --repetitions 20 --with-gplearn
 ```
 
 This invokes `gplearn.SymbolicRegressor` on the same deterministic training
-and holdout partition for one seed per regime. It is a reference comparison,
-not a perfectly budget-matched leaderboard: gplearn uses a stochastic genetic
-search and a different compute budget. Compare the clean-function RMSE,
+and holdout partition across the same number of seeds per regime as BURHAN.
+It is a reference comparison, not a perfectly budget-matched leaderboard:
+gplearn uses a stochastic genetic search, a different model grammar, and a
+different compute budget. Compare the clean-function RMSE,
 observed holdout error, expression complexity, and runtime before drawing
 conclusions. The dependency-free stress run and a separate optional-dependency gplearn comparison are both executed by the Discovery Core CI workflow. The gplearn report is uploaded as a separate artifact; its stochastic results are not treated as a pass/fail leaderboard.
 
