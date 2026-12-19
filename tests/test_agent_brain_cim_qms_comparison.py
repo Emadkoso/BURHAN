@@ -39,6 +39,14 @@ class AgentBrainCimQmsComparisonTests(unittest.TestCase):
         self.assertIn("score_pm", result["history"][-1])
         self.assertIn("score_max", result["history"][-1])
 
+    def test_qms_readout_preserves_isolated_spike_signal(self):
+        normal = _qms_tool(EPISODES["normal"]).handler({})
+        spike = _qms_tool(EPISODES["isolated_spike"]).handler({})
+        normal_peak = max(row["score_max"] for row in normal["history"])
+        spike_peak = max(row["score_max"] for row in spike["history"])
+        self.assertGreater(spike_peak, 4.0)
+        self.assertLess(normal_peak, 0.1)
+
     def test_qms_arm_completes_agent_tool_loop_without_provider(self):
         model = _SequenceModel([
             '{"response":"","tool_call":{"name":"read_episode","arguments":{}}}',
