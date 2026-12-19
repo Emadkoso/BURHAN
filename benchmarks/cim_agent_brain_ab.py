@@ -63,9 +63,15 @@ def run_condition(with_cim: bool) -> dict[str, Any]:
                 }},
             })
         if has_cim:
+            parsed_results = []
+            for raw_result in tool_results:
+                try:
+                    parsed_results.append(json.loads(raw_result.split(":", 1)[1].strip()))
+                except (IndexError, TypeError, ValueError):
+                    continue
             model_state["cim_candidate"] = any(
-                "downstream" in result and "propagation_candidates" in result
-                for result in tool_results
+                "downstream" in item.get("result", {}).get("propagation_candidates", [])
+                for item in parsed_results if isinstance(item, dict)
             )
             response = "cascade_candidate_at_tick_1" if model_state["cim_candidate"] else "no_early_candidate"
         else:
