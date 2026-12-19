@@ -37,6 +37,34 @@ jobs:
             echo "::error::GROQ_API_KEY repository secret is missing or unavailable."
             exit 1
           }
+      - name: Preflight Groq API with one minimal request
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base = "https://api.groq.com/openai/v1"
+          headers = {"Authorization": "Bearer " + os.environ["GROQ_API_KEY"], "Content-Type": "application/json"}
+          def request(url, payload=None):
+              data = None if payload is None else json.dumps(payload).encode()
+              req = urllib.request.Request(url, data=data, headers=headers, method="GET" if payload is None else "POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=25) as r:
+                      return r.status, r.read().decode()[:1500]
+              except urllib.error.HTTPError as e:
+                  body = e.read().decode(errors="replace")[:1500]
+                  raise SystemExit(f"Groq preflight failed: HTTP {e.code}; body={body}")
+          status, models = request(base + "/models")
+          print(f"Models endpoint: HTTP {status}")
+          status, answer = request(base + "/chat/completions", {
+              "model": "openai/gpt-oss-120b",
+              "messages": [{"role":"user","content":"Reply with exactly: GROQ_OK"}],
+              "max_tokens": 20
+          })
+          print(f"Chat completion endpoint: HTTP {status}")
+          obj=json.loads(answer)
+          print("Model reply:", obj["choices"][0]["message"]["content"])
+          PY
       - name: Run quick 15-task three-arm evaluation on Groq
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
