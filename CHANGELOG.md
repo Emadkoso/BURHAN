@@ -3,7 +3,7 @@
 - Add the SentienceDemo scene GUID and include that scene in EditorBuildSettings so Windows Player builds have a configured startup scene.
 - Guard `SentienceAgent` tile classification and execution against null Inspector tile references; an unassigned `wallTile` no longer turns every empty Tilemap cell into a wall.
 - Warn when existing-NPC Inspector references omit the goal transform, obstacle layer mask, or bridge feedback target.
-- Restore the one-cell wall perimeter in the 15x15 NavMesh demo observations so NPCBrain does not repeatedly select out-of-grid frontier targets that the host rejects.
+- Restore an explicit one-cell wall perimeter in the 15x15 NavMesh demo observations so the finite world boundary is represented consistently with the host's strict bounds guard.
 - Log runtime NavMesh build/spawn status, every NPC action/goal/target, each rejection reason, and the boolean result of NavMeshAgent.SetDestination.
 - Add bounded no-progress/total-timeout handling to the existing-NPC NavMesh executor so off-mesh agents and indefinitely pending/stalled paths cannot leave decisions unresolved.
 - Make native DLL loaded versus native-unavailable behavior explicit; clarify that PR #198's managed configuration is not a managed movement/brain fallback.
