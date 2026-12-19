@@ -12,26 +12,34 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
         [Test]
         public void LatestNavMeshSceneHasItsRuntimeControllerAttached()
         {
-            EditorSceneManager.OpenScene(
-                "Assets/Scenes/SentienceNavMesh3DLatestDemo.unity",
-                OpenSceneMode.Single);
-
-            GameObject root = GameObject.Find("SentienceDemoRoot");
-            Assert.IsNotNull(root, "The demo root must exist in the serialized scene.");
-
-            bool controllerFound = false;
-            foreach (MonoBehaviour component in root.GetComponents<MonoBehaviour>())
+            var previousSetup = EditorSceneManager.GetSceneManagerSetup();
+            try
             {
-                if (component != null &&
-                    component.GetType().Name == "SentienceNavMesh3DLatestDemo")
-                {
-                    controllerFound = true;
-                    break;
-                }
-            }
+                EditorSceneManager.OpenScene(
+                    "Assets/Scenes/SentienceNavMesh3DLatestDemo.unity",
+                    OpenSceneMode.Single);
 
-            Assert.IsTrue(controllerFound,
-                "The NavMesh demo controller must be attached in the scene, not depend only on runtime bootstrap.");
+                GameObject root = GameObject.Find("SentienceDemoRoot");
+                Assert.IsNotNull(root, "The demo root must exist in the serialized scene.");
+
+                bool controllerFound = false;
+                foreach (MonoBehaviour component in root.GetComponents<MonoBehaviour>())
+                {
+                    if (component != null &&
+                        component.GetType().Name == "SentienceNavMesh3DLatestDemo")
+                    {
+                        controllerFound = true;
+                        break;
+                    }
+                }
+
+                Assert.IsTrue(controllerFound,
+                    "The NavMesh demo controller must be attached in the scene, not depend only on runtime bootstrap.");
+            }
+            finally
+            {
+                EditorSceneManager.RestoreSceneManagerSetup(previousSetup);
+            }
         }
 
         [Test]
