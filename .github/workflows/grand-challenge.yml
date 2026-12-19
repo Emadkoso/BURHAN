@@ -1,0 +1,50 @@
+name: BURHAN Grand Challenge
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "benchmarks/**"
+      - "burhan/**"
+      - "tests/**"
+      - "challenge/**"
+      - ".github/workflows/grand-challenge.yml"
+      - "CHANGELOG.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: burhan-grand-challenge-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  local-reproducibility:
+    name: Frozen local tracks (no provider credentials)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install repository and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install -r requirements-dev.txt
+      - name: Test fail-closed challenge status logic
+        run: python -m pytest -q tests/test_grand_challenge.py
+      - name: Run frozen Grand Challenge local tracks
+        run: python -m benchmarks.grand_challenge --output-dir grand-challenge-results
+      - name: Upload raw reports, logs, and SHA-256 manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-grand-challenge-${{ github.sha }}
+          path: grand-challenge-results/
+          if-no-files-found: warn
+          retention-days: 90
