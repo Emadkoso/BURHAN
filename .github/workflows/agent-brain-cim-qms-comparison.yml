@@ -6,14 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       confirm_live_run:
-        description: "Authorize a bounded live-model run (27 trials at 3 repetitions; up to 108 model requests worst case)"
+        description: "Authorize a bounded live Cerebras run (27 trials at 3 repetitions; up to 108 model requests worst case)"
         required: true
         default: false
         type: boolean
       model:
-        description: "Exact OpenRouter model slug"
+        description: "Cerebras shared model ID"
         required: true
-        default: "qwen/qwen3-8b"
+        default: "qwen-3.8-27b"
         type: string
       repetitions:
         description: "Matched repetitions per episode and arm (1-10)"
@@ -60,14 +60,17 @@ jobs:
           python -m pip install -e .
       - name: Run paired comparison
         env:
-          OPENAI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENAI_BASE_URL: https://openrouter.ai/api/v1
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENAI_BASE_URL: https://api.cerebras.ai/v1
           OPENAI_MODEL: ${{ inputs.model }}
         run: |
-          test -n "$OPENAI_API_KEY" || { echo "Missing Actions secret OPENROUTER_API_KEY"; exit 1; }
+          test -n "$OPENAI_API_KEY" || { echo "Missing Actions secret CEREBRAS_API_KEY"; exit 1; }
+          OPENAI_API_KEY="$(printf '%s' "$OPENAI_API_KEY" | tr -d '\r\n')"
+          export OPENAI_API_KEY
           python benchmarks/agent_brain_cim_qms_comparison.py \
             --confirm-live-run \
             --model "$OPENAI_MODEL" \
+            --base-url "$OPENAI_BASE_URL" \
             --repetitions "${{ inputs.repetitions }}" \
             --output agent-brain-cim-qms-comparison.json
       - name: Upload comparison report
