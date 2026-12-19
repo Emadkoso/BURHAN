@@ -68,6 +68,10 @@ class QMSMethqalCoreTests(unittest.TestCase):
                 external={"a": 0.0, "b": False},
             )
 
+    def test_boolean_weights_are_rejected(self):
+        with self.assertRaisesRegex(ValueError, "not bool"):
+            QMSMethqal(["a", "b"], [[True, 0.0], [0.0, 0.0]])
+
     def test_validation(self):
         with self.assertRaises(ValueError):
             self.make_monitor(alpha=0.8, beta=0.3)
