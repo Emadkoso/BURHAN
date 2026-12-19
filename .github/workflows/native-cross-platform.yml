@@ -147,7 +147,7 @@ jobs:
               "examples/unity/$demo" "$STAGE/Examples/"
           done
           cp LICENSE "$STAGE/LICENSE.txt"
-          printf '\\n\\n===== UNITY PACKAGE COMMERCIAL CUSTOMER LICENSE =====\\n\\n' >> "$STAGE/LICENSE.txt"
+          printf '\n\n===== UNITY PACKAGE COMMERCIAL CUSTOMER LICENSE =====\n\n' >> "$STAGE/LICENSE.txt"
           cat "$STAGE/UPM/com.entity8.sentience-cognitive-ai/LICENSE" >> "$STAGE/LICENSE.txt"
           cp LICENSES/THIRD_PARTY.txt "$STAGE/LICENSE/THIRD_PARTY.txt"
           cat > "$STAGE/README_QUICKSTART.txt" <<'EOF'
