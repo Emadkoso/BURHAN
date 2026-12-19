@@ -1,4 +1,4 @@
-name: SENTIENCE Research Validation
+name: BURHAN Research Validation
 
 on:
   workflow_dispatch:
@@ -79,9 +79,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install published SENTIENCE from TestPyPI in a clean environment
+      - name: Install published BURHAN from TestPyPI in a clean environment
         run: |
           python -m venv "$RUNNER_TEMP/burhan-testpypi-venv"
           "$RUNNER_TEMP/burhan-testpypi-venv/bin/python" -m pip install --upgrade pip
-          "$RUNNER_TEMP/burhan-testpypi-venv/bin/python" -m pip install --no-deps --index-url https://test.pypi.org/simple/ "sentience-npc==1.5.0"
+          "$RUNNER_TEMP/burhan-testpypi-venv/bin/python" -m pip install --no-deps --index-url https://test.pypi.org/simple/ "burhan-npc==1.5.0"
           "$RUNNER_TEMP/burhan-testpypi-venv/bin/python" -c "from importlib.metadata import version; from burhan import Brain; assert version('burhan') == '2.0.0'; print('Burhan TestPyPI install OK:', version('burhan'), type(Brain()).__name__)"
