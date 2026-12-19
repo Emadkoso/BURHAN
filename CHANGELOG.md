@@ -1,3 +1,10 @@
+## Unreleased — CIM hidden-topology stress evaluation
+
+- Add a second synthetic stress environment with episode-specific hidden directed topology, heterogeneous local decay, weak noisy precursors, delayed latent impulses, and bounded propagation.
+- Add deterministic generator, forward-label isolation, and non-degenerate prevalence regression tests.
+- Add a frozen-equation benchmark against the existing threshold and MLP comparators, with held-out episodes and paired bootstrap reporting.
+- Run the generator tests and benchmark in CI and retain the JSON report as an artifact; results remain synthetic and exploratory.
+
 ## Unreleased — Experimental Huber IRLS discovery fit
 
 - Add an opt-in Huber IRLS fitting mode with MAD-based residual scale and robust-loss model selection; ordinary least squares remains the default.
