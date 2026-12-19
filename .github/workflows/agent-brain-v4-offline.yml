@@ -22,8 +22,14 @@ on:
       - "tests/test_agent_brain_v4_*.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
 
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   offline-validation:
