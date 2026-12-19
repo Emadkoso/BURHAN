@@ -71,8 +71,8 @@ def _score(rows: list[tuple[set[int], set[int]]]) -> dict[str, Any]:
     fn = sum(len(expected - predicted) for predicted, expected in rows)
     episode_fp = sum(bool(predicted - expected) for predicted, expected in rows)
     episode_detected = sum(bool(predicted & expected) for predicted, expected in rows)
-    precision = tp / (tp + fp) if tp + fp else 1.0
-    recall = tp / (tp + fn) if tp + fn else 1.0
+    precision = tp / (tp + fp) if tp + fp else None
+    recall = tp / (tp + fn) if tp + fn else None
     return {
         "episodes": len(rows),
         "candidate_node_precision": precision,
