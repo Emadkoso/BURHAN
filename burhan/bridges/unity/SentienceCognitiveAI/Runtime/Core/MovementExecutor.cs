@@ -37,7 +37,10 @@ public sealed class MovementExecutor
     public bool Begin(Vector2Int targetGrid, Vector3 targetWorld)
     {
         if (CurrentState == State.Moving)
+        {
+            Debug.LogWarning("[BURHAN] MovementExecutor rejected a new target because another movement is still active. activeTarget=" + _targetGrid + "; requestedTarget=" + targetGrid);
             return false;
+        }
         if (_agent == null || !_agent.enabled)
         {
             Fail(State.Blocked, "agent_unavailable");
@@ -80,7 +83,11 @@ public sealed class MovementExecutor
 
         _agent.isStopped = false;
         _agent.ResetPath();
-        if (!_agent.SetDestination(hit.position))
+        bool destinationAccepted = _agent.SetDestination(hit.position);
+        Debug.Log("[BURHAN] NavMeshAgent.SetDestination returned " + destinationAccepted
+            + "; targetGrid=" + targetGrid + "; requestedWorld=" + targetWorld.ToString("F2")
+            + "; sampledWorld=" + hit.position.ToString("F2") + "; agent=" + _agent.name);
+        if (!destinationAccepted)
         {
             Fail(State.Blocked, "set_destination_failed");
             return false;
@@ -97,7 +104,7 @@ public sealed class MovementExecutor
         return true;
     }
 
-    /// <summary>Advances the active command; call once per frame.</summary>
+    /// <summary>Advances the active command; call regularly while movement is active.</summary>
     public State Tick()
     {
         if (CurrentState != State.Moving) return CurrentState;
