@@ -1,3 +1,9 @@
+## Unreleased — Multi-node CIM specificity benchmark
+
+- Add a deterministic six-node directed-chain benchmark with positive propagation and four predeclared negative controls: no edge, reversed edge, isolated-node disturbance, and self-decay.
+- Report episode-level detection, candidate-node recall, and false-candidate episode rates over reproducible amplitude variation.
+- Add a regression test and CI artifact; this remains synthetic software validation, not causal or real-world validation.
+
 ## Unreleased — CIM Agent Brain candidate specificity
 
 - Require a measurable cross-component contribution before labeling a component as a propagation candidate; self-decay alone is no longer sufficient.
