@@ -24,8 +24,8 @@ that CIM is generally superior.
   All intervals are conditional on fitted models, not training uncertainty.
 
 ## Reproduction
-Run the generator tests with:
-`python -m unittest research.cim.test_hidden_topology`
+From the repository root, run:
+`python -m unittest discover -s research/cim -p 'test_hidden_topology.py'`
 
 Run the exploratory comparison from the repository root:
 `python research/cim/hidden_topology_benchmark.py`
