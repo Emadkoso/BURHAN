@@ -5,7 +5,7 @@ on:
     # Full matrix runs on main; feature branches are validated through pull_request.
     branches: [ main ]
   pull_request:
-    branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, cim-negative-control ]
+    branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability ]
 
 permissions:
   contents: read
