@@ -60,6 +60,8 @@ class AlMizanGovernance:
 
     @staticmethod
     def _unit_interval(value: float, name: str) -> float:
+        if isinstance(value, bool):
+            raise ValueError("%s must be a finite number between 0 and 1, not bool" % name)
         try:
             number = float(value)
         except (TypeError, ValueError, OverflowError) as exc:
