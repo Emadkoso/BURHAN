@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><title>BURHAN — Agent Brain</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101827;color:#edf2f7}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;justify-content:center}
+main{width:min(100%,760px);min-height:100vh;display:flex;flex-direction:column;padding:16px;gap:12px}
+header{padding:12px 4px}h1{font-size:1.35rem;margin:0 0 5px}.sub{color:#9eacbf;font-size:.9rem}
+#login,#chat{background:#192538;border:1px solid #2b3c53;border-radius:16px;padding:14px}
+input,textarea,button{font:inherit;border-radius:10px;border:1px solid #40536d;padding:12px;background:#0e1928;color:#fff;width:100%}
+button{background:#285da8;border:0;font-weight:650;cursor:pointer;margin-top:8px}
+button.secondary{background:#314158}button:disabled{opacity:.5}
+#messages{flex:1;min-height:36vh;max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;border-radius:14px;max-width:94%;line-height:1.6}
+.user{align-self:flex-start;background:#244c78}.assistant{align-self:flex-end;background:#253448}
+form{display:flex;gap:8px;align-items:end}textarea{resize:vertical;min-height:54px;max-height:180px;flex:1}form button{width:82px;margin:0;min-height:54px}
+#status{font-size:.85rem;color:#a8b7c9;min-height:1.4em}.tools{display:flex;gap:8px}.tools button{flex:1;font-size:.85rem}
+small{color:#9eacbf;line-height:1.5}
+</style></head>
+<body><main>
+<header><h1>BURHAN — Agent Brain</h1><div class="sub">محادثة Cerebras مع ذاكرة مستمرة عبر هذا المتصفح</div></header>
+<section id="login"><h2>تسجيل الدخول</h2><p>أدخل كلمة مرور الوصول التي أُعدّت للخادم.</p><input id="password" type="password" autocomplete="current-password" placeholder="كلمة مرور الوصول"><button id="loginBtn">دخول</button><div id="loginStatus" role="status"></div></section>
+<section id="chat" hidden><div id="messages" aria-live="polite"></div><form id="sendForm"><textarea id="message" maxlength="6000" placeholder="اكتب رسالتك..." required></textarea><button id="sendBtn">إرسال</button></form><div id="status" role="status"></div><div class="tools"><button class="secondary" id="exportBtn" type="button">تصدير الذاكرة</button><button class="secondary" id="clearBtn" type="button">مسح ذاكرة هذا المتصفح</button><button class="secondary" id="logoutBtn" type="button">خروج</button></div><small>الذاكرة محفوظة في تخزين هذا المتصفح. صدّر نسخة احتياطية دورياً. لا تستخدم جهازاً عاماً، ولا تشارك كلمة المرور.</small></section>
+</main>
+<script src="/static.js"></script></body></html>

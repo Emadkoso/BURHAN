@@ -1,0 +1,29 @@
+name: Mobile web chat smoke tests
+
+on:
+  pull_request:
+    paths:
+      - "mobile_web/**"
+      - "tests/test_mobile_web_app.py"
+      - "pyproject.toml"
+      - ".github/workflows/mobile-web-smoke.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mobile_web/**"
+      - "tests/test_mobile_web_app.py"
+      - "pyproject.toml"
+      - ".github/workflows/mobile-web-smoke.yml"
+
+jobs:
+  mobile-web-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install web extra and test runner
+        run: python -m pip install ".[web]" pytest
+      - name: Test authentication, frontend, and memory round-trip
+        run: python -m pytest -q tests/test_mobile_web_app.py
