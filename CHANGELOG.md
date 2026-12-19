@@ -1,3 +1,11 @@
+## Unreleased — AL-MIZAN evidence-relation and numeric-input hardening
+
+- Reject boolean values for AL-MIZAN confidence thresholds and QMS-METHQAL graph weights before numeric conversion.
+- Add explicit host-supplied evidence relations: supports, contradicts, or insufficient.
+- Report conflict only when eligible evidence bound to the same claim contains both support and contradiction; close confidence among corroborating sources is not conflict.
+- Abstain when unbound evidence spans multiple claims; add regression tests for agreement, contradiction, insufficient evidence, and boolean inputs.
+- Relation metadata is supplied by the host; AL-MIZAN does not infer semantic entailment or independently verify source truth.
+
 ## Unreleased — QMS-METHQAL boolean input validation
 
 - Reject boolean values in QMS-METHQAL deviation and external vectors before numeric conversion; add regression tests for both paths.

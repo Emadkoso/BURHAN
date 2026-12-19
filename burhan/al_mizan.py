@@ -17,6 +17,12 @@ class EvidenceDecision(str, Enum):
     CONFLICT = "conflict"
 
 
+class EvidenceRelation(str, Enum):
+    SUPPORTS = "supports"
+    CONTRADICTS = "contradicts"
+    INSUFFICIENT = "insufficient"
+
+
 @dataclass(frozen=True)
 class EvidenceItem:
     """A claim-supporting evidence record supplied by a trusted host.
@@ -32,6 +38,7 @@ class EvidenceItem:
     verified: bool
     superseded: bool = False
     claim: str = ""
+    relation: str = "supports"
 
 
 @dataclass(frozen=True)
@@ -53,6 +60,8 @@ class AlMizanGovernance:
         require_verified: bool = True,
     ) -> None:
         self.min_confidence = self._unit_interval(min_confidence, "min_confidence")
+        # Kept for constructor compatibility; confidence proximity alone
+        # is not evidence of contradiction.
         self.min_margin = self._unit_interval(min_margin, "min_margin")
         if not isinstance(require_verified, bool):
             raise TypeError("require_verified must be a bool")
@@ -60,6 +69,8 @@ class AlMizanGovernance:
 
     @staticmethod
     def _unit_interval(value: float, name: str) -> float:
+        if isinstance(value, bool):
+            raise TypeError("%s must be numeric, not bool" % name)
         try:
             number = float(value)
         except (TypeError, ValueError, OverflowError) as exc:
@@ -82,6 +93,8 @@ class AlMizanGovernance:
             raise TypeError("verified and superseded must be bool values")
         if not isinstance(item.claim, str):
             raise TypeError("claim must be a string")
+        if item.relation not in ("supports", "contradicts", "insufficient"):
+            raise ValueError("relation must be supports, contradicts, or insufficient")
         if isinstance(item.confidence, bool) or not isinstance(item.confidence, (int, float)):
             raise TypeError("confidence must be an int or float")
         AlMizanGovernance._unit_interval(item.confidence, "confidence")
@@ -100,8 +113,10 @@ class AlMizanGovernance:
 
         When a target claim is supplied, only evidence explicitly bound to that
         exact claim (after whitespace/case normalization) is eligible.
-        Evidence IDs must be unique within an assessment so duplicated records
-        cannot silently influence ranking or conflict detection.
+        Evidence IDs must be unique. Conflict requires eligible records bound
+        to the same claim with explicit SUPPORTS and CONTRADICTS relations.
+        Confidence proximity alone is not contradiction; relation metadata is
+        supplied by the host and semantic entailment is not inferred here.
         """
         if evidence is None:
             raise TypeError("evidence cannot be None")
@@ -140,17 +155,34 @@ class AlMizanGovernance:
                 EvidenceDecision.ABSTAIN, None, 0, rejected, reason,
             )
 
-        # Deterministic ordering makes the result reproducible.
-        ranked = sorted(eligible, key=lambda item: (-item.confidence, item.evidence_id))
-        if len(ranked) > 1:
-            margin = ranked[0].confidence - ranked[1].confidence
-            if margin < self.min_margin:
-                return EvidenceAssessment(
-                    EvidenceDecision.CONFLICT, None, len(eligible), rejected,
-                    "top_evidence_confidence_margin_too_small",
-                )
+        claim_groups = {self._normalize_claim(item.claim) for item in eligible}
+        if len(claim_groups) > 1:
+            return EvidenceAssessment(
+                EvidenceDecision.ABSTAIN, None, len(eligible), rejected,
+                "eligible_evidence_is_not_bound_to_one_common_claim",
+            )
 
+        supporting = [item for item in eligible if item.relation == "supports"]
+        contradicting = [item for item in eligible if item.relation == "contradicts"]
+
+        if supporting and contradicting:
+            return EvidenceAssessment(
+                EvidenceDecision.CONFLICT, None, len(eligible), rejected,
+                "eligible_evidence_contains_support_and_contradiction",
+            )
+
+        if not supporting:
+            reason = (
+                "eligible_evidence_only_contradicts_claim"
+                if contradicting else "eligible_evidence_is_insufficient"
+            )
+            return EvidenceAssessment(
+                EvidenceDecision.ABSTAIN, None, len(eligible), rejected, reason,
+            )
+
+        # Close confidence values among corroborating sources are not conflict.
+        ranked = sorted(supporting, key=lambda item: (-item.confidence, item.evidence_id))
         return EvidenceAssessment(
             EvidenceDecision.ACCEPT, ranked[0], len(eligible), rejected,
-            "strongest_current_verified_evidence_selected",
+            "strongest_current_verified_supporting_evidence_selected",
         )
