@@ -1,3 +1,9 @@
+## Unreleased — fair three-arm Agent Brain memory evaluation
+
+- Preregister a matched comparison of a raw model, conventional JSON lexical memory, and BURHAN Agent Brain/TII memory across five held-out task strata.
+- Define parity controls, retrieval and answer metrics, paired uncertainty reporting, and explicit limits on interpretation.
+- Keep live provider execution separately gated and preserve all earlier benchmark artifacts unchanged.
+
 - Add `QMSMethqal` as a standalone deterministic core engine with global `S_rank`, component-dominance `S_max`, and per-instance Mithqal memory.
 - Export the engine from `burhan`, add recurrence/temporal-memory/spike/reset/input-validation tests, and document the bounded-input stability scope.
 - Refactor the optional Agent Brain tool as a compatibility adapter over the same core implementation, avoiding duplicate QMS dynamics.
