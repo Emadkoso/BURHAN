@@ -1,3 +1,10 @@
+## Unreleased — Experimental QMS-METHQAL mathematical specification
+
+- Freeze a versioned transcription of the supplied QMS-METHQAL HAIEnd implementation: local standardized deviation, normalized CIM propagation, EWMA Mithqal memory, and three explicit readout scores.
+- Record exact update order, initialization/reset behavior, dimensions, tested HAIEnd parameter configurations, and stability caveats.
+- Explicitly mark Qur'anic concepts as conceptual inspiration rather than equations stated by scripture; preserve reported SKAB metrics as unverified pending artifact-level reproduction.
+- Separate implemented behavior from unimplemented counterfactual attribution, adaptive reference, causal inference, and probabilistic calibration.
+
 ## Unreleased — External Tennessee Eastman Process evaluation
 
 - Add a reproducible external-benchmark harness for the classic 52-variable Tennessee Eastman Process reference trajectories.
