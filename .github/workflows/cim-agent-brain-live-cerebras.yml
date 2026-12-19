@@ -28,6 +28,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pytest
+      - name: Run CIM bridge specificity tests
+        run: |
+          python -m pytest tests/test_cim_agent_bridge.py tests/test_cim_agent_brain_candidate_specificity.py -q
+          python benchmarks/cim_agent_brain_candidate_specificity.py
       - name: Run bounded live A/B probe
         env:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
