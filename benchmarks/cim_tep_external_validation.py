@@ -44,8 +44,14 @@ CONFIGS = {
 
 def load_series(path: Path) -> np.ndarray:
     data = np.loadtxt(path, dtype=np.float64)
-    if data.ndim != 2 or data.shape[1] != N_FEATURES:
-        raise ValueError(f"{path.name}: expected a 2-D array with {N_FEATURES} columns, got {data.shape}")
+    if data.ndim != 2:
+        raise ValueError(f"{path.name}: expected a 2-D matrix, got {data.shape}")
+    # The pinned Fortran reference files are stored as variables x samples.
+    # Convert to the benchmark convention samples x variables.
+    if data.shape[0] == N_FEATURES and data.shape[1] > N_FEATURES:
+        data = data.T
+    if data.shape[1] != N_FEATURES:
+        raise ValueError(f"{path.name}: expected {N_FEATURES} variables, got {data.shape}")
     if not np.isfinite(data).all():
         raise ValueError(f"{path.name}: non-finite values found")
     return data
@@ -176,8 +182,8 @@ def run_benchmark(data_dir: Path) -> dict[str, Any]:
     normal_test_path = data_dir / "d00_te.dat"
     normal_train = load_series(normal_train_path)
     normal_test = load_series(normal_test_path)
-    if len(normal_train) != 480 or len(normal_test) != 960:
-        raise ValueError("pinned TEP reference files must contain 480 normal-training and 960 normal-testing samples")
+    if len(normal_train) != 500 or len(normal_test) != 960:
+        raise ValueError("pinned TEP reference files must contain 500 normal-training and 960 normal-testing samples")
     mean, scale, weights = estimate_normalizer_and_graph(normal_train)
     calibration_z = (normal_train[FIT_END:] - mean) / scale
     normal_test_z = (normal_test - mean) / scale
@@ -269,6 +275,7 @@ def run_benchmark(data_dir: Path) -> dict[str, Any]:
             "fault_onset_basis": "8 hours at 3-minute sampling interval",
             "fit_samples": f"normal training samples 1-{FIT_END}",
             "calibration_samples": f"normal training samples {FIT_END + 1}-{len(normal_train)}",
+            "raw_training_file_shape_note": "Pinned mirror README describes 480 training samples, but inspected d00.dat stores 500 samples across 52 variable rows; loader transposes it to 500 x 52.",
             "calibration_quantile": CALIBRATION_QUANTILE,
             "graph": (
                 f"top-{TOP_K_PARENTS} absolute lag-one correlations per target, "
