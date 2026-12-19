@@ -1,3 +1,7 @@
+## [Unreleased]
+
+- Fix initial pet-name fact extraction so trailing Arabic/English negated contrast clauses are not stored as part of the canonical name; add regression coverage.
+
 ## Unreleased — Unity existing-NPC native-unavailable fallback
 - Build the default adapter budget entirely in managed C#; Awake no longer calls the native default-config export before TryCreate probes library availability.
 - Extend the portable fallback check to assert the managed defaults and verify TryCreate reports a missing native library without creating a handle.
