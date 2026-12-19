@@ -12,7 +12,6 @@ import json
 import os
 import random
 import re
-import statistics
 import time
 from pathlib import Path
 from typing import Any
@@ -211,7 +210,7 @@ def run(args) -> int:
             "successes": sum(r["success"] for r in subset),
             "success_rate": round(sum(r["success"] for r in subset) / len(subset), 4),
             "errors": sum(bool(r["error"]) for r in subset),
-            "mean_latency_seconds": round(statistics.mean(r["latency_seconds"] for r in subset), 4),
+            "mean_latency_seconds": round(sum(r["latency_seconds"] for r in subset) / len(subset), 4),
         }
     strata = {}
     for name in sorted({t["stratum"] for t in tasks}):
