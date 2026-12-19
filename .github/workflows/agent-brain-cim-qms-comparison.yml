@@ -29,3 +29,16 @@ jobs:
           else
             echo "QMS-METHQAL tests are not on this base revision yet; the companion core-integration PR adds them. Skipping this focused suite until those files are present."
           fi
+
+      - name: Run exploratory QMS readout benchmark
+        if: hashFiles('benchmarks/irrefutable_github_qms_suite.py') != ''
+        run: |
+          python benchmarks/irrefutable_github_qms_suite.py | tee qms-mithqal-benchmark.json
+
+      - name: Upload exploratory benchmark report
+        if: hashFiles('qms-mithqal-benchmark.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: qms-mithqal-exploratory-results
+          path: qms-mithqal-benchmark.json
+          if-no-files-found: error
