@@ -33,7 +33,7 @@ def _monitor(weights: list[list[float]]) -> CIMPropagationMonitor:
 
 
 def _episode(kind: str, amplitude: float) -> dict[str, Any]:
-    if kind == "no_edge":
+    if kind in ("no_edge", "self_decay"):
         monitor = _monitor(NO_EDGE)
         source = 0
     elif kind == "reversed_edge":
