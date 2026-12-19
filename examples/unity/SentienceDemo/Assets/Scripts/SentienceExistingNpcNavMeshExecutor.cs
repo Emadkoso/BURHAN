@@ -26,17 +26,33 @@ namespace Sentience.Demo
         private SentienceDecisionId _pendingId;
         private bool _hasPending;
         private bool _cancelled;
+        private const float NoProgressTimeoutSeconds = 1.5f;
+        private const float TotalExecutionTimeoutSeconds = 8f;
+        private Vector3 _lastProgressPosition;
+        private float _lastProgressRemaining = float.PositiveInfinity;
+        private float _pendingStartedAt;
+        private float _lastProgressAt;
 
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            if (bridge == null)
+                Debug.LogWarning("[BURHAN] Existing-NPC NavMesh executor has no bridge reference; physical movement may occur, but execution feedback cannot be returned to the brain.", this);
         }
 
         public SentienceAdapterFeedbackStatus Submit(
             SentienceActionRequest request)
         {
-            if (_agent == null || !_agent.isOnNavMesh) return
-                SentienceAdapterFeedbackStatus.Rejected;
+            if (_hasPending)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected a new action because a previous movement is still pending.", this);
+                return SentienceAdapterFeedbackStatus.Rejected;
+            }
+            if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected action: NavMeshAgent missing, disabled, or off NavMesh.", this);
+                return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
             Vector3 destination = transform.position;
             switch ((SentienceActionType)request.Action)
@@ -60,32 +76,53 @@ namespace Sentience.Demo
                     if (onInteract == null ||
                         (onInteract.GetPersistentEventCount() == 0 &&
                          _runtimeInteractHandlers.Count == 0))
+                    {
+                        Debug.LogWarning("[BURHAN] Existing-NPC executor rejected Interact: no interaction handler is assigned.", this);
                         return SentienceAdapterFeedbackStatus.Rejected;
+                    }
 
                     try
                     {
                         onInteract.Invoke();
                         return SentienceAdapterFeedbackStatus.Completed;
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
+                        Debug.LogException(ex, this);
                         return SentienceAdapterFeedbackStatus.Failed;
                     }
                 default:
+                    Debug.LogWarning("[BURHAN] Existing-NPC executor rejected unsupported action=" + request.Action, this);
                     return SentienceAdapterFeedbackStatus.Rejected;
             }
 
             NavMeshPath path = new NavMeshPath();
-            if (!_agent.CalculatePath(destination, path) ||
-                path.status != NavMeshPathStatus.PathComplete)
+            bool calculated = _agent.CalculatePath(destination, path);
+            if (!calculated || path.status != NavMeshPathStatus.PathComplete)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected target=" + destination.ToString("F2")
+                    + "; CalculatePath=" + calculated + "; pathStatus=" + path.status, this);
                 return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
-            if (!_agent.SetDestination(destination))
+            bool accepted = _agent.SetDestination(destination);
+            Debug.Log("[BURHAN] Existing-NPC NavMeshAgent.SetDestination returned " + accepted
+                + "; target=" + destination.ToString("F2"), this);
+            if (!accepted)
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor rejected destination because SetDestination returned false.", this);
                 return SentienceAdapterFeedbackStatus.Rejected;
+            }
 
             _pendingId = request.DecisionId;
             _hasPending = true;
             _cancelled = false;
+            _pendingStartedAt = Time.time;
+            _lastProgressAt = Time.time;
+            _lastProgressPosition = transform.position;
+            _lastProgressRemaining = float.PositiveInfinity;
+            Debug.Log("[BURHAN] Existing-NPC movement accepted: decision="
+                + _pendingId.high + ":" + _pendingId.low + "; target=" + destination.ToString("F2"), this);
             return SentienceAdapterFeedbackStatus.Accepted;
         }
 
@@ -123,9 +160,17 @@ namespace Sentience.Demo
 
         public bool TryCancel(SentienceDecisionId decisionId)
         {
-            if (!_hasPending || !_pendingId.Equals(decisionId)) return false;
+            if (!_hasPending || !_pendingId.Equals(decisionId))
+            {
+                Debug.LogWarning("[BURHAN] Existing-NPC executor could not cancel unknown/non-pending decision "
+                    + decisionId.high + ":" + decisionId.low, this);
+                return false;
+            }
             _cancelled = true;
-            _agent.ResetPath();
+            if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+                _agent.ResetPath();
+            else
+                Debug.LogWarning("[BURHAN] Cancellation cleared the pending decision, but the NavMeshAgent was unavailable/off-mesh for ResetPath.", this);
             if (bridge != null)
             {
                 bridge.ReportExecutionFeedback(
@@ -137,30 +182,77 @@ namespace Sentience.Demo
 
         private void Update()
         {
-            if (!_hasPending || _cancelled || _agent == null ||
-                !_agent.isOnNavMesh || _agent.pathPending)
+            if (!_hasPending || _cancelled) return;
+
+            if (_agent == null || !_agent.enabled)
+            {
+                FailPending("agent_missing_or_disabled");
                 return;
+            }
+            if (!_agent.isOnNavMesh)
+            {
+                FailPending("agent_left_navmesh_after_acceptance");
+                return;
+            }
+            if (Time.time - _pendingStartedAt > TotalExecutionTimeoutSeconds)
+            {
+                FailPending("total_execution_timeout");
+                return;
+            }
+            if (_agent.pathPending)
+            {
+                if (Time.time - _lastProgressAt > NoProgressTimeoutSeconds)
+                    FailPending("path_pending_without_progress");
+                return;
+            }
 
             if (!_agent.hasPath || _agent.pathStatus != NavMeshPathStatus.PathComplete)
             {
-                if (bridge != null)
-                {
-                    bridge.ReportExecutionFeedback(
-                        _pendingId, SentienceAdapterFeedbackStatus.Failed);
-                }
-                _hasPending = false;
+                FailPending("path_missing_or_incomplete; hasPath=" + _agent.hasPath
+                    + "; pathStatus=" + _agent.pathStatus);
                 return;
             }
 
-            if (_agent.remainingDistance <= Mathf.Max(0.01f, completionDistance))
+            float remaining = _agent.remainingDistance;
+            if (float.IsNaN(remaining) || float.IsInfinity(remaining))
             {
+                FailPending("remaining_distance_invalid");
+                return;
+            }
+
+            bool moved = Vector3.Distance(transform.position, _lastProgressPosition) > 0.04f;
+            bool distanceReduced = remaining + 0.04f < _lastProgressRemaining;
+            if (moved || distanceReduced)
+            {
+                _lastProgressPosition = transform.position;
+                _lastProgressRemaining = remaining;
+                _lastProgressAt = Time.time;
+            }
+            else if (Time.time - _lastProgressAt > NoProgressTimeoutSeconds)
+            {
+                FailPending("no_physical_progress; remaining=" + remaining.ToString("F2")
+                    + "; velocity=" + _agent.velocity.magnitude.ToString("F2"));
+                return;
+            }
+
+            if (remaining <= Mathf.Max(0.01f, completionDistance))
+            {
+                Debug.Log("[BURHAN] Existing-NPC movement completed: target reached; remaining="
+                    + remaining.ToString("F2"), this);
                 if (bridge != null)
-                {
                     bridge.ReportExecutionFeedback(
                         _pendingId, SentienceAdapterFeedbackStatus.Completed);
-                }
                 _hasPending = false;
             }
+        }
+
+        private void FailPending(string reason)
+        {
+            Debug.LogWarning("[BURHAN] Existing-NPC movement failed: " + reason, this);
+            if (bridge != null)
+                bridge.ReportExecutionFeedback(
+                    _pendingId, SentienceAdapterFeedbackStatus.Failed);
+            _hasPending = false;
         }
     }
 }

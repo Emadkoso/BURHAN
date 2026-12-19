@@ -56,9 +56,14 @@ namespace Sentience.CognitiveAI
                     nativeConfig, out _adapter, out status, out error))
             {
                 Debug.LogWarning(
-                    "SENTIENCE cognitive layer unavailable (" + status + "): " + error +
-                    ". The existing NPC remains under its original game systems.",
+                    "[BURHAN] Native adapter NOT loaded (" + status + "): " + error +
+                    ". This bridge has no managed-brain movement fallback; cognition is disabled " +
+                    "and the existing NPC remains under its original game systems.",
                     this);
+            }
+            else
+            {
+                Debug.Log("[BURHAN] Native adapter loaded successfully. ABI-compatible native cognition is active.", this);
             }
         }
 
@@ -74,7 +79,10 @@ namespace Sentience.CognitiveAI
 
             SentienceObservationFrame frame;
             if (!_observationSource.TryCapture(out frame) || frame == null)
+            {
+                Debug.LogWarning("[BURHAN] Observation source rejected capture or returned a null frame; this tick produced no decision.", this);
                 return;
+            }
 
             SentienceAdapterStatus status = _adapter.Observe(
                 frame.Sequence, frame.World, frame.Cells, frame.HasCause, frame.CausedBy);
@@ -114,10 +122,16 @@ namespace Sentience.CognitiveAI
                 Uncertainty = decision.command.uncertainty
             };
 
+            Debug.Log("[BURHAN] Native decision tick: action=" + request.Action
+                + "; hasTarget=" + request.HasTarget + "; target=(" + request.TargetX + "," + request.TargetY
+                + "); decision=" + request.DecisionId.high + ":" + request.DecisionId.low, this);
+
             try
             {
                 SentienceAdapterFeedbackStatus initialResult =
                     _actionExecutor.Submit(request);
+                Debug.Log("[BURHAN] Action executor result=" + initialResult
+                    + "; action=" + request.Action + "; target=(" + request.TargetX + "," + request.TargetY + ")", this);
                 if (initialResult < SentienceAdapterFeedbackStatus.Accepted ||
                     initialResult > SentienceAdapterFeedbackStatus.Failed)
                 {

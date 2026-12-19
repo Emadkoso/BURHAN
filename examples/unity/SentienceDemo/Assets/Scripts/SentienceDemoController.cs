@@ -42,8 +42,10 @@ namespace Sentience.Demo
 
         private void Start()
         {
+            Debug.Log("[BURHAN] SentienceDemoController.Start: managed NPCBrain simulation starting; no native DLL or NavMesh is required.");
             BuildWorld();
             SpawnNpcs();
+            Debug.Log("[BURHAN] SentienceDemoController spawned " + Npcs.Count + " NPCs.");
         }
 
         private void Update()
@@ -125,6 +127,14 @@ namespace Sentience.Demo
                 if (npc.DecisionHistory.Count > 8)
                     npc.DecisionHistory.RemoveAt(0);
 
+                string target = cmd.Target.HasValue
+                    ? cmd.Target.Value.X + "," + cmd.Target.Value.Y
+                    : "-";
+                Debug.Log("[BURHAN][GridNPC] step=" + CurrentStep + "; id=" + npc.Id
+                    + "; goal=" + _goalCoord.X + "," + _goalCoord.Y
+                    + "; position=" + npc.Position.X + "," + npc.Position.Y
+                    + "; action=" + cmd.Action + "; target=" + target
+                    + "; subgoal=" + cmd.Subgoal);
                 ApplyAction(npc, cmd);
                 if (npc.VisualObject != null)
                     npc.VisualObject.transform.position = new Vector3(npc.Position.X, 0.5f, npc.Position.Y);
@@ -226,6 +236,11 @@ namespace Sentience.Demo
                 (targetTile == TileType.Door && !npc.HasKey))
             {
                 npc.LastEvent = "blocked";
+                Debug.LogWarning("[BURHAN][GridNPC] Rejected action for " + npc.Id
+                    + ": target=" + target.X + "," + target.Y
+                    + "; current=" + npc.Position.X + "," + npc.Position.Y
+                    + "; tile=" + ( _world.TryGetValue(target, out var rejectedTile) ? rejectedTile.ToString() : "outside_world")
+                    + "; hasKey=" + npc.HasKey + "; gateOpen=" + GateOpen);
                 return;
             }
 
