@@ -74,6 +74,29 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator ElevatedAgentTargetProjectsOntoFlatNavMeshAndMoves()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent, targetSampleRadius: 1.25f);
+        var start = agent.transform.position;
+        var target = new Vector2Int(5, 1);
+        var elevatedTarget = new Vector3(5f, start.y + 1f, 1f);
+
+        Assert.IsTrue(executor.Begin(target, elevatedTarget), executor.FailureReason);
+        float deadline = Time.realtimeSinceStartup + 10f;
+        while (executor.CurrentState == MovementExecutor.State.Moving &&
+               Time.realtimeSinceStartup < deadline)
+        {
+            executor.Tick();
+            yield return null;
+        }
+
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.CurrentState, executor.FailureReason);
+        Assert.Greater(Vector3.Distance(start, agent.transform.position), 0.5f);
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
+    }
+
+    [UnityTest]
     public IEnumerator OffNavMeshTargetFailsAndDoesNotChangeLogicalPosition()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
@@ -83,7 +106,7 @@ public sealed class MovementExecutorPlayModeTests
 
         Assert.IsFalse(executor.Begin(new Vector2Int(40, 40), new Vector3(40f, 0f, 40f)));
         Assert.AreEqual(MovementExecutor.State.Blocked, executor.CurrentState);
-        Assert.AreEqual("off_navmesh", executor.FailureReason);
+        StringAssert.StartsWith("target_sample_failed", executor.FailureReason);
         Assert.Less(Vector3.Distance(originalTransform, agent.transform.position), 0.001f,
             "A rejected destination must not move the agent.");
         Assert.AreEqual(logicalPositionBefore, MovementExecutor.WorldToGrid(agent.transform.position),
