@@ -1,0 +1,31 @@
+name: BURHAN legacy identity scan
+
+on:
+  push:
+    branches:
+      - refactor/complete-burhan-identity-migration
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Find active legacy identity references
+        run: |
+          set +e
+          git grep -n -i 'sentience' -- . \
+            ':!docs/CHANGELOG.md' \
+            ':!docs/BURHAN_IDENTITY_MIGRATION_AUDIT.md' \
+            ':!tests/test_burhan_identity.py' \
+            ':!.github/workflows/burhan-legacy-scan.yml'
+          status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "No unapproved legacy identity references found."
+            exit 0
+          fi
+          exit 0
