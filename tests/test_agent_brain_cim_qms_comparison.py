@@ -1,7 +1,7 @@
 import unittest
 
 from benchmarks.agent_brain_cim_qms_comparison import (
-    ARMS, EPISODES, _cim_tool, _qms_tool, _score, run_trial, summarize,
+    ARMS, EPISODES, _cim_tool, _qms_tool, _score, run_trial, summarize,\n    summarize_monitor_readouts,
 )
 
 
@@ -72,6 +72,19 @@ class AgentBrainCimQmsComparisonTests(unittest.TestCase):
         self.assertTrue(result["monitor_invoked"])
         self.assertEqual(result["tool_calls"], 2)
         self.assertEqual(result["model_calls"], 3)
+
+    def test_monitor_readouts_are_reported_separately_from_verdicts(self):
+        qms = _qms_tool(EPISODES["isolated_spike"]).handler({})
+        rows = [{
+            "arm": "qms", "episode": "isolated_spike",
+            "tool_events": [{
+                "tool": "qms_methqal_monitor", "status": "success",
+                "result": qms,
+            }],
+        }]
+        summary = summarize_monitor_readouts(rows)
+        self.assertGreater(summary["qms:isolated_spike"]["score_max"], 4.0)
+        self.assertEqual(summary["qms:normal"], {})
 
     def test_summary_keeps_arms_separate(self):
         rows = [
