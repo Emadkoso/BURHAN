@@ -40,6 +40,8 @@ class QMSMethqal:
         n = len(names)
         if len(weights) != n or any(len(row) != n for row in weights):
             raise ValueError("weights must be a square matrix matching node_names")
+        if any(isinstance(value, bool) for row in weights for value in row):
+            raise ValueError("weights must be numeric, not bool")
         try:
             matrix = tuple(tuple(float(v) for v in row) for row in weights)
         except (TypeError, ValueError, OverflowError) as exc:

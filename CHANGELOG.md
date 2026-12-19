@@ -1,5 +1,11 @@
 ## Unreleased — QMS-METHQAL boolean input validation
 
+## [Unreleased]
+
+### Fixed
+- Reject boolean values in QMS-METHQAL weight matrices and Al-Mizan numeric thresholds instead of silently coercing them to floats.
+
+
 - Reject boolean values in QMS-METHQAL deviation and external vectors before numeric conversion; add regression tests for both paths.
 
 ## Unreleased — Standalone QMS-METHQAL Mithqal readout
