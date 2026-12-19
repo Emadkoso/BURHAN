@@ -1,3 +1,9 @@
+## Unreleased — Unity commercial customer archive
+
+- Define the additional commercial customer grant for the Unity-managed package components and document the separate MIT status of the Linux and Windows native runtime libraries.
+- Preserve the original licenses for the Python/native core and third-party components; add a bounded third-party license inventory.
+- Build the Unity customer ZIP from CI with both demo projects, quick-start and licensing files, a file manifest, and SHA-256 checksums; explicitly disclose that Unity PlayMode and Windows Player have not yet been manually validated.
+
 ## Unreleased — QMS-METHQAL boolean input validation
 
 ## [Unreleased]
