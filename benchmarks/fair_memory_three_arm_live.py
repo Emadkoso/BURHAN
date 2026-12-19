@@ -30,7 +30,7 @@ ARMS = ("raw_model", "json_lexical", "burhan_agent_brain")
 
 
 def norm(value: Any) -> str:
-    return re.sub(r"\\s+", " ", str(value)).strip().casefold()
+    return re.sub(r"\s+", " ", str(value)).strip().casefold()
 
 
 def build_tasks(seed: int = 20261219) -> list[dict[str, Any]]:
@@ -82,13 +82,13 @@ def build_tasks(seed: int = 20261219) -> list[dict[str, Any]]:
 
 
 def lexical_retrieve(query: str, facts: list[dict[str, Any]], k: int = 5):
-    tokens = set(re.findall(r"[\\w-]{2,}", query.casefold()))
+    tokens = set(re.findall(r"[\w-]{2,}", query.casefold()))
     ranked = []
     for position, fact in enumerate(facts):
         if fact.get("status") != "ACTIVE":
             continue
         text = f"{fact.get('project', '')} {fact.get('slot', '')} {fact.get('value', '')}"
-        terms = set(re.findall(r"[\\w-]{2,}", text.casefold()))
+        terms = set(re.findall(r"[\w-]{2,}", text.casefold()))
         score = len(tokens & terms) / max(1, len(tokens))
         ranked.append((score, -position, fact))
     ranked.sort(reverse=True, key=lambda item: (item[0], item[1]))
@@ -112,8 +112,8 @@ def setup_brain(adapter, task: dict[str, Any], persistence_path: str):
     register_fact_schema(
         "archive", "archive_code",
         query_patterns=(
-            r"archive\\s+code", r"code\\s+.*archive",
-            r"رمز\\s+الأرشيف", r"رمز\\s+الارشيف",
+            r"archive\s+code", r"code\s+.*archive",
+            r"رمز\s+الأرشيف", r"رمز\s+الارشيف",
         ),
         assertion_patterns=(
             r"^the archive code is ([A-Z0-9-]+)$",
@@ -147,7 +147,7 @@ def setup_brain(adapter, task: dict[str, Any], persistence_path: str):
         )
     # Distractors remain ordinary unstructured evidence, not canonical facts.
     for j, fact in enumerate(task["facts"]):
-        if fact.get("project") == task["project"):
+        if fact.get("project") == task["project"]:
             continue
         brain.memory.observe(
             f"distractor:{task['id']}:{j}",
