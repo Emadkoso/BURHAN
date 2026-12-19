@@ -22,23 +22,23 @@ jobs:
         with:
           path: .
           format: spdx-json
-          output-file: sbom/sentience-source.spdx.json
+          output-file: sbom/burhan-source.spdx.json
           upload-artifact: false
       - name: Generate Unity package SBOM (SPDX JSON)
         uses: anchore/sbom-action@v0
         with:
-          path: burhan/bridges/unity/SentienceCognitiveAI
+          path: burhan/bridges/unity/BurhanCognitiveAI
           format: spdx-json
-          output-file: sbom/sentience-unity-package.spdx.json
+          output-file: sbom/burhan-unity-package.spdx.json
           upload-artifact: false
       - name: Check and hash SBOM outputs
         run: |
-          test -s sbom/sentience-source.spdx.json
-          test -s sbom/sentience-unity-package.spdx.json
+          test -s sbom/burhan-source.spdx.json
+          test -s sbom/burhan-unity-package.spdx.json
           sha256sum sbom/*.spdx.json | tee sbom/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-sbom-${{ github.sha }}
+          name: burhan-sbom-${{ github.sha }}
           path: sbom/
           if-no-files-found: error
           retention-days: 90
