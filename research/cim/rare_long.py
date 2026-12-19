@@ -11,7 +11,7 @@ import random
 import prospective_long as experiment
 
 EVENT_RATE = 0.003
-FAILURE_THRESHOLD = 0.65
+FAILURE_THRESHOLD = 0.30
 
 
 def rare_episode(seed, steps=150, nodes=3):
@@ -43,8 +43,8 @@ def rare_episode(seed, steps=150, nodes=3):
         new_load = [
             max(
                 0.0,
-                0.78 * load[i]
-                + 0.75 * delayed[(i - 1) % nodes]
+                0.50 * load[i]
+                + 0.40 * delayed[(i - 1) % nodes]
                 + pending[i]
                 + forcing[i] ** 2,
             )
