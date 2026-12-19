@@ -1,6 +1,6 @@
 # BURHAN Grand Challenge — Initial Local Run
 
-<badge>Local execution completed</badge>
+**Local execution completed — independent blind evaluation not run.**
 
 This is the first reproducible local run of Grand Challenge protocol v1. It is an owner-controlled synthetic/software-contract evaluation, **not** the independent blind evaluation.
 
