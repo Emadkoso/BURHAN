@@ -25,3 +25,6 @@ jobs:
 
       - name: Recursive VAR-Lasso benchmark
         run: python research/cim/var_lasso.py
+
+      - name: Matched reset-memory VAR benchmark
+        run: python research/cim/var_reset.py
