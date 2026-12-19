@@ -78,7 +78,7 @@ def test_qr_solver_handles_predictors_with_different_scales():
     rows = []
     for i in range(-80, 81):
         x = i / 20.0
-        tiny = i / 100000.0
+        tiny = (i * i) / 100000.0
         rows.append({"x": x, "tiny": tiny,
                      "y": 2.0 + 1.75 * x - 30000.0 * tiny})
     result = SymbolicLawDiscovery(max_degree=1, max_terms=2).discover(
