@@ -39,8 +39,8 @@ def dataset(seeds, horizon):
         obs, resets, events = episode(seed)
         rows = features(obs, resets, "cim_reset", horizon)
         # rows[3:] correspond to t=3 onward; labels are event[t+1].
-        x = rows[3:]
-        y = events[4:4 + len(x)]
+        y = events[4:]
+        x = rows[3:3 + len(y)]
         if len(x) != len(y):
             raise AssertionError("feature/label alignment mismatch")
         groups.append((x, y))
@@ -86,10 +86,11 @@ def run(horizon=1, train_count=120, test_count=120, steps=STEPS, resamples=500):
         labels = [v for i in ids for v in yt_groups[i]]
         base = ap(labels, [sum(y) / len(y)] * len(labels))
         for name in deltas:
-            scores = [v for i in ids for v in [
-                predictions[name][sum(len(g) for g in yt_groups[:i]):
-                                  sum(len(g) for g in yt_groups[:i+1])]
-            ]]
+            scores = []
+        for i in ids:
+            start = sum(len(g) for g in yt_groups[:i])
+            end = start + len(yt_groups[i])
+            scores.extend(predictions[name][start:end])
             deltas[name].append(ap(labels, scores) - base)
 
     intervals = {}
