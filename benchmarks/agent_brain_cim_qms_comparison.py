@@ -149,6 +149,7 @@ def run_trial(model: Any, arm: str, episode_name: str, episode: dict[str, Any],
         "success": _score(result.get("response", ""), episode["expected"]),
         "model_calls": result.get("model_calls", 0),
         "tool_calls": len(events), "successful_tools": used,
+        "tool_events": events,
         "monitor_invoked": ("cim_monitor" in used if arm == "cim" else
                             "qms_methqal_monitor" in used if arm == "qms" else False),
         "latency_seconds": round(elapsed, 3),
