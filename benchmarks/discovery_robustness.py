@@ -84,10 +84,14 @@ def _gplearn_comparison(rows, grid, seed: int):
         random_state=seed,
         n_jobs=1,
     )
-    estimator.fit(
-        np.asarray([[row["x"]] for row in train]),
-        np.asarray([row["y"] for row in train]),
-    )
+    try:
+        estimator.fit(
+            np.asarray([[row["x"]] for row in train]),
+            np.asarray([row["y"] for row in train]),
+        )
+    except Exception as exc:
+        return {"status": "runtime_error", "algorithm": "gplearn.SymbolicRegressor",
+                "error_type": type(exc).__name__, "message": str(exc)[:300]}
     test_x = np.asarray([[row["x"]] for row in test])
     test_y = np.asarray([row["y"] for row in test])
     holdout_rmse = float(np.mean((estimator.predict(test_x) - test_y) ** 2) ** 0.5)
@@ -126,7 +130,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
     engine = SymbolicLawDiscovery(max_degree=3, max_terms=4, min_test_r2=0.90)
     results = []
     for regime_index, (name, noise, outlier_rate) in enumerate(regimes):
-        errors, r2_values, validation = [], [], []
+        errors, r2_values, validation, term_counts = [], [], [], []
         example_comparison: Optional[dict] = None
         for repetition in range(repetitions):
             case_seed = seed + regime_index * 10000 + repetition
@@ -135,6 +139,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
             errors.append(_normalized_prediction_rmse(model, grid))
             r2_values.append(model.test_r2)
             validation.append(bool(model.validated))
+            term_counts.append(len(model.terms))
             if include_gplearn and repetition == 0:
                 example_comparison = _gplearn_comparison(rows, grid, case_seed)
         results.append({
@@ -146,7 +151,7 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "p90_normalized_clean_function_rmse": sorted(errors)[max(0, int(0.9 * (len(errors) - 1)))],
             "median_observed_holdout_r2": median(r2_values),
             "validation_rate": sum(validation) / len(validation),
-            "median_terms_selected": None,
+            "median_terms_selected": median(term_counts),
             "gplearn_single_seed_comparison": example_comparison,
         })
     clean_error = results[0]["median_normalized_clean_function_rmse"]
