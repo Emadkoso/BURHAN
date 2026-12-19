@@ -102,7 +102,8 @@ def main() -> int:
         max_response_bytes=65536,
         min_request_interval_seconds=1.0,
         temperature=0.0,
-        max_tokens=512,
+        max_completion_tokens=2048,
+        reasoning_effort="none",
         max_retries=0,
     )
     try:
@@ -111,7 +112,8 @@ def main() -> int:
     except Exception as exc:
         # Do not serialize credentials or raw request headers.
         error = {"status": "provider_or_agent_error", "error": str(exc)[:500],
-                 "model": MODEL, "provider": "Cerebras"}
+                 "model": MODEL, "provider": "Cerebras",
+                 "last_response_metadata": api.response_history[-1] if api.response_history else None}
         OUTPUT.write_text(json.dumps(error, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(error, ensure_ascii=False, indent=2))
         return 1
