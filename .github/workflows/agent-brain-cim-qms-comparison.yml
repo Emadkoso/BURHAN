@@ -1,0 +1,31 @@
+name: QMS-METHQAL Core and Agent Brain Offline Regression
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7.0"
+      - name: Run QMS-METHQAL core and Agent Brain adapter tests when present
+        shell: bash
+        run: |
+          if [[ -f tests/test_qms_methqal_core.py && -f tests/test_qms_methqal_monitor.py ]]; then
+            python -m pytest -q tests/test_qms_methqal_core.py tests/test_qms_methqal_monitor.py
+          else
+            echo "QMS-METHQAL tests are not on this base revision yet; the companion core-integration PR adds them. Skipping this focused suite until those files are present."
+          fi
