@@ -1,4 +1,4 @@
-"""A short, dependency-free 30-second walkthrough of BurhanGate and its latency."""
+"""A dependency-free BurhanGate demo designed for a 30-second walkthrough."""
 from __future__ import annotations
 
 import statistics
