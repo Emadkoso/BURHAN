@@ -32,11 +32,14 @@ def norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value)).strip().casefold()
 
 
-def build_tasks(seed: int = 20261219) -> list[dict[str, Any]]:
+def build_tasks(seed: int = 20261219, task_count: int = 100) -> list[dict[str, Any]]:
+    if task_count < 5 or task_count > 100 or task_count % 5:
+        raise ValueError("task_count must be a multiple of 5 between 5 and 100")
     rng = random.Random(seed)
     tasks = []
-    for index in range(100):
-        group = index // 20
+    per_stratum = task_count // 5
+    for index in range(task_count):
+        group = index // per_stratum
         project = f"PROJECT-{index:03d}"
         value = f"ARCHIVE-{rng.randrange(100000, 999999)}"
         distractors = [
@@ -159,7 +162,7 @@ def setup_brain(adapter, task: dict[str, Any], persistence_path: str):
 
 
 def run(args) -> int:
-    tasks = build_tasks(args.seed)
+    tasks = build_tasks(args.seed, args.task_count)
     dataset_bytes = json.dumps(tasks, ensure_ascii=False, sort_keys=True).encode("utf-8")
     adapter = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=os.environ["CEREBRAS_API_KEY"],
@@ -225,14 +228,14 @@ def run(args) -> int:
     errors = [r for r in rows if r["error"]]
     report = {
         "benchmark": "BURHAN fair three-arm memory evaluation v1",
-        "status": "complete" if len(rows) == 300 and not errors else "incomplete",
+        "status": "complete" if len(rows) == len(tasks) * len(ARMS) and not errors else "incomplete",
         "dataset_sha256": hashlib.sha256(dataset_bytes).hexdigest(),
         "seed": args.seed, "requested_model": args.model,
         "base_url": args.base_url, "temperature": 0.0, "max_tokens": 64,
-        "expected_trials": 300, "actual_trials": len(rows),
+        "expected_trials": len(tasks) * len(ARMS), "actual_trials": len(rows),
         "summary": summary, "by_stratum": strata,
         "methodology": (
-            "100 deterministic synthetic tasks, 20 per predeclared stratum; "
+             f"{len(tasks)} deterministic synthetic tasks, {len(tasks) // 5} per predeclared stratum; "
             "same provider/model/temperature/token cap; isolated per-task BURHAN "
             "memory; JSON lexical top-5; raw no-memory reference. Exact-match "
             "end-to-end scoring. Retrieval metrics are not inferred from answers."
@@ -256,6 +259,7 @@ def main():
     parser.add_argument("--model", default=os.getenv("CEREBRAS_MODEL", "gpt-oss-120b"))
     parser.add_argument("--base-url", default=os.getenv("CEREBRAS_BASE_URL", "https://api.cerebras.ai/v1"))
     parser.add_argument("--seed", type=int, default=20261219)
+    parser.add_argument("--task-count", type=int, default=100, help="Total tasks; multiple of 5, 5..100")
     parser.add_argument("--request-delay", type=float, default=0.15)
     parser.add_argument("--output", default="fair-memory-results.json")
     args = parser.parse_args()
