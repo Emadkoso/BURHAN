@@ -44,11 +44,11 @@ jobs:
         include:
           - name: linux-x86_64
             os: ubuntu-22.04
-            library: libsentience_core.so
+            library: libburhan_core.so
             cmake_args: ""
           - name: windows-x86_64
             os: windows-2022
-            library: sentience_core.dll
+            library: burhan_core.dll
             cmake_args: "-A x64"
     steps:
       - uses: actions/checkout@v4
@@ -65,10 +65,10 @@ jobs:
       - name: Check exported symbols (Linux)
         if: runner.os == 'Linux'
         run: |
-          nm -D --defined-only burhan/core/native/build/libsentience_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
+          nm -D --defined-only burhan/core/native/build/libburhan_core.so | awk '$2 == "T" {print $3}' | sort > exports.txt
           cat exports.txt
-          test "$(grep -c '^sentience_' exports.txt)" -eq 19
-          test "$(grep -vc '^sentience_' exports.txt)" -eq 0
+          test "$(grep -c '^burhan_' exports.txt)" -eq 19
+          test "$(grep -vc '^burhan_' exports.txt)" -eq 0
       - name: Run Python ctypes tests against this build
         shell: bash
         run: |
@@ -85,18 +85,18 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           mkdir -p native-provenance
-          sha256sum burhan/core/native/build/libsentience_core.so | tee native-provenance/SHA256SUMS.txt
+          sha256sum burhan/core/native/build/libburhan_core.so | tee native-provenance/SHA256SUMS.txt
           git rev-parse HEAD > native-provenance/source-commit.txt
           g++ --version > native-provenance/compiler.txt
           cmake --version > native-provenance/cmake.txt
-          readelf -n burhan/core/native/build/libsentience_core.so > native-provenance/elf-notes.txt
-          readelf -p .comment burhan/core/native/build/libsentience_core.so > native-provenance/compiler-marker.txt
+          readelf -n burhan/core/native/build/libburhan_core.so > native-provenance/elf-notes.txt
+          readelf -p .comment burhan/core/native/build/libburhan_core.so > native-provenance/compiler-marker.txt
       - name: Record Windows native build provenance
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force native-provenance | Out-Null
-          (Get-FileHash burhan/core/native/build/sentience_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
+          (Get-FileHash burhan/core/native/build/burhan_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
           git rev-parse HEAD | Set-Content native-provenance/source-commit.txt
           cmake --version | Set-Content native-provenance/cmake.txt
           "VisualStudioVersion=$env:VisualStudioVersion" | Set-Content native-provenance/compiler.txt
@@ -126,16 +126,16 @@ jobs:
           path: native
       - name: Assemble Unity package (Linux + Windows; macOS deferred)
         run: |
-          VERSION="$(python -c 'import json; print(json.load(open("burhan/bridges/unity/SentienceCognitiveAI/package.json"))["version"])')"
+          VERSION="$(python -c 'import json; print(json.load(open("burhan/bridges/unity/BurhanCognitiveAI/package.json"))["version"])')"
           python scripts/unity_package.py assemble \
-            --out unity-package/com.entity8.sentience-cognitive-ai \
-            --linux native/burhan-core-linux-x86_64/libsentience_core.so \
-            --windows native/burhan-core-windows-x86_64/sentience_core.dll \
-            --tarball "dist/com.entity8.sentience-cognitive-ai-$VERSION.tgz"
+            --out unity-package/com.entity8.burhan-cognitive-ai \
+            --linux native/burhan-core-linux-x86_64/libburhan_core.so \
+            --windows native/burhan-core-windows-x86_64/burhan_core.dll \
+            --tarball "dist/com.entity8.burhan-cognitive-ai-$VERSION.tgz"
           (cd dist && sha256sum *.tgz | tee SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: sentience-unity-package
+          name: burhan-unity-package
           path: dist/
           if-no-files-found: error
           retention-days: 30
