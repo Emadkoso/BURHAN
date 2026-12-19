@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## Unreleased — Unity demo completion lifecycle
+
+- Stop the managed grid simulation after every spawned NPC has reached its goal; prevent subsequent Update and manual StepSimulation calls from advancing the completed episode.
+- Expose a SimulationCompleted state and emit a completion log with the final completed step.
+- NPCs that are exhausted or otherwise inactive do not count as having completed their objectives.
+
+
 ## Unreleased — Unity demo camera rotation normalization
 
 - Normalize the serialized Main Camera quaternion in the SentienceDemo scene to remove a non-unit rotation value; no runtime NPC logic or test utilities changed. Unity Editor verification remains required after pulling the update.
