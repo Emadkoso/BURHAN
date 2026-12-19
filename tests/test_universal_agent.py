@@ -1236,3 +1236,28 @@ def test_pet_fact_query_supports_possessive_and_natural_language_forms():
         "What did I call my pet?",
     ):
         assert extract_fact_query(query) == expected
+
+
+def test_openai_compatible_adapter_sends_cerebras_reasoning_and_completion_controls(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, size=-1):
+            return json.dumps({"choices": [{"finish_reason": "stop",
+                "message": {"content": '{"response":"ok","tool_call":null}'}}]}).encode()
+
+    def fake_urlopen(request, timeout=None):
+        captured.update(json.loads(request.data.decode("utf-8")))
+        return Response()
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    adapter = OpenAICompatibleChatAdapter(
+        "https://api.cerebras.ai/v1", "qwen-3.8-27b",
+        max_completion_tokens=1024, reasoning_effort="none",
+    )
+    assert adapter([{"role": "user", "content": "respond JSON"}])
+    assert captured["max_completion_tokens"] == 1024
+    assert captured["reasoning_effort"] == "none"
+    assert "max_tokens" not in captured
