@@ -41,3 +41,8 @@ jobs:
         env:
           OPENBLAS_NUM_THREADS: '1'
         run: python research/cim/prospective_v02.py
+
+      - name: Long-horizon holdout (15, 20, 30, 50)
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: python research/cim/prospective_long.py
