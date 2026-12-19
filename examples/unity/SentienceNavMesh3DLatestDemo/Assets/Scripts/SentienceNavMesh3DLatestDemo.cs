@@ -301,7 +301,9 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             return;
         }
 
-        // The agent transform is elevated above the flat NavMesh surface; use a bounded\n        // projection radius large enough to bridge that vertical offset.\n        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
+        // The agent transform is elevated above the flat NavMesh surface; use a bounded
+        // projection radius large enough to bridge that vertical offset.
+        var destination = new Vector3(next.X, npc.Agent.transform.position.y, next.Y);
         if (npc.Movement.Begin(new Vector2Int(next.X, next.Y), destination))
         {
             npc.LastEvent = "moving";
