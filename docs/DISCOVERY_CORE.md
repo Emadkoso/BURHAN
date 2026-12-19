@@ -2,13 +2,22 @@
 
 ## Purpose
 
-The first research implementation of BURHAN's law-discovery direction is a
-bounded symbolic-regression engine. It searches polynomial candidate terms
-(up to degree three), selects a compact model using a training-only BIC score,
-and reports performance on a deterministic held-out partition.
+The first research implementation is a bounded symbolic-regression engine.
+It searches polynomial candidate terms (up to degree three), selects a compact
+model using a training-only BIC score, and evaluates it on a seeded, shuffled
+holdout partition. The implementation has no runtime third-party dependency.
 
-It is intentionally dependency-free and does not alter Agent Brain, NPC Brain,
-or their runtime interfaces.
+## Numerical and validation design
+
+- The holdout is selected by a deterministic seeded shuffle, not by taking
+  every Nth row. This reduces dependence on the order in which observations
+  happen to be supplied.
+- Least-squares coefficients are solved with Householder QR rather than
+  forming normal equations. This is generally more numerically stable for
+  ill-conditioned design matrices.
+- Candidate-term selection and BIC scoring use training rows only.
+- The holdout is evaluated only after the candidate model has been selected.
+- The split seed is configurable with `split_seed` and defaults to 1729.
 
 ## Minimal example
 
@@ -29,25 +38,18 @@ print("held-out R²:", result.test_r2)
 print("validated:", result.validated)
 ```
 
-## What it does
-
-- Builds polynomial candidate terms from explicitly supplied numeric variables.
-- Selects a compact subset using a training-only information criterion.
-- Fits coefficients with a standard-library least-squares solver.
-- Evaluates the selected relation on rows not used for fitting.
-- Returns the expression, coefficients, train/test errors, baseline error,
-  held-out R², and a thresholded validation flag.
-- Provides prediction methods for new observations.
-
 ## Scientific limits
 
-This is a first bounded baseline, not a universal law-discovery system.
-It only searches polynomial expressions in the supplied variables. It does not
-discover arbitrary functions, establish causality from observational data,
-prove a law, infer hidden variables, or guarantee extrapolation outside the
-observed domain. A high held-out score is evidence of predictive fit on that
-partition—not proof of a scientific law.
+This remains a bounded symbolic-regression baseline, not a universal
+scientific-discovery system. It only searches polynomial expressions in the
+supplied variables. It does not discover arbitrary functions, establish
+causality from observational data, prove a law, infer hidden variables, or
+guarantee extrapolation outside the observed domain.
 
-The next research gates are noisy-data robustness, adversarial train/test
-splits, uncertainty intervals, experiment selection, causal intervention
-support, and comparisons against established symbolic-regression baselines.
+The QR solver improves numerical conditioning but does not make the method
+immune to extreme feature scaling, multicollinearity, outliers, or measurement
+bias. The current implementation does not provide uncertainty intervals,
+robust regression, active experiment design, or causal intervention logic.
+A high held-out score is evidence of predictive fit on one partition—not proof
+of a scientific law. Independent datasets and comparisons against established
+symbolic-regression baselines remain necessary.
