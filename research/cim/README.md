@@ -33,3 +33,8 @@ study: the generator is visible, hyperparameters are fixed, and reset
 events are assumed observable at the current time. No uncertainty
 intervals or real-data validation are included. Results must not be
 interpreted as evidence of causal discovery or general superiority.
+
+## Additional exploratory baselines
+- `python research/cim/var_reset.py`: recursive VAR with reset-memory input; future memory uses predicted resets and observations, not future truth. Its soft-reset recursion differs from observed hard resets.
+- `python research/cim/nonlinear_baselines.py`: direct horizon thresholded lag-free autoregression and a small MLP, using observed current inputs and reset memory. MLP requires NumPy. These are fixed, untuned exploratory baselines, not an exhaustive model search.
+- `python research/cim/paired_bootstrap.py`: paired episode bootstrap percentile intervals for CIM+Reset minus each nonlinear baseline's AP, conditional on fitted models. Resamples whole test episodes, not individual overlapping windows. Does not include training uncertainty or VAR comparisons. Ten test episodes are a small sample; intervals are exploratory, not independent replication. Requires NumPy.
