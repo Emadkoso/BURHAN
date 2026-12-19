@@ -47,9 +47,23 @@ namespace Sentience.CognitiveAI
             _brain = new NPCBrain(seed, maxE, budget, persist);
             Debug.Log("[BURHAN] SentienceAgent managed C# NPCBrain active; native DLL is not used by this component.", this);
             if (worldTilemap == null)
+            {
                 Debug.LogWarning("[BURHAN] SentienceAgent has no worldTilemap assigned; it will receive empty world observations.", this);
-            else if (wallTile == null)
-                Debug.LogWarning("[BURHAN] SentienceAgent.wallTile is unassigned; empty Tilemap cells must not be interpreted as walls. Assign the wall tile to enable wall perception.", this);
+            }
+            else
+            {
+                var missingTiles = new List<string>();
+                if (wallTile == null) missingTiles.Add("wallTile");
+                if (hazardTile == null) missingTiles.Add("hazardTile");
+                if (goalTile == null) missingTiles.Add("goalTile");
+                if (keyTile == null) missingTiles.Add("keyTile");
+                if (doorTile == null) missingTiles.Add("doorTile");
+                if (cacheTile == null) missingTiles.Add("cacheTile");
+                if (missingTiles.Count > 0)
+                    Debug.LogWarning("[BURHAN] SentienceAgent has unassigned Tilemap references: "
+                        + string.Join(", ", missingTiles.ToArray())
+                        + ". Empty Tilemap cells remain Empty; unassigned tile types cannot be recognized.", this);
+            }
         }
 
         private void Update()
