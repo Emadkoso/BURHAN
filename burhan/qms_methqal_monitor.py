@@ -1,7 +1,7 @@
 """Optional Agent Brain adapter for the BURHAN-core QMS-METHQAL engine."""
 from __future__ import annotations
 
-from typing import Any, Dict, Mapping, Sequence
+from typing import Any, Dict, Mapping, Optional, Sequence
 
 from burhan.qms_methqal import QMSMethqal
 from burhan.universal_agent import AgentTool
@@ -45,7 +45,7 @@ class QMSMethqalMonitor:
         self,
         deviations: Mapping[str, float],
         *,
-        external: Mapping[str, float] | None = None,
+        external: Optional[Mapping[str, float]] = None,
         reset: bool = False,
     ) -> Dict[str, Any]:
         result = self._engine.observe(deviations, external=external, reset=reset)
