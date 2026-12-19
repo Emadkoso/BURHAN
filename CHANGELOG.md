@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## Unreleased — Unity managed C# Grid Demo verification scope
+
+- Add a Unity package quick-start note recording the manually confirmed Grid Demo run on Unity 2021.3.45f1 for Windows using the managed C# path; explicitly leave Native DLL, NavMesh, Windows Standalone Player, other editor versions/operating systems, and clean-machine targets unverified.
+
 ## Unreleased — Unity demo runtime acceptance baseline
 
 - Record owner-confirmed Unity Editor acceptance after PR #209: the demo project opened and ran without Console errors, three NPCs spawned and acted, the Quaternion warning was absent, and the simulation stopped after all NPC objectives were reached.
