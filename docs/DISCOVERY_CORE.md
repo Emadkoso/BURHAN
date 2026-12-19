@@ -50,3 +50,43 @@ observed domain. A high held-out score is evidence of predictive fit on that
 partition—not proof of a scientific law.
 
 The QR solver and content-hash holdout improve numerical and partition stability; they do not solve noisy-data robustness or adversarial distribution shift. The next research gates are robust loss/outlier analysis, uncertainty intervals, active experiment selection, causal intervention support, and comparisons against established symbolic-regression baselines.
+
+
+## Active experiment selection (disagreement heuristic)
+
+`recommend_discriminating_experiments` accepts at least two already-fitted
+`DiscoveredLaw` models for the same target and ordered input variables, plus
+a finite set of candidate input conditions. It ranks candidates by the
+population standard deviation of the models' predicted target values. A high
+score means the supplied models disagree more at that candidate, making it a
+potentially useful measurement for distinguishing them.
+
+`ExperimentRecommendation` returns the candidate inputs, each model's
+prediction, and the disagreement score. Ranking is deterministic and
+independent of candidate input order, with content-hash tie breaking.
+
+Example:
+
+```python
+from burhan.discovery import SymbolicLawDiscovery
+from burhan.experiment_selection import recommend_discriminating_experiments
+
+linear = SymbolicLawDiscovery(max_degree=1).discover(
+    linear_observations, "response", ["dose"])
+quadratic = SymbolicLawDiscovery(max_degree=2).discover(
+    quadratic_observations, "response", ["dose"])
+
+recommendations = recommend_discriminating_experiments(
+    [linear, quadratic],
+    [{"dose": value} for value in (0.0, 0.5, 1.0, 1.5, 2.0)],
+)
+```
+
+This is a model-disagreement heuristic, not calibrated epistemic uncertainty.
+It does not account for measurement cost, safety constraints, feasibility,
+measurement noise, parameter uncertainty, or causal confounding. Candidate
+conditions must be supplied by the experiment designer; the function does not
+execute experiments or authorize physical interventions. Models should be
+fitted on independent or otherwise justified data partitions. A useful next
+research gate is to compare selected experiments against random and boundary
+selection on frozen synthetic systems with hidden ground-truth equations.
