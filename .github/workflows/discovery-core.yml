@@ -11,6 +11,9 @@ on:
       - "docs/DISCOVERY_CORE.md"
       - "tests/test_discovery.py"
       - "benchmarks/discovery_hidden_laws.py"
+      - "benchmarks/discovery_robustness.py"
+      - "tests/test_discovery_robustness.py"
+      - "pyproject.toml"
       - ".github/workflows/discovery-core.yml"
   push:
     branches: [research/burhan-law-discovery-core]
@@ -37,11 +40,20 @@ jobs:
           pip install -e .
           pip install pytest
       - name: Run discovery regression tests
-        run: python -m pytest -q tests/test_discovery.py tests/test_experiment_selection_benchmark.py tests/test_discovery_robustness.py
+        run: python -m pytest -q tests/test_discovery.py tests/test_experiment_selection_benchmark.py tests/test_discovery_robustness.py tests/test_discovery_robustness.py
       - name: Run hidden-law benchmark
         run: python benchmarks/discovery_hidden_laws.py --output discovery-report.json
       - name: Run active experiment selection benchmark
         run: python benchmarks/active_experiment_selection.py --output active-selection-report.json
+      - name: Run noise and outlier robustness benchmark
+        run: python benchmarks/discovery_robustness.py --repetitions 20 --output discovery-robustness-report.json
+      - name: Upload robustness benchmark report
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-discovery-robustness-report
+          path: discovery-robustness-report.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload active selection benchmark report
         uses: actions/upload-artifact@v4
         with:
