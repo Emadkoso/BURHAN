@@ -33,7 +33,7 @@ def extract_pet_name(text: str, current_value: Optional[str] = None) -> Optional
             # A negated contrast after an asserted name is not part of the name.
             # Example: "رعود ليس رعد" or "Luna, not Nala".
             value = re.split(
-                r"\\s+(?:ليس|مش|مو|is\\s+not|isn't|not)\\s+",
+                r"\s+(?:ليس|مش|مو|is\s+not|isn't|not)\s+",
                 value, maxsplit=1, flags=re.IGNORECASE,
             )[0]
             value = _clean_value(value)
