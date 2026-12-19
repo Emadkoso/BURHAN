@@ -11,10 +11,17 @@ import argparse
 import json
 import random
 from pathlib import Path
-from statistics import median
 from typing import Dict, List, Optional
 
 from burhan.discovery import SymbolicLawDiscovery, _stable_partition
+
+
+def _median(values):
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
 
 
 def truth(x: float) -> float:
@@ -147,11 +154,11 @@ def run(repetitions: int = 20, seed: int = 20261219,
             "noise_sigma_fraction_of_signal_std": noise,
             "outlier_fraction": outlier_rate,
             "repetitions": repetitions,
-            "median_normalized_clean_function_rmse": median(errors),
+            "median_normalized_clean_function_rmse": _median(errors),
             "p90_normalized_clean_function_rmse": sorted(errors)[max(0, int(0.9 * (len(errors) - 1)))],
-            "median_observed_holdout_r2": median(r2_values),
+            "median_observed_holdout_r2": _median(r2_values),
             "validation_rate": sum(validation) / len(validation),
-            "median_terms_selected": median(term_counts),
+            "median_terms_selected": _median(term_counts),
             "gplearn_single_seed_comparison": example_comparison,
         })
     clean_error = results[0]["median_normalized_clean_function_rmse"]
