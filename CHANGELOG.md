@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+## Unreleased — Unity demo camera rotation normalization
+
+- Normalize the serialized Main Camera quaternion in the SentienceDemo scene to remove a non-unit rotation value; no runtime NPC logic or test utilities changed. Unity Editor verification remains required after pulling the update.
+
 ## Unreleased — Unity commercial customer archive
 
 - Define the additional commercial customer grant for the Unity-managed package components and document the separate MIT status of the Linux and Windows native runtime libraries.
