@@ -4,7 +4,7 @@
 
 - Add PR-only concurrency cancellation so newer commits supersede older runs without cancelling main-branch, push, or manually dispatched workflows.
 - Add manual workflow dispatch entry points for maintenance and validation workflows that previously lacked them.
-- Scope native, QMS-METHQAL, and Agent Brain V4 causal validation workloads to relevant changed files while retaining workflow/check creation for every pull request to avoid pending required checks when path filters do not match.
+- Scope native cross-platform, QMS-METHQAL, Agent Brain V4, CIM, discovery, mobile-web, and robotics workloads to relevant changed files using in-workflow gates. Remove workflow-level pull-request path filters so each workflow still creates a check; unrelated jobs are skipped successfully instead of leaving missing required checks pending.
 - Keep BURHAN CI active on every pull request and preserve all existing test jobs and compatibility matrix coverage.
 
 ## Unreleased — Unity demo runtime acceptance baseline
