@@ -11,6 +11,7 @@ public sealed class MovementExecutor
     private const float ProgressTimeoutSeconds = 1.5f;
     private const float TotalTimeoutSeconds = 8f;
     private readonly NavMeshAgent _agent;
+    private readonly float _targetSampleRadius;
     private Vector2Int _targetGrid;
     private Vector3 _targetWorld;
     private Vector3 _lastPosition;
@@ -22,9 +23,10 @@ public sealed class MovementExecutor
     public string FailureReason { get; private set; } = string.Empty;
     public Vector2Int TargetGrid => _targetGrid;
 
-    public MovementExecutor(NavMeshAgent agent)
+    public MovementExecutor(NavMeshAgent agent, float targetSampleRadius = 0.45f)
     {
         _agent = agent;
+        _targetSampleRadius = Mathf.Max(0.1f, targetSampleRadius);
         if (_agent != null)
         {
             // The NavMeshAgent is the sole physical-position authority.
@@ -49,7 +51,7 @@ public sealed class MovementExecutor
             return false;
         }
 
-        if (!NavMesh.SamplePosition(targetWorld, out var hit, 0.45f, _agent.areaMask))
+        if (!NavMesh.SamplePosition(targetWorld, out var hit, _targetSampleRadius, _agent.areaMask))
         {
             bool nearbyFound = NavMesh.SamplePosition(targetWorld, out var nearbyHit, 2f, _agent.areaMask);
             int vertexCount = NavMesh.CalculateTriangulation().vertices.Length;
@@ -64,6 +66,7 @@ public sealed class MovementExecutor
                 + "; onNav=" + _agent.isOnNavMesh
                 + "; areaMask=" + _agent.areaMask
                 + "; vertices=" + vertexCount
+                + "; sampleRadius=" + _targetSampleRadius.ToString("F2")
                 + "; probe2m=" + nearby;
             Fail(State.Blocked, diagnostic);
             return false;
