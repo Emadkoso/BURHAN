@@ -36,6 +36,8 @@ namespace Sentience.Demo
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
+            if (bridge == null)
+                Debug.LogWarning("[BURHAN] Existing-NPC NavMesh executor has no bridge reference; physical movement may occur, but execution feedback cannot be returned to the brain.", this);
         }
 
         public SentienceAdapterFeedbackStatus Submit(
