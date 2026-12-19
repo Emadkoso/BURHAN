@@ -166,7 +166,7 @@ def run(args) -> int:
     dataset_bytes = json.dumps(tasks, ensure_ascii=False, sort_keys=True).encode("utf-8")
     adapter = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=os.environ[args.api_key_env],
-        temperature=0.0, max_tokens=64, timeout=60,
+        temperature=0.0, max_tokens=1024, timeout=60,
         min_request_interval_seconds=args.request_delay,
     )
     rows = []
