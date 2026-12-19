@@ -1,3 +1,10 @@
+## Unreleased — Experimental QMS-METHQAL Agent Brain bridge
+
+- Add an opt-in, stateful, read-only QMS-METHQAL monitor to UniversalAgentBrain with the frozen p recurrence, EWMA Mithqal memory, and three documented readout scores.
+- Preserve the existing Agent Brain defaults; require callers to provide standardized deviations and reset state between independent episodes.
+- Add recurrence, memory-order, propagation, negative-control, reset, input-validation, and tool-registration tests; wire the tests into CI.
+- Treat the integration as experimental; no claim of improved general agent reasoning, calibrated probability, causal diagnosis, or deployment readiness.
+
 ## Unreleased — CIM independent-event negative control
 
 - Add a synthetic next-step negative control whose event labels are generated independently from observations using a separate deterministic PRNG stream.
