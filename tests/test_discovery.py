@@ -97,3 +97,60 @@ def test_rank_deficient_candidate_is_skipped_safely():
 
     assert result.validated
     assert result.test_r2 > 0.999999
+
+
+def _law(terms, coefficients):
+    from burhan.discovery import DiscoveredLaw
+    return DiscoveredLaw(
+        target="y", variables=("x",), terms=tuple(terms),
+        coefficients=tuple(coefficients), train_mse=0.0, test_mse=0.0,
+        baseline_test_mse=1.0, test_r2=1.0, train_rows=20, test_rows=5,
+        validated=True, expression="fixture",
+    )
+
+
+def test_active_experiment_selection_prefers_maximum_model_disagreement():
+    from burhan.discovery import LawTerm
+    from burhan.experiment_selection import recommend_discriminating_experiments
+
+    linear = _law([LawTerm((("x", 1),))], [0.0, 1.0])
+    quadratic = _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])
+    result = recommend_discriminating_experiments(
+        [linear, quadratic], [{"x": 0.0}, {"x": 1.0}, {"x": 2.0}, {"x": 3.0}],
+        top_k=2,
+    )
+    assert result[0].candidate_dict() == {"x": 3.0}
+    assert result[0].disagreement == pytest.approx(3.0)
+    assert result[0].predictions == (3.0, 9.0)
+
+
+def test_active_experiment_ranking_is_independent_of_candidate_order():
+    from burhan.discovery import LawTerm
+    from burhan.experiment_selection import recommend_discriminating_experiments
+
+    models = [
+        _law([LawTerm((("x", 1),))], [0.0, 1.0]),
+        _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0]),
+    ]
+    candidates = [{"x": -2.0}, {"x": 0.0}, {"x": 2.0}]
+    first = recommend_discriminating_experiments(models, candidates)
+    second = recommend_discriminating_experiments(models, list(reversed(candidates)))
+    assert [item.candidate for item in first] == [item.candidate for item in second]
+
+
+def test_active_experiment_selection_rejects_incompatible_models_and_bad_inputs():
+    from burhan.discovery import LawTerm
+    from burhan.experiment_selection import recommend_discriminating_experiments
+
+    linear = _law([LawTerm((("x", 1),))], [0.0, 1.0])
+    with pytest.raises(ValueError, match="at least two"):
+        recommend_discriminating_experiments([linear], [{"x": 1.0}])
+    other = _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])
+    other = type(other)(**{**other.__dict__, "target": "z"})
+    with pytest.raises(ValueError, match="same target"):
+        recommend_discriminating_experiments([linear, other], [{"x": 1.0}])
+    with pytest.raises(ValueError, match="finite"):
+        recommend_discriminating_experiments(
+            [linear, _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])],
+            [{"x": float("nan")}],
+        )
