@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "burhan/discovery.py"
+      - "burhan/experiment.py"
       - "tests/test_discovery.py"
+      - "tests/test_experiment.py"
       - "benchmarks/discovery_hidden_laws.py"
       - ".github/workflows/discovery-core.yml"
   push:
-    branches: [research/burhan-law-discovery-core]
+    branches: [research/burhan-law-discovery-core, research/burhan-experiment-selection-v1]
     paths:
       - "burhan/discovery.py"
       - "tests/test_discovery.py"
@@ -32,8 +34,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
           pip install pytest
-      - name: Run discovery regression tests
-        run: python -m pytest -q tests/test_discovery.py
+      - name: Run discovery and experiment-selection regression tests
+        run: python -m pytest -q tests/test_discovery.py tests/test_experiment.py
       - name: Run hidden-law benchmark
         run: python benchmarks/discovery_hidden_laws.py --output discovery-report.json
       - name: Upload benchmark report
