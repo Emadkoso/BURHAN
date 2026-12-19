@@ -400,3 +400,11 @@
 - Persist sanitized response metadata (finish reason, message keys, token usage, and reasoning/refusal presence) without storing reasoning text or raw provider payloads.
 - Raise the causal-memory pilot per-request output cap to 512 tokens while retaining the 15,000-token total budget and 20-request hard cap.
 - Add offline regression coverage for response classification and audit metadata.
+
+
+## Unreleased — Discovery Core live Cerebras interpretation pilot
+
+- Add a bounded, manually triggered Cerebras evaluation comparing model-only judgments with judgments assisted by Discovery Core's structured expression and untouched holdout metrics.
+- Evaluate six deterministic synthetic noise/outlier regimes using hidden clean-function and holdout scoring; report accuracy, paired outcomes, causal overclaims, latency, and provider usage.
+- Cap the pilot at 12 provider requests, 15,000 conservatively reserved tokens, and 160 output tokens per request; keep API credentials in Actions secrets.
+- Add offline fake-adapter tests while explicitly distinguishing harness validation from live-model quality evidence.
