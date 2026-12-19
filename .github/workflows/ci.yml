@@ -7,12 +7,14 @@ on:
   pull_request:
     branches: [ main, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, fix/input-validation-bool-parity, fix/al-mizan-explicit-evidence-stance, stack/pr2-final-base ]
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   npc-semantic-memory-csharp:
