@@ -1,6 +1,4 @@
-## [Unreleased]
-
-## Unreleased — Paused website deployment
+## [Unreleased]\n\n## Unreleased — BURHAN Grand Challenge v1 framework\n- Coordinate the existing NPC, Agent Brain, verified-feedback, Truth Verifier, adversarial-fixture, and runtime-regression tracks under one credential-free reproducibility runner.\n- Preserve native per-track reports, execution logs, environment metadata, and SHA-256 artifact hashes; deliberately avoid an invalid composite score across unlike metrics.\n- Add a fail-closed status rule that keeps independent blind replication explicitly NOT RUN until an external evaluator supplies a sequestered holdout and publishes its commitment and results.\n\n Unreleased — Paused website deployment
 
 - Disable automatic marketing-site deployment while no website is available to publish.
 - Keep the workflow manually dispatchable, but make it a safe no-op with an explanatory message until a website deployment is intentionally restored.
