@@ -59,15 +59,20 @@ def parse_response(raw: str) -> dict[str, Any]:
 
 
 def _safe_error_diagnostic(exc: Exception, limit: int = 300) -> str:
-    """Keep actionable provider diagnostics while redacting credential-like values."""
+    """Keep actionable provider diagnostics while redacting common secret formats."""
     detail = str(exc)
+    # Handle both HTTP-header text and JSON-like quoted key/value fields.
     detail = re.sub(
-        r"(?i)(authorization\s*[:=]\s*bearer\s+)[^\s,;]+",
+        r"""(?i)(["']?authorization["']?\s*[:=]\s*["']?Bearer\s+)[^"'\s,}]+""",
         r"\1[REDACTED]", detail,
     )
     detail = re.sub(
-        r"""(?i)(api[_-]?key|access[_-]?token|secret|bearer)\s*[:=]\s*['"]?[^\s,'"}]+""",
-        r"\1=[REDACTED]", detail,
+        r"""(?i)(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|secret|password)["']?\s*[:=]\s*["']?)[^"'\s,}&]+""",
+        r"\1[REDACTED]", detail,
+    )
+    detail = re.sub(
+        r"(?i)(Bearer\s+)[A-Za-z0-9._~+/=-]{8,}",
+        r"\1[REDACTED]", detail,
     )
     detail = re.sub(r"\b(?:sk-or-v1-|sk-)[A-Za-z0-9_-]{12,}\b", "[REDACTED]", detail)
     detail = re.sub(r"\bAIza[0-9A-Za-z_-]{20,}\b", "[REDACTED]", detail)
