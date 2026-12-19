@@ -19,3 +19,6 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s research/cim -p 'test_*.py'
+
+      - name: Held-out benchmark (synthetic, exploratory)
+        run: python research/cim/benchmark.py
