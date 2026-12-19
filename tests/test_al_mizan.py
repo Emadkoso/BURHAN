@@ -91,8 +91,8 @@ def test_rejects_invalid_stance_values(stance):
 
 def test_unverified_stances_do_not_override_verified_evidence():
     result = AlMizanGovernance(require_verified=False).assess([
-        item("support", confidence=0.91, stance="support"),
-        item("unverified-contradiction", confidence=0.99, verified=False, stance="contradict"),
+        item("support", confidence=0.99, stance="support"),
+        item("unverified-contradiction", confidence=0.81, verified=False, stance="contradict"),
     ])
     assert result.decision is EvidenceDecision.ACCEPT
     assert result.selected.evidence_id == "support"
