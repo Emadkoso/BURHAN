@@ -1,3 +1,12 @@
+## Unreleased — External Tennessee Eastman Process evaluation
+
+- Add a reproducible external-benchmark harness for the classic 52-variable Tennessee Eastman Process reference trajectories.
+- Estimate scaling and a lag-one association graph from normal training data only; calibrate alert thresholds on a separate normal-only training segment.
+- Evaluate all 21 fault scenarios and a held-out normal trajectory against a raw standardized-deviation baseline, without test-set tuning.
+- Evaluate two previously documented CIM parameter candidates independently; do not select a winner from test outcomes.
+- Download pinned public reference files only in CI and publish checksums plus a sanitized metrics report; do not commit or redistribute raw dataset files.
+- Explicitly classify TEP as simulated process data, not real plant telemetry, and avoid causal or industrial-readiness claims.
+
 ## Unreleased — Randomized-topology CIM propagation stress
 
 - Add a fixed-seed evaluation over randomized eight-node directed acyclic graphs, including cascades, reversed/no-path controls, isolated sources, sink disturbances, disconnected components, and simultaneous independent sources.
