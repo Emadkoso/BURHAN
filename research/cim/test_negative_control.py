@@ -16,17 +16,29 @@ class NegativeControlTests(unittest.TestCase):
         self.assertGreater(EVENT_RATE, 0.0)
         self.assertLess(EVENT_RATE, 0.1)
 
-    def test_event_sequence_is_independent_of_observation_seed_stream(self):
-        obs_a, reset_a, _ = episode(77)
-        obs_b, reset_b, _ = episode(78)
+    def test_observation_and_event_prng_streams_are_disjoint(self):
+        obs_a, resets_a, events_a = episode(77, event_seed=500)
+        obs_b, resets_b, events_b = episode(78, event_seed=500)
         self.assertNotEqual(obs_a, obs_b)
-        self.assertEqual(reset_a, reset_b)
+        self.assertEqual(events_a, events_b)
+        self.assertEqual(resets_a, resets_b)
+
+        obs_c, resets_c, events_c = episode(77, event_seed=501)
+        self.assertEqual(obs_a, obs_c)
+        self.assertEqual(resets_a, resets_c)
+        self.assertNotEqual(events_a, events_c)
 
     def test_next_step_dataset_alignment(self):
         groups = dataset([100], 1)
         x, y = groups[0]
         self.assertEqual(len(x), len(y))
         self.assertEqual(len(y), 176)
+
+    def test_dataset_honors_requested_episode_length(self):
+        groups = dataset([100], 1, steps=30)
+        x, y = groups[0]
+        self.assertEqual(len(x), len(y))
+        self.assertEqual(len(y), 26)
 
 
 if __name__ == "__main__":
