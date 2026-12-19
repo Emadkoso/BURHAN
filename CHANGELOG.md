@@ -1,3 +1,9 @@
+## Unreleased — CIM rare-event generator correction
+
+- Replace the high-prevalence stress generator with sparse observable precursors, delayed latent impulses, and one-step downstream load propagation.
+- Add deterministic regression checks for event prevalence at all evaluated horizons to prevent degenerate all-positive AP results.
+- Keep the CIM equation and parameters frozen; benchmark outcomes remain exploratory.
+
 ## Unreleased — CIM experimental reconstruction
 
 - Add signed synchronous CIM reference dynamics, contraction bound and externally reset memory.
