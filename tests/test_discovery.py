@@ -114,7 +114,7 @@ def test_active_experiment_selection_prefers_maximum_model_disagreement():
     from burhan.experiment_selection import recommend_discriminating_experiments
 
     linear = _law([LawTerm((("x", 1),))], [0.0, 1.0])
-    quadratic = _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])
+    quadratic = _law([LawTerm((("x", 2),))], [0.0, 1.0])
     result = recommend_discriminating_experiments(
         [linear, quadratic], [{"x": 0.0}, {"x": 1.0}, {"x": 2.0}, {"x": 3.0}],
         top_k=2,
@@ -130,7 +130,7 @@ def test_active_experiment_ranking_is_independent_of_candidate_order():
 
     models = [
         _law([LawTerm((("x", 1),))], [0.0, 1.0]),
-        _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0]),
+        _law([LawTerm((("x", 2),))], [0.0, 1.0]),
     ]
     candidates = [{"x": -2.0}, {"x": 0.0}, {"x": 2.0}]
     first = recommend_discriminating_experiments(models, candidates)
@@ -145,12 +145,12 @@ def test_active_experiment_selection_rejects_incompatible_models_and_bad_inputs(
     linear = _law([LawTerm((("x", 1),))], [0.0, 1.0])
     with pytest.raises(ValueError, match="at least two"):
         recommend_discriminating_experiments([linear], [{"x": 1.0}])
-    other = _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])
+    other = _law([LawTerm((("x", 2),))], [0.0, 1.0])
     other = type(other)(**{**other.__dict__, "target": "z"})
     with pytest.raises(ValueError, match="same target"):
         recommend_discriminating_experiments([linear, other], [{"x": 1.0}])
     with pytest.raises(ValueError, match="finite"):
         recommend_discriminating_experiments(
-            [linear, _law([LawTerm((("x", 2),))], [0.0, 0.0, 1.0])],
+            [linear, _law([LawTerm((("x", 2),))], [0.0, 1.0])],
             [{"x": float("nan")}],
         )
