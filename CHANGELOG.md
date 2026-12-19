@@ -1,3 +1,10 @@
+## Unreleased — CIM Agent Brain candidate specificity
+
+- Require a measurable cross-component contribution before labeling a component as a propagation candidate; self-decay alone is no longer sufficient.
+- Add deterministic controls for no-edge, reversed-edge, independent downstream events, and self-decay, alongside a positive forward-cascade control.
+- Run the candidate-specificity tests and report in the Cerebras probe workflow.
+- Keep the CIM recurrence and frozen research parameters unchanged.
+
 ## Unreleased — Experimental CIM Agent Brain bridge
 
 - Add an optional, read-only CIM propagation monitor exposed as an allowlisted UniversalAgentBrain tool.
