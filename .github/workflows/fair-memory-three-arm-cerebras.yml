@@ -1,0 +1,82 @@
+name: BURHAN Cerebras Three-Arm Evaluation
+
+on:
+  push:
+    branches: [ eval/cerebras-clean ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: burhan-cerebras-quick-evaluation
+  cancel-in-progress: false
+
+jobs:
+  cerebras-memory-live:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: eval/cerebras-clean
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install BURHAN
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+      - name: Compile benchmark before provider calls
+        run: python -m py_compile benchmarks/fair_memory_three_arm_live.py
+      - name: Verify Cerebras secret is configured
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        run: |
+          test -n "$CEREBRAS_API_KEY" || {
+            echo "::error::CEREBRAS_API_KEY repository secret is missing or unavailable."
+            exit 1
+          }
+      - name: Preflight Cerebras API with one minimal request
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base = "https://api.cerebras.ai/v1"
+          headers = {"Authorization": "Bearer " + os.environ["CEREBRAS_API_KEY"], "Content-Type": "application/json"}
+          req = urllib.request.Request(
+              base + "/chat/completions",
+              data=json.dumps({
+                  "model": "gpt-oss-120b",
+                  "messages": [{"role": "user", "content": "Reply with exactly: CEREBRAS_OK"}],
+                  "max_tokens": 20,
+                  "temperature": 0
+              }).encode(),
+              headers=headers,
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  payload = json.loads(response.read().decode())
+                  print("Cerebras preflight: HTTP", response.status)
+                  print("Model reply:", payload["choices"][0]["message"]["content"])
+          except urllib.error.HTTPError as exc:
+              body = exc.read().decode(errors="replace")[:1200]
+              raise SystemExit(f"Cerebras preflight failed: HTTP {exc.code}; body={body}")
+          PY
+      - name: Run 15-task three-arm evaluation on Cerebras
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          BURHAN_BASE_URL: https://api.cerebras.ai/v1
+          BURHAN_MODEL: gpt-oss-120b
+        run: |
+          python benchmarks/fair_memory_three_arm_live.py --api-key-env CEREBRAS_API_KEY --seed 20261219 --task-count 15 --request-delay 0.15 --output cerebras-fair-memory-results.json
+      - name: Upload task-level results and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-cerebras-three-arm-${{ github.sha }}
+          path: cerebras-fair-memory-results.json
+          if-no-files-found: warn
+          retention-days: 30
