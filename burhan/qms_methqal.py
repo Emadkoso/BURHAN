@@ -6,7 +6,7 @@ Inputs are caller-standardized signed deviations, not raw sensor values.
 from __future__ import annotations
 
 from math import isfinite, sqrt
-from typing import Any, Dict, Mapping, Sequence
+from typing import Any, Dict, Mapping, Optional, Sequence
 
 
 class QMSMethqal:
@@ -89,7 +89,7 @@ class QMSMethqal:
         self._tick = 0
 
     @staticmethod
-    def _read_vector(values: Mapping[str, float] | None, names: tuple[str, ...], label: str) -> list[float]:
+    def _read_vector(values: Optional[Mapping[str, float]], names: tuple[str, ...], label: str) -> list[float]:
         if values is None or not isinstance(values, Mapping) or set(values) != set(names):
             raise ValueError("%s must provide exactly one value per component" % label)
         try:
@@ -104,7 +104,7 @@ class QMSMethqal:
         self,
         deviations: Mapping[str, float],
         *,
-        external: Mapping[str, float] | None = None,
+        external: Optional[Mapping[str, float]] = None,
         reset: bool = False,
     ) -> Dict[str, Any]:
         """Consume one tick of standardized deviations and return readouts."""
