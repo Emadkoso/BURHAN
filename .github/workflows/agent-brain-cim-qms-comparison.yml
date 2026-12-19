@@ -1,0 +1,76 @@
+name: Agent Brain Baseline CIM QMS Comparison
+
+on:
+  pull_request:
+    branches: [main, feat/qms-methqal-agent-brain]
+  workflow_dispatch:
+    inputs:
+      confirm_live_run:
+        description: "Authorize a bounded live-model run (27 trials at 3 repetitions; up to 108 model requests worst case)"
+        required: true
+        default: false
+        type: boolean
+      model:
+        description: "Exact OpenRouter model slug"
+        required: true
+        default: "qwen/qwen3-8b"
+        type: string
+      repetitions:
+        description: "Matched repetitions per episode and arm (1-10)"
+        required: true
+        default: "3"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  offline-tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7.0"
+      - name: Run comparison harness tests
+        run: python -m pytest -q tests/test_agent_brain_cim_qms_comparison.py tests/test_qms_methqal_monitor.py
+
+  live-comparison:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_live_run == true }}
+    needs: offline-tests
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Run paired comparison
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENAI_BASE_URL: https://openrouter.ai/api/v1
+          OPENAI_MODEL: ${{ inputs.model }}
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "Missing Actions secret OPENROUTER_API_KEY"; exit 1; }
+          python benchmarks/agent_brain_cim_qms_comparison.py \
+            --confirm-live-run \
+            --model "$OPENAI_MODEL" \
+            --repetitions "${{ inputs.repetitions }}" \
+            --output agent-brain-cim-qms-comparison.json
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-brain-cim-qms-comparison
+          path: agent-brain-cim-qms-comparison.json
+          if-no-files-found: warn
+          retention-days: 30
