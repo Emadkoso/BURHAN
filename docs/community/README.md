@@ -1,6 +1,6 @@
 # BURHAN Engine Integration Guides
 
-BURHAN (formerly SENTIENCE) includes integration code and demonstrations for Unity and Godot. Legacy source paths and API identifiers may still use `sentience`.
+BURHAN (formerly BURHAN) includes integration code and demonstrations for Unity and Godot. Legacy source paths and API identifiers may still use `burhan`.
 
 ## Integration status
 

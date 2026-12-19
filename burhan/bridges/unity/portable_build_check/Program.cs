@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Sentience.CognitiveAI;
-using Sentience.CognitiveAI.Integration;
-using Sentience.CognitiveAI.Native;
+using Burhan.CognitiveAI;
+using Burhan.CognitiveAI.Integration;
+using Burhan.CognitiveAI.Native;
 
 internal static class Program
 {
@@ -96,33 +96,33 @@ internal static class Program
 
     private static void CheckPendingDecisionRegistry()
     {
-        SentiencePendingDecisionRegistry registry =
-            new SentiencePendingDecisionRegistry();
-        SentienceDecisionId first = new SentienceDecisionId { high = 91, low = 1 };
-        SentienceDecisionId second = new SentienceDecisionId { high = 91, low = 2 };
+        BurhanPendingDecisionRegistry registry =
+            new BurhanPendingDecisionRegistry();
+        BurhanDecisionId first = new BurhanDecisionId { high = 91, low = 1 };
+        BurhanDecisionId second = new BurhanDecisionId { high = 91, low = 2 };
         Require(registry.RegisterIssued(first, 1), "First pending decision was not registered.");
         Require(registry.RegisterIssued(second, 2), "Second pending decision was not registered.");
         Require(registry.TrySetCancelRequested(first),
             "Pending cancellation did not update registry.");
         Require(registry.TryResolveTerminal(
-                    first, SentienceAdapterFeedbackStatus.Completed),
+                    first, BurhanAdapterFeedbackStatus.Completed),
             "Late completion after cancellation was not resolved.");
         Require(!registry.Contains(first), "Completed decision remained pending.");
         Require(!registry.TryResolveTerminal(
-                    first, SentienceAdapterFeedbackStatus.Failed),
+                    first, BurhanAdapterFeedbackStatus.Failed),
             "Duplicate terminal feedback resolved an unknown decision.");
 
         Require(registry.TryResolveAccepted(second),
             "Accepted decision did not update pending registry.");
         Require(registry.TryResolveTerminal(
-                    second, SentienceAdapterFeedbackStatus.Interrupted),
+                    second, BurhanAdapterFeedbackStatus.Interrupted),
             "Interrupted decision did not clear pending registry.");
         Require(registry.Count == 0, "Pending registry did not reach a closed state.");
 
-        SentienceDecisionId destroyOne = new SentienceDecisionId { high = 92, low = 1 };
+        BurhanDecisionId destroyOne = new BurhanDecisionId { high = 92, low = 1 };
         Require(registry.RegisterIssued(destroyOne, 3),
             "Shutdown test decision was not registered.");
-        SentiencePendingDecision[] unresolved = registry.ResolveAllForShutdown();
+        BurhanPendingDecision[] unresolved = registry.ResolveAllForShutdown();
         Require(unresolved.Length == 1 &&
                 unresolved[0].DecisionId.Equals(destroyOne),
             "Shutdown did not return the unresolved decision.");
@@ -131,57 +131,57 @@ internal static class Program
 
     private static void CheckUniversalAdapterInterop()
     {
-        Require(Marshal.SizeOf(typeof(SentienceAdapterConfig)) == 48,
+        Require(Marshal.SizeOf(typeof(BurhanAdapterConfig)) == 48,
             "Adapter config layout must match the C ABI.");
-        Require(Marshal.SizeOf(typeof(SentienceAdapterObservation)) == 88,
+        Require(Marshal.SizeOf(typeof(BurhanAdapterObservation)) == 88,
             "Adapter observation layout must match the C ABI.");
-        Require(Marshal.SizeOf(typeof(SentienceAdapterDecision)) == 96,
+        Require(Marshal.SizeOf(typeof(BurhanAdapterDecision)) == 96,
             "Adapter decision layout must match the C ABI.");
-        Require(Marshal.SizeOf(typeof(SentienceAdapterFeedback)) == 32,
+        Require(Marshal.SizeOf(typeof(BurhanAdapterFeedback)) == 32,
             "Adapter feedback layout must match the C ABI.");
 
-        SentienceBudgetConfig budget = SentienceNative.sentience_default_config();
-        SentienceAdapterConfig config =
-            SentienceAdapterConfig.Create(42, 100.0f, budget);
-        SentienceUniversalAdapter adapter;
-        SentienceAdapterStatus status;
+        BurhanBudgetConfig budget = BurhanNative.burhan_default_config();
+        BurhanAdapterConfig config =
+            BurhanAdapterConfig.Create(42, 100.0f, budget);
+        BurhanUniversalAdapter adapter;
+        BurhanAdapterStatus status;
         string error;
-        Require(SentienceUniversalAdapter.TryCreate(
+        Require(BurhanUniversalAdapter.TryCreate(
                 config, out adapter, out status, out error),
             "Could not load adapter ABI: " + status + " " + error);
 
         try
         {
-            var world = new SentienceObservationInput
+            var world = new BurhanObservationInput
             {
                 step = 1,
                 energy = 100.0f,
                 max_energy = 100.0f
             };
-            Require(adapter.Observe(1, world, null, false, default(SentienceDecisionId)) ==
-                    SentienceAdapterStatus.Ok,
+            Require(adapter.Observe(1, world, null, false, default(BurhanDecisionId)) ==
+                    BurhanAdapterStatus.Ok,
                 "Adapter rejected a valid observation.");
 
-            SentienceAdapterDecision decision;
-            Require(adapter.Decide(out decision) == SentienceAdapterStatus.Ok,
+            BurhanAdapterDecision decision;
+            Require(adapter.Decide(out decision) == BurhanAdapterStatus.Ok,
                 "Adapter failed to return a decision.");
-            Require(adapter.RequestCancel(decision.decision_id) == SentienceAdapterStatus.Ok,
+            Require(adapter.RequestCancel(decision.decision_id) == BurhanAdapterStatus.Ok,
                 "Adapter failed to register a cancellation request.");
             Require(adapter.ReportFeedback(
                     decision.decision_id,
-                    SentienceAdapterFeedbackStatus.Completed) == SentienceAdapterStatus.Ok,
+                    BurhanAdapterFeedbackStatus.Completed) == BurhanAdapterStatus.Ok,
                 "Adapter failed to record actual completion after cancellation.");
 
             byte[] state;
-            Require(adapter.Save(out state) == SentienceAdapterStatus.Ok && state.Length > 0,
+            Require(adapter.Save(out state) == BurhanAdapterStatus.Ok && state.Length > 0,
                 "Adapter failed to save cognitive state.");
-            SentienceUniversalAdapter restored;
-            Require(SentienceUniversalAdapter.TryLoad(state, out restored, out status),
+            BurhanUniversalAdapter restored;
+            Require(BurhanUniversalAdapter.TryLoad(state, out restored, out status),
                 "Adapter failed to restore state: " + status);
             try
             {
                 byte[] restoredState;
-                Require(restored.Save(out restoredState) == SentienceAdapterStatus.Ok,
+                Require(restored.Save(out restoredState) == BurhanAdapterStatus.Ok,
                     "Restored adapter could not be saved.");
                 Require(state.Length == restoredState.Length,
                     "Round-trip state size changed.");
@@ -201,7 +201,7 @@ internal static class Program
 
     private static void CheckNativeUnavailableFallback()
     {
-        SentienceBudgetConfig defaults = SentienceNative.CreateDefaultBudgetConfig();
+        BurhanBudgetConfig defaults = BurhanNative.CreateDefaultBudgetConfig();
         Require(defaults.max_nodes_expanded_per_tick == 200 &&
                 defaults.max_belief_updates_per_tick == 50 &&
                 defaults.max_belief_size == 10000 &&
@@ -210,12 +210,12 @@ internal static class Program
                 defaults.lite_mode == 0,
             "Managed fallback budget must match the documented native defaults.");
 
-        SentienceAdapterConfig config = SentienceAdapterConfig.Create(
+        BurhanAdapterConfig config = BurhanAdapterConfig.Create(
             1, 100.0f, defaults);
-        SentienceUniversalAdapter adapter;
-        SentienceAdapterStatus status;
+        BurhanUniversalAdapter adapter;
+        BurhanAdapterStatus status;
         string error;
-        bool created = SentienceUniversalAdapter.TryCreate(
+        bool created = BurhanUniversalAdapter.TryCreate(
             config, out adapter, out status, out error);
         Require(!created && adapter == null && !string.IsNullOrEmpty(error),
             "Missing native adapter must be reported without creating a fake handle.");

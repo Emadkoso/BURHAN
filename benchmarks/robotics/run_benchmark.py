@@ -10,12 +10,12 @@ START=(2,2)
 GOALS=((4,10),(20,2),(20,10))
 SEEDS=range(30)
 SCENARIOS=("static","dynamic_aisle_closure","repeated_aisle_closure","spoofed_stale_occupancy")
-SYSTEMS=("astar","dijkstra","dstar_lite","dstar_lite_trust","sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust","oracle")
+SYSTEMS=("astar","dijkstra","dstar_lite","dstar_lite_trust","burhan_native","burhan_no_memory","burhan_no_trust","burhan_no_memory_no_trust","oracle")
 
 def systems_for(scenario):
     if scenario == "spoofed_stale_occupancy":
-        return ("dstar_lite_trust","sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust","oracle")
-    return ("astar","dijkstra","dstar_lite","sentience_native")
+        return ("dstar_lite_trust","burhan_native","burhan_no_memory","burhan_no_trust","burhan_no_memory_no_trust","oracle")
+    return ("astar","dijkstra","dstar_lite","burhan_native")
 LIMIT=900
 
 def warehouse(seed):
@@ -76,11 +76,11 @@ def episode(system,seed,scenario):
         oracle+=len(p)-1; cur=goal
     from burhan.native_bridge import NativeNPCBrain
     from burhan.types import BudgetConfig
-    enable_memory=system not in ("sentience_no_memory","sentience_no_memory_no_trust")
-    enable_trust=system not in ("sentience_no_trust","sentience_no_memory_no_trust")
+    enable_memory=system not in ("burhan_no_memory","burhan_no_memory_no_trust")
+    enable_trust=system not in ("burhan_no_trust","burhan_no_memory_no_trust")
     native_budget=BudgetConfig(max_belief_updates_per_tick=W*H,max_belief_size=10000,max_nodes_expanded_per_tick=2000,enable_memory=enable_memory,enable_trust=enable_trust)
-    is_sentience=system.startswith("sentience_")
-    brain=NativeNPCBrain(seed=seed,budget=native_budget) if is_sentience else None
+    is_burhan=system.startswith("burhan_")
+    brain=NativeNPCBrain(seed=seed,budget=native_budget) if is_burhan else None
     pos=START; gi=tick=length=blocked_n=stalls=replans=0
     times=[]; native_ticks=[]; integration_ms=[]; native_nodes=[]; blocked_events=[]; failure=None
     ds=None; pending_ms=0.0; last_event="none"; trust_score=0.35
@@ -124,7 +124,7 @@ def episode(system,seed,scenario):
             else:
                 nxt,native_cmd,wrapper_ms=native_step(brain,pos,goal,blocked,tick,scenario,last_event)
                 native_ticks.append(float(native_cmd.tick_time_ms)); integration_ms.append(max(0.0,wrapper_ms-float(native_cmd.tick_time_ms))); native_nodes.append(int(native_cmd.nodes_expanded))
-            elapsed=wrapper_ms if system.startswith("sentience_") else (time.perf_counter_ns()-t)/1e6
+            elapsed=wrapper_ms if system.startswith("burhan_") else (time.perf_counter_ns()-t)/1e6
             if system in ("dstar_lite","dstar_lite_trust"):
                 elapsed+=pending_ms; pending_ms=0.0
             times.append(elapsed)
@@ -136,7 +136,7 @@ def episode(system,seed,scenario):
                 stalls+=1
             elif nxt in blocked or abs(nxt[0]-pos[0])+abs(nxt[1]-pos[1])!=1:
                 blocked_n+=1; stalls+=1
-                if system.startswith("sentience_") and len(blocked_events)<30:
+                if system.startswith("burhan_") and len(blocked_events)<30:
                     blocked_events.append({"tick":tick,"position":pos,"goal":goal,"proposed":nxt,
                         "action":str(native_cmd.action),"target":native_cmd.target,
                         "algorithm":native_cmd.algorithm_used,"nodes_expanded":native_cmd.nodes_expanded})
@@ -148,7 +148,7 @@ def episode(system,seed,scenario):
                 failure="repeated_no_progress"; break
         ok=gi==len(goals)
         if not ok and failure is None: failure="action_budget_exhausted"
-        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"trust_score_final":trust_score if system=="dstar_lite_trust" else (brain.get_source_trust("warehouse_beacon") if scenario=="spoofed_stale_occupancy" and system=="sentience_native" else None),
+        return {"system":system,"scenario":scenario,"seed":seed,"success":ok,"trust_score_final":trust_score if system=="dstar_lite_trust" else (brain.get_source_trust("warehouse_beacon") if scenario=="spoofed_stale_occupancy" and system=="burhan_native" else None),
             "failure_reason":failure,"actions":tick,"path_length":length,
             "oracle_path_cost":oracle,"suboptimality_ratio":length/oracle if ok and oracle else None,
             "collision_count":0,"blocked_action_count":blocked_n,"blocked_action_events":blocked_events,
@@ -168,7 +168,7 @@ def episode(system,seed,scenario):
         if brain is not None: del brain
 
 def paired_success_ci(rows, baseline, scenario):
-    sent={r["seed"]:bool(r["success"]) for r in rows if r["system"]=="sentience_native" and r["scenario"]==scenario}
+    sent={r["seed"]:bool(r["success"]) for r in rows if r["system"]=="burhan_native" and r["scenario"]==scenario}
     base={r["seed"]:bool(r["success"]) for r in rows if r["system"]==baseline and r["scenario"]==scenario}
     diffs=[int(sent[s])-int(base[s]) for s in sorted(set(sent)&set(base))]
     if not diffs:return None
@@ -179,7 +179,7 @@ def paired_success_ci(rows, baseline, scenario):
     return (sum(diffs)/len(diffs),pct(boot,.025),pct(boot,.975))
 
 def main():
-    lib=ROOT/"burhan/core/native/build/libsentience_core.so"
+    lib=ROOT/"burhan/core/native/build/libburhan_core.so"
     if not lib.is_file(): raise SystemExit(f"Native library missing: {lib}")
     started=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())
     try: commit=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
@@ -202,7 +202,7 @@ def main():
             for seed in SEEDS:
                 for system in systems_for(sc):
                     r=episode(system,seed,sc); rows.append(r); f.write(json.dumps(r,sort_keys=True)+"\n"); f.flush()
-    lines=["# SENTIENCE Robotics Benchmark v1.1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
+    lines=["# BURHAN Robotics Benchmark v1.1 — Results","","Deterministic grid simulation only; not physical-robot validation.","",f"Environment: {json.dumps(env,sort_keys=True)}","","| System | Scenario | Success | Mean ms | p95 ms | p99 ms | Mean path/Oracle | Blocked actions |","|---|---|---:|---:|---:|---:|---:|---:|"]
     for system in SYSTEMS:
         for sc in SCENARIOS:
             g=[r for r in rows if r["system"]==system and r["scenario"]==sc]
@@ -224,16 +224,16 @@ def main():
             fmt=lambda value: "n/a" if value is None else f"{value:.4f}"
             cells=[fmt(average(key)) for key in ("latency_mean_ms","latency_sd_ms","latency_p50_ms","latency_p95_ms","latency_p99_ms","native_tick_mean_ms","native_tick_sd_ms","native_tick_p50_ms","native_tick_p95_ms","native_tick_p99_ms","integration_overhead_estimate_mean_ms","integration_overhead_estimate_sd_ms","integration_overhead_estimate_p50_ms","integration_overhead_estimate_p95_ms","integration_overhead_estimate_p99_ms")]
             lines.append("| " + system + " | " + sc + " | " + " | ".join(cells) + " |")
-    lines += ["","## Paired task-success differences vs SENTIENCE",""]
+    lines += ["","## Paired task-success differences vs BURHAN",""]
     for sc in SCENARIOS:
         baselines=("dstar_lite_trust",) if sc=="spoofed_stale_occupancy" else ("astar","dijkstra","dstar_lite")
         for baseline in baselines:
             ci=paired_success_ci(rows,baseline,sc)
-            if ci is not None: lines.append(f"- {sc}, SENTIENCE minus {baseline}: {ci[0]*100:.1f} percentage points (paired bootstrap 95% CI {ci[1]*100:.1f} to {ci[2]*100:.1f}; 5,000 resamples, seed 20261218).")
+            if ci is not None: lines.append(f"- {sc}, BURHAN minus {baseline}: {ci[0]*100:.1f} percentage points (paired bootstrap 95% CI {ci[1]*100:.1f} to {ci[2]*100:.1f}; 5,000 resamples, seed 20261218).")
     lines += ["","## 2x2 ablation study — spoofed/stale occupancy","",
         "| Variant | Success | Blocked actions | Mean path/Oracle | Final source trust |",
         "|---|---:|---:|---:|---:|"]
-    ablation_names=("sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust")
+    ablation_names=("burhan_native","burhan_no_memory","burhan_no_trust","burhan_no_memory_no_trust")
     ablation_summary=[]
     for variant in ablation_names:
         g=[r for r in rows if r["system"]==variant and r["scenario"]=="spoofed_stale_occupancy"]
@@ -250,14 +250,14 @@ def main():
         lines.append("- Interpretation: this single spoofed-occupancy scenario shows no measurable difference in task success or blocked-action count across the 2×2 ablation. The fail-closed unknown-cell policy is sufficient for this case; incremental benefit from map memory or source trust is not established here.")
     else:
         lines.append("- Interpretation: inspect the four variant rows above; do not attribute any difference to a component without considering the paired seed-level outcomes.")
-    lines += ["","## Where SENTIENCE Lost",""]
+    lines += ["","## Where BURHAN Lost",""]
     for sc in SCENARIOS:
-        variants=("sentience_native","sentience_no_memory","sentience_no_trust","sentience_no_memory_no_trust") if sc=="spoofed_stale_occupancy" else ("sentience_native",)
+        variants=("burhan_native","burhan_no_memory","burhan_no_trust","burhan_no_memory_no_trust") if sc=="spoofed_stale_occupancy" else ("burhan_native",)
         for variant in variants:
             g=[r for r in rows if r["system"]==variant and r["scenario"]==sc]
             bad=[r for r in g if not r["success"]]
             lines.append(f"- {sc} / {variant}: {len(bad)}/{len(g)} failures. "+(", ".join(f"seed {r['seed']} ({r['failure_reason']})" for r in bad) if bad else "No failures in this sample."))
-    lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- Spoofed/stale occupancy is a deterministic grid abstraction: one source is calibrated by a directly confirmed claim, then issues one false-open claim; it is not a physical radio/beacon model.","- D* Lite + Simple Trust uses an explicit fixed heuristic (prior 0.35, +0.12 on direct confirmation, -0.25 on contradiction, acceptance threshold 0.45); it is a reference baseline, not a production trust algorithm.","- Native 2x2 ablations independently toggle retained map memory and source-trust processing; lite_mode is not used for these ablations.","- SENTIENCE wrapper latency includes Python-to-ctypes marshaling; native tick time is separate. Python planner times are not a same-language comparison to C++ native tick times.","- Unknown, forgotten, or low-confidence claimed cells are non-traversable. The separate direct-obstacle cache is not consolidated; this is a software invariant, not physical collision prevention.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
+    lines += ["","## Limitations","- Four-connected warehouse grid; no continuous motion, localization, sensor physics, braking, or physical collision validation.","- Oracle knows all scheduled closures in advance and is a lower-bound reference, not an equal-information competitor.","- Peak RSS is process-wide, not attributed to an individual planner.","- Spoofed/stale occupancy is a deterministic grid abstraction: one source is calibrated by a directly confirmed claim, then issues one false-open claim; it is not a physical radio/beacon model.","- D* Lite + Simple Trust uses an explicit fixed heuristic (prior 0.35, +0.12 on direct confirmation, -0.25 on contradiction, acceptance threshold 0.45); it is a reference baseline, not a production trust algorithm.","- Native 2x2 ablations independently toggle retained map memory and source-trust processing; lite_mode is not used for these ablations.","- BURHAN wrapper latency includes Python-to-ctypes marshaling; native tick time is separate. Python planner times are not a same-language comparison to C++ native tick times.","- Unknown, forgotten, or low-confidence claimed cells are non-traversable. The separate direct-obstacle cache is not consolidated; this is a software invariant, not physical collision prevention.","- ROS 2/Nav2, Gazebo, multi-robot coordination, and hardware are not tested.",""]
     try:
         import resource
         env["peak_rss_bytes_process_scope"]=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss*(1 if sys.platform=="darwin" else 1024)

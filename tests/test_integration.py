@@ -1,7 +1,7 @@
-"""Integration and Anti-Cheat tests for SENTIENCE SDK."""
+"""Integration and Anti-Cheat tests for BURHAN SDK."""
 
 from benchmarks.baselines.astar_belief_only import AStarBeliefOnlyAgent
-from benchmarks.baselines.sentience_full import SentienceFullAgent
+from benchmarks.baselines.burhan_full import BurhanFullAgent
 from benchmarks.environments.base import GridWorld
 from benchmarks.environments.deception import make_env as make_deception_env
 from benchmarks.metrics import run_episode
@@ -36,7 +36,7 @@ def test_no_hidden_map_leakage_into_astar():
 
 
 def test_budget_parity_with_baseline():
-    s = SentienceFullAgent(seed=0, max_nodes=200)
+    s = BurhanFullAgent(seed=0, max_nodes=200)
     b = AStarBeliefOnlyAgent(seed=0, max_nodes=200)
     assert s.brain.budget.max_nodes_expanded_per_tick == 200
     assert b.budget.max_nodes_expanded_per_tick == 200
@@ -56,8 +56,8 @@ def test_goal_completion_not_triggered_by_proximity():
 def test_deterministic_seed_reproducibility():
     e1 = make_deception_env(seed=7)
     e2 = make_deception_env(seed=7)
-    a1 = SentienceFullAgent(seed=7, max_energy=e1.max_energy)
-    a2 = SentienceFullAgent(seed=7, max_energy=e2.max_energy)
+    a1 = BurhanFullAgent(seed=7, max_energy=e1.max_energy)
+    a2 = BurhanFullAgent(seed=7, max_energy=e2.max_energy)
     r1 = run_episode(e1, a1, max_steps=150)
     r2 = run_episode(e2, a2, max_steps=150)
     assert r1.steps == r2.steps
@@ -67,7 +67,7 @@ def test_deterministic_seed_reproducibility():
 
 def test_autonomous_multi_hop_key_door_goal():
     env = make_multi_hop_env(seed=0)
-    agent = SentienceFullAgent(seed=0, max_energy=env.max_energy)
+    agent = BurhanFullAgent(seed=0, max_energy=env.max_energy)
     res = run_episode(env, agent, max_steps=300)
     assert res.goal_completed is True
     assert env.has_key is True
@@ -75,7 +75,7 @@ def test_autonomous_multi_hop_key_door_goal():
 
 def test_autonomous_u_trap_escape():
     env = make_stuck_recovery_env(seed=0)
-    agent = SentienceFullAgent(seed=0, max_energy=env.max_energy)
+    agent = BurhanFullAgent(seed=0, max_energy=env.max_energy)
     res = run_episode(env, agent, max_steps=250)
     assert res.goal_completed is True
 

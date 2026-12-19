@@ -1,7 +1,7 @@
 # BURHAN Project Status and Evidence Baseline
 
 **Documentation baseline:** 2026-12-18  
-**Product identity:** BURHAN (formerly SENTIENCE; legacy package, namespace, and source paths may still use `sentience`).  
+**Product identity:** BURHAN (formerly BURHAN; legacy package, namespace, and source paths may still use `burhan`).  
 **Canonical branch:** `main`  
 **Current release:** [v2.0.0](https://github.com/Emadkoso/BURHAN/releases/tag/v2.0.0)  
 **Latest verified main baseline available to this documentation update:** `e049d279d3bed9111c7efc54a9ae90526030d0b8` (merge of PR #140).  

@@ -11,7 +11,7 @@ pip install .
 Create a deterministic local Brain and inspect its decision:
 
 ```python
-from sentience import Brain
+from burhan import Brain
 
 brain = Brain(personality="cautious guard")
 brain.observe("a player approaches with a sword drawn")
@@ -27,7 +27,7 @@ handed to your application; it does not move a game character. The audit trail
 is ordered and contains no timestamps, so the same input produces the same
 decision.
 
-Run the interactive terminal demo with `python -m sentience.demo`.
+Run the interactive terminal demo with `python -m burhan.demo`.
 
 ## العربية
 
@@ -40,7 +40,7 @@ pip install .
 أنشئ عقلًا محليًا وحتميًا وافحص قراره:
 
 ```python
-from sentience import Brain
+from burhan import Brain
 
 brain = Brain(personality="cautious guard")
 brain.observe("a player approaches with a sword drawn")
@@ -54,4 +54,4 @@ print(brain.audit_trail())
 `think()` الفعل والثقة والتفسير والأدلة. تسجل `act()` تسليم القرار إلى
 تطبيقك ولا تحرك شخصية اللعبة. سجل التدقيق مرتب ولا يحتوي طوابع زمنية، لذلك
 يعطي الإدخال نفسه القرار نفسه. شغّل العرض التفاعلي بواسطة
-`python -m sentience.demo`.
+`python -m burhan.demo`.

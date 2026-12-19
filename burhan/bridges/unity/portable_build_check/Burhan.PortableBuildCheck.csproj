@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.1;net8.0</TargetFrameworks>
+    <OutputType Condition="'$(TargetFramework)' == 'net8.0'">Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../BurhanCognitiveAI/Runtime/Core/*.cs" />
+    <Compile Remove="../BurhanCognitiveAI/Runtime/Core/MovementExecutor.cs" />
+    <Compile Include="../BurhanCognitiveAI/Runtime/Native/BurhanNativeInterop.cs" />
+    <Compile Include="../BurhanCognitiveAI/Runtime/Native/BurhanAdapterInterop.cs" />
+    <Compile Include="../BurhanCognitiveAI/Runtime/Integration/*.cs" />
+    <Compile Include="Program.cs" Condition="'$(TargetFramework)' == 'net8.0'" />
+  </ItemGroup>
+</Project>

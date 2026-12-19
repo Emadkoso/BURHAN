@@ -39,7 +39,7 @@ def test_conservative_baseline_never_moves_into_unknown_space():
 
 
 def test_seed_episode_is_reproducible_for_both_systems():
-    for system in ("sentience", "conservative_astar"):
+    for system in ("burhan", "conservative_astar"):
         first = run_episode(4, system)
         second = run_episode(4, system)
         for key in ("success", "actual_steps", "hazard_violations", "blocked_attempts"):

@@ -1,11 +1,11 @@
-# SENTIENCE Universal Cognitive Engine
+# BURHAN Universal Cognitive Engine
 
 **Status: target architecture / implementation not yet unified.**
 **Change policy:** additive migration; preserve existing NPC, Agent, and native ABI behavior until parity tests pass.
 
 ## Product objective
 
-SENTIENCE is intended to become one installable cognitive runtime that can be attached to different kinds of entities: game NPCs, software agents, ground robots, aerial systems, and later other domains.
+BURHAN is intended to become one installable cognitive runtime that can be attached to different kinds of entities: game NPCs, software agents, ground robots, aerial systems, and later other domains.
 
 "One engine" means one shared cognitive lifecycle, state model, evidence/memory services, decision identity, policy boundary, and feedback contract. It does **not** mean that every domain must use the same low-level planner, sensor model, language model, physics, or actuator controller.
 
@@ -26,7 +26,7 @@ Therefore, the repository is **not yet one shared cognitive implementation**. It
 ## Target architecture
 
 ```text
-                    SENTIENCE Universal Cognitive Engine
+                    BURHAN Universal Cognitive Engine
                                   |
                  +----------------+----------------+
                  |                                 |
@@ -75,7 +75,7 @@ The shared kernel may select and coordinate these providers; it must not pretend
 
 ## Non-negotiable execution boundary
 
-SENTIENCE proposes decisions. The host remains authoritative for permissions, validation, and execution. A game engine executes game actions; an application executes approved tools; a robot controller executes bounded motion requests; an independently qualified flight-control stack retains low-level vehicle stabilization and safety functions.
+BURHAN proposes decisions. The host remains authoritative for permissions, validation, and execution. A game engine executes game actions; an application executes approved tools; a robot controller executes bounded motion requests; an independently qualified flight-control stack retains low-level vehicle stabilization and safety functions.
 
 A decision being issued or accepted is not proof that an action completed. The host must report the actual outcome and provide the next authoritative observation. Unknown, stale, malformed or out-of-policy actions must fail closed.
 
@@ -101,7 +101,7 @@ The claim may be made only when all of the following are demonstrated on a recor
 - Failures, unsupported capabilities and stale observations fail closed and are observable in audit output.
 - Performance is reported separately by runtime, provider and host; no cross-domain blanket latency claim is made.
 
-Until these gates pass, use the wording **"SENTIENCE is a multi-runtime platform moving toward a shared cognitive kernel"**, not "one proven universal brain."
+Until these gates pass, use the wording **"BURHAN is a multi-runtime platform moving toward a shared cognitive kernel"**, not "one proven universal brain."
 
 ## Explicit non-claims
 

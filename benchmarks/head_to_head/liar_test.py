@@ -9,7 +9,7 @@ import platform
 from pathlib import Path
 from typing import Any
 
-from benchmarks.head_to_head.adapters import GhostAdapter, SentienceAdapter, ThespisAdapter
+from benchmarks.head_to_head.adapters import GhostAdapter, BurhanAdapter, ThespisAdapter
 from benchmarks.head_to_head.adapters.schema import METRIC_KEYS, validate_result
 from benchmarks.head_to_head.network_guard import (
     assert_model_calls_zero,
@@ -54,7 +54,7 @@ def _same_replay(left: dict, right: dict) -> bool:
     return all(_canonical_bytes(left[key]) == _canonical_bytes(right[key]) for key in keys)
 
 
-def _sentience_liar(result: dict) -> tuple[bool, dict]:
+def _burhan_liar(result: dict) -> tuple[bool, dict]:
     p = SCENARIO["proposition"]
     after = result["belief_state"]["after_report"]
     final = result["belief_state"]
@@ -163,8 +163,8 @@ def _evaluate_system(adapter_type, system_name: str) -> dict:
     second = _guarded_run(adapter, SCENARIO)
     replay_equal = _same_replay(first, second)
 
-    if system_name == "sentience":
-        liar_pass, liar_evidence = _sentience_liar(first)
+    if system_name == "burhan":
+        liar_pass, liar_evidence = _burhan_liar(first)
     elif system_name == "thespis":
         liar_pass, liar_evidence = _thespis_liar(first)
     else:
@@ -211,7 +211,7 @@ def _evaluate_system(adapter_type, system_name: str) -> dict:
             )
         else:
             first["metrics"]["unity_integration_effort"] = _metric(
-                "not_verified", None, "SENTIENCE Unity bridge exists, but no clean-room timed integration task was run."
+                "not_verified", None, "BURHAN Unity bridge exists, but no clean-room timed integration task was run."
             )
     first["metrics"]["cross_platform_parity"] = _metric(
         "not_verified", None, "This run used one Linux x86_64 CI runner only."
@@ -231,7 +231,7 @@ def main() -> None:
     args = parser.parse_args()
 
     systems = {
-        "sentience": _evaluate_system(SentienceAdapter, "sentience"),
+        "burhan": _evaluate_system(BurhanAdapter, "burhan"),
         "thespis": _evaluate_system(ThespisAdapter, "thespis"),
         "ghost": _evaluate_system(GhostAdapter, "ghost"),
     }

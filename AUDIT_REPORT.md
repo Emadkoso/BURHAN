@@ -1,11 +1,11 @@
-# SENTIENCE v1.0.0 — Independent Audit Report (`AUDIT_REPORT.md`)
+# BURHAN v1.0.0 — Independent Audit Report (`AUDIT_REPORT.md`)
 
 ## ملخص بالعربية
 
 هذا تقرير تدقيق تاريخي للإصدار 1.0.0، ويعرض الادعاءات التي جرى فحصها والفجوات التي وُجدت حينها. لا يمثل حالة الإصدار الحالي أو تحقق المحركات الحالي.
 
 **Date**: 2026-12-11  
-**Target**: `SENTIENCE v1.0.0` (commit `ad804dd`)  
+**Target**: `BURHAN v1.0.0` (commit `ad804dd`)  
 **Scope**: Code, tests, baselines, statistical functions, missing metrics, and clean-room reproducibility.
 
 ---
@@ -14,7 +14,7 @@
 
 | Claim (v1.0.0) | Claimed Value | Verified Reality | Delta / Discrepancy | Verdict |
 |---|---|---|---|---|
-| `sentience/` LOC | 1,740 | 1,740 (11 `.py` files) | 0 | Verified |
+| `burhan/` LOC | 1,740 | 1,740 (11 `.py` files) | 0 | Verified |
 | `TODO`/`FIXME`/`pass$` | 0 | 0 `TODO/FIXME`, 0 `pass$`, 2 `return None` | 0 | Verified |
 | Unit + Integration Tests | 33/33 pass | 33/33 pass (`audit_tests.log`), 3–19 asserts/file | 0 | Verified |
 | `Cohen's d` (Exp 03, Exp 09) | `999.0` | Mathematically invalid placeholder for zero-variance separation | Should be `inf` / `"perfect_separation"` | **Statistical Error** |
@@ -32,7 +32,7 @@
 ## 2. Detailed Findings
 
 ### 2.1 Code & Tests (`2.1` & `2.2`)
-- `sentience/` contains 1,740 lines across 11 Python files with zero `TODO`/`FIXME`/`HACK` markers and zero empty `pass` stubs.
+- `burhan/` contains 1,740 lines across 11 Python files with zero `TODO`/`FIXME`/`HACK` markers and zero empty `pass` stubs.
 - `tests/` contains 33 tests across 10 files (`test_meta.py` has 3 asserts; others have 5–19 asserts). All 33 pass in 0.88s.
 
 ### 2.2 Baselines (`2.3`)

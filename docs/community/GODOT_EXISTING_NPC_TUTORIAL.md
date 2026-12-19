@@ -1,6 +1,6 @@
 # BURHAN Godot Existing-NPC Integration
 
-BURHAN was previously named SENTIENCE. The Godot source paths and extension identifiers retain legacy `sentience` names.
+BURHAN was previously named BURHAN. The Godot source paths and extension identifiers retain legacy `burhan` names.
 
 ## ملخص بالعربية
 
@@ -12,12 +12,12 @@ The project owner supplied a screenshot showing a running Godot 4 demo with Guar
 
 ## Current source entry points
 
-- `sentience/community/godot/SentienceGDExtension/CMakeLists.txt`
-- `sentience/community/godot/SentienceGDExtension/src/sentience_gdextension.cpp`
-- `sentience/community/godot/SentienceGDExtension/src/register_types.cpp`
-- `sentience/community/godot/SentienceGDExtension/src/sentience_npc_adapter.cpp`
-- `sentience/community/godot/SentienceDemo/addons/sentience_ai/nodes/sentience_existing_npc_bridge.gd`
-- `sentience/community/godot/SentienceDemo/addons/sentience_ai/sentience_native.gdextension`
+- `burhan/community/godot/BurhanGDExtension/CMakeLists.txt`
+- `burhan/community/godot/BurhanGDExtension/src/burhan_gdextension.cpp`
+- `burhan/community/godot/BurhanGDExtension/src/register_types.cpp`
+- `burhan/community/godot/BurhanGDExtension/src/burhan_npc_adapter.cpp`
+- `burhan/community/godot/BurhanDemo/addons/burhan_ai/nodes/burhan_existing_npc_bridge.gd`
+- `burhan/community/godot/BurhanDemo/addons/burhan_ai/burhan_native.gdextension`
 
 ## Supported source path and limits
 
@@ -30,12 +30,12 @@ The observation source and action executor are game-owned Nodes. The host game m
 With an installed `godot-cpp` checkout compatible with the selected Godot version:
 
 ```sh
-cmake -S sentience/community/godot/SentienceGDExtension \
-  -B sentience/community/godot/SentienceGDExtension/build \
+cmake -S burhan/community/godot/BurhanGDExtension \
+  -B burhan/community/godot/BurhanGDExtension/build \
   -DGODOT_CPP_PATH=/path/to/godot-cpp \
   -DCMAKE_BUILD_TYPE=Release
-cmake --build sentience/community/godot/SentienceGDExtension/build --config Release
-godot4 --headless --path sentience/community/godot/SentienceDemo --quit
+cmake --build burhan/community/godot/BurhanGDExtension/build --config Release
+godot4 --headless --path burhan/community/godot/BurhanDemo --quit
 ```
 
 This is the documented build/run procedure, not a claim that every target has passed. Record the exact Godot version, godot-cpp revision, compiler, OS, architecture, command exit codes, and logs for each qualified target.

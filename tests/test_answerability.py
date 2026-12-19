@@ -57,7 +57,7 @@ def test_semantic_policy_fails_closed_on_abstention_invalid_json_and_unknown_id(
     eligible = [{
         "id": "fact-1",
         "evidence_eligible": True,
-        "candidate": {"data": {"statement": "The project is SENTIENCE."}},
+        "candidate": {"data": {"statement": "The project is BURHAN."}},
         "evidence": [{"source": "user_input"}],
         "superseded_conflict": False,
     }]
@@ -67,9 +67,9 @@ def test_semantic_policy_fails_closed_on_abstention_invalid_json_and_unknown_id(
     assert make_policy('{"id":"unknown","quote":"invented"}')(
         "project name?", eligible
     ) is None
-    assert make_policy('{"id":"fact-1","quote":"SENTIENCE"}')(
+    assert make_policy('{"id":"fact-1","quote":"BURHAN"}')(
         "project name?", eligible
-    ) == {"id": "fact-1", "quote": "SENTIENCE"}
+    ) == {"id": "fact-1", "quote": "BURHAN"}
 
 
 def test_semantic_policy_abstains_without_eligible_evidence():

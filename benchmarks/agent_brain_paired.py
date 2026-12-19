@@ -1,4 +1,4 @@
-"""Paired live-model probe: SENTIENCE Agent Brain vs a raw model agent.
+"""Paired live-model probe: BURHAN Agent Brain vs a raw model agent.
 
 This is a bounded capability probe, not a general intelligence, safety,
 statistical, or production certification. Both conditions use the same
@@ -20,7 +20,7 @@ from typing import Any
 from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 
-CONDITIONS = ("sentience_agent_brain", "raw_model_agent")
+CONDITIONS = ("burhan_agent_brain", "raw_model_agent")
 CASES = ("persistent_memory", "tool_use")
 
 
@@ -101,9 +101,9 @@ def _tool_bundle():
 
     def get_status(args: dict[str, Any]) -> dict[str, str]:
         calls["count"] += 1
-        if args.get("project") != "SENTIENCE":
+        if args.get("project") != "BURHAN":
             return {"error": "unknown_project"}
-        return {"project": "SENTIENCE", "status": "green"}
+        return {"project": "BURHAN", "status": "green"}
 
     tools = [AgentTool(
         "get_status", "Read the deterministic CI status for a project.",
@@ -156,7 +156,7 @@ def _run_memory_raw(model, tools: list[AgentTool]) -> dict[str, Any]:
 
 def _run_tool_agent(model, tools: list[AgentTool], calls: dict[str, int]) -> dict[str, Any]:
     question = (
-        "Use get_status for project SENTIENCE and report its status. "
+        "Use get_status for project BURHAN and report its status. "
         "Do not guess; use the tool."
     )
     started = time.perf_counter()
@@ -183,7 +183,7 @@ def _run_tool_agent(model, tools: list[AgentTool], calls: dict[str, int]) -> dic
 
 def _run_tool_raw(model, tools: list[AgentTool], calls: dict[str, int]) -> dict[str, Any]:
     question = (
-        "Use get_status for project SENTIENCE and report its status. "
+        "Use get_status for project BURHAN and report its status. "
         "Do not guess; use the tool."
     )
     started = time.perf_counter()
@@ -219,13 +219,13 @@ def run_case(
             if case == "persistent_memory":
                 result = (
                     _run_memory_agent(model, persistence_path)
-                    if condition == "sentience_agent_brain"
+                    if condition == "burhan_agent_brain"
                     else _run_memory_raw(model, tools)
                 )
             else:
                 result = (
                     _run_tool_agent(model, tools, calls)
-                    if condition == "sentience_agent_brain"
+                    if condition == "burhan_agent_brain"
                     else _run_tool_raw(model, tools, calls)
                 )
             rows.append({"condition": condition, **result})
@@ -300,7 +300,7 @@ def paired_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
     for case in CASES:
         pairs = []
         for (row_case, repetition, condition), row in indexed.items():
-            if row_case != case or condition != "sentience_agent_brain":
+            if row_case != case or condition != "burhan_agent_brain":
                 continue
             baseline = indexed.get((case, repetition, "raw_model_agent"))
             if baseline is None:
@@ -353,7 +353,7 @@ def main() -> int:
 
     rows = []
     rng = random.Random(args.seed)
-    with tempfile.TemporaryDirectory(prefix="sentience-paired-") as temp:
+    with tempfile.TemporaryDirectory(prefix="burhan-paired-") as temp:
         for repetition in range(args.repetitions):
             case_order = list(CASES)
             rng.shuffle(case_order)
@@ -383,7 +383,7 @@ def main() -> int:
     expected_trials = args.repetitions * len(CASES)
     incomplete = any(summary[c]["trials"] != expected_trials for c in CONDITIONS)
     report = {
-        "benchmark": "SENTIENCE Agent Brain paired live-model evaluation v2",
+        "benchmark": "BURHAN Agent Brain paired live-model evaluation v2",
         "model": args.model,
         "base_url": args.base_url,
         "repetitions_per_case": args.repetitions,

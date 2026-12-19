@@ -4,7 +4,7 @@
 
 This offline simulator raises the embodied contract from a discrete grid to a
 continuous 2-D differential-drive host. It is intended for repeatable software
-experiments with SENTIENCE's Observe -> Decide -> Feedback boundary.
+experiments with BURHAN's Observe -> Decide -> Feedback boundary.
 
 ## Included model
 
@@ -20,7 +20,7 @@ experiments with SENTIENCE's Observe -> Decide -> Feedback boundary.
 
 ## Ownership and safety boundary
 
-SENTIENCE receives sensor observations through `UniversalEmbodiedAdapter`.
+BURHAN receives sensor observations through `UniversalEmbodiedAdapter`.
 The host simulator independently validates requested wheel speeds and applies
 its safety policy. The adapter does not actuate anything.
 

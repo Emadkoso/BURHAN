@@ -1,6 +1,6 @@
 # BURHAN Known Limitations and Compatibility Boundaries
 
-**Current baseline:** 2026-12-18. See [Project Status](PROJECT_STATUS.md) for the canonical evidence baseline. BURHAN was previously named SENTIENCE; legacy package names, namespaces, and paths may remain.
+**Current baseline:** 2026-12-18. See [Project Status](PROJECT_STATUS.md) for the canonical evidence baseline. BURHAN was previously named BURHAN; legacy package names, namespaces, and paths may remain.
 
 ## 1. Integration classification
 

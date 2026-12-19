@@ -1,4 +1,4 @@
-# SENTIENCE NPC Brain — Commercial Offer Definition
+# BURHAN NPC Brain — Commercial Offer Definition
 
 **Document type:** internal product and sales specification  
 **Status:** proposed services offer; not a public availability or production-readiness claim  
@@ -9,7 +9,7 @@ See [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) for the co
 
 ## 1. The first service offering
 
-**Working name:** SENTIENCE NPC Brain for Unity
+**Working name:** BURHAN NPC Brain for Unity
 
 **Category:** deterministic NPC decision middleware for Unity game teams.
 
@@ -20,7 +20,7 @@ The first buyer is a Unity game team with an existing NPC controller or a protot
 
 ## 2. The problem and the narrow promise
 
-Game teams often maintain decision logic across state machines, behavior trees, and custom scripts. SENTIENCE aims to provide a reusable decision runtime with explicit observations, bounded decision work, inspectable outputs, and a deterministic local path.
+Game teams often maintain decision logic across state machines, behavior trees, and custom scripts. BURHAN aims to provide a reusable decision runtime with explicit observations, bounded decision work, inspectable outputs, and a deterministic local path.
 
 The first offer is deliberately narrow:
 - Local NPC decision runtime; no hosted LLM required in the NPC decision loop.
@@ -29,7 +29,7 @@ The first offer is deliberately narrow:
 - Configurable budgets and inspectable state/diagnostic information where exposed by the selected runtime.
 - Integration remains under the game developer's control.
 
-Do not promise that SENTIENCE replaces behavior trees, GOAP, navigation, physics, animation, combat systems, or a game's action-authority layer. Do not claim natural-language understanding from the starter keyword-based `Brain` API.
+Do not promise that BURHAN replaces behavior trees, GOAP, navigation, physics, animation, combat systems, or a game's action-authority layer. Do not claim natural-language understanding from the starter keyword-based `Brain` API.
 
 ## 3. First customer and use case
 
@@ -63,8 +63,8 @@ Do not promise transfer of source, binaries, or assets until the exact materials
 - The current documentation identifies a Linux x86_64 native adapter binary. Other platforms require their own native build and validation.
 
 ### Existing implementation that must not be oversold
-- `SentienceAgent` is a tilemap-oriented demo component and is not a universal drop-in for arbitrary NPC controllers.
-- `SentienceExistingNpcBridge` exposes observation and action-executor interfaces. A real game must provide and validate those components.
+- `BurhanAgent` is a tilemap-oriented demo component and is not a universal drop-in for arbitrary NPC controllers.
+- `BurhanExistingNpcBridge` exposes observation and action-executor interfaces. A real game must provide and validate those components.
 - The tutorial currently does not supply a verified, reusable NavMeshAgent or CharacterController executor.
 - Unity Editor and Play Mode completion has been reported by the project owner. This is owner-reported status; retain any project-side evidence separately, and do not describe it as an independently audited CI result. Built-player/platform verification remains a separate check.
 - The game must validate each action and report truthful acceptance/completion/failure feedback.
@@ -111,7 +111,7 @@ Decline or defer projects requiring unverified platforms, unsupported engines, e
 
 ## 9. Pilot acceptance scorecard
 
-Record baseline and SENTIENCE results on the same scenario and hardware.
+Record baseline and BURHAN results on the same scenario and hardware.
 
 | Metric | Evidence |
 |---|---|
@@ -145,4 +145,4 @@ Set thresholds with the customer before the pilot. Never report targets as achie
 - Legal contracting, billing, invoicing, tax setup, and support operations: not established.
 - Paid proprietary software release: not authorized under the adopted model.
 
-**Current external positioning:** "SENTIENCE is an open-source project with planned paid integration and engineering services. Service availability depends on scope, rights review, and business/legal setup." Do not advertise an exclusive, closed-source, or generally available proprietary SDK.
+**Current external positioning:** "BURHAN is an open-source project with planned paid integration and engineering services. Service availability depends on scope, rights review, and business/legal setup." Do not advertise an exclusive, closed-source, or generally available proprietary SDK.

@@ -1,1 +1,1 @@
-"""Optional application entry points for SENTIENCE."""
+"""Optional application entry points for BURHAN."""

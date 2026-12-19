@@ -40,7 +40,7 @@ FACTS = [
         "Which editor أستخدمه لكتابة code؟",
         "أي برنامج يستخدمه عادة لكتابة الكود؟",
     ]),
-    ("fact-03", "The user's project is called SENTIENCE.", [
+    ("fact-03", "The user's project is called BURHAN.", [
         "What is the name of the user's software project?",
         "ما اسم المشروع البرمجي؟",
         "ما اسم project البرمجي الذي أبنيه؟",
@@ -299,21 +299,21 @@ def main():
     parser.add_argument("--model", default="intfloat/multilingual-e5-small")
     parser.add_argument(
         "--answerability-base-url",
-        default=os.environ.get("SENTIENCE_ANSWERABILITY_BASE_URL"),
+        default=os.environ.get("BURHAN_ANSWERABILITY_BASE_URL"),
     )
     parser.add_argument(
         "--answerability-model",
-        default=os.environ.get("SENTIENCE_ANSWERABILITY_MODEL"),
+        default=os.environ.get("BURHAN_ANSWERABILITY_MODEL"),
     )
     parser.add_argument(
         "--answerability-api-key",
-        default=os.environ.get("SENTIENCE_ANSWERABILITY_API_KEY"),
+        default=os.environ.get("BURHAN_ANSWERABILITY_API_KEY"),
     )
     args = parser.parse_args()
     if bool(args.answerability_base_url) != bool(args.answerability_model):
         parser.error(
             "configure both --answerability-base-url and --answerability-model "
-            "(or their SENTIENCE_ANSWERABILITY_* environment variables)"
+            "(or their BURHAN_ANSWERABILITY_* environment variables)"
         )
 
     queries = []
@@ -343,7 +343,7 @@ def main():
     reranker_load_start = time.perf_counter()
     reranker = MultilingualMMARCOCrossEncoder()
     # Warm the verifier before measuring per-query retrieval latency.
-    reranker("What is the project name?", "The project is named SENTIENCE.")
+    reranker("What is the project name?", "The project is named BURHAN.")
     reranker_load_seconds = time.perf_counter() - reranker_load_start
     reranker_loaded_rss = rss_mb()
 

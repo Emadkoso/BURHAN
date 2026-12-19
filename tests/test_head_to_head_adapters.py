@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from benchmarks.head_to_head.adapters import GhostAdapter, SentienceAdapter, ThespisAdapter
+from benchmarks.head_to_head.adapters import GhostAdapter, BurhanAdapter, ThespisAdapter
 from benchmarks.head_to_head.adapters.schema import METRIC_KEYS, validate_result
 from benchmarks.head_to_head.network_guard import (
     assert_model_calls_zero,
@@ -34,7 +34,7 @@ SCENARIO = {
 
 
 @pytest.fixture(params=[
-    pytest.param(SentienceAdapter, id="sentience"),
+    pytest.param(BurhanAdapter, id="burhan"),
     pytest.param(ThespisAdapter, id="thespis"),
     pytest.param(GhostAdapter, id="ghost"),
 ])

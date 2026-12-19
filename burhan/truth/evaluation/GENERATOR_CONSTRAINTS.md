@@ -1,7 +1,7 @@
 # Adversarial Generator Constraints — Al-Mudarra'a v1
 
 Status: frozen pre-implementation constraints on PR #120.
-Protocol: `sentience/truth/evaluation/ADVERSARIAL_PROTOCOL.md`
+Protocol: `burhan/truth/evaluation/ADVERSARIAL_PROTOCOL.md`
 
 ## Frozen execution parameters
 
@@ -21,7 +21,7 @@ Protocol: `sentience/truth/evaluation/ADVERSARIAL_PROTOCOL.md`
 
 ## Six mandatory isolation constraints
 
-1. Generator must not import anything from `sentience.truth`, directly or indirectly.
+1. Generator must not import anything from `burhan.truth`, directly or indirectly.
 2. Generator must not import, inspect, serialize, or reference `TruthVerdict` or verifier enums/constants.
 3. Generator must not know scope class, expected verdict, or metric target. It may know family names and input-construction schema only.
 4. Seed and generation algorithm are frozen before generation. Any change requires a new protocol version, seed, dataset hash, and pre-registration.
@@ -50,7 +50,7 @@ Protocol: `sentience/truth/evaluation/ADVERSARIAL_PROTOCOL.md`
 
 ## Required tests
 
-- Generator source guard: fail if it imports `sentience.truth`, references `TruthVerdict`, or writes scope/expected fields into blind cases.
+- Generator source guard: fail if it imports `burhan.truth`, references `TruthVerdict`, or writes scope/expected fields into blind cases.
 - Reproducibility: same seed yields byte-identical blind inputs and construction facts.
 - Counts: 400 cases; family counts 34/33; domains 134/133/133; timing subcases 9/8/8/8.
 - Separation: blind cases contain no expected or ground-truth fields; sidecar IDs match case IDs exactly.

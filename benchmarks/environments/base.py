@@ -1,4 +1,4 @@
-"""Base GridWorld environment for SENTIENCE benchmarks (partial observability, radius=3)."""
+"""Base GridWorld environment for BURHAN benchmarks (partial observability, radius=3)."""
 
 from __future__ import annotations
 

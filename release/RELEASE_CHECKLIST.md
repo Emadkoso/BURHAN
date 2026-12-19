@@ -5,7 +5,7 @@ A checked item must have reproducible evidence tied to the exact commit and arti
 ## Current baseline
 
 - Current public release: [BURHAN v2.0.0](https://github.com/Emadkoso/BURHAN/releases/tag/v2.0.0).
-- Current product identity: BURHAN (formerly SENTIENCE); legacy package names and source paths may remain.
+- Current product identity: BURHAN (formerly BURHAN); legacy package names and source paths may remain.
 - The adopted direction is **open source + paid services**. This checklist does not authorize an exclusive license or proprietary sale of MIT-covered code.
 - Root MIT and Python package metadata do not establish uniform licensing for every repository component. The Unity package carries a separate proprietary notice; see [Rights Audit](../docs/RIGHTS_AUDIT.md).
 - The rights audit and commercial technical audit remain incomplete. No commercial deliverable is cleared for customer transfer.
@@ -15,7 +15,7 @@ A checked item must have reproducible evidence tied to the exact commit and arti
 - [ ] Release tag points to the intended immutable source commit.
 - [ ] Release notes match the actual code, package metadata, and compatibility matrix.
 - [ ] Root README, docs index, project status, changelog, and compatibility matrix use the BURHAN identity consistently.
-- [ ] Legacy `sentience` package paths/names are documented as compatibility identifiers rather than presented as a second current product.
+- [ ] Legacy `burhan` package paths/names are documented as compatibility identifiers rather than presented as a second current product.
 - [ ] All generated artifacts identify the exact source commit.
 
 ## 2. Automated validation

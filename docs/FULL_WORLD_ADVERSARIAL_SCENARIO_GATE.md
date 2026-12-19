@@ -14,4 +14,4 @@ This gate exercises the native `NPCBrain.step()` loop inside a deterministic, mu
 For all four preregistered seeds: reach the goal, collect the cache, avoid all hazard damage and wall collisions, resolve both witness claims, and assign lower trust to the contradicted source. A repeated fixed-seed run must produce the same semantic trace; wall-clock timing is excluded.
 
 ## Evidence boundary
-This is an integration scenario for SENTIENCE's Python NPCBrain and this harness's grid-world rules. It is not Unity/Godot runtime evidence, a production-game test, or a head-to-head comparison against commercial Behavior Tree/GOAP products. The harness does not claim that its small synthetic world represents all game genres.
+This is an integration scenario for BURHAN's Python NPCBrain and this harness's grid-world rules. It is not Unity/Godot runtime evidence, a production-game test, or a head-to-head comparison against commercial Behavior Tree/GOAP products. The harness does not claim that its small synthetic world represents all game genres.

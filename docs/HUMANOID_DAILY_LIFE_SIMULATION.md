@@ -3,7 +3,7 @@
 ## Scope
 
 This offline scenario harness adds a humanoid-shaped task agent to a small
-multi-room household world. It exercises the SENTIENCE Observe -> Decide ->
+multi-room household world. It exercises the BURHAN Observe -> Decide ->
 Feedback boundary with repeatable daily-life task sequences.
 
 ## Included

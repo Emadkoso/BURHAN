@@ -216,7 +216,7 @@ class OpenAICompatibleChatAdapter:
             return content
 
         # Some OpenAI-compatible providers return native tool calls with a
-        # null/empty message.content. Adapt the first call to SENTIENCE's
+        # null/empty message.content. Adapt the first call to BURHAN's
         # text-JSON contract; UniversalAgentBrain._decode validates/normalizes
         # the argument object before any allowlisted tool can execute.
         tool_calls = message.get("tool_calls")

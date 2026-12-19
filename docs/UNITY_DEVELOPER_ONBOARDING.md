@@ -1,16 +1,16 @@
 # BURHAN Unity Developer Onboarding
 
-**Product identity:** BURHAN (formerly SENTIENCE; Unity package and C# identifiers retain legacy `Sentience` names).  
+**Product identity:** BURHAN (formerly BURHAN; Unity package and C# identifiers retain legacy `Burhan` names).  
 **Target project:** Unity 2021.3 LTS; the supplied demo project is pinned to Unity 2021.3.45f1.  
 **Evidence boundary:** the project owner supplied a Unity 2021.3.45f1 screenshot showing a 15-NPC stress-test run reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains. This demonstrates that particular demo run. The portable .NET checks are separate from Unity Editor, Play Mode, and exported-player tests.
 
 ## 1. Open the supplied project
 
 1. Clone the BURHAN repository.
-2. In Unity Hub, add `examples/unity/SentienceDemo/`.
+2. In Unity Hub, add `examples/unity/BurhanDemo/`.
 3. Use Unity 2021.3.45f1 or a compatible Unity 2021.3 LTS editor.
-4. Let Unity resolve the local UPM dependency declared in `Packages/manifest.json`: `file:../../../../sentience/bridges/unity/SentienceCognitiveAI`.
-5. Open `Assets/Scenes/SentienceDemo.unity`.
+4. Let Unity resolve the local UPM dependency declared in `Packages/manifest.json`: `file:../../../../burhan/bridges/unity/BurhanCognitiveAI`.
+5. Open `Assets/Scenes/BurhanDemo.unity`.
 6. Run the project's Edit Mode tests from **Window → General → Test Runner → EditMode** and retain the XML/log output.
 
 The legacy package path is intentional in this release; it does not change the product identity from BURHAN.
@@ -22,15 +22,15 @@ Keep the game's current movement, animation, physics, navigation, and action-per
 ### Import the concrete NavMesh sample
 
 1. Install the Unity package in a Unity 2021.3 LTS project.
-2. Open **Window → Package Manager**, select the package (currently carrying the legacy SENTIENCE package identity), expand **Samples**, and import **Existing NPC NavMesh Integration**.
+2. Open **Window → Package Manager**, select the package (currently carrying the legacy BURHAN package identity), expand **Samples**, and import **Existing NPC NavMesh Integration**.
 3. Bake a NavMesh and ensure the existing NPC has a `NavMeshAgent`.
-4. Add `SentienceExistingNpcBridge` and the sample's `ExistingNpcNavMeshAdapter` to the NPC GameObject.
+4. Add `BurhanExistingNpcBridge` and the sample's `ExistingNpcNavMeshAdapter` to the NPC GameObject.
 5. Assign the same adapter component to both the bridge's **Observation Source Component** and **Action Executor Component** fields.
 6. Assign the bridge back to the adapter. Set the goal Transform, cell size, vision radius, obstacle layer, and hazard layer.
 7. Exclude the NPC's own collider and walkable floor from the obstacle/hazard masks. Align the sample's grid origin to world origin.
 8. Ensure the native BURHAN library matching the current Editor/player OS and architecture is available.
 
-The sample implements `ISentienceObservationSource` and `ISentienceActionExecutor`. It is a concrete reference adapter, not a universal adapter for arbitrary games.
+The sample implements `IBurhanObservationSource` and `IBurhanActionExecutor`. It is a concrete reference adapter, not a universal adapter for arbitrary games.
 
 ### Sample boundaries
 
@@ -47,9 +47,9 @@ For a non-NavMesh NPC, implement the same two interfaces around the existing con
 
 ```text
 Game-owned observations
-  -> ISentienceObservationSource
-  -> SentienceExistingNpcBridge (observe / decide)
-  -> ISentienceActionExecutor (validate / submit)
+  -> IBurhanObservationSource
+  -> BurhanExistingNpcBridge (observe / decide)
+  -> IBurhanActionExecutor (validate / submit)
   -> existing game controller or NavMeshAgent
   -> actual terminal feedback for the decision ID
 ```
@@ -99,6 +99,6 @@ For each target, verify:
 
 ## العربية
 
-هذا الدليل يشرح تشغيل مشروع Unity التجريبي وربط طبقة BURHAN بشخصية موجودة، مع إبقاء الحركة والتنفيذ والتحقق من الأفعال داخل اللعبة. أسماء الحزمة والواجهات القديمة التي تحتوي على SENTIENCE ما زالت مستخدمة في بعض المسارات لأسباب توافقية.
+هذا الدليل يشرح تشغيل مشروع Unity التجريبي وربط طبقة BURHAN بشخصية موجودة، مع إبقاء الحركة والتنفيذ والتحقق من الأفعال داخل اللعبة. أسماء الحزمة والواجهات القديمة التي تحتوي على BURHAN ما زالت مستخدمة في بعض المسارات لأسباب توافقية.
 
 الصورة المقدمة تثبت تشغيل سيناريو تجريبي على Unity 2021.3.45f1 مع 15 شخصية ونتائج ظاهرة على الشاشة. لكنها لا تثبت وحدها نجاح تثبيت نظيف أو اختبارات Edit Mode وPlay Mode أو بناء لعبة مستقلة على جميع المنصات. لا تصف التكامل بأنه معتمد إنتاجياً قبل تسجيل نتائج قائمة التحقق أعلاه.

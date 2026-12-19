@@ -1,1 +1,1 @@
-"""SENTIENCE robotics benchmark package."""
+"""BURHAN robotics benchmark package."""

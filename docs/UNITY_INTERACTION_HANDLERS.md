@@ -2,11 +2,11 @@
 
 The Unity demo executor maps the brain's `Interact` action to a configurable
 `UnityEvent`. This lets a game connect an NPC decision to an existing gameplay
-event without changing SENTIENCE's deterministic decision core.
+event without changing BURHAN's deterministic decision core.
 
 ## Inspector setup
 
-1. Select the GameObject containing `SentienceExistingNpcNavMeshExecutor`.
+1. Select the GameObject containing `BurhanExistingNpcNavMeshExecutor`.
 2. Expand **On Interact** in the Inspector.
 3. Add one or more target objects and choose their public methods.
 4. Ensure the target method performs the intended game-side interaction.
@@ -20,11 +20,11 @@ Register a handler during the owning component's active lifetime:
 
 ```csharp
 using UnityEngine;
-using Sentience.Demo;
+using Burhan.Demo;
 
 public sealed class DoorInteractionBinding : MonoBehaviour
 {
-    [SerializeField] private SentienceExistingNpcNavMeshExecutor executor;
+    [SerializeField] private BurhanExistingNpcNavMeshExecutor executor;
     [SerializeField] private DoorController door;
 
     private void OnEnable()

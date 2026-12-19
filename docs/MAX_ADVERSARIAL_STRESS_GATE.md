@@ -4,7 +4,7 @@ Status: proposed test gate; results must come from GitHub Actions, not from this
 
 ## Scope
 
-The suite applies deterministic hostile traces to SENTIENCE's native EvidenceTracker and BeliefStore. It is designed to expose bounded-memory, eviction, stale-data, duplicate-flood, trust-clamp, deterministic-replay and per-tick update-budget defects.
+The suite applies deterministic hostile traces to BURHAN's native EvidenceTracker and BeliefStore. It is designed to expose bounded-memory, eviction, stale-data, duplicate-flood, trust-clamp, deterministic-replay and per-tick update-budget defects.
 
 ## Workload
 

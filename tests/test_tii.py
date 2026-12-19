@@ -266,7 +266,7 @@ def test_load_rejects_non_finite_timestamps(tmp_path):
         "temporal_memory": [],
         "procedural_memory": {},
     }), encoding="utf-8")
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.load(str(path))
 
 
@@ -328,12 +328,12 @@ def test_eviction_uses_logical_tick_and_sequence_not_wall_clock():
 
 
 def test_schema_v2_tii_snapshot_is_rejected():
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_LEGACY_FORMAT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_LEGACY_FORMAT"):
         TIIEngine.from_dict({"schema_version": 2})
 
 
 def test_npcbrain_v2_snapshot_is_rejected_before_tii_restore():
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_LEGACY_FORMAT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_LEGACY_FORMAT"):
         NPCBrain.from_dict({"state_version": 2, "tii": {"schema_version": 3}})
 
 
@@ -365,14 +365,14 @@ def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
         NPCBrain(ticks_per_game_day=0)
     with pytest.raises(TypeError, match="integer"):
         NPCBrain(ticks_per_game_day=True)
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_FUTURE_FORMAT"):
         NPCBrain.from_dict({"state_version": 4})
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_FUTURE_FORMAT"):
         TIIEngine.from_dict({"schema_version": 4})
 
 
 def test_schema_v3_rejects_missing_required_envelope_fields():
-    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+    with pytest.raises(ValueError, match="BURHAN_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.from_dict({"schema_version": 3})
 
 

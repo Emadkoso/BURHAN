@@ -52,7 +52,7 @@ Command:
 python -m benchmarks.v11_scalability
 ```
 
-This benchmark imports the Python `sentience.NPCBrain`, not the C++ adapter or
+This benchmark imports the Python `burhan.NPCBrain`, not the C++ adapter or
 an engine integration. It uses a 100x100 bordered grid with a goal and
 positions NPCs in the interior; it does not create the requested realistic
 mixed hazard/deception workload. Each non-staggered `fps` value is simulation

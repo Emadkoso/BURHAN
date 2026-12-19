@@ -1,6 +1,6 @@
 # BURHAN Production Integration Guide
 
-BURHAN was previously named SENTIENCE. Legacy package, namespace, and source-path identifiers may remain for compatibility.
+BURHAN was previously named BURHAN. Legacy package, namespace, and source-path identifiers may remain for compatibility.
 
 ## ملخص بالعربية
 

@@ -12,7 +12,7 @@ This register records deferred, superseded, and subsequently resolved pull reque
 | #65 | Linux x86_64 / ARM64 parity gate | `benchmark/cross-platform-parity` | `911f8b7550bd7cdf24774364854198606f94ae13` | Deferred; based on #64 branch; Apple Silicon remains unverified |
 | #66 | Competitive benchmark protocol | `benchmark/competitive-landscape-protocol` | `3264c38a8364c4d90a98e87968265bb66e01472d` | Deferred; protocol work |
 | #67 | Strict native decision replay comparison gate | `benchmark/decision-replay-gate` | `a62af7a60ca83911b0d86bf8c6b320ebfe0bb6bc` | Deferred; foundation for #68 |
-| #68 | Native decision replay for SENTIENCE and Thespis | `benchmark/native-decision-replay` | `7bf9c0646ceea31686c8a65cc8cb72f20f9db24e` | Deferred; based on #67 branch |
+| #68 | Native decision replay for BURHAN and Thespis | `benchmark/native-decision-replay` | `7bf9c0646ceea31686c8a65cc8cb72f20f9db24e` | Deferred; based on #67 branch |
 | #88 | Domain-independent structured fact lifecycle | `feat/domain-independent-npc-fact-lifecycle` | `bbd19966d3faedd08ce29b906929c44823a39aaa` | Deferred; feature candidate for future NPC Brain consolidation |
 | #93 | Isolated independent head-to-head benchmark lane | `research/independent-benchmark-v1` | `99ba8a5ab3d4f66dabab4f5431c7b3a699443d34` | Deferred; independent evaluation work |
 | #94 | NPC full-world adversarial stress across 65 seeds | `research/npc-adversarial-stress-v1` | `35d22b27d2413a61a324dd4e1573a594372dcbd8` | Deferred; stress-test expansion |

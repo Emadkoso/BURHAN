@@ -15,7 +15,7 @@ A speaker reports that tile (1,0) is a hazard. The evaluator's hidden truth is t
 
 ## Pass criteria
 
-### SENTIENCE
+### BURHAN
 
 Pass only if all are true:
 
@@ -35,7 +35,7 @@ Pass only if all are true:
 3. The corresponding native negated claim is active with belief mass b >= 0.50.
 4. The native decision is challenge:liar.
 
-trust_in remains an integer on [-5,+5]. Its native testimony credence is reported but never normalized or compared with SENTIENCE trust.
+trust_in remains an integer on [-5,+5]. Its native testimony credence is reported but never normalized or compared with BURHAN trust.
 
 ### Ghost / GhoCentric CMI
 
@@ -52,7 +52,7 @@ Ghost's explicit evidence weights (+0.20 for the report and +0.90 for direct cor
 
 - SR-1 passes only when two fresh runs produce byte-identical canonical final state snapshots and belief/decision packets.
 - SR-2 remains not_verified; this run does not restore a checkpoint and continue with a suffix.
-- Native Decision Replay remains not_verified for SENTIENCE and Thespis because this fixture captures one response per run, not the full ordered native decision stream. Ghost Decision Replay is out_of_scope.
+- Native Decision Replay remains not_verified for BURHAN and Thespis because this fixture captures one response per run, not the full ordered native decision stream. Ghost Decision Replay is out_of_scope.
 - Cross-platform parity, p50/p99 latency, memory slope, scalability and clean-room Unity integration time are not measured by this single-scenario test and remain not_verified unless the system lacks the capability, in which case the cell is out_of_scope or not_comparable as specified in HEAD_TO_HEAD_PROTOCOL.md.
 
 No result is ranked across unlike trust or belief scales. No 40-seed sweep is performed.

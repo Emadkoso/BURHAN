@@ -1,4 +1,4 @@
-# SENTIENCE IP, License and Release-Content Audit
+# BURHAN IP, License and Release-Content Audit
 
 > **Historical document — superseded on 2026-12-18.** This audit was written under an earlier proprietary-commercialization proposal. The project owner has since selected **open source + paid services**. Statements below about proprietary intent, private-core/public-SDK separation, root license scope, or proprietary distribution are historical planning notes, not current policy. Do not use this document to represent the adopted business model or current license grants. The current policy and unresolved component-level rights issues are recorded in [Service Business Model](docs/SERVICE_BUSINESS_MODEL.md) and [Rights Audit](docs/RIGHTS_AUDIT.md). The Unity package's separate proprietary notice remains unresolved; no license grant is changed by this historical-document warning.
 
@@ -25,15 +25,15 @@ The root `LICENSE` and `NOTICE` are deliberately qualified. Preserve those quali
 
 | Area / path | Evidence observed | Current classification | Required action |
 |---|---|---|---|
-| Root `LICENSE` | Proprietary notice limited to SENTIENCE-owned material; explicitly preserves third-party and historical rights | Qualified project-level notice | Keep qualification; do not expand scope without chain-of-title evidence |
+| Root `LICENSE` | Proprietary notice limited to BURHAN-owned material; explicitly preserves third-party and historical rights | Qualified project-level notice | Keep qualification; do not expand scope without chain-of-title evidence |
 | Root `NOTICE` | Identifies independent third-party, contributor, and file-level terms | Third-party / file-level notice | Reconcile against file-level inventory |
 | Customer-facing commercial agreement | No executed customer agreement is included in this branch | Not present | Prepare a new agreement separately and obtain qualified legal review before use |
 | `docs/RIGHTS_AUDIT.md` | Records prior Unity package relicensing based on rights-holder representation; explicitly says this is not independent chain-of-title verification | Partial rights evidence | Verify source/assets/history and retain the prior-copy qualification |
-| `sentience/bridges/unity/SentienceCognitiveAI/LICENSE`, `NOTICE`, `package.json`, 20 C# files | Existing audit records proprietary alignment after owner confirmation | Rights-holder representation, not independent audit | 20 C# headers were checked in the current branch; verify source authorship, assets, bundled plugins and historic copies |
-| `sentience/bridges/unity/SentienceCognitiveAI/Plugins/x86_64/libsentience_core.so` | Binary is present in the repository tree; provenance is still listed as unresolved in RIGHTS_AUDIT | Unverified binary | Rebuild from reviewed source, record build inputs/toolchain/hash, inspect linked/embedded components, or exclude from any commercial artifact |
-| `pyproject.toml` | `LicenseRef-SENTIENCE-Proprietary`; optional `sentence-transformers`, pinned `thespis-sdk`, and `ghocentric-ghost-engine` extras | Metadata only; not ownership proof | Generate versioned SBOM and license notices for each selected extra |
-| Python runtime and `runtime_vendor/sentience/` | Both first-party-looking runtime paths are present; provenance/duplication and individual headers have not been fully verified | Ownership review open | Establish source origin, authorship, copy history and whether vendored code is duplicated or independently licensed |
-| C++ core and public C ABI | `sentience/core/native` contains C++17 source, header, Makefile and consumer test | Source inventory located; rights not independently established | Review all headers and dependencies; publish only an approved ABI surface |
+| `burhan/bridges/unity/BurhanCognitiveAI/LICENSE`, `NOTICE`, `package.json`, 20 C# files | Existing audit records proprietary alignment after owner confirmation | Rights-holder representation, not independent audit | 20 C# headers were checked in the current branch; verify source authorship, assets, bundled plugins and historic copies |
+| `burhan/bridges/unity/BurhanCognitiveAI/Plugins/x86_64/libburhan_core.so` | Binary is present in the repository tree; provenance is still listed as unresolved in RIGHTS_AUDIT | Unverified binary | Rebuild from reviewed source, record build inputs/toolchain/hash, inspect linked/embedded components, or exclude from any commercial artifact |
+| `pyproject.toml` | `LicenseRef-BURHAN-Proprietary`; optional `sentence-transformers`, pinned `thespis-sdk`, and `ghocentric-ghost-engine` extras | Metadata only; not ownership proof | Generate versioned SBOM and license notices for each selected extra |
+| Python runtime and `runtime_vendor/burhan/` | Both first-party-looking runtime paths are present; provenance/duplication and individual headers have not been fully verified | Ownership review open | Establish source origin, authorship, copy history and whether vendored code is duplicated or independently licensed |
+| C++ core and public C ABI | `burhan/core/native` contains C++17 source, header, Makefile and consumer test | Source inventory located; rights not independently established | Review all headers and dependencies; publish only an approved ABI surface |
 | Godot and Unreal community integrations | GDScript, C++ and project assets exist under community paths | Source-level integrations; separate rights review required | Audit every header, plugin dependency, asset and upstream source |
 | Examples, tests, benchmarks, results and docs | Many independent files and generated result artifacts are present | Provenance not exhaustively checked | Run full header/license scan and document generated-vs-authored origin |
 | Historical archive | `archive/STORE_PAGE.md` contains superseded commercial and benchmark claims | Historical content, not current product evidence | Keep in Git history; exclude from customer evaluation package and current sales claims |
@@ -77,6 +77,6 @@ The current repository is public and still contains the Python cognitive impleme
 
 ## Permitted external statement at this stage
 
-> SENTIENCE is being prepared for a proprietary commercial distribution model. The repository includes a qualified proprietary notice, but a complete file-level rights, dependency, binary-provenance and historical-distribution audit remains in progress. No customer-facing commercial agreement is included; any future agreement requires qualified legal review.
+> BURHAN is being prepared for a proprietary commercial distribution model. The repository includes a qualified proprietary notice, but a complete file-level rights, dependency, binary-provenance and historical-distribution audit remains in progress. No customer-facing commercial agreement is included; any future agreement requires qualified legal review.
 
 Do not state “100% proprietary,” “all IP owned,” “AGPL-free,” “fully cleared,” or “legally ready for enterprise distribution” until the corresponding evidence is recorded and reviewed.

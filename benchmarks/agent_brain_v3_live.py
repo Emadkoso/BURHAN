@@ -18,7 +18,7 @@ from typing import Any
 
 from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 
-CONDITIONS = ("sentience_agent_brain", "raw_model_agent")
+CONDITIONS = ("burhan_agent_brain", "raw_model_agent")
 
 
 class RetryEmptyResponseAdapter:
@@ -124,7 +124,7 @@ def execute_condition(task: dict[str, Any], condition: str, adapter,
     calls = {"count": 0}
     tools = [make_tool(task, calls)] if task["category"] == "tool_use" else []
     if task["category"] == "persistent_memory":
-        if condition == "sentience_agent_brain":
+        if condition == "burhan_agent_brain":
             brain = UniversalAgentBrain(adapter, persistence_path=persistence_path,
                                         agent_id="v3-memory-agent")
             write = brain.run(task["write_prompt"])
@@ -148,7 +148,7 @@ def execute_condition(task: dict[str, Any], condition: str, adapter,
             events = result["tool_events"]
         success = norm(answer) == norm(task["expected"])
     elif task["category"] == "tool_use":
-        if condition == "sentience_agent_brain":
+        if condition == "burhan_agent_brain":
             brain = UniversalAgentBrain(adapter, tools=tools,
                                         agent_id="v3-tool-agent", max_tool_calls=2)
             result = brain.run(task["prompt"])
@@ -169,7 +169,7 @@ def execute_condition(task: dict[str, Any], condition: str, adapter,
         success = actual_success and norm(task["expected"]) in norm(answer)
         measured = time.perf_counter() - started
     else:
-        if condition == "sentience_agent_brain":
+        if condition == "burhan_agent_brain":
             brain = UniversalAgentBrain(adapter, agent_id="v3-reasoning-agent")
             result = brain.run(task["prompt"])
             answer, model_calls = result["response"], result["model_calls"]
@@ -243,7 +243,7 @@ def main() -> int:
     ))
     rows: list[dict[str, Any]] = []
     rng = random.Random(args.seed)
-    with tempfile.TemporaryDirectory(prefix="sentience-v3-") as temp:
+    with tempfile.TemporaryDirectory(prefix="burhan-v3-") as temp:
         for repetition in range(1, args.repetitions + 1):
             ordered = list(tasks)
             rng.shuffle(ordered)
@@ -312,7 +312,7 @@ def main() -> int:
 
     errors = [r for r in rows if r.get("error")]
     report = {
-        "benchmark": "SENTIENCE Agent Brain 30-task paired live evaluation v3",
+        "benchmark": "BURHAN Agent Brain 30-task paired live evaluation v3",
         "dataset_sha256": hashlib.sha256(task_bytes).hexdigest(),
         "dataset_schema_version": dataset.get("schema_version"),
         "requested_model": args.model, "base_url": args.base_url,

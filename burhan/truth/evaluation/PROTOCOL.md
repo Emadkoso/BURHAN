@@ -40,7 +40,7 @@ serialize sorted-key JSONL, compute SHA-256, then invoke verifier
 never pass ground_truth or diagnostic flags to verifier
 ```
 
-Full implementation: `sentience/truth/evaluation/week5.py`.
+Full implementation: `burhan/truth/evaluation/week5.py`.
 The frozen seed and generator code determine every case. Ground truth is
 derived from deterministic construction rules and is never passed to verifier.
 

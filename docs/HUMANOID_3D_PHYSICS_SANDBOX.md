@@ -9,7 +9,7 @@ legs, gravity, collision geometry, and a ground plane.
 
 ## Install and test
 
-The core SENTIENCE package remains dependency-free. Install the optional
+The core BURHAN package remains dependency-free. Install the optional
 physics backend with:
 
 ```bash

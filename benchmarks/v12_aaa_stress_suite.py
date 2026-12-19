@@ -1,4 +1,4 @@
-"""SENTIENCE v1.2 AAA Stress-Test Suite & Strong Baseline Comparison.
+"""BURHAN v1.2 AAA Stress-Test Suite & Strong Baseline Comparison.
 
 Evaluates 4 non-trivial dynamic scenarios across 30 seeds each:
 1. DynamicOpenWorldEnv (32x32): shifting choke points & moving barricades
@@ -7,7 +7,7 @@ Evaluates 4 non-trivial dynamic scenarios across 30 seeds each:
 4. DisruptionRecoveryEnv (28x28): mid-episode corridor collapse & bypass recovery
 
 Baselines:
-- SENTIENCE Native (C++17 full cognitive stack)
+- BURHAN Native (C++17 full cognitive stack)
 - Proper A* + Belief (known-cell map + A* replanning, no homeostasis/trust/anti-stuck)
 - Behavior Tree (selector/sequence reactive-tactical tree)
 - Simple GOAP (precondition/effect action planner over energy & goal states)
@@ -337,7 +337,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
     else:
         world = _build_disruption_recovery(seed)
 
-    if agent_name == "sentience_native":
+    if agent_name == "burhan_native":
         agent = NativeNPCBrain(seed=seed, max_energy=world.start_energy)
     elif agent_name == "astar_belief":
         agent = AStarBeliefBaseline()
@@ -371,7 +371,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
 
         obs = _observe(world, pos, step, energy, last_event, last_dmg, scenario_name)
         t0 = time.perf_counter()
-        if agent_name == "sentience_native":
+        if agent_name == "burhan_native":
             cmd = agent.step(obs)
             act = cmd.action
         else:
@@ -381,7 +381,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
         dx, dy = ACTION_DELTAS[act]
         nxt = (pos[0] + dx, pos[1] + dy)
         trace_entry = {"step": step, "position_before": pos, "action": act.value, "attempted_position": nxt, "energy_before": energy, "last_event_before": last_event}
-        if agent_name == "sentience_native":
+        if agent_name == "burhan_native":
             trace_entry.update({"target": cmd.target, "algorithm": cmd.algorithm_used, "info_loss": cmd.info_loss, "confidence": cmd.confidence, "stress": cmd.stress})
         last_dmg = 0.0
         if nxt in world.walls or nxt in world.dynamic_barricades:
@@ -409,7 +409,7 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
             break
 
     false_trust = 0
-    if agent_name == "sentience_native":
+    if agent_name == "burhan_native":
         false_trust = agent.get_stats().false_trust_count
     elif agent_name == "astar_belief":
         false_trust = agent.false_trust
@@ -429,10 +429,10 @@ def run_episode(scenario_name: str, agent_name: str, seed: int) -> dict:
 
 def main() -> None:
     scenarios = ["DynamicOpenWorld", "ResourcePressure", "MultiSourceDeception", "DisruptionRecovery"]
-    agents = ["sentience_native", "astar_belief", "behavior_tree", "goap"]
+    agents = ["burhan_native", "astar_belief", "behavior_tree", "goap"]
     seeds = 30
 
-    print("=== SENTIENCE v1.2 AAA STRESS-TEST SUITE (30 seeds/scenario) ===")
+    print("=== BURHAN v1.2 AAA STRESS-TEST SUITE (30 seeds/scenario) ===")
     for sc in scenarios:
         print(f"\n[{sc}]")
         for ag in agents:

@@ -1,4 +1,4 @@
-# SENTIENCE — Commercial Technical Audit (Source, Binary, SBOM)
+# BURHAN — Commercial Technical Audit (Source, Binary, SBOM)
 
 **Audit date:** 2026-12-18  
 **Audited baseline:** `main` at `5bd61803be3d32a309e1ab0ad46af2a386c1a988`  
@@ -16,7 +16,7 @@
 
 ## 1. Tracked Linux binary — observed facts
 
-Path: `sentience/bridges/unity/SentienceCognitiveAI/Plugins/x86_64/libsentience_core.so`
+Path: `burhan/bridges/unity/BurhanCognitiveAI/Plugins/x86_64/libburhan_core.so`
 
 - Git blob SHA: `553a2106bef99b4ca7ac4a41782749c5fcc1ddc3`
 - Size: 111,824 bytes.

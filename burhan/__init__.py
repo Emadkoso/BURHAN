@@ -35,7 +35,6 @@ from burhan.tii import (
 )
 
 __version__ = "2.0.0"
-__old_name__ = "sentience"
 
 AgentBrain = UniversalAgentBrain
 from burhan.truth.verifier import TruthVerifier

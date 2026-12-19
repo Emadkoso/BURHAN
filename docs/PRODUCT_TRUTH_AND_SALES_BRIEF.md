@@ -1,7 +1,7 @@
 # BURHAN — Product Truth, Positioning, and Adoption Brief
 
 **Document date:** 2026-12-18  
-**Product identity:** BURHAN (formerly SENTIENCE; legacy source/package identifiers may remain).  
+**Product identity:** BURHAN (formerly BURHAN; legacy source/package identifiers may remain).  
 **Authority:** For exact validation details, consult [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), [Known Limitations](KNOWN_LIMITATIONS.md), [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md), and [Rights Audit](RIGHTS_AUDIT.md).
 
 ## 1. One-sentence definition

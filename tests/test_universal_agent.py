@@ -851,7 +851,7 @@ def test_cross_encoder_reranker_diagnostics_report_raw_score_and_gate():
         reranker_threshold=0.0,
     )
     brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -906,7 +906,7 @@ def test_answerability_policy_accepts_only_explicit_true():
         answerability_fn=lambda query, features: True,
     )
     accepted.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -918,7 +918,7 @@ def test_answerability_policy_accepts_only_explicit_true():
         answerability_fn=lambda query, features: 1,
     )
     ambiguous.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -930,7 +930,7 @@ def test_answerability_policy_accepts_only_explicit_true():
         answerability_fn=lambda query, features: None,
     )
     no_decision.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -944,7 +944,7 @@ def test_answerability_policy_exception_fails_closed():
         answerability_fn=lambda query, features: (_ for _ in ()).throw(RuntimeError("policy offline")),
     )
     brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -991,7 +991,7 @@ def test_answerability_policy_can_inspect_candidates_below_raw_reranker_cutoff()
         answerability_fn=policy,
     )
     brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -1009,11 +1009,11 @@ def test_structured_answerability_decision_requires_trusted_evidence_and_exact_q
         reranker_fn=lambda query, passage: 1.5,
         answerability_fn=lambda query, features: {
             "id": features[0]["id"],
-            "quote": "The project is called SENTIENCE.",
+            "quote": "The project is called BURHAN.",
         },
     )
     accepted.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -1028,7 +1028,7 @@ def test_structured_answerability_decision_requires_trusted_evidence_and_exact_q
         },
     )
     fabricated_quote.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -1039,11 +1039,11 @@ def test_structured_answerability_decision_requires_trusted_evidence_and_exact_q
         reranker_fn=lambda query, passage: 1.5,
         answerability_fn=lambda query, features: {
             "id": features[0]["id"],
-            "quote": "The project is called SENTIENCE.",
+            "quote": "The project is called BURHAN.",
         },
     )
     untrusted_source.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="agent_output", evidence_level="model_generated",
         confidence=0.95, node_type="UserFact",
     )
@@ -1094,7 +1094,7 @@ def test_structured_answerability_rejects_quotes_from_candidate_metadata():
         },
     )
     brain.memory.observe(
-        "project-fact", {"statement": "The project is called SENTIENCE."},
+        "project-fact", {"statement": "The project is called BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -1107,7 +1107,7 @@ def test_al_mizan_is_default_memory_answerability_gate():
         reranker_fn=lambda query, passage: 2.0,
     )
     brain.memory.observe(
-        "trusted-fact", {"statement": "The project is SENTIENCE."},
+        "trusted-fact", {"statement": "The project is BURHAN."},
         source="user_input", evidence_level="user_reported",
         confidence=0.95, node_type="UserFact",
     )
@@ -1122,7 +1122,7 @@ def test_al_mizan_default_gate_abstains_on_model_generated_memory():
         reranker_fn=lambda query, passage: 2.0,
     )
     brain.memory.observe(
-        "generated-fact", {"statement": "The project is SENTIENCE."},
+        "generated-fact", {"statement": "The project is BURHAN."},
         source="agent_output", evidence_level="model_generated",
         confidence=0.99, node_type="AgentTurn",
     )

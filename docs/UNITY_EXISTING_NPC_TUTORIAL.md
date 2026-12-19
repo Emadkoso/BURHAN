@@ -1,6 +1,6 @@
 # BURHAN Unity Existing-NPC Integration
 
-BURHAN was previously named SENTIENCE. Legacy Unity package, C# interface, and source-path identifiers still use `Sentience`.
+BURHAN was previously named BURHAN. Legacy Unity package, C# interface, and source-path identifiers still use `Burhan`.
 
 ## ملخص بالعربية
 
@@ -12,26 +12,26 @@ The owner-provided Unity 2021.3.45f1 screenshot reports 15/15 goals, 15/15 keys,
 
 ## Current source entry points
 
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Native/SentienceAdapterInterop.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Integration/SentienceExecutionContract.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Unity/SentienceExistingNpcBridge.cs`
-- `sentience/bridges/unity/portable_build_check/Program.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/`
+- `burhan/bridges/unity/BurhanCognitiveAI/Runtime/Native/BurhanAdapterInterop.cs`
+- `burhan/bridges/unity/BurhanCognitiveAI/Runtime/Integration/BurhanExecutionContract.cs`
+- `burhan/bridges/unity/BurhanCognitiveAI/Runtime/Unity/BurhanExistingNpcBridge.cs`
+- `burhan/bridges/unity/portable_build_check/Program.cs`
+- `burhan/bridges/unity/BurhanCognitiveAI/Samples~/ExistingNpcNavMesh/`
 
 ## Integration boundary
 
 ```text
 Game-owned observations
-  -> ISentienceObservationSource
-  -> SentienceExistingNpcBridge (observe / decide)
-  -> ISentienceActionExecutor (validate / submit)
+  -> IBurhanObservationSource
+  -> BurhanExistingNpcBridge (observe / decide)
+  -> IBurhanActionExecutor (validate / submit)
   -> existing game controller or NavMeshAgent
   -> actual terminal feedback for the decision ID
 ```
 
 The bridge does not move the NPC. The assigned executor must validate requests and delegate them to the NPC's existing movement or controller system.
 
-The sample component implements both `ISentienceObservationSource` and `ISentienceActionExecutor`. It is a concrete reference adapter for a grid-aligned top-down `NavMeshAgent` NPC, not a universal adapter. It supports cardinal movement, Wait, and Interact; Wait/Interact are illustrative no-op examples. It does not model arbitrary game mechanics.
+The sample component implements both `IBurhanObservationSource` and `IBurhanActionExecutor`. It is a concrete reference adapter for a grid-aligned top-down `NavMeshAgent` NPC, not a universal adapter. It supports cardinal movement, Wait, and Interact; Wait/Interact are illustrative no-op examples. It does not model arbitrary game mechanics.
 
 ## Requirements for a game-side executor
 
@@ -45,15 +45,15 @@ The sample component implements both `ISentienceObservationSource` and `ISentien
 ## Portable checks (not Unity tests)
 
 ```sh
-dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+dotnet build burhan/bridges/unity/portable_build_check/Burhan.PortableBuildCheck.csproj \
   --framework netstandard2.1
 
 dotnet run \
-  --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+  --project burhan/bridges/unity/portable_build_check/Burhan.PortableBuildCheck.csproj \
   --framework net11.0
 
 env -u LD_LIBRARY_PATH dotnet run --no-build \
-  --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+  --project burhan/bridges/unity/portable_build_check/Burhan.PortableBuildCheck.csproj \
   --framework net11.0 -- --verify-native-fallback
 ```
 
@@ -81,4 +81,4 @@ Do not describe the integration as production-qualified until the checklist is c
 
 ## Existing NPC NavMesh sample
 
-The Package Manager sample is documented in `sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/README.md`. It requires a baked NavMesh, a `NavMeshAgent`, a goal Transform, aligned grid coordinates, and obstacle/hazard layer masks. Exclude the NPC's own collider and walkable floor from those masks. The sample's physics mapping and movement policy are illustrative; replace them with game-owned perception and action validation for a real project.
+The Package Manager sample is documented in `burhan/bridges/unity/BurhanCognitiveAI/Samples~/ExistingNpcNavMesh/README.md`. It requires a baked NavMesh, a `NavMeshAgent`, a goal Transform, aligned grid coordinates, and obstacle/hazard layer masks. Exclude the NPC's own collider and walkable floor from those masks. The sample's physics mapping and movement policy are illustrative; replace them with game-owned perception and action validation for a real project.

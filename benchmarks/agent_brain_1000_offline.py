@@ -127,7 +127,7 @@ def main() -> int:
     model = DeterministicTaskModel()
     rows: list[dict[str, Any]] = []
     started = time.perf_counter()
-    with tempfile.TemporaryDirectory(prefix="sentience-1000-offline-") as temp:
+    with tempfile.TemporaryDirectory(prefix="burhan-1000-offline-") as temp:
         for kind in STRATA:
             for index in range(PER_STRATUM):
                 ident = "%s-%03d" % (kind, index)
@@ -196,7 +196,7 @@ def main() -> int:
         }
 
     report = {
-        "benchmark": "SENTIENCE Agent Brain 1,000-task deterministic offline runtime suite",
+        "benchmark": "BURHAN Agent Brain 1,000-task deterministic offline runtime suite",
         "mode": "scripted_model_no_network_no_credentials",
         "tasks_per_stratum": PER_STRATUM,
         "paired_tasks": PER_STRATUM * len(STRATA),

@@ -11,8 +11,8 @@ controller or safety certification.
 
 ## Ownership boundary
 
-- SENTIENCE receives a bounded JSON-compatible observation.
-- SENTIENCE emits a bounded descriptive intent with a decision ID tied to the
+- BURHAN receives a bounded JSON-compatible observation.
+- BURHAN emits a bounded descriptive intent with a decision ID tied to the
   observation sequence.
 - The host validates the intent against its own state, permissions and safety
   policy, then independently decides whether and how to execute it.
@@ -47,7 +47,7 @@ routing, cancellation negotiation and real-time guarantees are out of scope.
 
 ## Deterministic ground-robot contract simulator
 
-The repository includes `sentience.embodied_sim`, a deliberately small,
+The repository includes `burhan.embodied_sim`, a deliberately small,
 offline grid-world harness. It is a software contract test, not a physical
 robot model, navigation stack or driver.
 
@@ -70,7 +70,7 @@ PX4 safety controls.
 
 ## Example
 
-    from sentience.embodied import UniversalEmbodiedAdapter
+    from burhan.embodied import UniversalEmbodiedAdapter
 
     adapter = UniversalEmbodiedAdapter("ground_robot_sim")
     adapter.observe(1, {"pose": [0.0, 0.0], "obstacles": []})

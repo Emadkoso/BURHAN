@@ -2,7 +2,7 @@
 
 **Start here:** [Project Status and Evidence Baseline](PROJECT_STATUS.md) — current release, validation evidence, supported targets, and boundaries.
 
-> BURHAN was previously named SENTIENCE. Legacy package names, namespaces, and source paths may still use `sentience`; these identifiers are retained where required for compatibility.
+> BURHAN was previously named BURHAN. Legacy package names, namespaces, and source paths may still use `burhan`; these identifiers are retained where required for compatibility.
 
 ## Product and adoption
 - [Product Truth and Sales Brief](PRODUCT_TRUTH_AND_SALES_BRIEF.md) — product boundaries and evidence-backed positioning.
@@ -57,4 +57,4 @@ BURHAN follows an **open-source + paid-services** direction. The root project an
 
 ## العربية
 
-ابدأ من [حالة مشروع BURHAN والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). الاسم الحالي هو BURHAN، وقد تبقى أسماء SENTIENCE القديمة في المسارات والحزم والواجهات البرمجية لأسباب توافقية. نموذج العمل المقصود هو المصدر المفتوح مع خدمات هندسية مدفوعة، مع بقاء مراجعة التراخيص والحقوق غير مكتملة. وجود التكامل أو نجاح CI لا يعني اعتماد كل منصة إنتاجياً.
+ابدأ من [حالة مشروع BURHAN والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). الاسم الحالي هو BURHAN، وقد تبقى أسماء BURHAN القديمة في المسارات والحزم والواجهات البرمجية لأسباب توافقية. نموذج العمل المقصود هو المصدر المفتوح مع خدمات هندسية مدفوعة، مع بقاء مراجعة التراخيص والحقوق غير مكتملة. وجود التكامل أو نجاح CI لا يعني اعتماد كل منصة إنتاجياً.

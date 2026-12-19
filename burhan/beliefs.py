@@ -1,4 +1,4 @@
-"""Belief store and deception/evidence tracker for SENTIENCE."""
+"""Belief store and deception/evidence tracker for BURHAN."""
 
 from __future__ import annotations
 

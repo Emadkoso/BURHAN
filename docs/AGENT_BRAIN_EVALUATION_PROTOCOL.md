@@ -1,4 +1,4 @@
-# SENTIENCE Agent Brain — 1,000-task evaluation protocol
+# BURHAN Agent Brain — 1,000-task evaluation protocol
 
 **Status:** protocol and acceptance criteria; not an executed benchmark result.
 
@@ -18,7 +18,7 @@ Passing (1) does not imply (2); passing (2) does not imply (3).
 
 Run each task with identical model ID, provider endpoint, system/user task text, tool implementations, temperature, token limits, and timeout.
 
-- **A — Raw model:** model only, no SENTIENCE memory or middleware.
+- **A — Raw model:** model only, no BURHAN memory or middleware.
 - **B — Agent Brain:** same model wrapped by UniversalAgentBrain with the documented default runtime features.
 - **C — Extended TII:** reserved until a separately versioned, reproducible configuration exists. Do not simulate this condition by changing prompts and label it TII.
 

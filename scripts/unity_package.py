@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain and assemble the SENTIENCE Unity package (UPM).
+"""Maintain and assemble the BURHAN Unity package (UPM).
 
 Unity ignores any asset inside an immutable package (installed from a git
 URL or a tarball) that has no ``.meta`` file, so every file and folder in the
@@ -34,17 +34,17 @@ from typing import Dict, Iterable, List, Optional
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 UNITY_ROOT = REPO_ROOT / "burhan" / "bridges" / "unity"
-PACKAGE_DIR = UNITY_ROOT / "SentienceCognitiveAI"
+PACKAGE_DIR = UNITY_ROOT / "BurhanCognitiveAI"
 PLUGIN_METAS_DIR = UNITY_ROOT / "native_plugin_metas"
-GUID_NAMESPACE = "com.entity8.sentience-cognitive-ai"
+GUID_NAMESPACE = "com.entity8.burhan-cognitive-ai"
 
 NATIVE_SUFFIXES = {".so", ".dll", ".dylib", ".bundle", ".a", ".lib"}
 
 # Package-relative destination of each platform's native library.
 PLUGIN_DESTINATIONS: Dict[str, str] = {
-    "linux": "Plugins/x86_64/libsentience_core.so",
-    "windows": "Plugins/Windows/x86_64/sentience_core.dll",
-    "macos": "Plugins/macOS/libsentience_core.dylib",
+    "linux": "Plugins/x86_64/libburhan_core.so",
+    "windows": "Plugins/Windows/x86_64/burhan_core.dll",
+    "macos": "Plugins/macOS/libburhan_core.dylib",
 }
 
 _TRAILER = "  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
@@ -207,9 +207,9 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     asm = sub.add_parser("assemble", help="build an installable package with native libraries")
     asm.add_argument("--out", type=Path, required=True)
-    asm.add_argument("--linux", type=Path, help="libsentience_core.so (x86_64)")
-    asm.add_argument("--windows", type=Path, help="sentience_core.dll (x86_64)")
-    asm.add_argument("--macos", type=Path, help="libsentience_core.dylib (universal)")
+    asm.add_argument("--linux", type=Path, help="libburhan_core.so (x86_64)")
+    asm.add_argument("--windows", type=Path, help="burhan_core.dll (x86_64)")
+    asm.add_argument("--macos", type=Path, help="libburhan_core.dylib (universal)")
     asm.add_argument("--tarball", type=Path, help="also write an npm-style .tgz")
     asm.add_argument("--require-all", action="store_true",
                      help="fail unless all three platform libraries are given")

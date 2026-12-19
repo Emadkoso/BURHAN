@@ -7,7 +7,7 @@
 
 ## 1. Question
 
-Does the full native SENTIENCE stack (map memory, source calibration, and trust-based route-risk ranking) improve navigation through an ambiguous two-corridor map compared with a conservative A* frontier baseline under the same partial-observation schedule?
+Does the full native BURHAN stack (map memory, source calibration, and trust-based route-risk ranking) improve navigation through an ambiguous two-corridor map compared with a conservative A* frontier baseline under the same partial-observation schedule?
 
 ## 2. Scenario
 
@@ -33,7 +33,7 @@ The route claim concerns the upper passage. Its claim type is generated from hid
 
 ## 4. Systems
 
-1. SENTIENCE full: native C++17 core with map memory, source calibration, and trust-based route-risk ranking enabled.
+1. BURHAN full: native C++17 core with map memory, source calibration, and trust-based route-risk ranking enabled.
 2. Conservative A* frontier: A* over directly observed free cells; unknown cells remain blocked; when the goal is not yet connected, move to a reachable known-free frontier. It ignores source claims rather than treating them as ground truth.
 
 Both systems receive the same visible cells, goal, energy, action budget, and seed. This is a defined local baseline, not a published standard algorithm or ROS 2/Nav2.
@@ -55,17 +55,17 @@ Both systems receive the same visible cells, goal, energy, action budget, and se
 
 Failure treatment: failed episodes remain in the primary mean with a fixed 120-step penalty. Completed-only mean is secondary and must not replace the primary mean.
 
-Paired step difference is baseline steps minus SENTIENCE steps. A fixed-seed bootstrap (5,000 resamples, seed 20261218) reports a 95% percentile interval. No p-value is used as a valuation or superiority claim.
+Paired step difference is baseline steps minus BURHAN steps. A fixed-seed bootstrap (5,000 resamples, seed 20261218) reports a 95% percentile interval. No p-value is used as a valuation or superiority claim.
 
 ## 7. Decision rule
 
-- If SENTIENCE is approximately equal to or worse than the baseline on primary metrics, stop this research direction rather than tuning the same 30 seeds.
-- If SENTIENCE shows a clear, consistent advantage without increased hazard violations, propose a separate 200-seed confirmation round before any broad claim.
+- If BURHAN is approximately equal to or worse than the baseline on primary metrics, stop this research direction rather than tuning the same 30 seeds.
+- If BURHAN shows a clear, consistent advantage without increased hazard violations, propose a separate 200-seed confirmation round before any broad claim.
 - Freeze the implementation before examining the 30-seed result. Any later code change is a new version/round.
 
 ## 8. Required outputs
 
 - results/ambiguous_corridor.json: all paired seed-level outcomes, hidden truth labels, regime labels, and system summaries.
-- results/ambiguous_corridor.md: primary metrics, paired interval, and Where SENTIENCE Lost.
+- results/ambiguous_corridor.md: primary metrics, paired interval, and Where BURHAN Lost.
 
 The pilot is simulation-only and cannot establish physical robot safety or compatibility with a production navigation stack.

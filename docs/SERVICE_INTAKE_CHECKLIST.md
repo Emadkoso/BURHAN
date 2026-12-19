@@ -1,4 +1,4 @@
-# SENTIENCE Service Intake Checklist
+# BURHAN Service Intake Checklist
 
 **Purpose:** technical qualification before estimating a possible integration or engineering engagement.  
 **Status:** planning template only; not an offer, contract, or confirmation of service availability.
@@ -26,7 +26,7 @@ Do not request credentials, private signing keys, production secrets, or unneces
 - What are the expected NPC count, decision frequency, and performance budget?
 - Which target platform has a verified compatible native runtime?
 
-Do not assume the starter keyword-based Brain API provides general natural-language understanding. Do not promise that SENTIENCE replaces behavior trees, GOAP, navigation, physics, animation, or action-authority systems.
+Do not assume the starter keyword-based Brain API provides general natural-language understanding. Do not promise that BURHAN replaces behavior trees, GOAP, navigation, physics, animation, or action-authority systems.
 
 ## 3. Agent Brain fit (only if requested)
 
@@ -54,7 +54,7 @@ Define measurable acceptance criteria before estimating:
 
 Before access, modification, or transfer:
 - Identify who owns the customer's code, assets, and test data.
-- Identify the exact SENTIENCE files, binaries, and dependencies that might be included.
+- Identify the exact BURHAN files, binaries, and dependencies that might be included.
 - Review applicable licenses and third-party notices.
 - Verify native binary provenance and target compatibility.
 - Decide whether deliverables are advice, patches, source, binaries, or documentation.

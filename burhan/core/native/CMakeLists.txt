@@ -1,16 +1,16 @@
-# Portable build for the SENTIENCE native core (C ABI shared library).
+# Portable build for the BURHAN native core (C ABI shared library).
 #
 # Produces, by platform:
-#   Linux    libsentience_core.so
-#   macOS    libsentience_core.dylib   (universal with -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
-#   Windows  sentience_core.dll        (+ sentience_core.lib import library)
+#   Linux    libburhan_core.so
+#   macOS    libburhan_core.dylib   (universal with -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64")
+#   Windows  burhan_core.dll        (+ burhan_core.lib import library)
 #
-# These names match DllImport("sentience_core") in the Unity bridge and the
-# candidates searched by sentience/native_bridge.py.
+# These names match DllImport("burhan_core") in the Unity bridge and the
+# candidates searched by burhan/native_bridge.py.
 #
-#   cmake -S sentience/core/native -B sentience/core/native/build -DCMAKE_BUILD_TYPE=Release
-#   cmake --build sentience/core/native/build --config Release
-#   ctest --test-dir sentience/core/native/build -C Release --output-on-failure
+#   cmake -S burhan/core/native -B burhan/core/native/build -DCMAKE_BUILD_TYPE=Release
+#   cmake --build burhan/core/native/build --config Release
+#   ctest --test-dir burhan/core/native/build -C Release --output-on-failure
 #
 # The existing Makefile remains the Linux/GCC path used by `make test`.
 
@@ -22,9 +22,9 @@ if(POLICY CMP0091)
 endif()
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "")
 
-project(sentience_core LANGUAGES C CXX)
+project(burhan_core LANGUAGES C CXX)
 
-option(SENTIENCE_BUILD_TESTS "Build the C ABI consumer test" ON)
+option(BURHAN_BUILD_TESTS "Build the C ABI consumer test" ON)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -32,48 +32,48 @@ endif()
 
 # Put every artifact directly in the build directory (no per-config
 # subfolder), so the test finds the DLL on Windows and native_bridge.py finds
-# the library at sentience/core/native/build/.
+# the library at burhan/core/native/build/.
 foreach(kind RUNTIME LIBRARY ARCHIVE)
   set(CMAKE_${kind}_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}>")
 endforeach()
 
-add_library(sentience_core SHARED
-  src/sentience_core.cpp
-  src/sentience_core.hpp
-  include/sentience_c_api.h)
+add_library(burhan_core SHARED
+  src/burhan_core.cpp
+  src/burhan_core.hpp
+  include/burhan_c_api.h)
 
-target_include_directories(sentience_core PUBLIC
+target_include_directories(burhan_core PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include")
-target_compile_features(sentience_core PRIVATE cxx_std_17)
-target_compile_definitions(sentience_core PRIVATE SENTIENCE_EXPORTS=1)
+target_compile_features(burhan_core PRIVATE cxx_std_17)
+target_compile_definitions(burhan_core PRIVATE BURHAN_EXPORTS=1)
 
-set_target_properties(sentience_core PROPERTIES
+set_target_properties(burhan_core PROPERTIES
   CXX_EXTENSIONS OFF
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON
   POSITION_INDEPENDENT_CODE ON)
 
 if(WIN32)
-  # Windows DLLs are not prefixed with "lib"; DllImport("sentience_core")
-  # resolves to sentience_core.dll.
-  set_target_properties(sentience_core PROPERTIES PREFIX "")
+  # Windows DLLs are not prefixed with "lib"; DllImport("burhan_core")
+  # resolves to burhan_core.dll.
+  set_target_properties(burhan_core PROPERTIES PREFIX "")
 endif()
 
 if(MSVC)
-  target_compile_options(sentience_core PRIVATE /W4 /permissive- /utf-8 /EHsc
+  target_compile_options(burhan_core PRIVATE /W4 /permissive- /utf-8 /EHsc
     /wd4100 /wd4127)
 else()
-  target_compile_options(sentience_core PRIVATE -Wall -Wextra -Werror=return-type)
+  target_compile_options(burhan_core PRIVATE -Wall -Wextra -Werror=return-type)
 endif()
 
 if(APPLE)
   # Load from the directory of the host (Unity plug-in folder, Python build dir).
-  set_target_properties(sentience_core PROPERTIES
+  set_target_properties(burhan_core PROPERTIES
     INSTALL_NAME_DIR "@rpath"
     BUILD_WITH_INSTALL_NAME_DIR ON)
 endif()
 
-if(SENTIENCE_BUILD_TESTS)
+if(BURHAN_BUILD_TESTS)
   enable_testing()
   find_package(Threads REQUIRED)
   add_executable(adapter_consumer tests/adapter_consumer.c)
@@ -81,7 +81,7 @@ if(SENTIENCE_BUILD_TESTS)
     C_STANDARD 11
     C_STANDARD_REQUIRED ON
     C_EXTENSIONS OFF)
-  target_link_libraries(adapter_consumer PRIVATE sentience_core Threads::Threads)
+  target_link_libraries(adapter_consumer PRIVATE burhan_core Threads::Threads)
   if(NOT MSVC)
     target_link_libraries(adapter_consumer PRIVATE m)
   endif()

@@ -1,6 +1,6 @@
 # BURHAN Unity Quickstart, Performance & Troubleshooting
 
-BURHAN was previously named SENTIENCE. The Unity package, C# namespaces, and repository paths still contain legacy `Sentience` identifiers.
+BURHAN was previously named BURHAN. The Unity package, C# namespaces, and repository paths still contain legacy `Burhan` identifiers.
 
 **Demo evidence:** the project owner supplied a Unity 2021.3.45f1 screenshot showing a 15-NPC stress test reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains. This is one owner-reported demo run, not an independently reproduced benchmark or universal performance guarantee.
 
@@ -10,10 +10,10 @@ The Python package quickstart is documented in [Python Quickstart](PYTHON_QUICKS
 
 ## 2. Unity 2021.3 LTS quickstart
 
-1. Open `examples/unity/SentienceDemo/` in Unity Hub.
+1. Open `examples/unity/BurhanDemo/` in Unity Hub.
 2. Use Unity 2021.3.45f1 or a compatible Unity 2021.3 LTS editor.
-3. Allow the local UPM dependency to resolve from `sentience/bridges/unity/SentienceCognitiveAI/`.
-4. Open `Assets/Scenes/SentienceDemo.unity`.
+3. Allow the local UPM dependency to resolve from `burhan/bridges/unity/BurhanCognitiveAI/`.
+4. Open `Assets/Scenes/BurhanDemo.unity`.
 5. Run the Edit Mode tests through **Window → General → Test Runner**.
 6. Press **Play** and inspect the Console for initialization, native-library loading, and runtime errors.
 7. For an existing NPC, follow [Unity Developer Onboarding](UNITY_DEVELOPER_ONBOARDING.md) and retain the host controller as the only movement/action executor.
@@ -23,7 +23,7 @@ The Python package quickstart is documented in [Python Quickstart](PYTHON_QUICKS
 To compile-check the portable C# core and native ABI bindings without Unity:
 
 ```sh
-dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj
+dotnet build burhan/bridges/unity/portable_build_check/Burhan.PortableBuildCheck.csproj
 ```
 
 The portable harness can exercise the managed/native ABI and fallback checks. It does **not** compile the full Unity MonoBehaviour integration, open Unity Editor, execute Play Mode, or validate an exported player.
@@ -44,7 +44,7 @@ Historical Python throughput figures belong to their original benchmark context 
 
 - **Native library not found:** verify the exact OS/architecture plugin path and Unity import settings; test the Editor and exported player separately.
 - **Package resolution fails:** confirm the local UPM path in `Packages/manifest.json` is correct relative to the demo project.
-- **NPC does not move:** inspect the game-owned `ISentienceActionExecutor`; BURHAN proposes decisions but does not replace the NPC's controller.
+- **NPC does not move:** inspect the game-owned `IBurhanActionExecutor`; BURHAN proposes decisions but does not replace the NPC's controller.
 - **Unexpected grid observations:** verify cell size, grid origin, world X/Z mapping, and obstacle/hazard layer masks.
 - **No terminal outcome:** ensure the executor reports actual completion, rejection, interruption, or failure for the matching decision ID.
 - **Fallback issue:** remove or rename the native library in a test build and verify the host NPC remains controlled by its original game systems.

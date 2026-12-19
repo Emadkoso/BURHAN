@@ -1,4 +1,4 @@
-# SENTIENCE Commercial Readiness — Root-Cause Register
+# BURHAN Commercial Readiness — Root-Cause Register
 
 **Status:** BLOCKED — this register is a remediation plan, not a declaration of commercial readiness.
 **Baseline:** `main` at the time this branch was created.
@@ -30,7 +30,7 @@ This document separates repository defects that can be corrected in code/documen
 
 **Required exit evidence**
 - Identify every contributor and rights holder for source, tests, examples, docs, assets, benchmarks, and generated files included in the exact deliverable.
-- Trace `sentience/bridges/unity/SentienceCognitiveAI/Plugins/x86_64/libsentience_core.so` to reproducible source, compiler/toolchain, build workflow, and commit.
+- Trace `burhan/bridges/unity/BurhanCognitiveAI/Plugins/x86_64/libburhan_core.so` to reproducible source, compiler/toolchain, build workflow, and commit.
 - Confirm whether the binary contains or links third-party code and record each applicable license.
 - Produce a file inventory and checksums for the exact release archive.
 - Preserve license and attribution files in the package.

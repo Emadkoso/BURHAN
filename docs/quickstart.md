@@ -1,8 +1,8 @@
-# SENTIENCE Quickstart
+# BURHAN Quickstart
 
 ## English
 
-The public `sentience-npc` package is not yet published. From a checked-out
+The public `burhan-npc` package is not yet published. From a checked-out
 repository, install the package locally:
 
 ```bash
@@ -12,7 +12,7 @@ pip install .
 Create a deterministic decision and inspect its audit record in five lines:
 
 ```python
-from sentience import Brain
+from burhan import Brain
 brain = Brain(personality="cautious guard")
 brain.observe("a player approaches with a sword drawn")
 decision = brain.think()
@@ -22,7 +22,7 @@ brain.act(decision); print(decision, brain.audit_trail())
 Or run the interactive terminal demo:
 
 ```bash
-python -m sentience.demo
+python -m burhan.demo
 ```
 
 Enter `a player approaches with a sword drawn`. The demo displays the reasoning,
@@ -32,7 +32,7 @@ movement. Replay the terminal capture with `asciinema play docs/media/quickstart
 
 ## العربية
 
-لم تُنشر حزمة `sentience-npc` للعامة بعد. من نسخة محلية للمستودع، ثبّت الحزمة:
+لم تُنشر حزمة `burhan-npc` للعامة بعد. من نسخة محلية للمستودع، ثبّت الحزمة:
 
 ```bash
 pip install .
@@ -41,7 +41,7 @@ pip install .
 أنشئ قرارًا حتميًا وافحص سجل التدقيق في خمسة أسطر:
 
 ```python
-from sentience import Brain
+from burhan import Brain
 brain = Brain(personality="cautious guard")
 brain.observe("a player approaches with a sword drawn")
 decision = brain.think()
@@ -51,7 +51,7 @@ brain.act(decision); print(decision, brain.audit_trail())
 أو شغّل العرض التفاعلي في الطرفية:
 
 ```bash
-python -m sentience.demo
+python -m burhan.demo
 ```
 
 أدخل `a player approaches with a sword drawn`. يعرض المثال التفسير والقرار

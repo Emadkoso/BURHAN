@@ -6,17 +6,17 @@
 
 ## Verification classification: SOURCE ONLY
 
-`USentienceUniversalNpcComponent` is source code only in this environment.
+`UBurhanUniversalNpcComponent` is source code only in this environment.
 Neither UnrealBuildTool nor UnrealEditor is available. The component has not
 passed Unreal Header Tool, module compilation, plugin loading, or an
 existing-actor runtime test.
 
 ## Current source entry points
 
-- `sentience/community/unreal/SentienceUE5/Source/SentienceUE5/Public/SentienceUniversalNpcComponent.h`
-- `sentience/community/unreal/SentienceUE5/Source/SentienceUE5/Private/SentienceUniversalNpcComponent.cpp`
-- `sentience/community/unreal/SentienceUE5/Source/SentienceUE5/SentienceUE5.Build.cs`
-- `sentience/community/unreal/SentienceUE5/SentienceUE5.uplugin`
+- `burhan/community/unreal/BurhanUE5/Source/BurhanUE5/Public/BurhanUniversalNpcComponent.h`
+- `burhan/community/unreal/BurhanUE5/Source/BurhanUE5/Private/BurhanUniversalNpcComponent.cpp`
+- `burhan/community/unreal/BurhanUE5/Source/BurhanUE5/BurhanUE5.Build.cs`
+- `burhan/community/unreal/BurhanUE5/BurhanUE5.uplugin`
 
 Attach the component additively to an existing actor. The game's perception
 code calls `ObserveAndRequestAction`; bind `OnActionRequested` to the game's
@@ -30,9 +30,9 @@ physics, collision, or animation preservation has been runtime-proven.
 ## Build configuration and blocker
 
 The module declares `Core`, `CoreUObject`, and `Engine`, uses C++17, and
-references `sentience/core/native/include` and `sentience/core/native/src`. `Build.cs` first checks the
-repository-relative `sentience/core/native/` directory, then falls back to
-`Source/ThirdParty/sentience`. It fails with a `BuildException` if neither
+references `burhan/core/native/include` and `burhan/core/native/src`. `Build.cs` first checks the
+repository-relative `burhan/core/native/` directory, then falls back to
+`Source/ThirdParty/burhan`. It fails with a `BuildException` if neither
 layout exists. This path selection is source-reviewed only; UBT has not run.
 
 No build or runtime command can be reported as successful here: UnrealBuildTool

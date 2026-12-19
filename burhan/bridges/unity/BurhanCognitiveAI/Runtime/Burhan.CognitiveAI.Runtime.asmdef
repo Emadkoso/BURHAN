@@ -1,0 +1,14 @@
+{
+  "name": "Burhan.CognitiveAI.Runtime",
+  "rootNamespace": "Burhan.CognitiveAI",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

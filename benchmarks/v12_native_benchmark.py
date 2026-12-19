@@ -1,4 +1,4 @@
-"""Single-thread native C++17 scalability benchmark for SENTIENCE v1.2."""
+"""Single-thread native C++17 scalability benchmark for BURHAN v1.2."""
 
 import time
 import resource

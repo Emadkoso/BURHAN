@@ -1,4 +1,4 @@
-# SENTIENCE Service Scope — Planning Template
+# BURHAN Service Scope — Planning Template
 
 **Template status:** non-binding planning aid only. It is not a contract, quotation, invoice, license, or commitment to provide services.
 
@@ -17,7 +17,7 @@ Any actual paid engagement requires an adult legally authorized operator, busine
 
 - Engine and version:
 - Target platform and architecture:
-- SENTIENCE version / pinned commit:
+- BURHAN version / pinned commit:
 - Relevant host interfaces:
 - Current baseline behavior:
 - Known environment constraints:
@@ -74,7 +74,7 @@ No prices or payment terms are established by this template.
 ## 7. IP, confidentiality, and data review
 
 The final agreement must clearly distinguish:
-- Pre-existing SENTIENCE materials and their existing licenses.
+- Pre-existing BURHAN materials and their existing licenses.
 - Third-party code, assets, and dependencies.
 - Customer-owned code, data, and confidential materials.
 - New contributions and the ownership/license terms validly agreed for them.

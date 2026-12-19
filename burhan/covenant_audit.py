@@ -32,7 +32,7 @@ def _canonical(value: Mapping[str, Any]) -> bytes:
 
 def _checkpoint_payload(session_id: str, sequence: int, head_hash: str) -> bytes:
     return _canonical({
-        "schema": "sentience.covenant.checkpoint.v1",
+        "schema": "burhan.covenant.checkpoint.v1",
         "session_id": session_id,
         "audit_sequence": sequence,
         "head_hash": head_hash,
@@ -139,7 +139,7 @@ class SQLiteAuditStore:
         payload = _checkpoint_payload(session_id, head["audit_sequence"], head["event_hash"])
         signature = hmac.new(key, payload, hashlib.sha256).hexdigest()
         return {
-            "schema": "sentience.covenant.checkpoint.v1",
+            "schema": "burhan.covenant.checkpoint.v1",
             "session_id": session_id,
             "audit_sequence": head["audit_sequence"],
             "head_hash": head["event_hash"],
@@ -154,7 +154,7 @@ class SQLiteAuditStore:
             raise ValueError("checkpoint key must contain at least 32 bytes")
         if not isinstance(checkpoint, Mapping):
             return False
-        if checkpoint.get("schema") != "sentience.covenant.checkpoint.v1":
+        if checkpoint.get("schema") != "burhan.covenant.checkpoint.v1":
             return False
         if checkpoint.get("session_id") != session_id or not self.verify(session_id):
             return False

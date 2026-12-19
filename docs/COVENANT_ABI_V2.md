@@ -1,12 +1,12 @@
 # Covenant ABI v2 — Shared Witness and Verification Contract
 
-**Status:** specification plus a partial Python reference implementation (`sentience/covenant.py`) for record-only observation, proposal, provenance verdicts and hash-chain auditing. The complete ABI, host enforcement gateway and safety certification are not implemented.
+**Status:** specification plus a partial Python reference implementation (`burhan/covenant.py`) for record-only observation, proposal, provenance verdicts and hash-chain auditing. The complete ABI, host enforcement gateway and safety certification are not implemented.
 **Target branch:** `research/robotics-benchmark-v1` (PR #118).
 **Compatibility:** additive. Existing NPC Brain, Universal Agent Brain, C ABI and embodied-adapter APIs remain unchanged until an implementation passes the migration gates.
 
 ## 1. Architectural rule
 
-SENTIENCE does not provide one universal planner or one universal action type.
+BURHAN does not provide one universal planner or one universal action type.
 
 Each domain adapter owns domain-specific interpretation, planning and candidate selection:
 
@@ -253,7 +253,7 @@ The repository currently contains separate NPC, Agent and embodied execution pat
 
 Until the acceptance gates pass, the accurate description is:
 
-> SENTIENCE is a multi-runtime cognitive platform developing a shared witness, verification and audit kernel behind domain-specific adapters.
+> BURHAN is a multi-runtime cognitive platform developing a shared witness, verification and audit kernel behind domain-specific adapters.
 
 Do not claim "one universal kernel proven across domains", "100% audit coverage", "92/100 trust accuracy in every domain", "zero hazards universally", or production readiness without the corresponding scoped test evidence.
 

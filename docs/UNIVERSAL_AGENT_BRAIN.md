@@ -1,4 +1,4 @@
-# SENTIENCE Universal Agent Brain
+# BURHAN Universal Agent Brain
 
 ## Scope
 
@@ -9,12 +9,12 @@ and execution records.
 
 It does not contain, train, or replace an LLM. It does not prove that a model
 reasons better. That claim requires paired evaluation using the same model,
-prompts, tools, and task set with and without SENTIENCE.
+prompts, tools, and task set with and without BURHAN.
 
 ## Minimal integration
 
 ```python
-from sentience import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 
 model = OpenAICompatibleChatAdapter(
     base_url="http://localhost:8000/v1",
@@ -69,7 +69,7 @@ external side effect, it does not automatically replay that request. Arbitrary
 external tools cannot be guaranteed exactly-once by this wrapper.
 
 The pending request stores the suspended model context. After a successful
-approval, SENTIENCE sends the bounded tool result back to the model and returns
+approval, BURHAN sends the bounded tool result back to the model and returns
 a `resumed_response` when the model completes the turn. If the model requests
 another tool, the outcome reports `continuation_status="additional_tool_requested"`
 and the application must handle that follow-up explicitly. A failed continuation
@@ -103,7 +103,7 @@ objects. Unknown tools and malformed arguments are rejected.
 - Retrieval remains deterministic lexical ranking by default. Pass an
   `embedding_fn(text) -> sequence[float]` callback to enable optional cosine
   similarity ranking combined with lexical relevance, confidence, and recency.
-  SENTIENCE does not bundle or host an embedding model; the application owns
+  BURHAN does not bundle or host an embedding model; the application owns
   its latency, cost, privacy, and vector-dimension consistency.
 - Set `tenant_id` together with an explicit stable `agent_id` and
   `persistence_path` to derive an opaque, separate local storage namespace
@@ -114,7 +114,7 @@ objects. Unknown tools and malformed arguments are rejected.
   Pass `authorization_fn(tenant_id, agent_id, principal_id, action) -> bool`
   to delegate run/approval/rejection authorization to the host application's
   policy. The callback is supplied by the host application. It must use authenticated principal IDs and return exactly
-  `True` to allow an action. Without the callback, SENTIENCE provides storage
+  `True` to allow an action. Without the callback, BURHAN provides storage
   namespacing only; it does not authenticate users or authorize access.
 - Local persistence uses an advisory OS file lock around a complete run or
   approval operation, reloads the latest snapshot while holding the lock, and
@@ -174,7 +174,7 @@ tool-attempt rates. Include adversarial memory and prompt-injection scenarios.
 
 Run `benchmarks/agent_brain_paired.py` against an OpenAI-compatible model
 endpoint. The same endpoint and deterministic local tool handlers are used for
-the raw-model baseline and the SENTIENCE Agent Brain condition. The benchmark
+the raw-model baseline and the BURHAN Agent Brain condition. The benchmark
 includes tool-use and persistent-memory-after-reload probes, reports success
 rates and latency, and writes a JSON artifact.
 
@@ -192,13 +192,13 @@ difference is the feature under test in the memory scenario.
 
 ### Recorded live run (pre-hardening baseline)
 
-The recorded three-repetition run `49089585816` reported SENTIENCE success on
+The recorded three-repetition run `49089585816` reported BURHAN success on
 6/6 probes (100%) versus 3/6 (50%) for the raw-model baseline. Mean response
 latency was 3.959 s versus 6.676 s; median 3.453 s versus 5.566 s; and P95
 7.179 s versus 14.564 s. This run covered only the two configured memory/tool
 probes and predates the tenant, file-lock, embedding, budget, and approval-
 continuation changes in this branch. It is not evidence that those new controls
-improve model reasoning or that SENTIENCE outperforms competing frameworks.
+improve model reasoning or that BURHAN outperforms competing frameworks.
 
 Run details: https://github.com/Emadkoso/Npc-brain-/actions/runs/49089585816
 

@@ -3,7 +3,7 @@
 **Release notes:** [v2.0.0](release/v2.0.0.md)  
 **Local-first cognitive runtime for game NPCs and structured agents.**
 
-BURHAN (formerly SENTIENCE) adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Legacy `sentience` package names, namespaces, and source paths may remain for compatibility. Your game or application remains responsible for validating and executing actions.
+BURHAN (formerly BURHAN) adds evidence-aware state, source-trust tracking, temporal memory, planning components, and inspectable decision records. Legacy `burhan` package names, namespaces, and source paths may remain for compatibility. Your game or application remains responsible for validating and executing actions.
 
 ## Install
 

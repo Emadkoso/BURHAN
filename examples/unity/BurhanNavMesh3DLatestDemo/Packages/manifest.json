@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "com.entity8.burhan-cognitive-ai": "file:../../../../burhan/bridges/unity/BurhanCognitiveAI",
+    "com.unity.test-framework": "1.1.33",
+    "com.unity.ugui": "1.0.0",
+    "com.unity.modules.ai": "1.0.0",
+    "com.unity.modules.physics": "1.0.0"
+  }
+}

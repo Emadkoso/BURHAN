@@ -47,8 +47,8 @@ These are software safeguards. The host still owns current-sensor validation, ro
 
 ## Existing project components inspected
 
-- sentience/ground_robot_sim.py: continuous 2-D differential-drive simulator with synthetic LiDAR and a host-side fail-closed safety gate; dynamics are simplified and not physically validated.
-- sentience/embodied_sim.py: deterministic grid-world contract harness; not a physical robot simulator.
+- burhan/ground_robot_sim.py: continuous 2-D differential-drive simulator with synthetic LiDAR and a host-side fail-closed safety gate; dynamics are simplified and not physically validated.
+- burhan/embodied_sim.py: deterministic grid-world contract harness; not a physical robot simulator.
 - burhan/native_bridge.py: ctypes bridge to the native C++17 core.
 - burhan/core/native/Makefile and CMakeLists.txt: native build definitions.
 

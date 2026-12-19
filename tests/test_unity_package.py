@@ -11,7 +11,7 @@ def _empty_libraries():
 
 def test_assemble_refuses_tracked_linux_binary_without_fresh_build(tmp_path, monkeypatch):
     package = tmp_path / "package"
-    binary = package / "Plugins" / "x86_64" / "libsentience_core.so"
+    binary = package / "Plugins" / "x86_64" / "libburhan_core.so"
     binary.parent.mkdir(parents=True)
     binary.write_bytes(b"historical-binary")
 

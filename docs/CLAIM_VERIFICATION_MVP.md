@@ -1,4 +1,4 @@
-# SENTIENCE Claim Verification MVP
+# BURHAN Claim Verification MVP
 
 ## Current behavior
 
@@ -14,8 +14,8 @@ It does **not** return `accepted` merely because metadata is eligible.
 ## Example
 
 ```python
-from sentience.al_mizan import EvidenceItem
-from sentience.verification import verify
+from burhan.al_mizan import EvidenceItem
+from burhan.verification import verify
 
 claim = "The account holder lives in Amman"
 result = verify(claim, [

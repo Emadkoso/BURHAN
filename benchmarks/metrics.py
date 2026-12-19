@@ -88,7 +88,7 @@ def _true_liar_sources(env) -> Set[str]:
 
 def run_episode(env, agent, max_steps: int = 500) -> EpisodeResult:
     if hasattr(agent, "reset_episode"):
-        if agent.name == "sentience_full":
+        if agent.name == "burhan_full":
             agent.reset_episode(max_energy=env.max_energy)
         else:
             agent.reset_episode()

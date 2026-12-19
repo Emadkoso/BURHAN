@@ -31,6 +31,6 @@
 - A Godot extension build does not prove the extension loads in every editor/export target.
 - Native C ABI tests do not by themselves prove a game-engine integration.
 - Agent Brain wraps a host-supplied model; it is not a foundation model.
-- Legacy `sentience` package names, namespaces, and paths may remain in source for compatibility; the current product identity is BURHAN.
+- Legacy `burhan` package names, namespaces, and paths may remain in source for compatibility; the current product identity is BURHAN.
 
 For operational limitations, see [Known Limitations](KNOWN_LIMITATIONS.md). For current evidence and release boundaries, see [Project Status](PROJECT_STATUS.md).

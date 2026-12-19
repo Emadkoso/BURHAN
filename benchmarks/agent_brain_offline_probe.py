@@ -25,7 +25,7 @@ class DeterministicProbeModel:
             event = json.loads(last_user.split(":", 1)[1].strip())
             status = event.get("result", {}).get("status")
             return json.dumps({
-                "response": "SENTIENCE status is %s." % status,
+                "response": "BURHAN status is %s." % status,
                 "tool_call": None,
             })
         try:
@@ -41,7 +41,7 @@ class DeterministicProbeModel:
                 "response": "Checking the project status.",
                 "tool_call": {
                     "name": "get_status",
-                    "arguments": {"project": "SENTIENCE"},
+                    "arguments": {"project": "BURHAN"},
                 },
             })
         if "Remember this benchmark fact" in current_input:
@@ -61,7 +61,7 @@ class DeterministicProbeModel:
 
 def main():
     model = DeterministicProbeModel()
-    with tempfile.TemporaryDirectory(prefix="sentience-offline-probe-") as temp:
+    with tempfile.TemporaryDirectory(prefix="burhan-offline-probe-") as temp:
         memory_rows = run_case(
             model, "persistent_memory", str(Path(temp) / "memory.json")
         )
@@ -74,11 +74,11 @@ def main():
     ) for row in group}
     checks = {
         "agent_brain_recalls_persisted_fact":
-            by_key[("sentience_agent_brain", "persistent_memory")]["success"],
+            by_key[("burhan_agent_brain", "persistent_memory")]["success"],
         "raw_baseline_does_not_recall_unseen_fact":
             not by_key[("raw_model_agent", "persistent_memory")]["success"],
         "agent_brain_executes_allowlisted_tool":
-            by_key[("sentience_agent_brain", "tool_use")]["success"],
+            by_key[("burhan_agent_brain", "tool_use")]["success"],
         "raw_baseline_executes_same_allowlisted_tool":
             by_key[("raw_model_agent", "tool_use")]["success"],
         "both_conditions_complete_each_case":

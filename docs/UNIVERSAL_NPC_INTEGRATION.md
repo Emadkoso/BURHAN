@@ -12,11 +12,11 @@ community-maintained, source-level material without runtime verification.
 ```text
 Existing NPC perception
     -> game-specific observation mapping
-    -> SENTIENCE ABI v1 Observe / Decide
+    -> BURHAN ABI v1 Observe / Decide
     -> game-specific action request
     -> original game validator and executor
     -> actual Accepted / Rejected / Completed / Interrupted / Failed feedback
-    -> SENTIENCE ABI v1 Feedback
+    -> BURHAN ABI v1 Feedback
 ```
 
 Engine adapters are additive components. They do not own or replace an NPC's
@@ -30,8 +30,8 @@ the request and remains the only system that can execute it.
 2. `Observe` may run while an earlier decision is pending.
 3. `Decide` returns a unique decision ID and may name the preceding
    nonterminal decision as superseded.
-4. The integration requests cancellation of that old decision from SENTIENCE
-   and asks the game's executor to interrupt it. SENTIENCE cannot stop the
+4. The integration requests cancellation of that old decision from BURHAN
+   and asks the game's executor to interrupt it. BURHAN cannot stop the
    action itself.
 5. The game validates the new action. It reports `ACCEPTED` only after
    accepting the request; acceptance is not completion.
@@ -61,9 +61,9 @@ cognitive capability is implemented and tested.
 
 | Engine | Adapter source | Execution boundary | Verification |
 |---|---|---|---|
-| Unity | `SentienceExistingNpcBridge` plus `SentienceUniversalAdapter` C# P/Invoke wrapper | `ISentienceActionExecutor`; game component validates, dispatches through existing movement system, then reports feedback | Managed ABI consumer and native library tested; no Unity Editor/runtime available |
-| Unreal 5 | `USentienceUniversalNpcComponent` | Blueprint multicast request/cancel delegates; existing controller/behavior tree handles execution and calls feedback | Source-level only; UnrealBuildTool/Editor unavailable |
-| Godot 4 | GDExtension `SentienceNpcAdapter` plus `SentienceExistingNpcBridge.gd` | Existing executor node receives action dictionaries and reports actual results | Source-level only; Godot and godot-cpp unavailable |
+| Unity | `BurhanExistingNpcBridge` plus `BurhanUniversalAdapter` C# P/Invoke wrapper | `IBurhanActionExecutor`; game component validates, dispatches through existing movement system, then reports feedback | Managed ABI consumer and native library tested; no Unity Editor/runtime available |
+| Unreal 5 | `UBurhanUniversalNpcComponent` | Blueprint multicast request/cancel delegates; existing controller/behavior tree handles execution and calls feedback | Source-level only; UnrealBuildTool/Editor unavailable |
+| Godot 4 | GDExtension `BurhanNpcAdapter` plus `BurhanExistingNpcBridge.gd` | Existing executor node receives action dictionaries and reports actual results | Source-level only; Godot and godot-cpp unavailable |
 
 These are adapter components and integration entry points, not proof of an
 engine-running demo. The existing Unity and Godot sample agents still contain

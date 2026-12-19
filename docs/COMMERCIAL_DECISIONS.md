@@ -1,4 +1,4 @@
-# SENTIENCE — Adopted Commercial and Product Decisions
+# BURHAN — Adopted Commercial and Product Decisions
 
 **Decision date:** 2026-12-18  
 **Status:** adopted direction; implementation remains subject to evidence and rights clearance.  
@@ -17,7 +17,7 @@ This record captures the project owner's selected recommendations. It is a produ
 
 ## 2. Product architecture and packaging
 
-- Keep NPC Brain and Universal Agent Brain under the SENTIENCE project identity.
+- Keep NPC Brain and Universal Agent Brain under the BURHAN project identity.
 - Maintain separate product documentation, claims, validation evidence, and distributable package boundaries. The repository may remain unified while the products are packaged independently.
 - NPC Brain is the primary product and first distribution priority.
 - Universal Agent Brain remains a development preview: middleware around a host-supplied model, not a foundation model.
@@ -57,7 +57,7 @@ These are future service categories, not a claim that a staffed operation is cur
 
 The following remain open until supported by evidence:
 - Unity package chain-of-title, contributor rights, historical Apache-2.0 distributions, and legal confirmation of the intended future MIT grant.
-- Provenance and licensing of bundled native binaries, including `libsentience_core.so`.
+- Provenance and licensing of bundled native binaries, including `libburhan_core.so`.
 - Resolved SBOMs and license review for Python, native, Unity, and customer-specific deliverables.
 - Exact source/archive inventory, checksums, reproducible builds, and target-platform installation tests.
 - Operational readiness, including an appropriately authorized operator, legal/accounting review, secure customer handling, delivery capacity, and support boundaries.

@@ -1,4 +1,4 @@
-# SENTIENCE Quick Start
+# BURHAN Quick Start
 
 ## Available validation levels
 
@@ -16,33 +16,33 @@ compiler check succeeds.
 6. Report accepted, rejected, completed, interrupted, or failed.
 7. Save, restore, or destroy the cognitive handle.
 
-SENTIENCE does not receive an action-success assumption. The game owns
+BURHAN does not receive an action-success assumption. The game owns
 movement, physics, collision, animation, navigation, and combat.
 
 ## Native C lifecycle
 
 ```c
-SentienceAdapterHandle* npc = NULL;
-SentienceAdapterConfig config;
+BurhanAdapterHandle* npc = NULL;
+BurhanAdapterConfig config;
 memset(&config, 0, sizeof(config));
 config.struct_size = sizeof(config);
-config.abi_major = SENTIENCE_ADAPTER_ABI_MAJOR;
+config.abi_major = BURHAN_ADAPTER_ABI_MAJOR;
 config.seed = 42;
 config.max_energy = 100.0f;
-config.budget = sentience_default_config();
+config.budget = burhan_default_config();
 
-SentienceStatus status = sentience_adapter_create(&config, &npc);
-/* Submit one versioned SentienceAdapterObservation, then Decide. */
-/* Submit terminal feedback using the exact SentienceDecisionId. */
-/* Call sentience_adapter_save/load/destroy as required. */
+BurhanStatus status = burhan_adapter_create(&config, &npc);
+/* Submit one versioned BurhanAdapterObservation, then Decide. */
+/* Submit terminal feedback using the exact BurhanDecisionId. */
+/* Call burhan_adapter_save/load/destroy as required. */
 ```
 
 ## Unity
 
-Use `SentienceExistingNpcBridge` with concrete implementations of
-`ISentienceObservationSource` and `ISentienceActionExecutor`. The demo package
-includes `SentienceExistingNpcObservationSource` and
-`SentienceExistingNpcNavMeshExecutor` source examples. Both preserve the
+Use `BurhanExistingNpcBridge` with concrete implementations of
+`IBurhanObservationSource` and `IBurhanActionExecutor`. The demo package
+includes `BurhanExistingNpcObservationSource` and
+`BurhanExistingNpcNavMeshExecutor` source examples. Both preserve the
 NavMeshAgent/existing game action authority; they do not prove a runtime Unity
 integration until Play Mode is exercised.
 
@@ -53,4 +53,4 @@ and are not officially supported. See [community integration notes](community/RE
 
 ## العربية
 
-المحرك المدعوم رسميًا هو Unity فقط. تستخدم اللعبة نظام الحركة والتنفيذ الخاص بها، بينما يقدّم SENTIENCE الملاحظات والقرارات. أمثلة Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل أو دعم رسمي.
+المحرك المدعوم رسميًا هو Unity فقط. تستخدم اللعبة نظام الحركة والتنفيذ الخاص بها، بينما يقدّم BURHAN الملاحظات والقرارات. أمثلة Unreal وGodot مجتمعية ومصدرية فقط، دون تحقق وقت التشغيل أو دعم رسمي.

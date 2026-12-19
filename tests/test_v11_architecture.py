@@ -1,4 +1,4 @@
-"""Architectural quality, save/load, thread-safety, scheduler, and error-resilience tests for SENTIENCE v1.1."""
+"""Architectural quality, save/load, thread-safety, scheduler, and error-resilience tests for BURHAN v1.1."""
 
 from __future__ import annotations
 

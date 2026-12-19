@@ -7,21 +7,21 @@
 ## ABI v1
 
 The additive Universal NPC Adapter ABI is declared in
-`sentience/core/native/include/sentience_c_api.h`. ABI version macros are
-`SENTIENCE_ADAPTER_ABI_MAJOR` and `SENTIENCE_ADAPTER_ABI_MINOR`. Existing
-`sentience_brain_*` declarations remain present.
+`burhan/core/native/include/burhan_c_api.h`. ABI version macros are
+`BURHAN_ADAPTER_ABI_MAJOR` and `BURHAN_ADAPTER_ABI_MINOR`. Existing
+`burhan_brain_*` declarations remain present.
 
 Public adapter entry points:
 
-- `sentience_adapter_get_abi_version`
-- `sentience_adapter_create`
-- `sentience_adapter_observe`
-- `sentience_adapter_decide`
-- `sentience_adapter_request_cancel`
-- `sentience_adapter_feedback`
-- `sentience_adapter_save`
-- `sentience_adapter_load`
-- `sentience_adapter_destroy`
+- `burhan_adapter_get_abi_version`
+- `burhan_adapter_create`
+- `burhan_adapter_observe`
+- `burhan_adapter_decide`
+- `burhan_adapter_request_cancel`
+- `burhan_adapter_feedback`
+- `burhan_adapter_save`
+- `burhan_adapter_load`
+- `burhan_adapter_destroy`
 
 Status codes include invalid argument, ABI mismatch, undersized structure,
 invalid state, stale observation, unknown decision, duplicate feedback,
@@ -56,7 +56,7 @@ but engine-level pending tracking and teardown draining are not yet proven.
 
 ## Current tested evidence
 
-`sentience/core/native/tests/adapter_consumer.c` is a C consumer of the public interface. It
+`burhan/core/native/tests/adapter_consumer.c` is a C consumer of the public interface. It
 tests multiple decision IDs, supersession, cancellation followed by actual
 completion, out-of-order feedback, duplicates, unknown IDs, save/load, old C
 API compatibility, independent handles, and repeated native lifecycle.
@@ -64,7 +64,7 @@ API compatibility, independent handles, and repeated native lifecycle.
 Run:
 
 ```sh
-make -C sentience/core/native test test-asan
+make -C burhan/core/native test test-asan
 ```
 
 This does not test Unity runtime behavior, asynchronous game callbacks, or safe

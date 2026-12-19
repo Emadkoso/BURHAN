@@ -148,7 +148,7 @@ A failed or intermediate result is preserved exactly. Do not relabel cases, chan
 - Frozen input, construction-facts, and expected-label SHA-256 values were checked by the post-fix runner and matched the pre-run manifest.
 - Agent's repeated-maximum-sequence handling was added as preventive hardening; the eight scored timing_attack.C cases use NPC only and do not measure Agent failure prevalence.
 - Robot's equal-sequence policy is separately locked by tests: agreement across all supplied readings may return TRUE; disagreement returns UNKNOWN.
-- Latest SENTIENCE CI run #1164: successful on Python 3.9 and 3.12, including the Truth Verifier focused suite and generator/label isolation checks.
+- Latest BURHAN CI run #1164: successful on Python 3.9 and 3.12, including the Truth Verifier focused suite and generator/label isolation checks.
 - Week 6 runtime shadow evaluation: separate and pending; no production shadow deployment is claimed.
 
 These are deterministic synthetic conformance results under the frozen protocol and supplied adapters. They do not establish production accuracy, independent real-world truth, source authenticity, or deployment readiness.

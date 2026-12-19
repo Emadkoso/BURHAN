@@ -1,4 +1,4 @@
-using Sentience.CognitiveAI;
+using Burhan.CognitiveAI;
 
 static void Require(bool condition, string message)
 {

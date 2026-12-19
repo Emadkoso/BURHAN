@@ -2,7 +2,7 @@
 
 **Decision status:** adopted by the project owner on 2026-12-18.  
 **Commercial posture:** services-led; no paid proprietary software release is authorized by this decision.  
-**Legacy identity:** BURHAN was previously named SENTIENCE; historical license notices and source identifiers retain their original names.
+**Legacy identity:** BURHAN was previously named BURHAN; historical license notices and source identifiers retain their original names.
 
 ## 1. Core model
 

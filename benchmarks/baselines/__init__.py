@@ -4,7 +4,7 @@ from benchmarks.baselines.behavior_tree_agent import BehaviorTreeAgent
 from benchmarks.baselines.fsm_agent import FSMAgent
 from benchmarks.baselines.random_agent import RandomAgent
 from benchmarks.baselines.reactive_agent import ReactiveAgent
-from benchmarks.baselines.sentience_full import SentienceFullAgent
+from benchmarks.baselines.burhan_full import BurhanFullAgent
 
 __all__ = [
     "RandomAgent",
@@ -13,5 +13,5 @@ __all__ = [
     "BehaviorTreeAgent",
     "AStarOracleAgent",
     "AStarBeliefOnlyAgent",
-    "SentienceFullAgent",
+    "BurhanFullAgent",
 ]

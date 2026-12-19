@@ -78,18 +78,18 @@ def main():
     raw, records = load_reviewed_cases(dataset_path)
 
     required = [
-        "SENTIENCE_SEMANTIC_API_KEY",
-        "SENTIENCE_SEMANTIC_BASE_URL",
-        "SENTIENCE_SEMANTIC_MODEL",
+        "BURHAN_SEMANTIC_API_KEY",
+        "BURHAN_SEMANTIC_BASE_URL",
+        "BURHAN_SEMANTIC_MODEL",
     ]
     missing = [name for name in required if not os.getenv(name)]
     if missing:
         raise SystemExit("Missing semantic verifier environment: " + ", ".join(missing))
 
     model = OpenAICompatibleChatAdapter(
-        base_url=os.environ["SENTIENCE_SEMANTIC_BASE_URL"],
-        model=os.environ["SENTIENCE_SEMANTIC_MODEL"],
-        api_key=os.environ["SENTIENCE_SEMANTIC_API_KEY"],
+        base_url=os.environ["BURHAN_SEMANTIC_BASE_URL"],
+        model=os.environ["BURHAN_SEMANTIC_MODEL"],
+        api_key=os.environ["BURHAN_SEMANTIC_API_KEY"],
         timeout=60.0,
         max_response_bytes=8192,
     )
@@ -106,8 +106,8 @@ def main():
         "case_count": len(records),
         "review_status": "human_verified",
         "reviewers": sorted({record["reviewed_by"] for record in records}),
-        "provider": os.getenv("SENTIENCE_SEMANTIC_PROVIDER", "openai-compatible"),
-        "model": os.environ["SENTIENCE_SEMANTIC_MODEL"],
+        "provider": os.getenv("BURHAN_SEMANTIC_PROVIDER", "openai-compatible"),
+        "model": os.environ["BURHAN_SEMANTIC_MODEL"],
         "evaluated_at": datetime.now(timezone.utc).isoformat(),
         "prompt_version": "semantic-relation-v1",
         "metrics": metrics(records, predictions),

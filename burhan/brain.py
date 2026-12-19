@@ -1052,20 +1052,20 @@ class NPCBrain:
     def from_dict(cls, data: Dict[str, Any]) -> "NPCBrain":
         """Restore a strict Schema v3 NPCBrain checkpoint."""
         if not isinstance(data, dict):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if "state_version" not in data:
-            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+            raise ValueError("BURHAN_ERR_LEGACY_FORMAT")
         state_version = data["state_version"]
         if state_version is None:
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if not isinstance(state_version, int) or isinstance(state_version, bool):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if state_version < 3:
-            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+            raise ValueError("BURHAN_ERR_LEGACY_FORMAT")
         if state_version > 3:
-            raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
+            raise ValueError("BURHAN_ERR_FUTURE_FORMAT")
         if "ticks_per_game_day" not in data or "tii" not in data or "seed" not in data:
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         b_raw = data.get("budget", {})
         budget = BudgetConfig(**b_raw) if b_raw else BudgetConfig()
         h_raw = data.get("homeostasis", {})
@@ -1086,9 +1086,9 @@ class NPCBrain:
         hs.goal_progress = float(h_raw.get("goal_progress", 0.0))
         tii_raw = data.get("tii")
         if not isinstance(tii_raw, dict):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if tii_raw.get("ticks_per_game_day") != data["ticks_per_game_day"]:
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         brain.tii = TIIEngine.from_dict(tii_raw)
         brain.fact_lifecycle = FactLifecycleManager(brain.tii)
 

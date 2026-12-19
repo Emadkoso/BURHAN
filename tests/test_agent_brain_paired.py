@@ -7,9 +7,9 @@ def test_normalize_collapses_real_whitespace():
 
 def test_summary_reports_mean_median_p95_and_errors():
     rows = [
-        {"condition": "sentience_agent_brain", "success": True,
+        {"condition": "burhan_agent_brain", "success": True,
          "latency_seconds": 1.0, "end_to_end_latency_seconds": 2.0},
-        {"condition": "sentience_agent_brain", "success": False,
+        {"condition": "burhan_agent_brain", "success": False,
          "latency_seconds": 3.0, "end_to_end_latency_seconds": 4.0,
          "error": "provider error"},
         {"condition": "raw_model_agent", "success": True,
@@ -18,7 +18,7 @@ def test_summary_reports_mean_median_p95_and_errors():
          "latency_seconds": 4.0, "end_to_end_latency_seconds": 4.0},
     ]
     result = summarize(rows)
-    brain = result["sentience_agent_brain"]
+    brain = result["burhan_agent_brain"]
     assert brain["trials"] == 2
     assert brain["success_rate"] == 0.5
     assert brain["latency_mean_seconds"] == 2.0
@@ -30,7 +30,7 @@ def test_summary_reports_mean_median_p95_and_errors():
 def test_paired_comparison_uses_case_and_repetition_keys():
     rows = [
         {"case": "tool_use", "repetition": 1,
-         "condition": "sentience_agent_brain", "success": True, "latency_seconds": 3.0},
+         "condition": "burhan_agent_brain", "success": True, "latency_seconds": 3.0},
         {"case": "tool_use", "repetition": 1,
          "condition": "raw_model_agent", "success": False, "latency_seconds": 5.0},
     ]
@@ -51,19 +51,19 @@ def test_sanitize_error_redacts_provider_credential():
 def test_decode_accepts_markdown_fenced_json_and_parameters_alias():
     from benchmarks.agent_brain_paired import decode
 
-    raw = 'Here is the result:\n```json\n{"response":"green","tool_call":{"name":"get_status","parameters":{"project":"SENTIENCE"}}}\n```'
+    raw = 'Here is the result:\n```json\n{"response":"green","tool_call":{"name":"get_status","parameters":{"project":"BURHAN"}}}\n```'
     parsed = decode(raw)
     assert parsed["response"] == "green"
-    assert parsed["tool_call"]["arguments"] == {"project": "SENTIENCE"}
+    assert parsed["tool_call"]["arguments"] == {"project": "BURHAN"}
 
 
 def test_decode_accepts_function_envelope_and_string_arguments():
     from benchmarks.agent_brain_paired import decode
 
-    parsed = decode('{"content":"done","tool_call":{"function":{"name":"get_status","arguments":"{\\"project\\":\\"SENTIENCE\\"}"}}}')
+    parsed = decode('{"content":"done","tool_call":{"function":{"name":"get_status","arguments":"{\\"project\\":\\"BURHAN\\"}"}}}')
     assert parsed["response"] == "done"
     assert parsed["tool_call"] == {
-        "name": "get_status", "arguments": {"project": "SENTIENCE"}
+        "name": "get_status", "arguments": {"project": "BURHAN"}
     }
 
 

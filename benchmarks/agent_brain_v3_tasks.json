@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "benchmark": "SENTIENCE Agent Brain 30-task paired evaluation",
+  "benchmark": "BURHAN Agent Brain 30-task paired evaluation",
   "frozen_before_run": true,
   "categories": {
     "persistent_memory": {

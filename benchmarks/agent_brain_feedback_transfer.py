@@ -1,4 +1,4 @@
-"""Verified-feedback transfer probe for SENTIENCE Agent Brain.
+"""Verified-feedback transfer probe for BURHAN Agent Brain.
 
 This is a deterministic runtime/memory experiment, not an LLM reasoning benchmark.
 Feedback is explicitly supplied by the benchmark verifier; Agent Brain does not
@@ -206,7 +206,7 @@ def main() -> int:
     model = DeterministicTransferModel()
     rows: list[dict[str, Any]] = []
     started = time.perf_counter()
-    with tempfile.TemporaryDirectory(prefix="sentience-feedback-transfer-") as temp:
+    with tempfile.TemporaryDirectory(prefix="burhan-feedback-transfer-") as temp:
         for domain in DOMAINS:
             for index in range(TASKS_PER_DOMAIN):
                 task_id = "%s-%03d" % (domain, index)
@@ -239,7 +239,7 @@ def main() -> int:
         }
 
     report = {
-        "benchmark": "SENTIENCE verified-feedback transfer probe",
+        "benchmark": "BURHAN verified-feedback transfer probe",
         "mode": "deterministic_scripted_model_no_network_no_credentials",
         "domains": list(DOMAINS),
         "tasks_per_domain": TASKS_PER_DOMAIN,

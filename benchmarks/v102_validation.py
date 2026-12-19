@@ -1,4 +1,4 @@
-"""SENTIENCE v1.0.2 Comprehensive Validation: Scaling Matrix, Learning Ablation, and 5-Agent Intelligence Suite."""
+"""BURHAN v1.0.2 Comprehensive Validation: Scaling Matrix, Learning Ablation, and 5-Agent Intelligence Suite."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from benchmarks.baselines import (
     BehaviorTreeAgent,
     FSMAgent,
     ReactiveAgent,
-    SentienceFullAgent,
+    BurhanFullAgent,
 )
 from benchmarks.environments import (
     deception,
@@ -87,9 +87,9 @@ def run_scaling_matrix(ticks: int = 50) -> List[Dict[str, float]]:
 
 def run_learning_ablation(seeds: int = 40) -> Dict[str, dict]:
     configs = {
-        "sentience_default_cap1": 1,
-        "sentience_multi_adj_cap5": 5,
-        "sentience_no_cost_adapt_cap0": 0,
+        "burhan_default_cap1": 1,
+        "burhan_multi_adj_cap5": 5,
+        "burhan_no_cost_adapt_cap0": 0,
     }
     out: Dict[str, dict] = {}
     for name, cap in configs.items():
@@ -98,7 +98,7 @@ def run_learning_ablation(seeds: int = 40) -> Dict[str, dict]:
         final_hazard_costs = []
         for seed in range(seeds):
             env = delayed_consequences.make_env(seed)
-            agent = SentienceFullAgent(seed=seed, max_nodes=200, max_energy=env.max_energy)
+            agent = BurhanFullAgent(seed=seed, max_nodes=200, max_energy=env.max_energy)
             agent.brain.prediction.max_adjustments_per_cause_per_episode = cap
             res = run_episode(env, agent, max_steps=500)
             completions.append(100.0 if res.goal_completed else 0.0)
@@ -121,7 +121,7 @@ def run_intelligence_validation(seeds: int = 40) -> Dict[str, dict]:
         "12_recovery_after_stuck": make_stuck_recovery_env,
         "02_hidden_obstacles": make_hidden_obstacles_env,
     }
-    agent_names = ["reactive", "fsm", "behavior_tree", "astar_belief_only", "sentience_full"]
+    agent_names = ["reactive", "fsm", "behavior_tree", "astar_belief_only", "burhan_full"]
     summary: Dict[str, dict] = {}
 
     raw_p_vs_astar: Dict[str, float] = {}
@@ -139,7 +139,7 @@ def run_intelligence_validation(seeds: int = 40) -> Dict[str, dict]:
                 FSMAgent(seed=seed),
                 BehaviorTreeAgent(seed=seed),
                 AStarBeliefOnlyAgent(seed=seed, max_nodes=200),
-                SentienceFullAgent(seed=seed, max_nodes=200, max_energy=sample_env.max_energy),
+                BurhanFullAgent(seed=seed, max_nodes=200, max_energy=sample_env.max_energy),
             ]
             for ag in agents:
                 env = env_fn(seed)
@@ -159,10 +159,10 @@ def run_intelligence_validation(seeds: int = 40) -> Dict[str, dict]:
                 "false_trust_rate": round(float(np.mean(ft_by_sys[a])), 4),
             }
 
-        p_val = paired_bootstrap_p(comp_by_sys["sentience_full"], comp_by_sys["astar_belief_only"], seed=42)
-        d_val = cohens_d(comp_by_sys["sentience_full"], comp_by_sys["astar_belief_only"])
+        p_val = paired_bootstrap_p(comp_by_sys["burhan_full"], comp_by_sys["astar_belief_only"], seed=42)
+        d_val = cohens_d(comp_by_sys["burhan_full"], comp_by_sys["astar_belief_only"])
         raw_p_vs_astar[sc_name] = p_val
-        sc_data["sentience_vs_astar_belief"] = {
+        sc_data["burhan_vs_astar_belief"] = {
             "p_bootstrap": round(p_val, 5),
             "cohens_d": "inf" if np.isinf(d_val) else round(float(d_val), 4),
         }
@@ -170,7 +170,7 @@ def run_intelligence_validation(seeds: int = 40) -> Dict[str, dict]:
 
     adj_p = holm_bonferroni(raw_p_vs_astar)
     for sc_name, p_h in adj_p.items():
-        summary[sc_name]["sentience_vs_astar_belief"]["p_holm"] = round(p_h, 5)
+        summary[sc_name]["burhan_vs_astar_belief"]["p_holm"] = round(p_h, 5)
     return summary
 
 

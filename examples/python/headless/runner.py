@@ -1,4 +1,4 @@
-"""Headless Python JSON-lines bridge for SENTIENCE SDK.
+"""Headless Python JSON-lines bridge for BURHAN SDK.
 
 Input JSON Contract (one JSON object per line on stdin):
   Step command (default):

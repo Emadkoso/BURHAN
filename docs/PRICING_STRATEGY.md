@@ -1,4 +1,4 @@
-# SENTIENCE — Service Pricing Policy
+# BURHAN — Service Pricing Policy
 
 **Document type:** internal services-pricing framework  
 **Status:** no public prices, service rates, checkout, or purchasable offer are established.  
@@ -6,7 +6,7 @@
 
 ## 1. Decision
 
-SENTIENCE revenue is intended to come from professional services around the open-source project, not from charging for access to MIT-covered source code or claiming exclusive ownership of it.
+BURHAN revenue is intended to come from professional services around the open-source project, not from charging for access to MIT-covered source code or claiming exclusive ownership of it.
 
 The earlier internal software-license price targets in this document are superseded by the project owner's adoption of the open-source + paid-services model. They must not be reused or presented as prices for services.
 

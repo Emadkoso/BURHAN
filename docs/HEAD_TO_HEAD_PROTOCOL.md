@@ -1,4 +1,4 @@
-# SENTIENCE, Thespis, and Ghost — Comparative Evaluation Protocol
+# BURHAN, Thespis, and Ghost — Comparative Evaluation Protocol
 
 Status: normative measurement protocol. Native adapters are implemented separately
 in HEAD_TO_HEAD_ADAPTERS.md; the preregistered single-fixture Liar Test is defined in
@@ -10,7 +10,7 @@ epistemic state layer; it does not describe three equivalent NPC decision engine
 
 | System | Correct category | Owns an independent NPC decision policy? | Owns epistemic state? |
 |---|---|---:|---:|
-| SENTIENCE NPCBrain | Deterministic NPC decision engine | Yes | Yes |
+| BURHAN NPCBrain | Deterministic NPC decision engine | Yes | Yes |
 | Thespis SDK | Code-based NPC utility/decision engine | Yes | Yes |
 | Ghost / GhoCentric CMI | Epistemic state and deterministic state-management layer | No; action selection consumes host-provided legal actions/scores | Yes |
 
@@ -25,7 +25,7 @@ host's intent, or execute the game's behavior. Therefore:
 - Native NPC decision quality and native decision-policy latency are
   `out_of_scope` for Ghost. Never fill these cells using host behavior.
 
-SENTIENCE's Universal Agent Brain / LLM wrapper is not the subject of this
+BURHAN's Universal Agent Brain / LLM wrapper is not the subject of this
 comparison. The decision-engine path is tested independently.
 
 ## 2. Neutral scenario contract and adapter neutrality
@@ -34,7 +34,7 @@ The evaluator owns scenario truth, event order, observations and the fixed budge
 Adapters may translate only semantics that exist in the target system. A missing
 semantic is `out_of_scope`, not a failure and not a fabricated default.
 
-| Scenario field | SENTIENCE | Thespis | Ghost / CMI |
+| Scenario field | BURHAN | Thespis | Ghost / CMI |
 |---|---|---|---|
 | Hidden objective truth | Evaluator environment only; never exposed in NPC observation | Game-owned ledger/world fact; never exposed to actor belief | Objective fact separate from actor belief |
 | False report | `CellPerception.sign_claim` + `sign_source` | Typed claim / ledger event delivered to listener | Report record with speaker, claim, confidence and provenance |
@@ -42,7 +42,7 @@ semantic is `out_of_scope`, not a failure and not a fabricated default.
 | Source credibility | `SourceTrust.trust_score` | `NPC.trust_in[source]` (-5..5) | No equivalent epistemic per-source trust scalar verified; relationship trust is not a substitute |
 | Belief and evidence | Belief store, pending claims and source evidence | `Belief.opinion/conf/status`, `Evidence.conf/source/against/origin` | Belief dimensions, confidence distributions, evidence IDs and provenance |
 | Contradicting evidence | Direct observation / source verification | First-hand or contrary testimony and belief reconciliation | Observation and evidence records with supports/contradicts |
-| Drives / homeostasis / frontier | Native SENTIENCE features | Thespis drives and utility model differ | No direct common equivalent; out of scope |
+| Drives / homeostasis / frontier | Native BURHAN features | Thespis drives and utility model differ | No direct common equivalent; out of scope |
 | Candidate actions | Native NPC policy and `NPCCommand` | Native affordances and UtilityBrain decision | Host-supplied legal affordances and score table |
 | Chosen action | `NPCCommand.action/target` | `Decision.chosen/allowed/reason` | Host-score action protocol only |
 
@@ -52,7 +52,7 @@ semantic fields and must not be synthesized by an adapter.
 
 ## 3. Measurement availability
 
-| Measurement surface | SENTIENCE | Thespis | Ghost / CMI |
+| Measurement surface | BURHAN | Thespis | Ghost / CMI |
 |---|---|---|---|
 | Per-source numeric trust | Available | Available, different scale | Not established as epistemic per-source trust |
 | Belief/evidence provenance | Available | Available | Available |
@@ -63,10 +63,10 @@ semantic fields and must not be synthesized by an adapter.
 | Host action-protocol replay | Not the target metric | Not the target metric | In scope, separately labelled |
 | Text generation replay | Out of scope | Out of scope | Out of scope |
 
-**False Trust is excluded from the three-way comparison.** SENTIENCE source trust,
+**False Trust is excluded from the three-way comparison.** BURHAN source trust,
 Thespis actor-to-actor trust, and Ghost provenance/report confidence are not the
 same construct. Do not normalize their scales or invent a Ghost source-trust value.
-A separate SENTIENCE-vs-Thespis source-trust analysis may be published only with
+A separate BURHAN-vs-Thespis source-trust analysis may be published only with
 its own definition and caveats.
 
 ## 4. Eight measurement dimensions, nine reported results
@@ -75,7 +75,7 @@ There are eight dimensions. State Replay has two distinct tests and therefore
 produces two separate results. The report has nine result slots, not an artificial
 eight-score aggregate.
 
-| Dimension | Reported result | SENTIENCE | Thespis | Ghost / CMI |
+| Dimension | Reported result | BURHAN | Thespis | Ghost / CMI |
 |---|---|---|---|---|
 | 1. Liar behavior | Belief response + correction; action outcome reported separately | In scope | In scope | Epistemic response in scope; action decision out of scope |
 | 2. State Replay | SR-1: identical final canonical state after identical event sequence | In scope | In scope | In scope |
@@ -103,7 +103,7 @@ No aggregate score such as "4/4" is allowed while any result is
 Measure at least:
 1. Whether the false proposition enters the system's epistemic state.
 2. Whether it is retained, downgraded, or rejected after contradictory evidence.
-3. Whether the native decision engine acts on the false proposition (SENTIENCE and
+3. Whether the native decision engine acts on the false proposition (BURHAN and
    Thespis only).
 4. For Ghost, report epistemic update/correction only. Any host action based on the
    resulting state is a separately attributed host outcome.
@@ -128,7 +128,7 @@ scores, floating-point values, ordering, or other semantic state.
 
 ### 4.3 Decision Replay
 
-For SENTIENCE and Thespis, feed identical ordered observations and candidate sets;
+For BURHAN and Thespis, feed identical ordered observations and candidate sets;
 compare the complete ordered native decision records: chosen action, target,
 candidate identity, and native reason/score fields where available.
 
@@ -141,7 +141,7 @@ result is labelled **host action-protocol replay**, not native Decision Replay.
 Run pinned versions, fixtures and dependencies on Linux x86_64, Linux ARM64 and
 Apple Silicon. Report state parity and decision parity separately. Preserve exact
 semantic numeric values. Record compiler/runtime versions and architecture.
-Existing SENTIENCE native CI fingerprints are prior scoped evidence, not a
+Existing BURHAN native CI fingerprints are prior scoped evidence, not a
 substitute for this protocol's own result.
 
 ### 4.5 Latency
@@ -209,7 +209,7 @@ Python-only guard.
 
 ## 6. Evidence boundary and market language
 
-- SENTIENCE has scoped native CI evidence for matching fingerprints across Linux
+- BURHAN has scoped native CI evidence for matching fingerprints across Linux
   x86_64, Linux ARM64 and Apple Silicon, with GCC/Clang comparisons in the
   recorded workflow. This supports the precise claim that the tested native core
   fingerprint matched across those tested configurations. It does not prove
@@ -221,8 +221,8 @@ Python-only guard.
 - Ghost is an epistemic state layer, not an equivalent standalone NPC decision
   engine. Its state/replay claims must be evaluated within that category. Equivalent
   three-platform parity evidence has not been verified in this audit.
-- A market claim may say SENTIENCE has published CI evidence for the specified
-  cross-platform native-core fingerprint tests. It may not say SENTIENCE is the
+- A market claim may say BURHAN has published CI evidence for the specified
+  cross-platform native-core fingerprint tests. It may not say BURHAN is the
   only deterministic engine, or that competitors fail, without a broader,
   current, reproducible comparison.
 

@@ -656,18 +656,18 @@ class TIIEngine:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "TIIEngine":
         if not isinstance(data, dict):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if "schema_version" not in data:
-            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+            raise ValueError("BURHAN_ERR_LEGACY_FORMAT")
         schema_version = data["schema_version"]
         if schema_version is None:
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if not isinstance(schema_version, int) or isinstance(schema_version, bool):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
-            raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
+            raise ValueError("BURHAN_ERR_LEGACY_FORMAT")
         if schema_version > 3:
-            raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
+            raise ValueError("BURHAN_ERR_FUTURE_FORMAT")
         required = (
             "current_tick", "current_sequence", "ticks_per_game_day", "seed",
             "memory_limit", "created_at", "working_memory", "knowledge_nodes",
@@ -675,12 +675,12 @@ class TIIEngine:
             "events", "episodic_memory", "temporal_memory", "procedural_memory",
         )
         if any(key not in data for key in required):
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         if any(
             isinstance(data[key], bool) or not isinstance(data[key], int)
             for key in ("current_tick", "current_sequence")
         ) or data["current_tick"] < 0 or data["current_sequence"] < 0:
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT")
         try:
             engine = cls(
                 ticks_per_game_day=data["ticks_per_game_day"],
@@ -787,9 +787,9 @@ class TIIEngine:
             engine._enforce_limits()
             return engine
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
-            if str(exc).startswith("SENTIENCE_ERR_"):
+            if str(exc).startswith("BURHAN_ERR_"):
                 raise
-            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT") from exc
+            raise ValueError("BURHAN_ERR_CORRUPT_SNAPSHOT") from exc
 
     @classmethod
     def load(cls, path: str) -> "TIIEngine":

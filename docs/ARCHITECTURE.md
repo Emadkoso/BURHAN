@@ -1,6 +1,6 @@
 # BURHAN Architecture
 
-**Status:** repository architecture reference. See [Project Status](PROJECT_STATUS.md) for the current evidence baseline. BURHAN was previously named SENTIENCE; legacy package and source identifiers may remain.
+**Status:** repository architecture reference. See [Project Status](PROJECT_STATUS.md) for the current evidence baseline. BURHAN was previously named BURHAN; legacy package and source identifiers may remain.
 
 ## ملخص بالعربية
 

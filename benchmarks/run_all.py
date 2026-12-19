@@ -21,7 +21,7 @@ from benchmarks.baselines import (
     FSMAgent,
     RandomAgent,
     ReactiveAgent,
-    SentienceFullAgent,
+    BurhanFullAgent,
 )
 from benchmarks.environments import (
     deception,
@@ -110,7 +110,7 @@ def make_agents(seed: int, max_energy: float) -> list:
         BehaviorTreeAgent(seed=seed),
         AStarOracleAgent(seed=seed, max_nodes=200),
         AStarBeliefOnlyAgent(seed=seed, max_nodes=200),
-        SentienceFullAgent(seed=seed, max_nodes=200, max_energy=max_energy),
+        BurhanFullAgent(seed=seed, max_nodes=200, max_energy=max_energy),
     ]
 
 
@@ -122,14 +122,14 @@ def generate_figures(
 ) -> None:
     fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)
-    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "sentience_full"]
+    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "burhan_full"]
 
     # 1. Goal completion per system
     rates = [np.mean([100.0 if r.goal_completed else 0.0 for r in results if r.system == s]) for s in systems]
     plt.figure(figsize=(9, 4.5))
     plt.bar(systems, rates, color=["#999999", "#8da0cb", "#fc8d62", "#e78ac3", "#66c2a5", "#ffd92f", "#1b9e77"])
     plt.ylabel("Goal Completion Rate (%)")
-    plt.title("SENTIENCE v1.0.1: Goal Completion Rate Across 7 Systems")
+    plt.title("BURHAN v1.0.1: Goal Completion Rate Across 7 Systems")
     plt.xticks(rotation=25, ha="right")
     plt.ylim(0, 105)
     plt.tight_layout()
@@ -185,7 +185,7 @@ def generate_figures(
     if calib_bins:
         confs = [b[0] for b in calib_bins]
         accs = [b[1] for b in calib_bins]
-        plt.plot(confs, accs, marker="o", linewidth=2, color="#1b9e77", label=f"SENTIENCE (ECE={ece:.3f})")
+        plt.plot(confs, accs, marker="o", linewidth=2, color="#1b9e77", label=f"BURHAN (ECE={ece:.3f})")
     plt.xlabel("Mean Predicted Confidence")
     plt.ylabel("Empirical Accuracy")
     plt.title("Confidence Calibration Curve (10 Bins)")
@@ -215,8 +215,8 @@ def main() -> None:
 
     experiments = get_experiments()
     all_results: List[EpisodeResult] = []
-    sentience_confs: List[float] = []
-    sentience_outs: List[bool] = []
+    burhan_confs: List[float] = []
+    burhan_outs: List[bool] = []
 
     for exp_name, env_fn in experiments.items():
         for seed in range(args.seeds):
@@ -226,12 +226,12 @@ def main() -> None:
                 env = env_fn(seed)
                 res = run_episode(env, agent, max_steps=500)
                 all_results.append(res)
-                if agent.name == "sentience_full":
+                if agent.name == "burhan_full":
                     for p, y in agent.brain.self_model.prediction_outcomes:
-                        sentience_confs.append(p)
-                        sentience_outs.append(y)
+                        burhan_confs.append(p)
+                        burhan_outs.append(y)
 
-    ece, calib_bins = expected_calibration_error(sentience_confs, sentience_outs, n_bins=10)
+    ece, calib_bins = expected_calibration_error(burhan_confs, burhan_outs, n_bins=10)
     scale_stats = run_scale_200npc(seed=0, ticks=20, num_npcs=200)
 
     csv_path = out_dir / "benchmark_results.csv"
@@ -244,17 +244,17 @@ def main() -> None:
 
     p_vals: Dict[str, float] = {}
     stats_summary: Dict[str, dict] = {}
-    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "sentience_full"]
+    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "burhan_full"]
 
     for exp_name in experiments:
-        s_vals = [100.0 if r.goal_completed else 0.0 for r in all_results if r.experiment == exp_name and r.system == "sentience_full"]
+        s_vals = [100.0 if r.goal_completed else 0.0 for r in all_results if r.experiment == exp_name and r.system == "burhan_full"]
         b_vals = [100.0 if r.goal_completed else 0.0 for r in all_results if r.experiment == exp_name and r.system == "astar_belief_only"]
         p_boot = paired_bootstrap_p(s_vals, b_vals, n_boot=10000)
         p_wil = wilcoxon_test(s_vals, b_vals)
         d_eff = cohens_d(s_vals, b_vals)
         p_vals[exp_name] = p_boot
         stats_summary[exp_name] = {
-            "sentience_mean_pct": round(float(np.mean(s_vals)), 2),
+            "burhan_mean_pct": round(float(np.mean(s_vals)), 2),
             "belief_only_mean_pct": round(float(np.mean(b_vals)), 2),
             "p_bootstrap": round(p_boot, 5),
             "p_wilcoxon": round(p_wil, 5),
@@ -265,12 +265,12 @@ def main() -> None:
     for exp_name, adj_p in holm.items():
         stats_summary[exp_name]["p_holm_bonferroni"] = round(adj_p, 5)
 
-    dec_rows = [r for r in all_results if r.experiment == "07_contradiction_liars" and r.system == "sentience_full"]
+    dec_rows = [r for r in all_results if r.experiment == "07_contradiction_liars" and r.system == "burhan_full"]
     dec_prec = float(np.mean([r.deception_precision for r in dec_rows])) * 100.0
     dec_rec = float(np.mean([r.deception_recall for r in dec_rows])) * 100.0
     dec_f1 = float(np.mean([r.deception_f1 for r in dec_rows])) * 100.0
     dec_ftr = float(np.mean([r.false_trust_rate for r in dec_rows])) * 100.0
-    mean_brier = float(np.mean([r.brier_score for r in all_results if r.system == "sentience_full"]))
+    mean_brier = float(np.mean([r.brier_score for r in all_results if r.system == "burhan_full"]))
 
     json_path = out_dir / "benchmark_results.json"
     with json_path.open("w", encoding="utf-8") as f:
@@ -291,7 +291,7 @@ def main() -> None:
                     "ece": round(ece, 4),
                     "bins": [{"mean_conf": round(c, 4), "mean_acc": round(a, 4), "count": n} for c, a, n in calib_bins],
                 },
-                "sentience_vs_belief_only_stats": stats_summary,
+                "burhan_vs_belief_only_stats": stats_summary,
                 "episodes": [asdict(r) for r in all_results],
             },
             f,

@@ -34,11 +34,11 @@ def main() -> int:
         ("burhan/__init__.py", r'^__version__ = "([^"]+)"$'),
         ("burhan/brain.py", r'^\s+"version": "([^"]+)",$'),
         (
-            "burhan/bridges/unity/SentienceCognitiveAI/package.json",
+            "burhan/bridges/unity/BurhanCognitiveAI/package.json",
             r'"version":\s*"([^"]+)"',
         ),
         (
-            "burhan/community/unreal/SentienceUE5/SentienceUE5.uplugin",
+            "burhan/community/unreal/BurhanUE5/BurhanUE5.uplugin",
             r'"VersionName":\s*"([^"]+)"',
         ),
         ("release/manifest.json", r'"version":\s*"([^"]+)"'),

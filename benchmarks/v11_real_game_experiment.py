@@ -15,7 +15,7 @@ from benchmarks.baselines import (
     FSMAgent,
     RandomAgent,
     ReactiveAgent,
-    SentienceFullAgent,
+    BurhanFullAgent,
 )
 from benchmarks.environments.base import GridWorld
 from benchmarks.metrics import run_episode
@@ -61,7 +61,7 @@ class DynamicFacilityEnv(GridWorld):
 
 
 def run_v11_experiment(seeds: int = 40) -> Dict[str, dict]:
-    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "sentience_full"]
+    systems = ["random", "reactive", "fsm", "behavior_tree", "astar_oracle", "astar_belief_only", "burhan_full"]
     comp: Dict[str, List[float]] = {s: [] for s in systems}
     steps: Dict[str, List[float]] = {s: [] for s in systems}
     nodes: Dict[str, List[float]] = {s: [] for s in systems}
@@ -78,7 +78,7 @@ def run_v11_experiment(seeds: int = 40) -> Dict[str, dict]:
             BehaviorTreeAgent(seed=seed),
             AStarOracleAgent(seed=seed, max_nodes=200),
             AStarBeliefOnlyAgent(seed=seed, max_nodes=200),
-            SentienceFullAgent(seed=seed, max_nodes=200, max_energy=180.0),
+            BurhanFullAgent(seed=seed, max_nodes=200, max_energy=180.0),
         ]
         for ag in agents:
             env = DynamicFacilityEnv(seed=seed)
@@ -106,12 +106,12 @@ def run_v11_experiment(seeds: int = 40) -> Dict[str, dict]:
             "total_cpu_s": round(cpu_times[s], 4),
         }
 
-    p_comp = paired_bootstrap_p(comp["sentience_full"], comp["astar_belief_only"], seed=42)
-    d_comp = cohens_d(comp["sentience_full"], comp["astar_belief_only"])
-    p_steps = paired_bootstrap_p([-x for x in steps["sentience_full"]], [-x for x in steps["astar_belief_only"]], seed=42)
-    d_steps = cohens_d([-x for x in steps["sentience_full"]], [-x for x in steps["astar_belief_only"]])
+    p_comp = paired_bootstrap_p(comp["burhan_full"], comp["astar_belief_only"], seed=42)
+    d_comp = cohens_d(comp["burhan_full"], comp["astar_belief_only"])
+    p_steps = paired_bootstrap_p([-x for x in steps["burhan_full"]], [-x for x in steps["astar_belief_only"]], seed=42)
+    d_steps = cohens_d([-x for x in steps["burhan_full"]], [-x for x in steps["astar_belief_only"]])
 
-    results["stats_sentience_vs_astar_belief"] = {
+    results["stats_burhan_vs_astar_belief"] = {
         "completion_p_bootstrap": round(p_comp, 5),
         "completion_cohens_d": "inf" if np.isinf(d_comp) else round(float(d_comp), 4),
         "steps_p_bootstrap": round(p_steps, 5),

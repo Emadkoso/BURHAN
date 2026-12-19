@@ -36,7 +36,7 @@ class Humanoid3DConfig:
 def _model_xml(config: Humanoid3DConfig) -> str:
     """Build a compact articulated humanoid with contact geometry and a floor."""
     h = config.initial_pelvis_height
-    return f"""<mujoco model="sentience_humanoid_3d_sandbox">
+    return f"""<mujoco model="burhan_humanoid_3d_sandbox">
   <compiler angle="radian" inertiafromgeom="true"/>
   <option timestep="{config.timestep:.9g}" gravity="0 0 {config.gravity:.9g}"
           integrator="implicitfast" cone="elliptic"/>

@@ -1,4 +1,4 @@
-# SENTIENCE NPC Brain — Reproducible Demo and Comparative Evaluation Protocol
+# BURHAN NPC Brain — Reproducible Demo and Comparative Evaluation Protocol
 
 **Status:** evaluation protocol; not a claim that a demo run has been completed  
 **Target first integration:** Unity, one NPC archetype, one bounded gameplay scenario  
@@ -7,9 +7,9 @@
 
 ## 1. Purpose
 
-Determine whether SENTIENCE provides a measurable advantage over the customer's existing NPC implementation for one specific gameplay problem.
+Determine whether BURHAN provides a measurable advantage over the customer's existing NPC implementation for one specific gameplay problem.
 
-This is not a contest to prove SENTIENCE is universally better than Behavior Trees, GOAP, or another architecture. A simple hand-authored Behavior Tree may be the best solution for a stable, narrow behavior.
+This is not a contest to prove BURHAN is universally better than Behavior Trees, GOAP, or another architecture. A simple hand-authored Behavior Tree may be the best solution for a stable, narrow behavior.
 
 ## 2. Demo boundary
 
@@ -18,12 +18,12 @@ The first demo must be deliberately small:
 - One NPC archetype.
 - One bounded gameplay scenario with a clear start and terminal condition.
 - One existing customer baseline controller (for example, their current Behavior Tree).
-- SENTIENCE connected as a decision layer through the existing documented integration path.
+- BURHAN connected as a decision layer through the existing documented integration path.
 - The same game-side executor, movement/physics implementation, permissions, and fallback policy for both arms wherever technically possible.
 - No network LLM dependency in the NPC Brain decision path.
 - No unrelated visual polish, extra features, or behavior changes during the measurement phase.
 
-The host game remains authoritative. SENTIENCE proposes a decision; the host validates and executes it, then reports the actual outcome.
+The host game remains authoritative. BURHAN proposes a decision; the host validates and executes it, then reports the actual outcome.
 
 ## 3. Pre-registration sheet
 
@@ -32,7 +32,7 @@ Complete and freeze this sheet before the first scored run.
 | Field | Required entry |
 |---|---|
 | Game and engine version | Exact Unity editor/runtime version and project commit |
-| SENTIENCE version | Exact repository commit, SDK/package version, build configuration |
+| BURHAN version | Exact repository commit, SDK/package version, build configuration |
 | Baseline version | Exact baseline controller commit and configuration |
 | Target hardware | CPU, GPU, RAM, OS, architecture, power/performance mode |
 | NPC scenario | Written scenario, map/level, initial state, objective |
@@ -117,7 +117,7 @@ Before the test, the design partner chooses the minimum acceptable outcome. Exam
 
 - **Adopt for this scenario:** all mandatory quality and safety thresholds pass, and the measured benefit justifies runtime and integration cost.
 - **Continue limited evaluation:** promising evidence exists, but one or more pre-agreed thresholds or evidence requirements remain unresolved.
-- **Do not adopt:** the baseline is equivalent or better for the measured need, or SENTIENCE fails a mandatory requirement.
+- **Do not adopt:** the baseline is equivalent or better for the measured need, or BURHAN fails a mandatory requirement.
 
 Do not claim universal superiority from a single NPC scenario. A positive result supports only the tested scenario, engine version, hardware, and configuration.
 
@@ -128,7 +128,7 @@ Use one row per run. Keep the raw log or artifact for every row.
 | Run ID | System | Commit/config | Seed | Result | Decision latency | Fallbacks | Invalid actions | Notes/artifact |
 |---|---|---|---|---|---:|---:|---:|---|
 | D-001 | Baseline | TBD | TBD | Not run | — | — | — | — |
-| D-002 | SENTIENCE | TBD | TBD | Not run | — | — | — | — |
+| D-002 | BURHAN | TBD | TBD | Not run | — | — | — | — |
 
 The rows above are a blank template, not measured results.
 
@@ -137,7 +137,7 @@ The rows above are a blank template, not measured results.
 A completed design-partner evaluation should produce:
 
 1. A runnable demo project or reproducible integration instructions.
-2. Frozen baseline and SENTIENCE configuration/commits.
+2. Frozen baseline and BURHAN configuration/commits.
 3. Scenario definition, observation/action contract, and seed list.
 4. Raw logs and per-run results.
 5. A comparison report with the metrics above.
@@ -146,6 +146,6 @@ A completed design-partner evaluation should produce:
 
 ## 10. Current status
 
-This document defines the next evidence-gathering step. It does not mean a customer demo has been packaged, the comparison has been executed, or SENTIENCE has outperformed a baseline.
+This document defines the next evidence-gathering step. It does not mean a customer demo has been packaged, the comparison has been executed, or BURHAN has outperformed a baseline.
 
 Before describing a demo as available, verify the exact Unity project, package contents, setup steps, target Unity version, clean-machine import, and a complete end-to-end run. Before describing comparative performance, attach the raw artifacts and identify the exact tested commits and hardware.

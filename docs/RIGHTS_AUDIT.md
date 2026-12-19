@@ -1,6 +1,6 @@
 # BURHAN Rights and Distribution Audit
 
-BURHAN was previously named SENTIENCE. Historical license notices, package identifiers, and source paths retain their original names where applicable.
+BURHAN was previously named BURHAN. Historical license notices, package identifiers, and source paths retain their original names where applicable.
 
 **Audit date:** 2026-12-18  
 **Status:** INCOMPLETE — no commercial deliverable has been cleared for customer transfer.  
@@ -19,7 +19,7 @@ Revenue is intended to come from integration, custom adapters, engineering/custo
 The following files were read from the repository's default branch during the audit. GitHub's repository metadata currently reports license `NOASSERTION`, which is consistent with the presence of materially different component-level notices and should not be represented as a single repository-wide SPDX license:
 - Root `LICENSE`: standard MIT grant for project-owned material, with third-party components remaining under their own terms.
 - Root `pyproject.toml`: declares MIT and the MIT license classifier.
-- Unity package `SentienceCognitiveAI/LICENSE`: package-level proprietary notice for new distributions, while its history records a previous Apache-2.0 license grant. The current package notice does not independently establish that the rights holder can withdraw or supersede every prior grant.
+- Unity package `BurhanCognitiveAI/LICENSE`: package-level proprietary notice for new distributions, while its history records a previous Apache-2.0 license grant. The current package notice does not independently establish that the rights holder can withdraw or supersede every prior grant.
 - Unity package `package.json`: `SEE LICENSE IN LICENSE`.
 - Unity package `NOTICE`: product identity and third-party notice boundary.
 
@@ -44,7 +44,7 @@ This is only a transcription of declared direct dependencies, not a resolved dep
 
 - Confirm authorship, assignment, and ownership for every source file, asset, document, benchmark, and historical contribution included in a specific customer deliverable.
 - Review all historical MIT, Apache-2.0, AGPL-3.0, and other file-level notices individually.
-- Verify provenance and licensing for the bundled native binary `Plugins/x86_64/libsentience_core.so`, including build inputs and embedded third-party components.
+- Verify provenance and licensing for the bundled native binary `Plugins/x86_64/libburhan_core.so`, including build inputs and embedded third-party components.
 - Produce dependency inventories/SBOMs for Python, native C++, Unity, and each customer deliverable.
 - Review dependency licenses and preserve all required third-party notices.
 - Inspect the exact archive or source patch to be transferred; document its component-by-component license basis.
@@ -54,7 +54,7 @@ This is only a transcription of declared direct dependencies, not a resolved dep
 ## 5. Customer-service IP boundary
 
 A service contract must distinguish:
-- Pre-existing SENTIENCE code and materials, which remain under their existing licenses.
+- Pre-existing BURHAN code and materials, which remain under their existing licenses.
 - Third-party components, which remain under their upstream licenses.
 - Customer-owned code, assets, and confidential information.
 - New code or documentation created during the engagement, with ownership and license explicitly agreed before work starts.

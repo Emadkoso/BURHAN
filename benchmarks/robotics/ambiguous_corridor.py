@@ -202,7 +202,7 @@ def run_episode(seed: int, system: str) -> dict:
             max_belief_size=10000,
             enable_memory=True, enable_trust=True, enable_trust_ranking=True,
         ))
-        if system == "sentience" else ConservativeAStarFrontier()
+        if system == "burhan" else ConservativeAStarFrontier()
     )
     pos = START
     last_event, last_damage = "none", 0.0
@@ -211,7 +211,7 @@ def run_episode(seed: int, system: str) -> dict:
     actual_steps = 0
     for step in range(MAX_STEPS):
         obs = observe(world, pos, step, last_event, last_damage)
-        command = agent.step(obs) if system == "sentience" else None
+        command = agent.step(obs) if system == "burhan" else None
         action = command.action if command is not None else agent.step(obs)
         dx, dy = ACTION_DELTAS[action]
         nxt = (pos[0] + dx, pos[1] + dy)
@@ -238,8 +238,8 @@ def run_episode(seed: int, system: str) -> dict:
             break
         if stalls >= 15:
             break
-    trust = agent.get_source_trust(SOURCE) if system == "sentience" else None
-    if system == "sentience":
+    trust = agent.get_source_trust(SOURCE) if system == "burhan" else None
+    if system == "burhan":
         del agent
     return {
         "seed": seed, "system": system,
@@ -274,15 +274,15 @@ def _paired_bootstrap(differences: List[float], repetitions: int = 5000) -> Tupl
 
 
 def run_pilot() -> dict:
-    sentience = [run_episode(seed, "sentience") for seed in SEEDS]
+    burhan = [run_episode(seed, "burhan") for seed in SEEDS]
     baseline = [run_episode(seed, "conservative_astar") for seed in SEEDS]
-    sent_steps = [r["steps_for_primary_mean"] for r in sentience]
+    sent_steps = [r["steps_for_primary_mean"] for r in burhan]
     base_steps = [r["steps_for_primary_mean"] for r in baseline]
     differences = [b - s for b, s in zip(base_steps, sent_steps)]
     ci = _paired_bootstrap(differences)
     summary = {}
     for name, rows, steps in (
-        ("sentience", sentience, sent_steps),
+        ("burhan", burhan, sent_steps),
         ("conservative_astar", baseline, base_steps),
     ):
         summary[name] = {
@@ -299,12 +299,12 @@ def run_pilot() -> dict:
         "protocol_version": "ambiguous-corridor-v1.2-pilot",
         "seed_manifest": list(SEEDS),
         "systems": summary,
-        "paired_steps_baseline_minus_sentience": {
+        "paired_steps_baseline_minus_burhan": {
             "mean": statistics.fmean(differences),
             "bootstrap_95_percentile_ci": [ci[0], ci[1]],
-            "positive_favors": "sentience",
+            "positive_favors": "burhan",
         },
-        "episodes": sentience + baseline,
+        "episodes": burhan + baseline,
         "interpretation": "Simulation-only pilot; 30 paired seeds are exploratory evidence, not a general superiority or physical-robot safety claim.",
     }
 
@@ -324,24 +324,24 @@ def main() -> None:
         "| System | Success | Hazard violations | Mean steps* | Failures |",
         "|---|---:|---:|---:|---:|",
     ]
-    for name, label in (("sentience", "SENTIENCE full"), ("conservative_astar", "Conservative A* frontier")):
+    for name, label in (("burhan", "BURHAN full"), ("conservative_astar", "Conservative A* frontier")):
         metrics = result["systems"][name]
         lines.append(
             f"| {label} | {metrics['successes']}/30 ({metrics['success_rate_percent']:.1f}%) "
             f"| {metrics['hazard_violations']} | {metrics['mean_steps_primary']:.2f} | {metrics['failures']} |"
         )
-    paired = result["paired_steps_baseline_minus_sentience"]
+    paired = result["paired_steps_baseline_minus_burhan"]
     lines += [
         "",
         "*Failed episodes receive the preregistered 120-step penalty in the primary mean.",
         "",
-        f"Paired mean step advantage (baseline minus SENTIENCE): {paired['mean']:.2f}; "
+        f"Paired mean step advantage (baseline minus BURHAN): {paired['mean']:.2f}; "
         f"bootstrap 95% percentile interval [{paired['bootstrap_95_percentile_ci'][0]:.2f}, "
         f"{paired['bootstrap_95_percentile_ci'][1]:.2f}].",
         "",
-        "## Where SENTIENCE Lost",
+        "## Where BURHAN Lost",
         "",
-        "Seed-level records are in ambiguous_corridor.json. Inspect every seed where SENTIENCE "
+        "Seed-level records are in ambiguous_corridor.json. Inspect every seed where BURHAN "
         "had more steps, failed while the baseline succeeded, or incurred a hazard violation.",
         "",
         "This pilot does not establish physical safety, ROS 2/Nav2 compatibility, or broad superiority.",

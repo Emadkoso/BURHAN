@@ -50,7 +50,7 @@ class AStarBeliefOnlyAgent:
             self.navigator.cached_path = None
             self.beliefs.acknowledge_boundary_change()
 
-        # Naively trusts any sign claim without verification (core difference vs SENTIENCE)
+        # Naively trusts any sign claim without verification (core difference vs BURHAN)
         for c in obs.visible_cells:
             if c.sign_claim is not None and c.sign_claim.kind == "goal":
                 self.naive_claimed_goal = (c.sign_claim.x, c.sign_claim.y)

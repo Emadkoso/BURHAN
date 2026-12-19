@@ -7,7 +7,7 @@ Design freeze candidate. This file defines the evaluation protocol; it does not 
 ## Experimental unit and run count
 
 - 30 fixed tasks: 10 persistent-memory, 10 tool-use, 10 reasoning.
-- Two conditions per task: SENTIENCE Agent Brain and raw-model baseline.
+- Two conditions per task: BURHAN Agent Brain and raw-model baseline.
 - Three repetitions per task, with isolated state per task/repetition/condition.
 - 30 × 2 × 3 = **180 condition executions** (90 paired comparisons).
 - For memory tasks, the Agent Brain condition writes the fact, destroys the instance, creates a fresh instance, and asks the recall question. The raw baseline receives only the recall question and no fact or persistent store. This specifically measures cross-session persistence, not equal-context language-model recall.

@@ -1,4 +1,4 @@
-"""Regression tests for SENTIENCE v1.0.2 audit, memory, belief integrity, uncertainty, evidence aging, and bridge."""
+"""Regression tests for BURHAN v1.0.2 audit, memory, belief integrity, uncertainty, evidence aging, and bridge."""
 
 from __future__ import annotations
 

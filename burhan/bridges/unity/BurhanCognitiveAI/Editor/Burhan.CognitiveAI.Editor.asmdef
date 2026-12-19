@@ -1,0 +1,18 @@
+{
+  "name": "Burhan.CognitiveAI.Editor",
+  "rootNamespace": "Burhan.CognitiveAI.Editor",
+  "references": [
+    "Burhan.CognitiveAI.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

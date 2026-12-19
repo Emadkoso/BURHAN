@@ -6,15 +6,15 @@
 
 The adapter is an additive C ABI over the existing C++17 `BrainInstance`.
 It lets an engine submit the grid observations currently understood by the
-native brain and receive a decision without asking SENTIENCE to move a
+native brain and receive a decision without asking BURHAN to move a
 character, apply physics, or animate it.
 
-This is an opt-in API. The existing `sentience_brain_*` declarations and
+This is an opt-in API. The existing `burhan_brain_*` declarations and
 structures are unchanged.
 
 ## Current capability boundary
 
-Adapter ABI v1 accepts the fields in `SentienceObservationInput`: grid cells,
+Adapter ABI v1 accepts the fields in `BurhanObservationInput`: grid cells,
 position, energy, goal, key state, action event, and damage. It does not process
 general entities, dialogue, arbitrary threats, available-action sets, or
 game-specific action parameters. It does not claim that feedback alone changes
@@ -28,16 +28,16 @@ priority, or action-expiry estimate in this version.
 
 ## ABI versioning and ownership
 
-`sentience_adapter_get_abi_version()` returns `(major << 16) | minor`.
+`burhan_adapter_get_abi_version()` returns `(major << 16) | minor`.
 ABI v1 structures carry `struct_size` and `abi_major`. Callers must initialize
 these fields. A smaller-than-required structure returns
-`SENTIENCE_STATUS_STRUCT_TOO_SMALL`; an unsupported major returns
-`SENTIENCE_STATUS_ABI_MISMATCH`. Same-major structures may be extended by
+`BURHAN_STATUS_STRUCT_TOO_SMALL`; an unsupported major returns
+`BURHAN_STATUS_ABI_MISMATCH`. Same-major structures may be extended by
 appending fields; implementations ignore unknown trailing fields.
 
 Each adapter handle belongs to one NPC and owns its cognitive state. Input
 structures and cell arrays are borrowed only during a call and copied by
-`sentience_adapter_observe`. Output structures and save buffers are owned by
+`burhan_adapter_observe`. Output structures and save buffers are owned by
 the caller. No pointer into adapter-owned memory is returned. Destroy takes a
 pointer to the caller's handle and clears it; callers must not use copied
 handles after destruction.
@@ -52,19 +52,19 @@ tokens.
 
 ## Lifecycle
 
-1. Create one handle per NPC with `sentience_adapter_create`.
+1. Create one handle per NPC with `burhan_adapter_create`.
 2. Submit each strictly increasing `observation_sequence` using
-   `sentience_adapter_observe`. Observe remains available while decisions are
+   `burhan_adapter_observe`. Observe remains available while decisions are
    awaiting execution feedback and immediately updates the cognitive state.
-3. Call `sentience_adapter_decide` once for a newly observed sequence. It
+3. Call `burhan_adapter_decide` once for a newly observed sequence. It
    returns a unique ID and a structured native command. Repeating Decide
-   without a newer observation returns `SENTIENCE_STATUS_INVALID_STATE`.
+   without a newer observation returns `BURHAN_STATUS_INVALID_STATE`.
 4. The game decides whether and how to execute the command. A later Decide may
    supersede an earlier nonterminal decision; the output identifies that
    earlier decision. Superseding does not stop the game's action.
-5. To request interruption, call `sentience_adapter_request_cancel`. The game
+5. To request interruption, call `burhan_adapter_request_cancel`. The game
    performs or declines the interruption and reports the actual outcome using
-   feedback. SENTIENCE never stops the action itself.
+   feedback. BURHAN never stops the action itself.
 6. Submit feedback for the matching decision ID. `ACCEPTED` is a nonterminal
    acknowledgement, not success. `REJECTED`, `COMPLETED`, `INTERRUPTED`, and
    `FAILED` are terminal. Terminal feedback after a cancellation request is
@@ -92,23 +92,23 @@ ISSUED ──→ ACCEPTED ──→ COMPLETED | FAILED | INTERRUPTED
 
 Only one `ACCEPTED` acknowledgement and one terminal result are allowed per
 decision. Duplicate acknowledgements or terminal results return
-`SENTIENCE_STATUS_DUPLICATE_FEEDBACK`. Unknown IDs, including IDs owned by
-another handle, return `SENTIENCE_STATUS_UNKNOWN_DECISION` without changing
-state. Invalid transitions return `SENTIENCE_STATUS_INVALID_TRANSITION`.
+`BURHAN_STATUS_DUPLICATE_FEEDBACK`. Unknown IDs, including IDs owned by
+another handle, return `BURHAN_STATUS_UNKNOWN_DECISION` without changing
+state. Invalid transitions return `BURHAN_STATUS_INVALID_TRANSITION`.
 
 The handle bounds its decision ledger to 4096 records. When full, it prunes
 oldest terminal records; if all retained records are still nonterminal, a new
-decision returns `SENTIENCE_STATUS_INVALID_STATE`. A pruned ID is treated as
+decision returns `BURHAN_STATUS_INVALID_STATE`. A pruned ID is treated as
 unknown and cannot mutate state.
 
 ## State persistence
 
 Save uses a two-call caller-buffer pattern:
 
-1. Call `sentience_adapter_save(handle, NULL, 0, &required)`; it returns
-   `SENTIENCE_STATUS_BUFFER_TOO_SMALL` and reports the required size.
+1. Call `burhan_adapter_save(handle, NULL, 0, &required)`; it returns
+   `BURHAN_STATUS_BUFFER_TOO_SMALL` and reports the required size.
 2. Allocate `required` bytes and call again.
-3. Restore into a new independent handle with `sentience_adapter_load`.
+3. Restore into a new independent handle with `burhan_adapter_load`.
 
 The state format has its own magic, major/minor version, payload length, and
 checksum. It stores the cognitive state supported by the native core:
@@ -131,19 +131,19 @@ checksum failures are rejected without returning a handle.
 
 | Code | Meaning |
 |---|---|
-| `SENTIENCE_STATUS_OK` | Operation succeeded |
-| `SENTIENCE_STATUS_INVALID_ARGUMENT` | Null, malformed, out-of-range, or non-finite input |
-| `SENTIENCE_STATUS_ABI_MISMATCH` | Unsupported ABI major |
-| `SENTIENCE_STATUS_STRUCT_TOO_SMALL` | Caller structure is smaller than required |
-| `SENTIENCE_STATUS_INVALID_STATE` | Operation is not valid in the current lifecycle |
-| `SENTIENCE_STATUS_STALE_OBSERVATION` | Observation sequence is not strictly increasing |
-| `SENTIENCE_STATUS_UNKNOWN_DECISION` | Decision ID is unknown to this handle |
-| `SENTIENCE_STATUS_DUPLICATE_FEEDBACK` | Feedback was already recorded |
-| `SENTIENCE_STATUS_INVALID_TRANSITION` | Requested decision-state transition is invalid |
-| `SENTIENCE_STATUS_BUFFER_TOO_SMALL` | Save buffer is absent or insufficient; required size is returned |
-| `SENTIENCE_STATUS_UNSUPPORTED_STATE_VERSION` | State major or newer minor is unsupported |
-| `SENTIENCE_STATUS_CORRUPT_STATE` | State fails structural, field, or checksum validation |
-| `SENTIENCE_STATUS_ALLOCATION_FAILURE` | Native allocation failed |
+| `BURHAN_STATUS_OK` | Operation succeeded |
+| `BURHAN_STATUS_INVALID_ARGUMENT` | Null, malformed, out-of-range, or non-finite input |
+| `BURHAN_STATUS_ABI_MISMATCH` | Unsupported ABI major |
+| `BURHAN_STATUS_STRUCT_TOO_SMALL` | Caller structure is smaller than required |
+| `BURHAN_STATUS_INVALID_STATE` | Operation is not valid in the current lifecycle |
+| `BURHAN_STATUS_STALE_OBSERVATION` | Observation sequence is not strictly increasing |
+| `BURHAN_STATUS_UNKNOWN_DECISION` | Decision ID is unknown to this handle |
+| `BURHAN_STATUS_DUPLICATE_FEEDBACK` | Feedback was already recorded |
+| `BURHAN_STATUS_INVALID_TRANSITION` | Requested decision-state transition is invalid |
+| `BURHAN_STATUS_BUFFER_TOO_SMALL` | Save buffer is absent or insufficient; required size is returned |
+| `BURHAN_STATUS_UNSUPPORTED_STATE_VERSION` | State major or newer minor is unsupported |
+| `BURHAN_STATUS_CORRUPT_STATE` | State fails structural, field, or checksum validation |
+| `BURHAN_STATUS_ALLOCATION_FAILURE` | Native allocation failed |
 
 The API can validate pointer nullness, lengths, enum values, sizes, and numeric
 fields. As with any C ABI, it cannot prove that a non-null caller pointer
@@ -152,40 +152,40 @@ references readable/writable memory; that remains the caller's responsibility.
 ## Minimal C example
 
 ```c
-SentienceAdapterConfig config = {0};
+BurhanAdapterConfig config = {0};
 config.struct_size = sizeof(config);
-config.abi_major = SENTIENCE_ADAPTER_ABI_MAJOR;
+config.abi_major = BURHAN_ADAPTER_ABI_MAJOR;
 config.max_energy = 100.0f;
-config.budget = sentience_default_config();
+config.budget = burhan_default_config();
 
-SentienceAdapterHandle *npc = NULL;
-if (sentience_adapter_create(&config, &npc) != SENTIENCE_STATUS_OK) {
+BurhanAdapterHandle *npc = NULL;
+if (burhan_adapter_create(&config, &npc) != BURHAN_STATUS_OK) {
     /* Handle initialization error. */
 }
 
 /* Fill observation.world and any borrowed visible-cell array. */
-SentienceAdapterObservation observation = {0};
+BurhanAdapterObservation observation = {0};
 observation.struct_size = sizeof(observation);
-observation.abi_major = SENTIENCE_ADAPTER_ABI_MAJOR;
+observation.abi_major = BURHAN_ADAPTER_ABI_MAJOR;
 observation.observation_sequence = 1;
 observation.world.step = 1;
 observation.world.energy = 100.0f;
 observation.world.max_energy = 100.0f;
 
-if (sentience_adapter_observe(npc, &observation) == SENTIENCE_STATUS_OK) {
-    SentienceAdapterDecision decision = {0};
+if (burhan_adapter_observe(npc, &observation) == BURHAN_STATUS_OK) {
+    BurhanAdapterDecision decision = {0};
     decision.struct_size = sizeof(decision);
-    decision.abi_major = SENTIENCE_ADAPTER_ABI_MAJOR;
-    if (sentience_adapter_decide(npc, &decision) == SENTIENCE_STATUS_OK) {
+    decision.abi_major = BURHAN_ADAPTER_ABI_MAJOR;
+    if (burhan_adapter_decide(npc, &decision) == BURHAN_STATUS_OK) {
         /* Execute decision.command using the game's own systems. */
-        SentienceAdapterFeedback feedback = {0};
+        BurhanAdapterFeedback feedback = {0};
         feedback.struct_size = sizeof(feedback);
-        feedback.abi_major = SENTIENCE_ADAPTER_ABI_MAJOR;
+        feedback.abi_major = BURHAN_ADAPTER_ABI_MAJOR;
         feedback.decision_id = decision.decision_id;
-        feedback.status = SENTIENCE_FEEDBACK_ACCEPTED;
-        sentience_adapter_feedback(npc, &feedback);
+        feedback.status = BURHAN_FEEDBACK_ACCEPTED;
+        burhan_adapter_feedback(npc, &feedback);
     }
 }
 
-sentience_adapter_destroy(&npc);
+burhan_adapter_destroy(&npc);
 ```

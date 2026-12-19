@@ -62,7 +62,7 @@ _ACTION_LIST = (
 _ALGO_NAMES = ("A*", "A*_CACHED", "BFS", "WAIT", "INTERACT", "ESCAPE")
 
 
-class SentienceCellInput(ctypes.Structure):
+class BurhanCellInput(ctypes.Structure):
     _fields_ = [
         ("x", ctypes.c_int32),
         ("y", ctypes.c_int32),
@@ -80,7 +80,7 @@ class SentienceCellInput(ctypes.Structure):
     ]
 
 
-class SentienceObservationInput(ctypes.Structure):
+class BurhanObservationInput(ctypes.Structure):
     _fields_ = [
         ("step", ctypes.c_int32),
         ("pos_x", ctypes.c_int32),
@@ -95,11 +95,11 @@ class SentienceObservationInput(ctypes.Structure):
         ("last_action_event", ctypes.c_uint8),
         ("last_damage", ctypes.c_float),
         ("visible_cell_count", ctypes.c_int32),
-        ("visible_cells", ctypes.POINTER(SentienceCellInput)),
+        ("visible_cells", ctypes.POINTER(BurhanCellInput)),
     ]
 
 
-class SentienceCommandOutput(ctypes.Structure):
+class BurhanCommandOutput(ctypes.Structure):
     _fields_ = [
         ("action", ctypes.c_uint8),
         ("algorithm_used", ctypes.c_uint8),
@@ -118,7 +118,7 @@ class SentienceCommandOutput(ctypes.Structure):
     ]
 
 
-class SentienceBudgetConfig(ctypes.Structure):
+class BurhanBudgetConfig(ctypes.Structure):
     _fields_ = [
         ("max_nodes_expanded_per_tick", ctypes.c_int32),
         ("max_belief_updates_per_tick", ctypes.c_int32),
@@ -130,7 +130,7 @@ class SentienceBudgetConfig(ctypes.Structure):
     ]
 
 
-class SentienceBrainStats(ctypes.Structure):
+class BurhanBrainStats(ctypes.Structure):
     _fields_ = [
         ("total_ticks", ctypes.c_int32),
         ("belief_cell_count", ctypes.c_int32),
@@ -149,9 +149,9 @@ class SentienceBrainStats(ctypes.Structure):
 def _find_library() -> Optional[Path]:
     root = Path(__file__).resolve().parent.parent
     candidates = [
-        root / "burhan" / "core" / "native" / "build" / "libsentience_core.so",
-        root / "burhan" / "core" / "native" / "build" / "libsentience_core.dylib",
-        root / "burhan" / "core" / "native" / "build" / "sentience_core.dll",
+        root / "burhan" / "core" / "native" / "build" / "libburhan_core.so",
+        root / "burhan" / "core" / "native" / "build" / "libburhan_core.dylib",
+        root / "burhan" / "core" / "native" / "build" / "burhan_core.dll",
     ]
     for p in candidates:
         if p.exists():
@@ -169,62 +169,62 @@ def _get_lib() -> ctypes.CDLL:
     lib_path = _find_library()
     if lib_path is None:
         raise RuntimeError(
-            "Native library libsentience_core not found. "
+            "Native library libburhan_core not found. "
             "Build burhan/core/native/ with 'make'."
         )
     lib = ctypes.CDLL(str(lib_path))
 
-    lib.sentience_default_config.restype = SentienceBudgetConfig
-    lib.sentience_default_config.argtypes = []
+    lib.burhan_default_config.restype = BurhanBudgetConfig
+    lib.burhan_default_config.argtypes = []
 
-    lib.sentience_brain_create.restype = ctypes.c_void_p
-    lib.sentience_brain_create.argtypes = [ctypes.c_uint64, ctypes.c_float, ctypes.POINTER(SentienceBudgetConfig)]
+    lib.burhan_brain_create.restype = ctypes.c_void_p
+    lib.burhan_brain_create.argtypes = [ctypes.c_uint64, ctypes.c_float, ctypes.POINTER(BurhanBudgetConfig)]
 
-    lib.sentience_brain_destroy.restype = None
-    lib.sentience_brain_destroy.argtypes = [ctypes.c_void_p]
+    lib.burhan_brain_destroy.restype = None
+    lib.burhan_brain_destroy.argtypes = [ctypes.c_void_p]
 
-    lib.sentience_brain_reset_episode.restype = None
-    lib.sentience_brain_reset_episode.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_uint8]
+    lib.burhan_brain_reset_episode.restype = None
+    lib.burhan_brain_reset_episode.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_uint8]
 
-    lib.sentience_brain_step.restype = None
-    lib.sentience_brain_step.argtypes = [
+    lib.burhan_brain_step.restype = None
+    lib.burhan_brain_step.argtypes = [
         ctypes.c_void_p,
-        ctypes.POINTER(SentienceObservationInput),
-        ctypes.POINTER(SentienceCommandOutput),
+        ctypes.POINTER(BurhanObservationInput),
+        ctypes.POINTER(BurhanCommandOutput),
     ]
 
-    lib.sentience_brain_step_cached_fast.restype = None
-    lib.sentience_brain_step_cached_fast.argtypes = [
+    lib.burhan_brain_step_cached_fast.restype = None
+    lib.burhan_brain_step_cached_fast.argtypes = [
         ctypes.c_void_p,
-        ctypes.POINTER(SentienceObservationInput),
-        ctypes.POINTER(SentienceCommandOutput),
+        ctypes.POINTER(BurhanObservationInput),
+        ctypes.POINTER(BurhanCommandOutput),
     ]
 
-    lib.sentience_brain_step_batch.restype = None
-    lib.sentience_brain_step_batch.argtypes = [
+    lib.burhan_brain_step_batch.restype = None
+    lib.burhan_brain_step_batch.argtypes = [
         ctypes.POINTER(ctypes.c_void_p),
-        ctypes.POINTER(SentienceObservationInput),
-        ctypes.POINTER(SentienceCommandOutput),
+        ctypes.POINTER(BurhanObservationInput),
+        ctypes.POINTER(BurhanCommandOutput),
         ctypes.c_int32,
         ctypes.c_uint8,
     ]
 
-    lib.sentience_brain_step_batch_sliced.restype = ctypes.c_int32
-    lib.sentience_brain_step_batch_sliced.argtypes = [
+    lib.burhan_brain_step_batch_sliced.restype = ctypes.c_int32
+    lib.burhan_brain_step_batch_sliced.argtypes = [
         ctypes.POINTER(ctypes.c_void_p),
-        ctypes.POINTER(SentienceObservationInput),
-        ctypes.POINTER(SentienceCommandOutput),
+        ctypes.POINTER(BurhanObservationInput),
+        ctypes.POINTER(BurhanCommandOutput),
         ctypes.c_int32,
         ctypes.POINTER(ctypes.c_int32),
         ctypes.c_double,
         ctypes.c_uint8,
     ]
 
-    lib.sentience_brain_get_stats.restype = None
-    lib.sentience_brain_get_stats.argtypes = [ctypes.c_void_p, ctypes.POINTER(SentienceBrainStats)]
+    lib.burhan_brain_get_stats.restype = None
+    lib.burhan_brain_get_stats.argtypes = [ctypes.c_void_p, ctypes.POINTER(BurhanBrainStats)]
 
-    lib.sentience_brain_get_source_trust.restype = ctypes.c_float
-    lib.sentience_brain_get_source_trust.argtypes = [ctypes.c_void_p, ctypes.c_int32]
+    lib.burhan_brain_get_source_trust.restype = ctypes.c_float
+    lib.burhan_brain_get_source_trust.argtypes = [ctypes.c_void_p, ctypes.c_int32]
 
     _LIB = lib
     return lib
@@ -238,9 +238,9 @@ def is_native_available() -> bool:
         return False
 
 
-def _to_c_config(budget: Optional[BudgetConfig], lite_mode: bool = False) -> SentienceBudgetConfig:
+def _to_c_config(budget: Optional[BudgetConfig], lite_mode: bool = False) -> BurhanBudgetConfig:
     b = budget or BudgetConfig()
-    cfg = SentienceBudgetConfig()
+    cfg = BurhanBudgetConfig()
     cfg.max_nodes_expanded_per_tick = int(b.max_nodes_expanded_per_tick)
     cfg.max_belief_updates_per_tick = int(b.max_belief_updates_per_tick)
     cfg.max_belief_size = int(b.max_belief_size)
@@ -265,18 +265,18 @@ class NativeNPCBrain:
     ) -> None:
         self._lib = _get_lib()
         cfg = _to_c_config(budget, lite_mode=lite_mode)
-        self._handle = self._lib.sentience_brain_create(int(seed), float(max_energy), ctypes.byref(cfg))
+        self._handle = self._lib.burhan_brain_create(int(seed), float(max_energy), ctypes.byref(cfg))
         if not self._handle:
-            raise MemoryError("Failed to allocate native SentienceBrainHandle")
+            raise MemoryError("Failed to allocate native BurhanBrainHandle")
         self._source_ids: Dict[str, int] = {}
-        self._cell_buf = (SentienceCellInput * 256)()
-        self._obs_c = SentienceObservationInput()
-        self._cmd_c = SentienceCommandOutput()
+        self._cell_buf = (BurhanCellInput * 256)()
+        self._obs_c = BurhanObservationInput()
+        self._cmd_c = BurhanCommandOutput()
 
     def __del__(self) -> None:
         h = getattr(self, "_handle", None)
         if h and getattr(self, "_lib", None) is not None:
-            self._lib.sentience_brain_destroy(h)
+            self._lib.burhan_brain_destroy(h)
             self._handle = None
 
     def _intern_source(self, name: Optional[str]) -> int:
@@ -289,12 +289,12 @@ class NativeNPCBrain:
         return sid
 
     def reset_episode(self, max_energy: float = 100.0, preserve_sources: bool = True) -> None:
-        self._lib.sentience_brain_reset_episode(self._handle, float(max_energy), 1 if preserve_sources else 0)
+        self._lib.burhan_brain_reset_episode(self._handle, float(max_energy), 1 if preserve_sources else 0)
 
     def step(self, obs: WorldObservation, use_cached_fast: bool = False) -> NPCCommand:
         n_cells = len(obs.visible_cells)
         if n_cells > len(self._cell_buf):
-            self._cell_buf = (SentienceCellInput * n_cells)()
+            self._cell_buf = (BurhanCellInput * n_cells)()
 
         for i, c in enumerate(obs.visible_cells):
             sc = self._cell_buf[i]
@@ -339,9 +339,9 @@ class NativeNPCBrain:
         co.visible_cells = self._cell_buf if n_cells > 0 else None
 
         if use_cached_fast:
-            self._lib.sentience_brain_step_cached_fast(self._handle, ctypes.byref(co), ctypes.byref(self._cmd_c))
+            self._lib.burhan_brain_step_cached_fast(self._handle, ctypes.byref(co), ctypes.byref(self._cmd_c))
         else:
-            self._lib.sentience_brain_step(self._handle, ctypes.byref(co), ctypes.byref(self._cmd_c))
+            self._lib.burhan_brain_step(self._handle, ctypes.byref(co), ctypes.byref(self._cmd_c))
 
         out = self._cmd_c
         act = _ACTION_LIST[out.action] if out.action < len(_ACTION_LIST) else ActionType.WAIT
@@ -360,16 +360,16 @@ class NativeNPCBrain:
             info_loss=bool(out.info_loss),
         )
 
-    def get_stats(self) -> SentienceBrainStats:
-        stats = SentienceBrainStats()
-        self._lib.sentience_brain_get_stats(self._handle, ctypes.byref(stats))
+    def get_stats(self) -> BurhanBrainStats:
+        stats = BurhanBrainStats()
+        self._lib.burhan_brain_get_stats(self._handle, ctypes.byref(stats))
         return stats
 
     def get_source_trust(self, source_name: str) -> float:
         sid = self._source_ids.get(source_name, -1)
         if sid < 0:
             return 0.35
-        return float(self._lib.sentience_brain_get_source_trust(self._handle, sid))
+        return float(self._lib.burhan_brain_get_source_trust(self._handle, sid))
 
 
 class NativeBatchRunner:
@@ -390,18 +390,18 @@ class NativeBatchRunner:
         cfg = _to_c_config(budget, lite_mode=lite_mode)
 
         self.handles = (ctypes.c_void_p * self.count)()
-        self.observations = (SentienceObservationInput * self.count)()
-        self.commands = (SentienceCommandOutput * self.count)()
-        self.cell_pool = (SentienceCellInput * (self.count * self.cells_per_npc))()
+        self.observations = (BurhanObservationInput * self.count)()
+        self.commands = (BurhanCommandOutput * self.count)()
+        self.cell_pool = (BurhanCellInput * (self.count * self.cells_per_npc))()
         self.cursor = ctypes.c_int32(0)
 
         for i in range(self.count):
-            h = self._lib.sentience_brain_create(seed_base + i, float(max_energy), ctypes.byref(cfg))
+            h = self._lib.burhan_brain_create(seed_base + i, float(max_energy), ctypes.byref(cfg))
             self.handles[i] = h
             base = i * self.cells_per_npc
             self.observations[i].visible_cells = ctypes.cast(
-                ctypes.byref(self.cell_pool, base * ctypes.sizeof(SentienceCellInput)),
-                ctypes.POINTER(SentienceCellInput),
+                ctypes.byref(self.cell_pool, base * ctypes.sizeof(BurhanCellInput)),
+                ctypes.POINTER(BurhanCellInput),
             )
             self.observations[i].visible_cell_count = self.cells_per_npc
             self.observations[i].max_energy = float(max_energy)
@@ -413,11 +413,11 @@ class NativeBatchRunner:
         if lib is not None and handles is not None:
             for i in range(len(handles)):
                 if handles[i]:
-                    lib.sentience_brain_destroy(handles[i])
+                    lib.burhan_brain_destroy(handles[i])
                     handles[i] = None
 
     def step_all(self, use_cached_fast: bool = False) -> None:
-        self._lib.sentience_brain_step_batch(
+        self._lib.burhan_brain_step_batch(
             self.handles,
             self.observations,
             self.commands,
@@ -427,7 +427,7 @@ class NativeBatchRunner:
 
     def step_sliced(self, max_budget_us: float = 2000.0, use_cached_fast: bool = False) -> int:
         return int(
-            self._lib.sentience_brain_step_batch_sliced(
+            self._lib.burhan_brain_step_batch_sliced(
                 self.handles,
                 self.observations,
                 self.commands,
