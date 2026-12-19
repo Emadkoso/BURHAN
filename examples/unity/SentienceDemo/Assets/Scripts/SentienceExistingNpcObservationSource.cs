@@ -75,7 +75,7 @@ namespace Sentience.Demo
                     Vector3 sample = position +
                         new Vector3(dx * gridScale, 0.5f,
                                     dz * gridScale);
-                    bool blocked = Physics.CheckSphere(
+                    bool blocked = UnityEngine.Physics.CheckSphere(
                         sample, gridScale * 0.25f, blockedLayers);
                     cells.Add(new SentienceCellInput
                     {
