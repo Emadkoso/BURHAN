@@ -1,3 +1,9 @@
+## Unreleased — Active experiment selection benchmark
+
+- Add a seeded synthetic comparison of disagreement-based candidate selection against random and boundary measurement policies.
+- Measure one-observation hypothesis classification accuracy across three polynomial model pairs under fixed Gaussian noise.
+- Keep the benchmark's scope explicit: supplied hypotheses and synthetic data only; no causal or real-world performance claim.
+
 ## Unreleased — Active experiment selection and partition wiring correction
 
 - Wire the content-hash train/holdout partition into the actual discovery execution path; the earlier helper existed but the discovery method still used input-order splitting.
