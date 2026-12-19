@@ -48,6 +48,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
           pip install -r requirements-dev.txt
+      - name: Run QMS-METHQAL core, adapter and comparison tests
+        run: python -m pytest tests/test_qms_methqal_core.py tests/test_qms_methqal_monitor.py tests/test_qms_methqal_comparison.py -v
+      - name: Run deterministic QMS-METHQAL vs CIM v1 synthetic benchmark
+        run: python benchmarks/qms_methqal_vs_cim_v1.py
       - name: Verify release version consistency
         run: make check-version
       - name: Require changelog updates for pull requests

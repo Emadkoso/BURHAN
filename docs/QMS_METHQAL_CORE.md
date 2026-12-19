@@ -56,3 +56,20 @@ monitor = QMSMethqal(
 result = monitor.observe({"source_a": 1.2, "source_b": -0.1})
 print(result["S_rank"], result["S_max"], result["dominant_component"])
 ```
+
+## Reproducible synthetic comparison
+
+From the repository root, run:
+
+```bash
+python benchmarks/qms_methqal_vs_cim_v1.py
+```
+
+The benchmark feeds identical deterministic synthetic observations and identical
+recurrent-state dynamics to CIM v1 and QMS-METHQAL. It reports pooled average
+precision for a sustained low-amplitude signal and an isolated spike, and
+compares QMS-METHQAL at `eta=0.97` and `eta=0.95`. The generator, seed, event
+schedule and readouts are emitted in the JSON report. This is a controlled
+stress test only: it is not a reproduction of SKAB, has one fixed seed, does
+not include confidence intervals, and cannot establish general superiority,
+causality, or calibrated probabilities.
