@@ -201,8 +201,17 @@ internal static class Program
 
     private static void CheckNativeUnavailableFallback()
     {
+        SentienceBudgetConfig defaults = SentienceNative.CreateDefaultBudgetConfig();
+        Require(defaults.max_nodes_expanded_per_tick == 200 &&
+                defaults.max_belief_updates_per_tick == 50 &&
+                defaults.max_belief_size == 10000 &&
+                defaults.re_plan_interval == 5 &&
+                defaults.local_uncertainty_radius == 5 &&
+                defaults.lite_mode == 0,
+            "Managed fallback budget must match the documented native defaults.");
+
         SentienceAdapterConfig config = SentienceAdapterConfig.Create(
-            1, 100.0f, new SentienceBudgetConfig());
+            1, 100.0f, defaults);
         SentienceUniversalAdapter adapter;
         SentienceAdapterStatus status;
         string error;

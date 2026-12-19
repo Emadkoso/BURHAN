@@ -1,16 +1,7 @@
-## Unreleased — Unity grid-boundary guard and runtime fingerprint
-- Validate this stacked follow-up together with the ground-plane correction in PR #153.
-- Reject NPCBrain targets outside the finite 15x15 grid before NavMesh projection; report blocked without clamping or redirecting.
-- Normalize the destination to y=0 before MovementExecutor.Begin.
-- Add a runtime HUD fingerprint and split diagnostic rows for readable target and projection details.
-- Unity 2021.3.45f1 PlayMode execution remains required to verify physical movement and key/goal completion.
-
-## Unreleased — Unity NavMesh ground-plane movement repair
-- Send grid destinations on the arena's actual walkable surface (y=0) instead of inheriting the NavMeshAgent/capsule pivot height.
-- Restore the reference demo movement speed (4.6 units/s) while retaining the 0.25s cognitive tick.
-- Keep projection fail-closed: 0.35m sample radius, at most 0.25m horizontal and 0.15m vertical displacement.
-- Add detailed projection-rejection diagnostics and update the PlayMode rejection assertion.
-- Unity Editor PlayMode and six-agent key/goal completion still require execution in Unity 2021.3.45f1.
+## Unreleased — Unity existing-NPC native-unavailable fallback
+- Build the default adapter budget entirely in managed C#; Awake no longer calls the native default-config export before TryCreate probes library availability.
+- Extend the portable fallback check to assert the managed defaults and verify TryCreate reports a missing native library without creating a handle.
+- This does not replace Unity Editor PlayMode validation on each supported platform.
 
 ## Unreleased — QMS-METHQAL boolean input validation
 

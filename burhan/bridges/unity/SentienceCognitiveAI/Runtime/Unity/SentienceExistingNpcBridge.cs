@@ -44,9 +44,10 @@ namespace Sentience.CognitiveAI
             }
 
             float maxEnergy = config != null ? config.maxEnergy : 100.0f;
+            // Keep default configuration managed: the native library may be absent on this platform.
             SentienceBudgetConfig budget = config != null
                 ? config.ToNativeBudgetConfig()
-                : SentienceNative.sentience_default_config();
+                : SentienceNative.CreateDefaultBudgetConfig();
             SentienceAdapterConfig nativeConfig =
                 SentienceAdapterConfig.Create((ulong)(uint)seed, maxEnergy, budget);
             SentienceAdapterStatus status;
