@@ -2,6 +2,7 @@
 - Wire both Unity demo scene controllers explicitly; add stable script GUID metadata so the scenes do not depend on runtime bootstrap discovery alone.
 - Restore the one-cell wall perimeter in the 15x15 NavMesh demo observations so NPCBrain does not repeatedly select out-of-grid frontier targets that the host rejects.
 - Log runtime NavMesh build/spawn status, every NPC action/goal/target, each rejection reason, and the boolean result of NavMeshAgent.SetDestination.
+- Add bounded no-progress/total-timeout handling to the existing-NPC NavMesh executor so off-mesh agents and indefinitely pending/stalled paths cannot leave decisions unresolved.
 - Make native DLL loaded versus native-unavailable behavior explicit; clarify that PR #198's managed configuration is not a managed movement/brain fallback.
 - Add six-spawn boundary regressions and retain the PlayMode physical-movement test; Unity 2021.3.45f1 Windows PlayMode and Player validation remain release blockers.
 
