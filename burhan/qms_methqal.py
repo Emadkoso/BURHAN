@@ -29,8 +29,10 @@ class QMSMethqal:
         tau: float = 0.0,
         eta: float = 0.97,
         lambda_pm: float = 1.0,
-        lambda_p: float = 2.0,
-        lambda_m: float = 1.0,
+        lambda_max: float = 2.0,
+        kappa_max: float = 1.0,
+        lambda_p: Optional[float] = None,
+        lambda_m: Optional[float] = None,
     ) -> None:
         names = tuple(node_names)
         if not names or any(not isinstance(n, str) or not n.strip() for n in names):
@@ -47,10 +49,19 @@ class QMSMethqal:
         if any(not isfinite(v) or v < 0.0 for row in matrix for v in row):
             raise ValueError("weights must be finite and non-negative")
 
+        # lambda_p/lambda_m remain accepted as compatibility aliases.
+        if lambda_p is not None:
+            if lambda_max != 2.0:
+                raise ValueError("use only one of lambda_max and lambda_p")
+            lambda_max = lambda_p
+        if lambda_m is not None:
+            if kappa_max != 1.0:
+                raise ValueError("use only one of kappa_max and lambda_m")
+            kappa_max = lambda_m
         params = {
             "alpha": alpha, "beta": beta, "gamma": gamma, "tau": tau,
             "eta": eta, "lambda_pm": lambda_pm,
-            "lambda_p": lambda_p, "lambda_m": lambda_m,
+            "lambda_max": lambda_max, "kappa_max": kappa_max,
         }
         checked: Dict[str, float] = {}
         for key, value in params.items():
@@ -69,14 +80,16 @@ class QMSMethqal:
             raise ValueError("gamma and tau must be non-negative")
         if not 0 <= checked["eta"] < 1:
             raise ValueError("eta must be in [0, 1)")
-        if min(checked["lambda_pm"], checked["lambda_p"], checked["lambda_m"]) < 0:
+        if min(checked["lambda_pm"], checked["lambda_max"], checked["kappa_max"]) < 0:
             raise ValueError("readout weights must be non-negative")
 
         self.node_names = names
         self.alpha, self.beta = checked["alpha"], checked["beta"]
         self.gamma, self.tau, self.eta = checked["gamma"], checked["tau"], checked["eta"]
         self.lambda_pm = checked["lambda_pm"]
-        self.lambda_p, self.lambda_m = checked["lambda_p"], checked["lambda_m"]
+        self.lambda_max, self.kappa_max = checked["lambda_max"], checked["kappa_max"]
+        # Compatibility attributes for callers inspecting the previous names.
+        self.lambda_p, self.lambda_m = self.lambda_max, self.kappa_max
         self.w_tilde = tuple(
             tuple(v / max(1.0, sum(row)) for v in row) for row in matrix
         )
@@ -133,7 +146,7 @@ class QMSMethqal:
         m_norm = sqrt(sum(v * v for v in next_m))
         contributions = {
             self.node_names[i]: (
-                abs(b[i]) + self.lambda_p * abs(next_p[i]) + self.lambda_m * abs(next_m[i])
+                abs(b[i]) + self.lambda_max * abs(next_p[i]) + self.kappa_max * abs(next_m[i])
             )
             for i in range(len(b))
         }

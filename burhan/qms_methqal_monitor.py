@@ -33,8 +33,8 @@ class QMSMethqalMonitor:
             tau=tau,
             eta=eta,
             lambda_pm=lambda_pm,
-            lambda_p=lambda_max,
-            lambda_m=kappa_max,
+            lambda_max=lambda_max,
+            kappa_max=kappa_max,
         )
         self.node_names = self._engine.node_names
 
@@ -50,7 +50,6 @@ class QMSMethqalMonitor:
     ) -> Dict[str, Any]:
         result = self._engine.observe(deviations, external=external, reset=reset)
         p = result["p_state"]
-        m = result["mithqal_memory"]
         score_p = sum(value * value for value in p.values()) ** 0.5
         return {
             **result,
