@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+## Unreleased — Paused website deployment
+
+- Disable automatic marketing-site deployment while no website is available to publish.
+- Keep the workflow manually dispatchable, but make it a safe no-op with an explanatory message until a website deployment is intentionally restored.
+
+
 ## Unreleased — GitHub Actions efficiency and PR-safe execution
 
 - Add PR-only concurrency cancellation so newer commits supersede older runs without cancelling main-branch, push, or manually dispatched workflows.
