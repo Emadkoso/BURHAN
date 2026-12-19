@@ -47,6 +47,17 @@ jobs:
         run: python benchmarks/active_experiment_selection.py --output active-selection-report.json
       - name: Run noise and outlier robustness benchmark
         run: python benchmarks/discovery_robustness.py --repetitions 20 --output discovery-robustness-report.json
+      - name: Install optional gplearn comparison dependencies
+        run: pip install -e ".[symbolic-benchmark]"
+      - name: Run gplearn symbolic-regression comparison
+        run: python benchmarks/discovery_robustness.py --repetitions 3 --with-gplearn --output gplearn-comparison-report.json
+      - name: Upload gplearn comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-gplearn-comparison-report
+          path: gplearn-comparison-report.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Upload robustness benchmark report
         uses: actions/upload-artifact@v4
         with:
