@@ -168,3 +168,17 @@ def test_snapshot_rejects_cyclic_canonical_identity_redirects():
 
     with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.from_dict(snapshot)
+
+def test_homonymous_entities_remain_distinct_and_host_can_select_exact_identity():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = EntityIdentityLedger(memory)
+    first = ledger.register_entity("Alex", "person", actor="host")
+    second = ledger.register_entity("Alex", "person", actor="host")
+    mention = ledger.record_frame(_frame("Alex", "person"), "frame:alex", "turn:1")
+    mention_id = mention["mention_ids"][0]
+
+    assert len(ledger.find_candidates("Alex", "person")) == 2
+    assert ledger.resolve_mention(mention_id)["status"] == "unresolved"
+    ledger.link_mention(mention_id, second["entity_id"], actor="host")
+    assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == second["entity_id"]
+    assert ledger.resolve_mention(mention_id)["canonical_entity_id"] != first["entity_id"]
