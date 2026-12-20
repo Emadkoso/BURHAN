@@ -53,6 +53,42 @@ def test_live_executor_uses_shared_three_condition_contract_without_network(tmp_
     assert guarded.requests > 0
 
 
+def test_raw_arm_replays_setup_context_in_stateless_scored_request(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=21, per_dimension=1)
+        if item.dimension == "persistent_memory"
+    )
+    fake = FakeProvider(response=task.expected_answer)
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(fake, 50, 1000000, 32), str(tmp_path)
+    )
+
+    executor.execute(task, "raw_model", 21)
+
+    scored_request = fake.messages[-1]
+    scored_text = "\\n".join(str(message.get("content", "")) for message in scored_request)
+    assert "Prior conversation context (verbatim)" in scored_text
+    assert all(setup in scored_text for setup in task.setup)
+
+
+def test_neutral_memory_arm_replays_same_setup_facts_as_external_store(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=22, per_dimension=1)
+        if item.dimension == "persistent_memory"
+    )
+    fake = FakeProvider(response=task.expected_answer)
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(fake, 50, 1000000, 32), str(tmp_path)
+    )
+
+    executor.execute(task, "raw_model_with_neutral_memory_control", 22)
+
+    scored_request = fake.messages[-1]
+    scored_text = "\\n".join(str(message.get("content", "")) for message in scored_request)
+    assert "External neutral memory (verbatim facts)" in scored_text
+    assert all(setup in scored_text for setup in task.setup)
+
+
 def test_tool_fixtures_require_lookup_before_exact_verification(tmp_path):
     task = next(
         item for item in generate_tasks(seed=8, per_dimension=1)
