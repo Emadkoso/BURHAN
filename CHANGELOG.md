@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## Unreleased — Temporal knowledge ledger and architecture hardening
+
+- Add a bounded append-only bitemporal fact ledger to TII snapshots (schema v4), separating fact valid time from recorded/known time and preserving explicit correction history across episode resets.
+- Migrate legacy canonical fact projections into the durable ledger and keep TII schema v3 snapshots readable.
+- Harden symbolic rule-object validation and preserve multiple proof paths, source IDs, and evidence for identical inferred conclusions.
+- Add regression tests and architecture-audit documentation; cross-turn semantic reasoning and a unified NPC/Agent/Embodied kernel remain future work pending explicit entity identity and parity contracts.
+
 ## Unreleased — Universal Cognitive Benchmark V4.3 protocol corrections
 
 - Replace feedback labels with a staged evaluator-authored feedback lifecycle, verified persistence through Agent Brain, runtime recreation, and separate near/far transfer scoring.
