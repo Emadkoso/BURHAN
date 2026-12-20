@@ -325,7 +325,15 @@ class CrossLingualSemanticBridge:
         ):
             raise TypeError("embedding_fn must be callable or expose embed_query/embed_passage")
         self.embedding_fn = embedding_fn
-        self.candidate_threshold = _confidence(candidate_threshold, "candidate_threshold")
+        if isinstance(candidate_threshold, bool):
+            raise TypeError("candidate_threshold must be a finite cosine value")
+        try:
+            threshold = float(candidate_threshold)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("candidate_threshold must be numeric") from exc
+        if not math.isfinite(threshold) or not -1.0 <= threshold <= 1.0:
+            raise ValueError("candidate_threshold must be between -1 and 1")
+        self.candidate_threshold = threshold
 
     def _embed(self, text: str, role: str) -> List[float]:
         method = getattr(self.embedding_fn, "embed_query" if role == "query" else "embed_passage", None)
@@ -354,10 +362,11 @@ class CrossLingualSemanticBridge:
             raise ValueError("zero-norm embedding vectors are not comparable")
         similarity = sum(x * y for x, y in zip(a, b)) / (norm_a * norm_b)
         similarity = max(-1.0, min(1.0, similarity))
-        score = (similarity + 1.0) / 2.0
+        score = similarity
         return {
             "similarity": similarity,
             "candidate_score": score,
+            "candidate_threshold": self.candidate_threshold,
             "is_candidate": score >= self.candidate_threshold,
             "decision": "candidate_for_semantic_verification" if score >= self.candidate_threshold else "abstain",
             "equivalence_verified": False,
