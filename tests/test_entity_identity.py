@@ -140,3 +140,30 @@ def test_split_mention_corrects_a_previously_linked_identity():
     assert split["previous_entity_id"] == entity["entity_id"]
     assert split["canonical_entity_id"] != entity["entity_id"]
     assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == split["canonical_entity_id"]
+
+def test_identity_registry_capacity_is_explicit_and_does_not_silently_evict():
+    memory = TIIEngine(ticks_per_game_day=24, memory_limit=1)
+    ledger = EntityIdentityLedger(memory)
+    ledger.register_entity("Mishmish", "animal", actor="host")
+    with pytest.raises(RuntimeError, match="capacity"):
+        ledger.register_entity("Sam", "person", actor="host")
+    with pytest.raises(RuntimeError, match="capacity"):
+        ledger.record_frame(_frame(), "frame:1", "turn:1")
+    assert len(ledger.state["entities"]) == 1
+    assert ledger.state["mentions"] == {}
+
+
+def test_snapshot_rejects_cyclic_canonical_identity_redirects():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = EntityIdentityLedger(memory)
+    first = ledger.register_entity("Mishmish", "animal", actor="host")
+    second = ledger.register_entity("Mish", "animal", actor="host")
+    ledger.merge_entities(first["entity_id"], second["entity_id"], actor="host")
+    snapshot = memory.to_dict()
+    state = snapshot["entity_identity_state"]
+    state["redirects"][second["entity_id"]] = first["entity_id"]
+    state["entities"][second["entity_id"]]["status"] = "merged"
+    state["entities"][second["entity_id"]]["merged_into"] = first["entity_id"]
+
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict(snapshot)
