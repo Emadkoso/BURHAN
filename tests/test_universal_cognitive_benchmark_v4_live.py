@@ -170,7 +170,7 @@ def test_feedback_transfer_is_host_verified_and_persisted_across_runtime_recreat
 
 
 
-def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(tmp_path):
+def test_raw_and_neutral_arms_receive_byte_matched_feedback_context(tmp_path):
     task = next(
         item for item in generate_tasks(seed=12, per_dimension=1)
         if item.dimension == "feedback_transfer_adaptation"
