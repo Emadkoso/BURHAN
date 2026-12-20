@@ -543,6 +543,25 @@ class UniversalAgentBrain:
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
+        structured_query_fields = {
+            key: self._normalize_retrieval_text(value)
+            for key, value in re.findall(
+                r"(?<![\\w])([a-z][a-z0-9_]*)=([a-z0-9_.:-]+)",
+                self._normalize_retrieval_text(query),
+            )
+        }
+
+        def has_exact_structured_match(properties: Any) -> bool:
+            if not isinstance(properties, dict):
+                return False
+            for key, expected in structured_query_fields.items():
+                actual = properties.get(key)
+                if isinstance(actual, (str, int, float, bool)) and (
+                    self._normalize_retrieval_text(str(actual)) == expected
+                ):
+                    return True
+            return False
+
         self._last_recall_diagnostics = {
             "query": query, "raw_candidates_count": 0, "raw_candidates": [],
             "mizan_decision": None, "mizan_reason": None,
@@ -585,7 +604,7 @@ class UniversalAgentBrain:
 
         def rank(payload: str, confidence: float, updated_tick: int,
                  source: str = "", is_question: bool = False,
-                 candidate_id: str = "") -> float:
+                 candidate_id: str = "", structured_match: bool = False) -> float:
             nonlocal query_vector
             payload_terms = self._tokens(payload)
             matched = len(terms & payload_terms)
@@ -603,7 +622,10 @@ class UniversalAgentBrain:
                         % type(exc).__name__
                     )
                     query_vector = None
-                    return rank(payload, confidence, updated_tick, source, is_question, candidate_id)
+                    return rank(
+                        payload, confidence, updated_tick, source, is_question,
+                        candidate_id, structured_match,
+                    )
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -615,6 +637,11 @@ class UniversalAgentBrain:
                 threshold = 0.68  # Used when no cross-encoder verifier is configured.
             else:
                 threshold = 0.35
+            if structured_match:
+                # Exact equality on a declared property is a typed retrieval
+                # signal, not proof of truth. Provenance and AL-MIZAN still gate
+                # whether the candidate may be supplied as answerable memory.
+                relevance = max(relevance, 0.9)
             if self.reranker_fn is not None:
                 # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
                 threshold = 0.0
@@ -625,6 +652,7 @@ class UniversalAgentBrain:
                     "semantic_similarity": semantic,
                     "reranker_score": None,
                     "lexical_coverage": coverage,
+                    "structured_field_match": structured_match,
                     "threshold": threshold,
                     "accepted": relevance >= threshold,
                 })
@@ -744,8 +772,10 @@ class UniversalAgentBrain:
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
             source = node.evidence[-1].source if node.evidence else ""
             question = any(mark in payload for mark in ("?", "؟"))
-            score = rank(payload, node.confidence, node.updated_tick,
-                         source, question, node.node_id)
+            score = rank(
+                payload, node.confidence, node.updated_tick, source, question,
+                node.node_id, has_exact_structured_match(node.properties),
+            )
             if score:
                 fingerprint = hashlib.sha256(
                     self._normalize_retrieval_text(payload).encode("utf-8")
