@@ -18,7 +18,7 @@ The target is a shared evidence, identity, memory, policy, decision, and feedbac
 
 `FactLifecycleManager` kept the current fact projection in `TIIEngine.working_memory`, while separately creating knowledge nodes. `TIIEngine.reset_episode()` clears working memory. That could leave historical nodes behind while losing the canonical current-value index. The previous 100-version projection cap also made the current API an incomplete history view.
 
-**Addressed in this change:** TII snapshot schema v4 adds a dedicated bounded `fact_ledger`, separate from episode working memory. Assertions and corrections are recorded as append-only events with `valid_from`, `valid_until`, and `recorded_at`; current facts are projections over those events. The ledger survives `reset_episode()`, schema v3 snapshots remain readable, legacy projections migrate, and evictions are counted in `fact_ledger_dropped`.
+**Addressed in this change:** TII snapshot schema v4 adds a dedicated bounded `fact_ledger`, separate from episode working memory. Assertions and corrections are recorded as append-only events with `valid_from`, `valid_until`, `recorded_at`, and a monotonic TII `recorded_sequence`; current facts are projections over those events. The ledger survives `reset_episode()`, schema v3 snapshots remain readable, legacy projections migrate, and evictions are counted in `fact_ledger_dropped`.
 
 ### P1 — Semantic reasoning did not yet have cross-turn knowledge
 
