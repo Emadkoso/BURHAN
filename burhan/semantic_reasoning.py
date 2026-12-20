@@ -10,7 +10,7 @@ import hashlib
 import json
 import math
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple, Union
 
 from burhan.semantic_understanding import SemanticFrame, SemanticRelation
 
@@ -142,7 +142,7 @@ class SemanticReasoner:
     not a calibrated probability.
     """
 
-    def __init__(self, rules: Sequence[InferenceRule | Mapping[str, Any]] = (),
+    def __init__(self, rules: Sequence[Union[InferenceRule, Mapping[str, Any]]] = (),
                  *, max_facts: int = 1000, max_depth: int = 8,
                  max_rule_applications: int = 5000) -> None:
         for name, value in (("max_facts", max_facts), ("max_depth", max_depth),
