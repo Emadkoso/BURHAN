@@ -654,7 +654,7 @@ class TIIEngine:
         outcomes = dict(predicted_outcomes or {})
         try:
             encoded_outcomes = json.dumps(
-                outcomes, ensure_ascii=False, sort_keys=True, default=str,
+                outcomes, ensure_ascii=False, sort_keys=True, default=str, allow_nan=False,
             )
         except (TypeError, ValueError, OverflowError) as exc:
             raise ValueError("predicted_outcomes must be JSON serializable") from exc
