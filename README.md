@@ -11,6 +11,7 @@ BURHAN is not a foundation model, a game engine, or a claim that software can gu
 - **Current release:** v2.0.0
 - **Project lineage:** SENTIENCE → BURHAN
 - **Primary repository:** [Emadkoso/BURHAN](https://github.com/Emadkoso/BURHAN)
+- **Live digital experience:** [BURHAN — Digital Experience](https://burhan-digital-experience.netlify.app/) — interactive overview of the cognitive cycle, architecture, and scoped project evidence.
 - **License:** see [Licensing and rights status](#licensing-and-rights-status)
 
 ---
