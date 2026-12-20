@@ -42,6 +42,25 @@ def test_all_three_conditions_use_same_plan_and_shared_scorer():
     for dimension in DIMENSIONS:
         assert set(report["summary"][dimension]) == set(CONDITIONS)
 
+def test_full_200_family_offline_schedule_produces_600_scored_rows():
+    # Deterministic fixture execution validates schedule/scorer completeness only;
+    # it is not model evidence and makes no provider calls.
+    tasks = generate_tasks(seed=20261220, per_dimension=25)
+    report = run_suite(FixtureExecutor(), tasks, seed=20261220, repetitions=1)
+
+    assert report["task_count"] == 200
+    assert report["scheduled_executions"] == 600
+    assert len(report["rows"]) == 600
+    assert report["live_provider_calls"] == 0
+    assert all(row["success"] for row in report["rows"])
+    for dimension in DIMENSIONS:
+        for condition in CONDITIONS:
+            summary = report["summary"][dimension][condition]
+            assert summary["scheduled"] == 25
+            assert summary["valid_model_attempts"] == 25
+            assert summary["operational_errors"] == 0
+
+
 def test_missing_or_wrong_answer_fails_identically_for_every_condition():
     class WrongExecutor:
         def execute(self, task, condition, seed):
