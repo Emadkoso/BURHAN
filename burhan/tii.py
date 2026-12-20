@@ -280,12 +280,36 @@ class TIIEngine:
         for key in ("entity", "slot", "fact_key", "source", "evidence_level", "turn_id"):
             if not isinstance(event.get(key), str) or not event[key].strip():
                 raise ValueError("fact event %s must be non-empty text" % key)
-        confidence = clamp_finite_unit_interval(event.get("confidence"), "fact confidence")
+        confidence = finite_float(event.get("confidence"), "fact confidence")
+        if not 0.0 <= confidence <= 1.0:
+            raise ValueError("fact confidence must be between 0 and 1")
         recorded_at = finite_float(event.get("recorded_at"), "fact recorded_at")
         valid_from = finite_float(event.get("valid_from"), "fact valid_from")
         valid_until = optional_finite_float(event.get("valid_until"), "fact valid_until")
-        if valid_until is not None and valid_until <= valid_from:
+        if min(recorded_at, valid_from) < 0:
+            raise ValueError("fact timestamps must be non-negative")
+        if valid_until is not None and (valid_until < 0 or valid_until <= valid_from):
             raise ValueError("fact valid_until must be later than valid_from")
+        value = event.get("value")
+        if not isinstance(value, (str, int, float, bool)) or not str(value).strip():
+            raise ValueError("fact event value must be a non-empty scalar")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("fact event numeric value must be finite")
+        if len(str(value)) > 4096:
+            raise ValueError("fact event value exceeds 4096 characters")
+        expected_key = (
+            "pet_name" if event["entity"] == "pet" and event["slot"] == "pet_name"
+            else "%s::%s" % (event["entity"], event["slot"])
+        )
+        if event["fact_key"] != expected_key:
+            raise ValueError("fact event key does not match entity and slot")
+        supersedes = event.get("supersedes_event_id")
+        if event["event_type"] == "correction" and (
+            not isinstance(supersedes, str) or not supersedes.strip()
+        ):
+            raise ValueError("correction event must identify the superseded event")
+        if event["event_type"] == "assertion" and supersedes is not None:
+            raise ValueError("assertion event cannot supersede another event")
         stored = dict(event)
         stored["confidence"] = confidence
         stored["recorded_at"] = recorded_at
