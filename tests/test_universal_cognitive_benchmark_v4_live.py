@@ -228,10 +228,27 @@ def test_live_executor_labels_raw_tool_cycle_separately(tmp_path):
         item for item in generate_tasks(seed=15, per_dimension=1)
         if item.dimension == "multi_step_tool_execution"
     )
-    fake = FakeProvider(response=json.dumps({
-        "response": task.expected_answer,
-        "tool_call": None,
-    }))
+    class SequencedProvider:
+        def __init__(self):
+            self.calls = 0
+            self.responses = [
+                {"response": "", "tool_call": {
+                    "name": task.required_tool_events[0]["tool"],
+                    "arguments": task.required_tool_events[0]["arguments"],
+                }},
+                {"response": "", "tool_call": {
+                    "name": task.required_tool_events[1]["tool"],
+                    "arguments": task.required_tool_events[1]["arguments"],
+                }},
+                {"response": task.expected_answer, "tool_call": None},
+            ]
+
+        def __call__(self, messages):
+            response = self.responses[self.calls]
+            self.calls += 1
+            return json.dumps(response)
+
+    fake = SequencedProvider()
     telemetry = ProviderTelemetry(fake, requested_model="fixture-model")
     guarded = GuardedProvider(telemetry, 100, 1000000, 32)
     executor = UniversalV4LiveExecutor(guarded, str(tmp_path))
@@ -241,4 +258,5 @@ def test_live_executor_labels_raw_tool_cycle_separately(tmp_path):
     stages = [record["stage"] for record in telemetry.records]
     assert "setup" in stages
     assert "scored_turn" in stages
+    assert stages.count("tool_cycle") == 2
     assert "unclassified" not in stages
