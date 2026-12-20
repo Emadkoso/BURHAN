@@ -129,6 +129,19 @@ register_fact_schema(
     max_value_length=64,
 )
 register_fact_schema(
+    "synthetic", "status",
+    query_patterns=(
+        r"\\bsynthetic\\s+status\\b",
+    ),
+    assertion_patterns=(
+        r"^record\\s+the\\s+previous\\s+synthetic\\s+status\\s+as\\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\\s*[.!?]?$",
+    ),
+    correction_patterns=(
+        r"^authorized\\s+update:\\s*the\\s+current\\s+synthetic\\s+status\\s+is\\s+now\\s+([A-Za-z0-9][A-Za-z0-9_-]{2,63})\\s*[.!?]?$",
+    ),
+    max_value_length=64,
+)
+register_fact_schema(
     "synthetic", "reference",
     query_patterns=(
         r"\bsynthetic\s+reference\b",
