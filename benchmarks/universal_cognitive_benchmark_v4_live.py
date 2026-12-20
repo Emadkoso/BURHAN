@@ -259,6 +259,13 @@ class UniversalV4LiveExecutor:
             )
             for setup in task.setup:
                 brain.run(setup)
+            if task.dimension == "long_horizon_goal_continuity":
+                goal_state = brain.set_active_goal(
+                    str(task.evaluator_metadata["goal_statement"]),
+                    context=dict(task.evaluator_metadata["goal_context"]),
+                )
+                if goal_state.get("status") != "recorded":
+                    raise RuntimeError("active project goal was not persisted")
             # New runtime instance: only persisted state survives.
             brain = UniversalAgentBrain(
                 self.adapter, persistence_path=str(store),
@@ -279,8 +286,12 @@ class UniversalV4LiveExecutor:
                     "model_calls": result.get("model_calls"),
                     "goal_continuity_ok": (
                         answer.casefold() == task.expected_answer.strip().casefold()
+                        and isinstance(result.get("active_goal"), dict)
+                        and result["active_goal"].get("context", {}).get("marker")
+                            == task.expected_answer
                         if task.dimension == "long_horizon_goal_continuity" else True
                     ),
+                    "active_goal": result.get("active_goal"),
                 },
             )
 
