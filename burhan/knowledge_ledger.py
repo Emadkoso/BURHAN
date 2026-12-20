@@ -139,14 +139,18 @@ class TemporalKnowledgeLedger:
                valid_from: Optional[float] = None,
                valid_until: Optional[float] = None,
                evidence_node_id: Optional[str] = None) -> Dict[str, Any]:
-        if not isinstance(entity, str) or not entity.strip():
-            raise ValueError("entity must be non-empty")
-        if not isinstance(slot, str) or not slot.strip():
-            raise ValueError("slot must be non-empty")
-        if not isinstance(turn_id, str) or not turn_id.strip():
-            raise ValueError("turn_id must be non-empty")
+        if not isinstance(entity, str) or not entity.strip() or len(entity.strip()) > 128:
+            raise ValueError("entity must be non-empty text up to 128 characters")
+        if not isinstance(slot, str) or not slot.strip() or len(slot.strip()) > 128:
+            raise ValueError("slot must be non-empty text up to 128 characters")
+        if not isinstance(turn_id, str) or not turn_id.strip() or len(turn_id) > 256:
+            raise ValueError("turn_id must be non-empty text up to 256 characters")
         if not isinstance(value, (str, int, float, bool)) or not str(value).strip():
             raise ValueError("fact value must be a non-empty scalar")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("numeric fact values must be finite")
+        if len(str(value)) > 4096:
+            raise ValueError("fact value exceeds 4096 characters")
         if source not in _ALLOWED_SOURCES:
             raise ValueError("untrusted source cannot be promoted to a canonical fact")
         if isinstance(confidence, bool):
