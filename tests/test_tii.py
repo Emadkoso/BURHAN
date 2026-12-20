@@ -295,7 +295,7 @@ def test_ticks_per_game_day_is_required_and_positive():
             TIIEngine(ticks_per_game_day=invalid)
 
 
-def test_schema_v5_persists_logical_ticks_and_independent_sequences():
+def test_schema_v6_persists_logical_ticks_and_independent_sequences():
     engine = TIIEngine(ticks_per_game_day=100)
     engine.advance_tick()
     first = engine.observe("fact", {"value": 1})
@@ -306,7 +306,7 @@ def test_schema_v5_persists_logical_ticks_and_independent_sequences():
     assert first.updated_tick == 2
     assert first.updated_sequence > first_created_sequence
     snapshot = engine.to_dict()
-    assert snapshot["schema_version"] == 5
+    assert snapshot["schema_version"] == 6
     assert snapshot["current_tick"] == 2
     restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
     assert restored.current_tick == 2
@@ -368,7 +368,7 @@ def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
         NPCBrain.from_dict({"state_version": 4})
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
-        TIIEngine.from_dict({"schema_version": 6})
+        TIIEngine.from_dict({"schema_version": 7})
 
 
 def test_schema_v3_rejects_missing_required_envelope_fields():
@@ -461,6 +461,47 @@ def test_schema_v5_requires_decision_journal_envelope():
     snapshot.pop("decision_events")
     with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.from_dict(snapshot)
+
+def test_schema_v5_snapshot_migrates_to_v6_with_empty_identity_ledgers():
+    engine = TIIEngine(ticks_per_game_day=24)
+    engine.append_fact_event({
+        "event_id": "legacy-v5-fact",
+        "event_type": "assertion",
+        "entity": "project",
+        "slot": "name",
+        "fact_key": "project::name",
+        "value": "BURHAN",
+        "source": "user_input",
+        "evidence_level": "user_reported",
+        "confidence": 0.9,
+        "turn_id": "turn:1",
+        "recorded_at": 100.0,
+        "valid_from": 100.0,
+        "valid_until": None,
+        "supersedes_event_id": None,
+    })
+    snapshot = engine.to_dict()
+    snapshot["schema_version"] = 5
+    for key in (
+        "entity_identity_state",
+        "entity_identity_events",
+        "entity_identity_event_dropped",
+        "semantic_frame_ledger",
+        "semantic_frame_event_dropped",
+    ):
+        snapshot.pop(key)
+
+    restored = TIIEngine.from_dict(snapshot)
+    assert restored.to_dict()["schema_version"] == 6
+    assert len(restored.fact_ledger) == 1
+    assert restored.fact_ledger[0]["event_id"] == "legacy-v5-fact"
+    assert restored.entity_identity_state == {
+        "entities": {}, "mentions": {}, "redirects": {},
+    }
+    assert not restored.entity_identity_events
+    assert not restored.semantic_frame_ledger
+    assert restored.entity_identity_event_dropped == 0
+    assert restored.semantic_frame_event_dropped == 0
 
 
 def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
