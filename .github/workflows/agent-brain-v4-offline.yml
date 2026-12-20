@@ -16,7 +16,7 @@ on:
       - "benchmarks/universal_cognitive_benchmark_v4.py"
       - "benchmarks/universal_cognitive_benchmark_v4_offline.py"\n      - "benchmarks/universal_cognitive_benchmark_v4_live.py"
       - "tests/test_agent_brain_v4_*.py"
-      - "tests/test_universal_cognitive_benchmark_v4_spec.py"
+      - "tests/test_universal_cognitive_benchmark_v4_*.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
 
   workflow_dispatch:
