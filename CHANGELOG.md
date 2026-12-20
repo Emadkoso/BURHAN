@@ -3,6 +3,7 @@
 ## Unreleased — Universal Cognitive Benchmark V4.3 protocol corrections
 
 - Replace feedback labels with a staged evaluator-authored feedback lifecycle, verified persistence through Agent Brain, runtime recreation, and separate near/far transfer scoring.
+- Add persistent host-declared active goals to Agent Brain, separate from transient turn goals, and expose them as untrusted model context after runtime restart.
 - Interleave long-horizon project goals and constraint updates with unrelated work before runtime recreation.
 - Make synthetic tool lookup return the fixture value and require a successful lookup plus exact returned-value matching before verification.
 - Derive conservative paired-run request/token ceilings before provider construction; reject undersized budgets before any provider call.
