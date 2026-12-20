@@ -1,4 +1,4 @@
-# BURHAN — The Evidence Kernel
+# BURHAN — The Evidence Kernel (v2.0.0)
 
 **A model-independent cognitive architecture for systems that must remember, reason about evidence, make decisions, act, and review outcomes.**
 
