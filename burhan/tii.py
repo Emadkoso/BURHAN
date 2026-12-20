@@ -137,6 +137,11 @@ class Decision:
     created_at: float = field(default_factory=time.time)
     created_tick: int = 0
     created_sequence: int = 0
+    lifecycle_status: str = "proposed"
+    authorization_status: str = "not_requested"
+    affected_parties: List[str] = field(default_factory=list)
+    predicted_outcomes: Dict[str, Any] = field(default_factory=dict)
+    revision_links: List[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         self.created_at = finite_float(self.created_at, "created_at")
@@ -610,7 +615,32 @@ class TIIEngine:
         assumptions: Optional[Dict[str, Any]] = None,
         risks: Optional[Dict[str, Any]] = None,
         reversible: bool = True,
+        affected_parties: Optional[List[str]] = None,
+        predicted_outcomes: Optional[Dict[str, Any]] = None,
+        revision_links: Optional[List[str]] = None,
     ) -> Decision:
+        parties = list(affected_parties or [])
+        links = list(revision_links or [])
+        if len(parties) > 64 or any(
+            not isinstance(item, str) or not item.strip() or len(item) > 256
+            for item in parties
+        ):
+            raise ValueError("affected_parties must contain up to 64 non-empty IDs")
+        if len(links) > 64 or any(
+            not isinstance(item, str) or not item.strip() or len(item) > 256
+            for item in links
+        ):
+            raise ValueError("revision_links must contain up to 64 non-empty decision IDs")
+        outcomes = dict(predicted_outcomes or {})
+        try:
+            encoded_outcomes = json.dumps(
+                outcomes, ensure_ascii=False, sort_keys=True, default=str,
+            )
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("predicted_outcomes must be JSON serializable") from exc
+        if len(encoded_outcomes) > 8192:
+            raise ValueError("predicted_outcomes exceeds 8192 serialized characters")
+        outcomes = json.loads(encoded_outcomes)
         decision = Decision(
             decision_id=self._id("decision"),
             goal=goal,
@@ -622,6 +652,9 @@ class TIIEngine:
             chosen_option=chosen_option,
             reasons=list(reasons or []),
             reversible=reversible,
+            affected_parties=parties,
+            predicted_outcomes=outcomes,
+            revision_links=links,
             created_tick=self.current_tick,
             created_sequence=self.next_sequence(),
         )
@@ -701,6 +734,17 @@ class TIIEngine:
             self.decision_event_dropped += 1
         self.decision_events.append(event)
         self.decision_status[decision_id] = status
+        decision = self.decisions[decision_id]
+        decision.lifecycle_status = status
+        authorization_projection = {
+            "awaiting_approval": "pending",
+            "authorized": "authorized",
+            "rejected": "rejected",
+            "expired": "expired",
+            "cancelled": "cancelled",
+        }
+        if status in authorization_projection:
+            decision.authorization_status = authorization_projection[status]
         return dict(event)
 
     def evaluate_decision(self, decision_id: str, outcome: Any) -> Decision:
