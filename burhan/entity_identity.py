@@ -214,8 +214,15 @@ class EntityIdentityLedger:
         if mention["entity_type"] != "unknown" and entity["entity_type"] != "unknown" and mention["entity_type"] != entity["entity_type"]:
             raise ValueError("entity type mismatch; identity link rejected")
         prior = mention.get("canonical_entity_id")
-        if prior is not None and self._canonical_id(prior) != entity_id:
-            raise ValueError("mention is already linked to a different identity")
+        if prior is not None:
+            prior_canonical = self._canonical_id(prior)
+            if prior_canonical != entity_id:
+                raise ValueError("mention is already linked to a different identity")
+            return {
+                "mention_id": mention_id,
+                "canonical_entity_id": entity_id,
+                "status": "already_linked",
+            }
         # Homonyms are valid: duplicate labels may refer to different real entities.
         # The caller selected an exact canonical ID, so never resolve by alias here.
         alias = mention["label"]
