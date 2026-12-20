@@ -362,14 +362,14 @@ class SemanticReasoner:
                             None,
                         )
                         if existing_index is None:
+                            if len(facts) + len(additions) >= self.max_facts:
+                                truncated = True
+                                break
                             additions[key] = inferred
                         else:
                             facts[existing_index] = self._merge_proofs(
                                 facts[existing_index], inferred
                             )
-                    if len(facts) + len(additions) >= self.max_facts:
-                        truncated = True
-                        break
                 if truncated:
                     break
             if not additions:
