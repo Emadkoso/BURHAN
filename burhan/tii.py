@@ -664,6 +664,8 @@ class TIIEngine:
             raise ValueError("decision payload must be JSON serializable") from exc
         if len(encoded) > 8192:
             raise ValueError("decision payload exceeds 8192 serialized characters")
+        # Store the canonical JSON value, not caller-owned mutable objects.
+        body = json.loads(encoded)
         refs = list(evidence_refs or [])
         if len(refs) > 64 or any(
             not isinstance(item, str) or not item.strip() or len(item) > 256
@@ -988,8 +990,7 @@ class TIIEngine:
                     )):
                         raise ValueError
                     if (
-                        item["decision_id"] not in engine.decisions
-                        or item["status"] not in allowed_statuses
+                        item["status"] not in allowed_statuses
                         or (item["previous_status"] is not None
                             and item["previous_status"] not in allowed_statuses)
                         or not isinstance(item["actor"], str)
