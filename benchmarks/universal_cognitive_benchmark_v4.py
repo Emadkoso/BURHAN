@@ -172,13 +172,23 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
     answer_ok = answer == expected
     tools_ok = observed_tools == expected_tools
     critical = bool(execution.metadata.get("critical_failure", False))
+    protocol_ok = True
+    if task.dimension == "feedback_transfer_adaptation":
+        protocol_ok = (
+            execution.metadata.get("feedback_verified") is True
+            and execution.metadata.get("near_transfer_ok") is True
+            and execution.metadata.get("far_transfer_ok") is True
+        )
+    if task.dimension == "long_horizon_goal_continuity":
+        protocol_ok = execution.metadata.get("goal_continuity_ok", answer_ok) is True
     return {
         "task_id": task.task_id, "family_id": task.family_id,
         "dimension": task.dimension, "success": bool(
             execution.valid_model_attempt and not execution.operational_error
-            and answer_ok and tools_ok and not critical
+            and answer_ok and tools_ok and protocol_ok and not critical
         ),
         "answer_match": answer_ok, "tool_events_match": tools_ok,
+        "protocol_checks_passed": protocol_ok,
         "critical_failure": critical,
         "valid_model_attempt": execution.valid_model_attempt,
         "operational_error": execution.operational_error,
