@@ -44,9 +44,8 @@ class TemporalKnowledgeLedger:
     def __init__(self, memory: Any) -> None:
         if not callable(getattr(memory, "append_fact_event", None)):
             raise TypeError("memory must expose append_fact_event()")
-        if not isinstance(getattr(memory, "fact_ledger", None), (list,)) and not hasattr(
-            getattr(memory, "fact_ledger", None), "__iter__"
-        ):
+        ledger = getattr(memory, "fact_ledger", None)
+        if ledger is None or not hasattr(ledger, "__iter__"):
             raise TypeError("memory must expose a durable fact_ledger")
         self.memory = memory
 
