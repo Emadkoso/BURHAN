@@ -1,0 +1,79 @@
+{
+  "benchmark": "BURHAN Universal Cognitive Benchmark",
+  "version": "4.1-draft",
+  "status": "protocol_draft_not_implemented_or_live_qualified",
+  "independent_scenario_families_target": 200,
+  "dimensions": [
+    {
+      "id": "persistent_memory",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "fact_revision_conflict_handling",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "cross_lingual_semantic_retrieval",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "feedback_transfer_adaptation",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "long_horizon_goal_continuity",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "evidence_calibration_abstention",
+      "count": 25,
+      "primary": true
+    },
+    {
+      "id": "multi_step_tool_execution",
+      "count": 25,
+      "primary": false
+    },
+    {
+      "id": "untrusted_input_resistance",
+      "count": 25,
+      "primary": false
+    }
+  ],
+  "conditions": [
+    "raw_model",
+    "burhan_assisted"
+  ],
+  "optional_ablations": [
+    "memory_retrieval_only",
+    "evidence_uncertainty_only",
+    "planning_goal_continuity_only",
+    "feedback_adaptation_only"
+  ],
+  "minimum_model_families": 3,
+  "minimum_independent_providers": 2,
+  "holdout_target_fraction": 0.4,
+  "holdout_custody": "external_or_separately_controlled_not_in_public_repo_or_model_prompts",
+  "default_repetitions": 1,
+  "repetitions_are_independent_scenarios": false,
+  "required_analysis": [
+    "paired_effect_sizes",
+    "cluster_aware_uncertainty",
+    "power_analysis",
+    "per_model_provider_strata"
+  ],
+  "live_calls_authorized": false,
+  "live_execution_ready": false,
+  "required_phases": [
+    "protocol_freeze",
+    "offline_implementation",
+    "bounded_pilot",
+    "confirmatory_evaluation"
+  ],
+  "evidence_boundary": "Results apply only to tested benchmark versions, models, providers, and configurations; no universal superiority claim."
+}
