@@ -308,6 +308,8 @@ class FactLifecycleManager:
                     "updated_at": old.get("recorded_at"),
                     "timestamp": old.get("recorded_at"),
                     "turn_id": old.get("turn_id"),
+                    "event_id": old.get("event_id"),
+                    "superseded_by_event_id": old.get("superseded_by_event_id"),
                     "evidence_node_id": old.get("evidence_node_id"),
                     "change_type": old.get("event_type"),
                     "status": SUPERSEDED,
