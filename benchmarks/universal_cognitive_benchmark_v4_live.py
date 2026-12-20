@@ -326,6 +326,18 @@ class UniversalV4LiveExecutor:
                         if task.dimension == "long_horizon_goal_continuity" else True
                     ),
                     "active_goal": result.get("active_goal"),
+                    "memory_hits": result.get("memory_hits", 0),
+                    "memory_recall_diagnostics": {
+                        "raw_candidates_count": result.get("memory_recall_diagnostics", {}).get("raw_candidates_count", 0),
+                        "fact_query": result.get("memory_recall_diagnostics", {}).get("fact_query", False),
+                        "mizan_accept": result.get("memory_recall_diagnostics", {}).get("mizan_decision", {}).get("accept"),
+                        "mizan_reason": result.get("memory_recall_diagnostics", {}).get("mizan_reason"),
+                        "mizan_rejection_reason": result.get("memory_recall_diagnostics", {}).get("mizan_rejection_reason"),
+                        "candidate_ids": [
+                            str(item.get("id")) for item in result.get("memory_recall_diagnostics", {}).get("raw_candidates", [])
+                            if isinstance(item, dict) and item.get("id") is not None
+                        ],
+                    },
                 },
             )
 
