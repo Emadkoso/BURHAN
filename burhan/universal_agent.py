@@ -312,7 +312,6 @@ class UniversalAgentBrain:
         tenant_id: Optional[str] = None,
         user_id: Optional[str] = None,
         embedding_fn: Optional[Callable[[str], Sequence[float]]] = None,
-        semantic_understanding: Optional[UniversalSemanticUnderstanding] = None,
         reranker_fn: Optional[Callable[[str, str], float]] = None,
         reranker_threshold: float = 0.0,
         max_requests_per_minute: Optional[int] = None,
@@ -324,6 +323,7 @@ class UniversalAgentBrain:
         answerability_fn: Optional[Callable[[str, List[Dict[str, Any]]], Any]] = None,
         al_mizan_governance: Optional[AlMizanGovernance] = None,
         ticks_per_game_day: int = 86400,
+        semantic_understanding: Optional[UniversalSemanticUnderstanding] = None,
     ) -> None:
         if not callable(model):
             raise TypeError("model must be callable")
