@@ -147,10 +147,11 @@ def test_identity_registry_capacity_is_explicit_and_does_not_silently_evict():
     ledger.register_entity("Mishmish", "animal", actor="host")
     with pytest.raises(RuntimeError, match="capacity"):
         ledger.register_entity("Sam", "person", actor="host")
+    ledger.record_frame(_frame(), "frame:1", "turn:1")
     with pytest.raises(RuntimeError, match="capacity"):
-        ledger.record_frame(_frame(), "frame:1", "turn:1")
+        ledger.record_frame(_frame(), "frame:2", "turn:2")
     assert len(ledger.state["entities"]) == 1
-    assert ledger.state["mentions"] == {}
+    assert len(ledger.state["mentions"]) == 1
 
 
 def test_snapshot_rejects_cyclic_canonical_identity_redirects():
