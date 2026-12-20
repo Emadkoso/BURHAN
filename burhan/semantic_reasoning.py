@@ -94,8 +94,15 @@ class InferenceRule:
             token for atom in result.premises
             for token in (atom.subject, atom.object) if token.startswith("$")
         }
-        if not variables.issubset(premise_variables):
-            raise ValueError("all conclusion variables must be bound by premises")
+        unbound_variables = sorted(
+            token for token in (result.conclusion.subject, result.conclusion.object)
+            if token.startswith("$") and token not in premise_variables
+        )
+        if unbound_variables:
+            raise ValueError(
+                "conclusion contains unbound variable(s): %s"
+                % ", ".join(unbound_variables)
+            )
         return result
 
 
