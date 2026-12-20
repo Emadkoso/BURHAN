@@ -110,6 +110,10 @@ class EntityIdentityLedger:
         entities = payload.get("entities", [])
         if not isinstance(entities, list):
             raise ValueError("frame entities must be a list")
+        frame_digest = hashlib.sha256(json.dumps(
+            payload, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"), allow_nan=False,
+        ).encode("utf-8")).hexdigest()
         new_mention_count = sum(
             1 for entity in entities
             if isinstance(entity, Mapping)
@@ -119,6 +123,7 @@ class EntityIdentityLedger:
         if len(self.state["mentions"]) + new_mention_count > self.memory.memory_limit:
             raise RuntimeError("canonical identity mention capacity reached")
         mention_ids = []
+        all_mentions_existing = True
         for entity in entities:
             if not isinstance(entity, Mapping):
                 raise ValueError("frame entity must be an object")
@@ -130,12 +135,19 @@ class EntityIdentityLedger:
                 "mention_id": mention_id, "frame_id": frame_id,
                 "turn_id": turn_id, "local_entity_id": local_id,
                 "label": label, "entity_type": entity_type,
+                "frame_digest": frame_digest,
                 "canonical_entity_id": None, "recorded_at": time.time(),
             }
             prior = self.state["mentions"].get(mention_id)
-            if prior is not None and prior != mention:
-                raise ValueError("mention identity collision")
-            if prior is None:
+            if prior is not None:
+                stable_keys = (
+                    "mention_id", "frame_id", "turn_id", "local_entity_id",
+                    "label", "entity_type", "frame_digest",
+                )
+                if any(prior.get(key) != mention.get(key) for key in stable_keys):
+                    raise ValueError("mention identity collision")
+            else:
+                all_mentions_existing = False
                 self.state["mentions"][mention_id] = mention
                 self._event("mention_observed", mention, actor="semantic_frame_ingestor")
             mention_ids.append(mention_id)
@@ -165,7 +177,10 @@ class EntityIdentityLedger:
                 removed, ensure_ascii=False, sort_keys=True, allow_nan=False
             ).encode("utf-8"))
             self.memory.semantic_frame_event_dropped += 1
-        return {"frame_id": frame_id, "mention_ids": mention_ids, "idempotent": False}
+        return {
+            "frame_id": frame_id, "mention_ids": mention_ids,
+            "idempotent": all_mentions_existing,
+        }
 
     def register_entity(self, label: str, entity_type: str = "unknown", *,
                         actor: str, evidence_refs: Optional[Iterable[str]] = None,
