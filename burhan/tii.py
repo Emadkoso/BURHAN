@@ -1140,9 +1140,12 @@ class TIIEngine:
                     or set(identity_state) != {"entities", "mentions", "redirects"}
                     or any(not isinstance(identity_state[key], dict) for key in ("entities", "mentions", "redirects"))
                     or not isinstance(identity_events, list)
+                    or len(identity_events) > engine.memory_limit
                     or any(not isinstance(item, dict) for item in identity_events)
                     or not isinstance(frame_ledger, list)
+                    or len(frame_ledger) > engine.memory_limit
                     or any(not isinstance(item, dict) for item in frame_ledger)
+                    or any(len(identity_state[key]) > engine.memory_limit for key in ("entities", "mentions", "redirects"))
                     or isinstance(identity_dropped, bool) or not isinstance(identity_dropped, int) or identity_dropped < 0
                     or isinstance(frame_dropped, bool) or not isinstance(frame_dropped, int) or frame_dropped < 0
                 ):
@@ -1169,6 +1172,17 @@ class TIIEngine:
                         raise ValueError
                 for source_id, target_id in identity_state["redirects"].items():
                     if source_id not in entity_ids or target_id not in entity_ids or source_id == target_id:
+                        raise ValueError
+                    if identity_state["entities"][source_id].get("status") != "merged":
+                        raise ValueError
+                    seen_redirects = set()
+                    current_id = source_id
+                    while current_id in identity_state["redirects"]:
+                        if current_id in seen_redirects:
+                            raise ValueError
+                        seen_redirects.add(current_id)
+                        current_id = identity_state["redirects"][current_id]
+                    if current_id not in entity_ids:
                         raise ValueError
                 for frame in frame_ledger:
                     if not all(key in frame for key in ("frame_id", "turn_id", "frame", "mention_ids")):
