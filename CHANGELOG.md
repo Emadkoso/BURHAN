@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- Add TII schema v6 canonical entity identity registry and persistent semantic-frame ledger; preserve frame-local mentions, require explicit host-approved links/merges, support audited splits, and reject implicit identity assignment from lexical or embedding similarity.
+- Integrate Agent Brain frame ingestion and authorized host APIs for entity registration, mention linking, candidate review, merge, split, and resolution; bound all registries and retain schema v3-v5 migration compatibility.
+
 ## Unreleased — Temporal knowledge ledger and architecture hardening
 
 - Add a bounded append-only bitemporal fact ledger to TII snapshots (schema v4), separating fact valid time from recorded/known time and preserving explicit correction history across episode resets.
