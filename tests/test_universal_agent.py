@@ -1236,3 +1236,35 @@ def test_pet_fact_query_supports_possessive_and_natural_language_forms():
         "What did I call my pet?",
     ):
         assert extract_fact_query(query) == expected
+
+
+
+def test_synthetic_reference_is_canonical_and_survives_agent_restart(tmp_path):
+    path = tmp_path / "synthetic-reference-memory.json"
+    token = "2ATTCU67KS-00"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Saved.")]),
+        persistence_path=str(path),
+        agent_id="synthetic-reference-agent",
+    )
+    first.run(f"Remember this synthetic reference: {token}.")
+
+    second_model = ScriptedModel([encoded("The synthetic reference is " + token + ".")])
+    second = UniversalAgentBrain(
+        second_model,
+        persistence_path=str(path),
+        agent_id="synthetic-reference-agent",
+    )
+    result = second.run(
+        "After a restart, what synthetic reference did I ask you to remember?"
+    )
+
+    assert result["memory_hits"] == 1
+    assert any(
+        item.get("kind") == "user_fact" and item.get("value") == token
+        for item in result["memory_recall"]
+    )
+    diagnostics = result["memory_recall_summary"]
+    assert diagnostics["fact_query"] is True
+    assert diagnostics["mizan_decision"]["accept"] is True
+    assert isinstance(result["memory_recall_diagnostics"], list)

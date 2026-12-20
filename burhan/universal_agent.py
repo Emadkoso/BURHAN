@@ -1805,6 +1805,7 @@ class UniversalAgentBrain:
                 self.memory.working_memory.get("active_agent_goal")
             ),
             "memory_recall_diagnostics": recall_diagnostics,
+            "memory_recall_summary": dict(self._last_recall_diagnostics),
             "model_calls": model_calls,
             "memory_retrieval": {
                 "mode": "semantic+lexical" if self.embedding_fn else "lexical_only",
