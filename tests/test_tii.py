@@ -434,3 +434,11 @@ def test_fact_ledger_events_are_validated_and_idempotent():
     invalid = dict(event, event_id="event-2", confidence=float("nan"))
     with pytest.raises(ValueError):
         engine.append_fact_event(invalid)
+
+
+
+def test_schema_v4_requires_durable_fact_ledger_envelope():
+    snapshot = TIIEngine(ticks_per_game_day=24).to_dict()
+    snapshot.pop("fact_ledger")
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict(snapshot)
