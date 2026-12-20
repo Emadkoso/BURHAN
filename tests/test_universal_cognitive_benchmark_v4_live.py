@@ -67,7 +67,7 @@ def test_raw_arm_replays_setup_context_in_stateless_scored_request(tmp_path):
 
     scored_request = fake.messages[-1]
     scored_text = "\\n".join(str(message.get("content", "")) for message in scored_request)
-    assert "Prior conversation context (verbatim)" in scored_text
+    assert "Available prior context (verbatim)" in scored_text
     assert all(setup in scored_text for setup in task.setup)
 
 
@@ -85,8 +85,45 @@ def test_neutral_memory_arm_replays_same_setup_facts_as_external_store(tmp_path)
 
     scored_request = fake.messages[-1]
     scored_text = "\\n".join(str(message.get("content", "")) for message in scored_request)
-    assert "External neutral memory (verbatim facts)" in scored_text
+    assert "Available prior context (verbatim)" in scored_text
     assert all(setup in scored_text for setup in task.setup)
+
+
+def test_trial_telemetry_is_attached_and_attributed_by_condition(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=31, per_dimension=1)
+        if item.dimension == "persistent_memory"
+    )
+    fake = FakeProvider(response=task.expected_answer)
+    telemetry = ProviderTelemetry(fake, requested_model="fixture-model")
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(telemetry, 50, 1000000, 32), str(tmp_path)
+    )
+    result = executor.execute(task, "raw_model", 31)
+    metrics = result.metadata["telemetry"]
+    assert metrics["provider_calls"] >= 2
+    assert metrics["estimated_prompt_tokens"] > 0
+    assert metrics["stage_call_counts"]["setup"] == 1
+    assert metrics["stage_call_counts"]["scored_turn"] == 1
+    assert all(record["condition"] == "raw_model" for record in telemetry.records)
+    assert all(record["task_id"] == task.task_id for record in telemetry.records)
+
+
+def test_raw_and_neutral_controls_have_byte_identical_model_visible_context(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=32, per_dimension=1)
+        if item.dimension == "persistent_memory"
+    )
+    raw_fake, neutral_fake = FakeProvider(task.expected_answer), FakeProvider(task.expected_answer)
+    raw = UniversalV4LiveExecutor(
+        GuardedProvider(raw_fake, 50, 1000000, 32), str(tmp_path / "raw")
+    )
+    neutral = UniversalV4LiveExecutor(
+        GuardedProvider(neutral_fake, 50, 1000000, 32), str(tmp_path / "neutral")
+    )
+    raw.execute(task, "raw_model", 32)
+    neutral.execute(task, "raw_model_with_neutral_memory_control", 32)
+    assert raw_fake.messages[-1] == neutral_fake.messages[-1]
 
 
 def test_tool_fixtures_require_lookup_before_exact_verification(tmp_path):
@@ -148,10 +185,9 @@ def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(
         for call in raw_provider.messages for message in call
     )
     assert "HOST-VERIFIED FEEDBACK" in raw_text
-    assert "External neutral memory" not in raw_text
-    for transfer_call in raw_provider.messages[-2:]:
-        transfer_text = "\\n".join(str(message.get("content", "")) for message in transfer_call)
-        assert "Prior conversation context (verbatim)" in transfer_text
+    assert "Available prior context (verbatim)" in raw_text
+    raw_transfer = [call[-1]["content"] for call in raw_provider.messages[-2:]]
+    for transfer_text in raw_transfer:
         assert "HOST-VERIFIED FEEDBACK" in transfer_text
         assert all(setup in transfer_text for setup in task.setup)
 
@@ -165,12 +201,9 @@ def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(
         for call in neutral_provider.messages for message in call
     )
     assert "HOST-VERIFIED FEEDBACK" in neutral_text
-    assert "External neutral memory (verbatim)" in neutral_text
-    for transfer_call in neutral_provider.messages[-2:]:
-        transfer_text = "\\n".join(str(message.get("content", "")) for message in transfer_call)
-        assert "External neutral memory (verbatim)" in transfer_text
-        assert "HOST-VERIFIED FEEDBACK" in transfer_text
-        assert all(setup in transfer_text for setup in task.setup)
+    assert "Available prior context (verbatim)" in neutral_text
+    neutral_transfer = [call[-1]["content"] for call in neutral_provider.messages[-2:]]
+    assert raw_transfer == neutral_transfer
 
 def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches():
     task = next(
