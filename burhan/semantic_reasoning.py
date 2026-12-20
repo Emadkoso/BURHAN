@@ -145,8 +145,8 @@ class SemanticReasoner:
     Rule variables use '$name'. Rules are data, never executable code. Only
     asserted, non-zero-confidence premises are eligible. Any direct positive /
     negative conflict on the same triple and temporal scope blocks that triple
-    from inference. Confidence is the minimum confidence along a proof path,
-    not a calibrated probability.
+    from inference. Each proof path uses the minimum premise/rule confidence; when paths merge,
+    the best retained path score is reported. These are not calibrated probabilities.
     """
 
     def __init__(self, rules: Sequence[Union[InferenceRule, Mapping[str, Any]]] = (),
@@ -398,7 +398,11 @@ class SemanticReasoner:
                 "max_rule_applications": self.max_rule_applications,
                 "rule_applications": min(derivations, self.max_rule_applications),
             },
-            "confidence_semantics": "minimum confidence along proof path; not a calibrated probability",
+            "confidence_semantics": (
+                "minimum premise/rule confidence per proof path; maximum retained "
+                "path score when proofs merge; not a calibrated probability"
+            ),
+            "max_derivation_records_per_fact": 32,
         }
 
 
