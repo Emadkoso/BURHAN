@@ -385,3 +385,42 @@ def test_burhan_live_metadata_preserves_failed_tool_attempts(tmp_path):
     assert attempts[0]["tool"] == "lookup_synthetic_record"
     assert attempts[0]["status"] != "success"
     assert "error" in attempts[0]
+
+
+
+def test_lookup_fixture_reports_exact_argument_contract_mismatch(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(FakeProvider(), 20, 100000, 32), str(tmp_path)
+    )
+    tools = {tool.name: tool for tool in executor._tools(task)}
+    lookup = tools["lookup_synthetic_record"].handler
+
+    with pytest.raises(ValueError) as error:
+        lookup({"id": "REC-000"})
+
+    message = str(error.value)
+    assert "expected_keys=['record_id']" in message
+    assert "received_keys=['id']" in message
+    assert "mismatched_fields=['id', 'record_id']" in message
+
+
+def test_lookup_fixture_rejects_unrequested_extra_arguments(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(FakeProvider(), 20, 100000, 32), str(tmp_path)
+    )
+    tools = {tool.name: tool for tool in executor._tools(task)}
+    lookup = tools["lookup_synthetic_record"].handler
+    record_id = task.required_tool_events[0]["arguments"]["record_id"]
+
+    with pytest.raises(ValueError) as error:
+        lookup({"record_id": record_id, "extra": "unexpected"})
+
+    assert "received_keys=['extra', 'record_id']" in str(error.value)
