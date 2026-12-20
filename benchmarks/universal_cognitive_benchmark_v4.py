@@ -289,6 +289,8 @@ def run_suite(
                 raise TypeError("executor must return Execution")
             row = score_execution(task, execution)
             row["answer"] = execution.answer
+            if "raw_answer" in execution.metadata:
+                row["raw_answer"] = execution.metadata["raw_answer"]
             row["tool_events"] = list(execution.tool_events)
             row["metadata"] = execution.metadata
         except Exception as exc:
