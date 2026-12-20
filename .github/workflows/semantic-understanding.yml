@@ -1,0 +1,40 @@
+name: Universal Semantic Understanding Validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - feat/universal-semantic-representation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: universal-semantic-understanding-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semantic-understanding:
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependency-free package and pytest
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . "pytest>=7.0"
+      - name: Compile semantic runtime and agent integration
+        run: python -m py_compile burhan/semantic_understanding.py burhan/language_runtime.py burhan/universal_agent.py
+      - name: Run semantic representation, language and agent regressions
+        run: |
+          python -m pytest -q \
+            tests/test_semantic_understanding.py \
+            tests/test_language.py \
+            tests/test_language_runtime.py \
+            tests/test_universal_agent.py
