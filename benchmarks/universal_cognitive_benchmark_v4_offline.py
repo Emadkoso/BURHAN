@@ -60,7 +60,7 @@ def main() -> int:
                     ],
                 })
         Path(args.export_prompts).write_text(
-            "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
         print(json.dumps({
