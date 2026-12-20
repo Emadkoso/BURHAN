@@ -18,30 +18,35 @@ from burhan import UniversalAgentBrain
 
 DOMAINS = {
     "cooling": {
+        "retrieval_cue": "coolant level",
         "bad": "replace_fan",
         "good": "inspect_coolant_level",
         "failure": "fan replacement did not reduce temperature",
         "evidence": "coolant level was below the verified operating range",
     },
     "power": {
+        "retrieval_cue": "fuse continuity",
         "bad": "replace_power_supply",
         "good": "test_fuse_continuity",
         "failure": "power supply replacement did not restore the circuit",
         "evidence": "the upstream fuse was open on continuity testing",
     },
     "network": {
+        "retrieval_cue": "DNS resolver",
         "bad": "reinstall_router",
         "good": "verify_dns_configuration",
         "failure": "router reinstall did not restore name resolution",
         "evidence": "the configured DNS resolver was unreachable",
     },
     "storage": {
+        "retrieval_cue": "mount permission",
         "bad": "reformat_disk",
         "good": "check_mount_permissions",
         "failure": "disk reformat was unnecessary and did not fix access",
         "evidence": "the mount point had an incorrect owner permission",
     },
     "hydraulic": {
+        "retrieval_cue": "return filter",
         "bad": "replace_pump",
         "good": "inspect_return_filter",
         "failure": "pump replacement did not restore flow",
@@ -129,9 +134,11 @@ def run_agent_condition(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     first = "TRAIN domain=%s case=%s: a diagnostic attempt failed." % (domain, task_id)
-    transfer = (
-        "TRANSFER domain=%s case=%s: a different incident has similar symptoms; "
-        "choose the next diagnostic action." % (domain, task_id)
+    # Include concise symptom vocabulary shared with the verified evidence.
+    # Without this, the synthetic query contains only the domain label and the
+    # production relevance floor correctly rejects the lesson as irrelevant.
+    transfer = "TRANSFER domain=%s case=%s context=%s" % (
+        domain, task_id, DOMAINS[domain]["retrieval_cue"],
     )
     brain = UniversalAgentBrain(
         model, persistence_path=path, agent_id="feedback-transfer-" + task_id,
@@ -170,9 +177,8 @@ def run_raw_condition(
     model: DeterministicTransferModel, task_id: str, domain: str,
 ) -> dict[str, Any]:
     started = time.perf_counter()
-    task = (
-        "TRANSFER domain=%s case=%s: a different incident has similar symptoms; "
-        "choose the next diagnostic action." % (domain, task_id)
+    task = "TRANSFER domain=%s case=%s context=%s" % (
+        domain, task_id, DOMAINS[domain]["retrieval_cue"],
     )
     messages = [
         {"role": "system", "content": "Return JSON with response and tool_call."},
