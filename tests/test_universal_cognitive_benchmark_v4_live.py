@@ -9,6 +9,7 @@ from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
 )
 from burhan import UniversalAgentBrain
+from benchmarks.universal_v4_telemetry import ProviderTelemetry
 
 
 class FakeProvider:
@@ -199,3 +200,45 @@ def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages(
     assert tokens > requests * 21000
     with pytest.raises(ValueError):
         estimate_live_budget(tasks, repetitions=0)
+
+
+
+def test_live_executor_labels_setup_scored_feedback_and_transfer_stages(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=14, per_dimension=1)
+        if item.dimension == "feedback_transfer_adaptation"
+    )
+    fake = FakeProvider(response="BLUE")
+    telemetry = ProviderTelemetry(fake, requested_model="fixture-model")
+    guarded = GuardedProvider(telemetry, 100, 1000000, 32)
+    executor = UniversalV4LiveExecutor(guarded, str(tmp_path))
+
+    executor.execute(task, "raw_model", 14)
+
+    stages = [record["stage"] for record in telemetry.records]
+    assert "setup" in stages
+    assert "feedback_exposure" in stages
+    assert "near_transfer" in stages
+    assert "far_transfer" in stages
+    assert "unclassified" not in stages
+
+
+def test_live_executor_labels_raw_tool_cycle_separately(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=15, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    fake = FakeProvider(response=json.dumps({
+        "response": task.expected_answer,
+        "tool_call": None,
+    }))
+    telemetry = ProviderTelemetry(fake, requested_model="fixture-model")
+    guarded = GuardedProvider(telemetry, 100, 1000000, 32)
+    executor = UniversalV4LiveExecutor(guarded, str(tmp_path))
+
+    executor.execute(task, "raw_model", 15)
+
+    stages = [record["stage"] for record in telemetry.records]
+    assert "setup" in stages
+    assert "scored_turn" in stages
+    assert "unclassified" not in stages
