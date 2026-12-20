@@ -25,7 +25,7 @@ def test_fact_ledger_survives_episode_reset_and_rebuilds_current_projection():
 def test_fact_ledger_separates_valid_time_from_knowledge_time():
     memory = TIIEngine(ticks_per_game_day=24)
     ledger = TemporalKnowledgeLedger(memory)
-    start = time.time()
+    start = time.time() - 100.0
 
     first = ledger.record(
         "project", "status", "draft", "turn:1",
@@ -47,7 +47,9 @@ def test_fact_ledger_separates_valid_time_from_knowledge_time():
         "project", "status", as_of=start + 15.0, known_at=second["event"]["recorded_at"]
     )
     before_burhan_knew = ledger.query(
-        "project", "status", as_of=start + 15.0, known_at=first_known_at
+        "project", "status", as_of=start + 15.0,
+        known_at=second["event"]["recorded_at"],
+        known_sequence=first["event"]["recorded_sequence"],
     )
 
     assert before_effective_time["fact"]["value"] == "draft"
