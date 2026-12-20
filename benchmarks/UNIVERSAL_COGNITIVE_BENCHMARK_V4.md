@@ -185,7 +185,7 @@ The Live adapter derives a conservative request ceiling from the full paired sch
 ### V4.3 execution protocol corrections
 
 - **Feedback transfer:** each arm receives the same initial synthetic example and deterministic host-authored feedback. BURHAN persists the evaluator event only through `record_verified_feedback` and a host verifier, then recreates the runtime before near- and far-transfer prompts. The raw arm receives the feedback but retains no memory; the neutral arm stores the event verbatim. The scorer requires verified feedback and both transfer checks.
-- **Goal continuity:** the task interleaves an explicit active goal and constraint update with unrelated work before a fresh runtime. The final answer must recover the exact active marker, not the unrelated counter.
+- **Goal continuity:** Agent Brain now exposes `set_active_goal` and `clear_active_goal`, persists host-declared goal state separately from the transient per-turn goal, and supplies it to the model as explicitly untrusted context. The task interleaves an explicit active goal and constraint update with unrelated work before a fresh runtime; the final answer and restored goal state must both match the exact active marker, not the unrelated counter.
 - **Multi-step tools:** lookup returns a fixture value; verification fails unless a preceding lookup succeeded and the submitted value exactly matches the returned value. Tool event normalization is shared across arms.
 - **Offline exports:** staged feedback and goal protocols are included without expected-answer fields; offline response metadata can carry evaluator-scored protocol checks.
 
