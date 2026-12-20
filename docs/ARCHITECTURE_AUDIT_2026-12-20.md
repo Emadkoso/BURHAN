@@ -42,7 +42,7 @@ NPC Brain, Universal Agent Brain, and Universal Embodied Adapter remain separate
 
 An already-constructed `InferenceRule` object could bypass mapping-based validation. When different rules derived the same conclusion in one pass, the additions map could overwrite one proof path with another.
 
-**Addressed in this change:** direct rule objects are normalized through the same validation path; duplicate conclusions merge distinct proof paths, source IDs, and evidence, with a bounded maximum of 32 retained proof paths per fact.
+**Addressed in this change:** direct rule objects are normalized through the same validation path; duplicate conclusions merge distinct proof paths, source IDs, and evidence, with a bounded maximum of 32 retained derivation records per fact.
 
 ### P2 — Confidence and source trust must remain calibrated externally
 
