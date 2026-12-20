@@ -72,6 +72,8 @@ class EntityIdentityLedger:
             "actor": _text(actor, "actor", 128),
             "payload": dict(payload),
             "recorded_at": time.time(),
+            "recorded_tick": self.memory.current_tick,
+            "recorded_sequence": self.memory.next_sequence(),
         }
         _json_size(event, 4096)
         events = self.memory.entity_identity_events
@@ -139,8 +141,9 @@ class EntityIdentityLedger:
             mention_ids.append(mention_id)
         record = {
             "frame_id": frame_id, "turn_id": turn_id,
-            "recorded_at": time.time(), "frame": payload,
-            "mention_ids": mention_ids,
+            "recorded_at": time.time(), "recorded_tick": self.memory.current_tick,
+            "recorded_sequence": self.memory.next_sequence(),
+            "frame": payload, "mention_ids": mention_ids,
         }
         frames = self.memory.semantic_frame_ledger
         record_size = len(json.dumps(
