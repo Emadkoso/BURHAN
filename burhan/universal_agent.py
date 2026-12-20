@@ -641,7 +641,7 @@ class UniversalAgentBrain:
                 # Exact equality on a declared property is a typed retrieval
                 # signal, not proof of truth. Provenance and AL-MIZAN still gate
                 # whether the candidate may be supplied as answerable memory.
-                relevance = max(relevance, 0.9)
+                relevance = 1.0
             if self.reranker_fn is not None:
                 # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
                 threshold = 0.0
