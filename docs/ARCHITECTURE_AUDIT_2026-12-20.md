@@ -70,6 +70,7 @@ The repository contains a small `runtime_vendor/burhan` subset alongside the pri
 - Added migration from legacy `fact_lifecycle_v1` working-memory records and backward reading of TII schema v3 snapshots.
 - Hardened direct `InferenceRule` object validation and preserved multiple proof paths for identical conclusions.
 - Added focused regression tests and API/architecture documentation.
+- Extended the Agent test target with ledger/TII/NPC regressions and enabled the full BURHAN CI workflow for the research base branch; the PR now receives the repository's full CI matrix.
 
 ## Explicitly not claimed
 
