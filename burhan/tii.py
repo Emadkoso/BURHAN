@@ -273,8 +273,8 @@ class TIIEngine:
         if any(key not in event for key in required):
             raise ValueError("fact event is missing required fields")
         event_id = event.get("event_id")
-        if not isinstance(event_id, str) or not event_id.strip():
-            raise ValueError("fact event requires a non-empty event_id")
+        if not isinstance(event_id, str) or not event_id.strip() or len(event_id) > 256:
+            raise ValueError("fact event requires a non-empty event_id up to 256 characters")
         if event.get("event_type") not in {"assertion", "correction"}:
             raise ValueError("unsupported fact event type")
         for key in ("entity", "slot", "fact_key", "source", "evidence_level", "turn_id"):
@@ -313,11 +313,17 @@ class TIIEngine:
             raise ValueError("fact event key does not match entity and slot")
         supersedes = event.get("supersedes_event_id")
         if event["event_type"] == "correction" and (
-            not isinstance(supersedes, str) or not supersedes.strip()
+            not isinstance(supersedes, str) or not supersedes.strip() or len(supersedes) > 256
         ):
             raise ValueError("correction event must identify the superseded event")
         if event["event_type"] == "assertion" and supersedes is not None:
             raise ValueError("assertion event cannot supersede another event")
+        evidence_node_id = event.get("evidence_node_id")
+        if evidence_node_id is not None and (
+            not isinstance(evidence_node_id, str) or not evidence_node_id.strip()
+            or len(evidence_node_id) > 256
+        ):
+            raise ValueError("evidence_node_id must be non-empty text up to 256 characters")
         stored = dict(event)
         stored["confidence"] = confidence
         stored["recorded_at"] = recorded_at
