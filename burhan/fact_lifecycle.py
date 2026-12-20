@@ -211,7 +211,10 @@ class FactLifecycleManager:
 
     def _state(self) -> Dict[str, Any]:
         state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
-        return state if isinstance(state, dict) else {}
+        if not isinstance(state, dict):
+            state = {}
+            self.memory.working_memory[self.STORAGE_KEY] = state
+        return state
 
     def _migrate_legacy_projection(self) -> None:
         """Migrate pre-ledger working-memory facts once into durable TII events."""
