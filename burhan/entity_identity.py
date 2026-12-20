@@ -133,7 +133,7 @@ class EntityIdentityLedger:
         if len(self.state["mentions"]) + new_mention_count > self.memory.memory_limit:
             raise RuntimeError("canonical identity mention capacity reached")
         mention_ids = []
-        all_mentions_existing = True
+        all_mentions_existing = bool(normalized_entities)
         for local_id, label, entity_type in normalized_entities:
             mention_id = self._mention_id(frame_id, local_id)
             mention = {
