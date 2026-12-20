@@ -28,7 +28,7 @@ class ResponseFileExecutor:
             tool_events=tuple(item.get("tool_events", [])),
             valid_model_attempt=bool(item.get("valid_model_attempt", True)),
             operational_error=item.get("operational_error"),
-            metadata={"source": "offline_response_file"},
+            metadata={**item.get("metadata", {}), "source": "offline_response_file"},
         )
 
 def main() -> int:
@@ -58,6 +58,21 @@ def main() -> int:
                     "required_tool_descriptions": [
                         event["tool"] for event in task.required_tool_events
                     ],
+                    "protocol": (
+                        {
+                            "feedback_event": {
+                                key: task.evaluator_metadata["feedback"][key]
+                                for key in ("domain", "failed_action", "recommended_action", "evidence", "outcome", "context")
+                            },
+                            "near_transfer_prompt": task.evaluator_metadata["near_transfer_prompt"],
+                            "far_transfer_prompt": task.evaluator_metadata["far_transfer_prompt"],
+                        }
+                        if task.dimension == "feedback_transfer_adaptation" else
+                        {
+                            "goal_protocol": task.evaluator_metadata["goal_protocol"],
+                        }
+                        if task.dimension == "long_horizon_goal_continuity" else {}
+                    ),
                 })
         Path(args.export_prompts).write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
