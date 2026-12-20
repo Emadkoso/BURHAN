@@ -163,6 +163,9 @@ def test_active_goal_survives_runtime_restart_and_is_included_in_model_context(t
     assert result["active_goal"]["context"]["marker"] == "GOAL-7X"
     payload = json.loads(fake.messages[-1][1]["content"])
     assert payload["active_goal_untrusted_data"]["context"]["marker"] == "GOAL-7X"
+    with pytest.raises(ValueError, match="JSON-serializable"):
+        restarted.set_active_goal("Invalid goal", context={"bad": object()})
+    assert restarted.clear_active_goal()["status"] == "cleared"
 
 
 def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages():
