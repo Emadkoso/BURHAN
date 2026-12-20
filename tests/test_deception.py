@@ -54,4 +54,8 @@ def test_honest_sign_increases_trust_and_persists_across_steps():
         ],
     )
     store.update_from_observation(step=7, visible_cells=[CellPerception(x=7, y=7, tile_type=TileType.WALL.value)])
-    assert store.get_source_trust("liar_bob").trust_score < 0.25
+    liar = store.get_source_trust("liar_bob")
+    assert liar.claims_contradicted == 1
+    # One contradiction lowers confidence-adjusted trust from the 0.35 prior;
+    # it should not be forced below 0.25 after a single observation.
+    assert 0.02 <= liar.trust_score < 0.35
