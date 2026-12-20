@@ -97,7 +97,7 @@ def test_fact_ledger_persists_through_tii_snapshot_round_trip(tmp_path):
     restored = TIIEngine.load(str(path))
     current = FactLifecycleManager(restored).current("archive", "code")
     assert current["value"] == "6BTGLS8E-05"
-    assert restored.to_dict()["schema_version"] == 4
+    assert restored.to_dict()["schema_version"] == 5
     assert restored.fact_ledger[0]["recorded_sequence"] == memory.fact_ledger[0]["recorded_sequence"]
 
 
