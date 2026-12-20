@@ -1205,6 +1205,49 @@ class UniversalAgentBrain:
         if self.persistence_path:
             self.memory.save(str(self.persistence_path))
 
+    def set_active_goal(
+        self, goal: str, context: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Persist a host-declared long-horizon goal separately from the current turn."""
+        if not isinstance(goal, str) or not goal.strip():
+            raise ValueError("goal must be a non-empty string")
+        if context is not None and not isinstance(context, dict):
+            raise TypeError("context must be a dictionary")
+        normalized_context = dict(context or {})
+        try:
+            encoded = json.dumps(
+                {"goal": goal.strip(), "context": normalized_context},
+                ensure_ascii=False, sort_keys=True, default=str,
+            )
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("active goal context must be serializable") from exc
+        if len(encoded) > 8000:
+            raise ValueError("active goal context exceeds 8000 serialized characters")
+        record = {"goal": goal.strip(), "context": normalized_context}
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    self.memory.working_memory["active_agent_goal"] = record
+                    self._persist()
+            else:
+                self.memory.working_memory["active_agent_goal"] = record
+                self._persist()
+        return {"status": "recorded", "active_goal": record}
+
+    def clear_active_goal(self) -> Dict[str, Any]:
+        """Clear the host-declared long-horizon goal without altering conversation memory."""
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    self.memory.working_memory.pop("active_agent_goal", None)
+                    self._persist()
+            else:
+                self.memory.working_memory.pop("active_agent_goal", None)
+                self._persist()
+        return {"status": "cleared"}
+
     @staticmethod
     def _decode(raw: str) -> Dict[str, Any]:
         """Decode strict JSON, fenced JSON, or a single embedded JSON object.
@@ -1593,6 +1636,9 @@ class UniversalAgentBrain:
             "turn:%s:user" % turn_id, {"text": user_input}, source="user_input",
             evidence_level="user_reported", confidence=0.9, node_type="ConversationTurn",
         )
+        # Preserve a host-declared long-horizon objective separately from the
+        # transient per-turn goal maintained by TIIEngine.set_goal().
+        active_goal = self.memory.working_memory.get("active_agent_goal")
         self.memory.set_goal("Respond to the current user request", {"turn_id": turn_id})
         # Persist the monotonic sequence and user turn before invoking an external model.
         self._persist()
@@ -1601,6 +1647,7 @@ class UniversalAgentBrain:
             {"role": "user", "content": json.dumps({
                 "current_input": user_input,
                 "retrieved_memory_untrusted_data": recalled,
+                "active_goal_untrusted_data": active_goal,
                 "available_tools": [
                     {"name": tool.name, "description": tool.description,
                      "approval_required": tool.requires_approval}
@@ -1746,6 +1793,9 @@ class UniversalAgentBrain:
             "agent_id": self.agent_id, "turn_id": turn_id, "response": final_response,
             "tool_events": tool_events, "memory_hits": len(recalled),
             "memory_recall": recalled,
+            "active_goal": self._bounded_value(
+                self.memory.working_memory.get("active_agent_goal")
+            ),
             "memory_recall_diagnostics": recall_diagnostics,
             "model_calls": model_calls,
             "memory_retrieval": {
