@@ -288,6 +288,9 @@ class TIIEngine:
             "user_input", "user_saved_memory", "host_verified_feedback", "verified_tool"
         }:
             raise ValueError("untrusted source cannot be promoted to a canonical fact")
+        for key in ("confidence", "recorded_at", "valid_from", "valid_until"):
+            if isinstance(event.get(key), bool):
+                raise TypeError("fact event %s must not be boolean" % key)
         confidence = finite_float(event.get("confidence"), "fact confidence")
         if not 0.0 <= confidence <= 1.0:
             raise ValueError("fact confidence must be between 0 and 1")
