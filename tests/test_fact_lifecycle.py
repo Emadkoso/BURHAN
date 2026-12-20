@@ -418,6 +418,7 @@ def test_synthetic_status_schema_extracts_revision_and_routes_equivalent_queries
         "Do not include labels, explanations, or any historical/superseded value.",
     ):
         assert extract_fact_query(query) == ("synthetic", "status")
+    assert extract_fact_query("What is the current project status?") is None
 
 
 def test_archive_date_query_is_schema_recognized_but_not_confused_with_code():
