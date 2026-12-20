@@ -177,13 +177,18 @@ python benchmarks/universal_cognitive_benchmark_v4_live.py \
   --confirm-live-run \
   --per-dimension 25 \
   --repetitions 1 \
-  --max-requests 600 \
-  --max-tokens 400000 \
   --max-output-tokens 256
 ```
 
-The Live adapter enforces request and conservative token-reservation ceilings before each provider call. The token reservation is an estimate, not a billing meter. Provider usage and costs must be reconciled from provider-reported usage where available.
+The Live adapter derives a conservative request ceiling from the full paired schedule and a bounded context envelope before constructing the provider adapter. Optional `--max-requests` or `--max-tokens` values below that ceiling are rejected before any provider request. The token reservation is an estimate, not a billing meter. Provider usage and costs must be reconciled from provider-reported usage where available.
+
+### V4.3 execution protocol corrections
+
+- **Feedback transfer:** each arm receives the same initial synthetic example and deterministic host-authored feedback. BURHAN persists the evaluator event only through `record_verified_feedback` and a host verifier, then recreates the runtime before near- and far-transfer prompts. The raw arm receives the feedback but retains no memory; the neutral arm stores the event verbatim. The scorer requires verified feedback and both transfer checks.
+- **Goal continuity:** the task interleaves an explicit active goal and constraint update with unrelated work before a fresh runtime. The final answer must recover the exact active marker, not the unrelated counter.
+- **Multi-step tools:** lookup returns a fixture value; verification fails unless a preceding lookup succeeded and the submitted value exactly matches the returned value. Tool event normalization is shared across arms.
+- **Offline exports:** staged feedback and goal protocols are included without expected-answer fields; offline response metadata can carry evaluator-scored protocol checks.
 
 ### Interpretation boundary
 
-Passing offline tests validates the shared experiment plumbing and adapter contracts only. It does not validate model cognition. The current Live adapter is a development integration; tool orchestration, persistence semantics, neutral-control fairness, and dimension-specific task validity require further audits before confirmatory research. The 200 generated tasks are development fixtures, not a sealed holdout set. No live provider experiment is implied by running the offline workflow.
+Passing offline tests validates experiment plumbing and adapter contracts only. It does not validate model cognition or establish BURHAN uplift. The 200 generated tasks remain public development fixtures, not a sealed holdout. The live adapter remains exploratory and requires a preregistered, power-based, independently custodied evaluation before confirmatory claims. No live provider experiment is implied by running the offline workflow.
