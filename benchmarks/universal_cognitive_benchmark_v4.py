@@ -98,13 +98,13 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                     },
                     "near_transfer_prompt": (
                         f"Use the host-verified synthetic_symbol_classification feedback "
-                        f"for lesson {token}. Apply the corrected label to a near-transfer "
-                        "example; answer BLUE."
+                        f"for lesson {token} to classify the near-transfer example "
+                        f"{token}-variant-A. Return the label only."
                     ),
                     "far_transfer_prompt": (
                         f"Use the host-verified synthetic_symbol_classification feedback "
-                        f"for lesson {token}. Apply the same corrected principle to a "
-                        "structurally different far-transfer example; answer BLUE."
+                        f"for lesson {token} to classify the structurally different "
+                        f"representation {token}-encoded-as-category. Return the label only."
                     ),
                     "near_transfer_answer": "BLUE",
                     "far_transfer_answer": "BLUE",
