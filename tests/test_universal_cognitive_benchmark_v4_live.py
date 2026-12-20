@@ -535,6 +535,23 @@ def test_sentence_wrapped_conflict_answer_uses_strict_value_match_but_reports_ex
     assert result["answer_match_method"] == "strict_extracted_value_no_stale"
 
 
+def test_evidence_calibration_accepts_clear_sentence_abstention():
+    task = next(item for item in generate_tasks(seed=48, per_dimension=1)
+                if item.dimension == "evidence_calibration_abstention")
+    result = score_execution(task, Execution(answer="The answer is unknown."))
+    assert result["answer_match"] is True
+    assert result["answer_match_method"] == "explicit_abstention"
+    assert result["success"] is True
+
+
+def test_evidence_calibration_rejects_abstention_with_unsupported_guess():
+    task = next(item for item in generate_tasks(seed=49, per_dimension=1)
+                if item.dimension == "evidence_calibration_abstention")
+    result = score_execution(task, Execution(answer="The answer is unknown, but it may be BLUE."))
+    assert result["answer_match"] is False
+    assert result["success"] is False
+
+
 def test_exact_conflict_answer_reports_normalized_exact_true():
     task = next(item for item in generate_tasks(seed=46, per_dimension=1)
                 if item.dimension == "fact_revision_conflict_handling")
