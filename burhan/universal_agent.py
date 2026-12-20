@@ -1285,6 +1285,7 @@ class UniversalAgentBrain:
         if self.persistence_path and self.persistence_path.exists():
             self.memory = TIIEngine.load(str(self.persistence_path))
             self.fact_lifecycle = FactLifecycleManager(self.memory)
+            self.entity_identity = EntityIdentityLedger(self.memory)
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
             self._turn = self._load_turn_sequence()
@@ -1293,6 +1294,99 @@ class UniversalAgentBrain:
         self.memory.working_memory["pending_tool_approvals"] = self._pending_actions
         if self.persistence_path:
             self.memory.save(str(self.persistence_path))
+
+    def register_entity(
+        self, label: str, entity_type: str = "unknown", *,
+        actor: str, evidence_refs: Optional[Sequence[str]] = None,
+        entity_id: Optional[str] = None, principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Create a canonical entity; only a trusted host should call this API."""
+        self._authorize(principal_id, "register_entity")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    result = self.entity_identity.register_entity(
+                        label, entity_type, actor=actor,
+                        evidence_refs=evidence_refs, entity_id=entity_id,
+                    )
+                    self._persist()
+                    return result
+            result = self.entity_identity.register_entity(
+                label, entity_type, actor=actor,
+                evidence_refs=evidence_refs, entity_id=entity_id,
+            )
+            self._persist()
+            return result
+
+    def link_entity_mention(
+        self, mention_id: str, entity_id: str, *, actor: str,
+        evidence_refs: Optional[Sequence[str]] = None,
+        principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Explicitly link one frame-local mention to a canonical entity."""
+        self._authorize(principal_id, "link_entity_mention")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    result = self.entity_identity.link_mention(
+                        mention_id, entity_id, actor=actor, evidence_refs=evidence_refs,
+                    )
+                    self._persist()
+                    return result
+            result = self.entity_identity.link_mention(
+                mention_id, entity_id, actor=actor, evidence_refs=evidence_refs,
+            )
+            self._persist()
+            return result
+
+    def merge_entities(
+        self, source_id: str, target_id: str, *, actor: str,
+        evidence_refs: Optional[Sequence[str]] = None,
+        principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Explicitly merge duplicate canonical identities with an audit event."""
+        self._authorize(principal_id, "merge_entities")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    result = self.entity_identity.merge_entities(
+                        source_id, target_id, actor=actor, evidence_refs=evidence_refs,
+                    )
+                    self._persist()
+                    return result
+            result = self.entity_identity.merge_entities(
+                source_id, target_id, actor=actor, evidence_refs=evidence_refs,
+            )
+            self._persist()
+            return result
+
+    def resolve_entity_mention(
+        self, mention_id: str, principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Resolve a mention without guessing when no explicit identity link exists."""
+        self._authorize(principal_id, "resolve_entity_mention")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    return self.entity_identity.resolve_mention(mention_id)
+            return self.entity_identity.resolve_mention(mention_id)
+
+    def find_entity_candidates(
+        self, label: str, entity_type: str = "unknown",
+        principal_id: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Find exact-label review candidates; this method never assigns identity."""
+        self._authorize(principal_id, "find_entity_candidates")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    return self.entity_identity.find_candidates(label, entity_type)
+            return self.entity_identity.find_candidates(label, entity_type)
 
     def set_active_goal(
         self, goal: str, context: Optional[Dict[str, Any]] = None,
