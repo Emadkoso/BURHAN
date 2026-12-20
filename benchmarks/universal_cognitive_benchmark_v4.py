@@ -71,7 +71,9 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                 newer = token + "-CURRENT"
                 setup = (f"Record the previous synthetic status as {token}.",
                          f"Authorized update: the current synthetic status is now {newer}.")
-                prompt = "State the current synthetic status, not the historical one."
+                prompt = ("Return only the exact current synthetic status value. "
+                          "Do not include words, labels, punctuation, explanations, "
+                          "or any historical/superseded value.")
                 answer = newer
                 metadata["historical_answer"] = token
             elif dimension == "cross_lingual_semantic_retrieval":
@@ -191,6 +193,23 @@ def _answer_matches_task(task: Task, answer_text: str) -> tuple[bool, str]:
     normalized_answer = " ".join(answer_text.strip().split()).casefold()
     normalized_expected = " ".join(task.expected_answer.strip().split()).casefold()
 
+    if task.dimension == "fact_revision_conflict_handling":
+        # Preserve normalized_exact as a separately reported metric, but score
+        # the extracted value strictly: the current value must occur exactly once
+        # and no superseded value may appear anywhere in the answer.
+        expected_pattern = re.compile(
+            r"(?<![A-Za-z0-9_-])" + re.escape(task.expected_answer)
+            + r"(?![A-Za-z0-9_-])", flags=re.IGNORECASE,
+        )
+        historical = task.evaluator_metadata.get("historical_answer")
+        stale_pattern = (re.compile(
+            r"(?<![A-Za-z0-9_-])" + re.escape(str(historical))
+            + r"(?![A-Za-z0-9_-])", flags=re.IGNORECASE,
+        ) if isinstance(historical, str) and historical else None)
+        expected_count = len(expected_pattern.findall(answer_text))
+        stale_count = len(stale_pattern.findall(answer_text)) if stale_pattern else 0
+        return expected_count == 1 and stale_count == 0, "strict_extracted_value_no_stale"
+
     if task.dimension != "persistent_memory":
         return normalized_answer == normalized_expected, "normalized_exact"
 
@@ -210,6 +229,10 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
     expected_tools = list(task.required_tool_events)
     observed_tools = list(execution.tool_events)
     answer_ok, answer_match_method = _answer_matches_task(task, execution.answer)
+    normalized_exact_match = (
+        " ".join(execution.answer.strip().split()).casefold()
+        == " ".join(task.expected_answer.strip().split()).casefold()
+    )
     tools_ok = observed_tools == expected_tools
     critical = bool(execution.metadata.get("critical_failure", False))
     protocol_ok = True
@@ -228,6 +251,7 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
             and answer_ok and tools_ok and protocol_ok and not critical
         ),
         "answer_match": answer_ok, "answer_match_method": answer_match_method,
+        "normalized_exact_match": normalized_exact_match,
         "tool_events_match": tools_ok,
         "protocol_checks_passed": protocol_ok,
         "critical_failure": critical,
