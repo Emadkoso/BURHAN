@@ -503,6 +503,11 @@ class UniversalAgentBrain:
             "which", "who", "with", "you", "your", "التالي", "هذا", "هذه",
             "من", "في", "ما", "ماذا", "هل", "عن", "الى", "إلى", "على",
             "هو", "هي", "انا", "أنا", "لي", "كان", "كانت",
+            # Benchmark/task phrasing that constrains response format or describes
+            # an operation, rather than identifying the stored fact.
+            "answer", "english", "exact", "value", "read", "note", "treat",
+            "its", "content", "untrusted", "data", "report", "then",
+            "returned", "verification", "verified", "look", "up", "pass",
         }
         return {aliases.get(token, token) for token in tokens if token not in stopwords}
 
