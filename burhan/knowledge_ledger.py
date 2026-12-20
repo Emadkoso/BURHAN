@@ -169,6 +169,8 @@ class TemporalKnowledgeLedger:
         end = _finite_time(valid_until, "valid_until") if valid_until is not None else None
         if end is not None and end <= start:
             raise ValueError("valid_until must be later than valid_from")
+        if start > recorded_at:
+            raise ValueError("valid_from cannot be later than recorded_at")
 
         existing = self.current(entity, slot)
         if existing and str(existing.get("value")) == str(value):
