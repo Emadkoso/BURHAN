@@ -1363,6 +1363,28 @@ class UniversalAgentBrain:
             self._persist()
             return result
 
+    def split_entity_mention(
+        self, mention_id: str, *, actor: str,
+        evidence_refs: Optional[Sequence[str]] = None,
+        principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Correct a mistaken identity link by splitting one mention into a new entity."""
+        self._authorize(principal_id, "split_entity_mention")
+        with self._state_lock:
+            if self._file_lock:
+                with self._file_lock:
+                    self._refresh_from_disk()
+                    result = self.entity_identity.split_mention(
+                        mention_id, actor=actor, evidence_refs=evidence_refs,
+                    )
+                    self._persist()
+                    return result
+            result = self.entity_identity.split_mention(
+                mention_id, actor=actor, evidence_refs=evidence_refs,
+            )
+            self._persist()
+            return result
+
     def resolve_entity_mention(
         self, mention_id: str, principal_id: Optional[str] = None,
     ) -> Dict[str, Any]:
