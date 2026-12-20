@@ -25,6 +25,7 @@ from burhan.agent_storage import FileLock, namespaced_path
 from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 from burhan.semantic_understanding import SemanticFrame, UniversalSemanticUnderstanding
 from burhan.semantic_reasoning import SemanticReasoner
+from burhan.entity_identity import EntityIdentityLedger
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -425,6 +426,7 @@ class UniversalAgentBrain:
             raise ValueError("ticks_per_game_day does not match persisted Agent Brain memory")
         # Keep the canonical fact manager attached to the brain and its memory.
         self.fact_lifecycle = FactLifecycleManager(self.memory)
+        self.entity_identity = EntityIdentityLedger(self.memory)
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
         if len(self.tools) != len(tool_list):
@@ -1773,6 +1775,9 @@ class UniversalAgentBrain:
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         semantic_frame = None
         semantic_frame_error = None
+        semantic_frame_id = None
+        semantic_entity_mentions: List[Dict[str, Any]] = []
+        semantic_identity_error = None
         semantic_reasoning = None
         semantic_reasoning_error = None
         if self.semantic_understanding is not None:
@@ -1787,6 +1792,28 @@ class UniversalAgentBrain:
                 # core turn and explicitly report parser failure instead of
                 # fabricating a partial frame or silently dropping diagnostics.
                 semantic_frame_error = type(exc).__name__
+        if semantic_frame is not None:
+            try:
+                frame_identity = json.dumps(
+                    [self.agent_id, turn_id, semantic_frame],
+                    ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                )
+                semantic_frame_id = "semantic-frame:" + hashlib.sha256(
+                    frame_identity.encode("utf-8")
+                ).hexdigest()
+                identity_result = self.entity_identity.record_frame(
+                    semantic_frame, semantic_frame_id, turn_id
+                )
+                semantic_entity_mentions = [
+                    {
+                        "mention_id": mention_id,
+                        "resolution": self.entity_identity.resolve_mention(mention_id),
+                    }
+                    for mention_id in identity_result["mention_ids"]
+                ]
+                self._persist()
+            except Exception as exc:
+                semantic_identity_error = type(exc).__name__
         if self.semantic_reasoner is not None and semantic_frame is not None:
             try:
                 semantic_reasoning = self.semantic_reasoner.reason(
@@ -1823,6 +1850,9 @@ class UniversalAgentBrain:
                 "current_input": user_input,
                 "semantic_frame_untrusted_data": semantic_frame,
                 "semantic_frame_error": semantic_frame_error,
+                "semantic_frame_id": semantic_frame_id,
+                "semantic_entity_identity_untrusted_data": semantic_entity_mentions,
+                "semantic_identity_error": semantic_identity_error,
                 "semantic_reasoning_untrusted_data": semantic_reasoning,
                 "semantic_reasoning_error": semantic_reasoning_error,
                 "retrieved_memory_untrusted_data": recalled,
@@ -2055,6 +2085,9 @@ class UniversalAgentBrain:
             "memory_recall": recalled,
             "semantic_frame": semantic_frame,
             "semantic_frame_error": semantic_frame_error,
+            "semantic_frame_id": semantic_frame_id,
+            "semantic_entity_mentions": semantic_entity_mentions,
+            "semantic_identity_error": semantic_identity_error,
             "semantic_reasoning": semantic_reasoning,
             "semantic_reasoning_error": semantic_reasoning_error,
             "active_goal": self._bounded_value(
