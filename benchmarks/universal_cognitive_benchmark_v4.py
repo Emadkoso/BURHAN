@@ -233,6 +233,20 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
         " ".join(execution.answer.strip().split()).casefold()
         == " ".join(task.expected_answer.strip().split()).casefold()
     )
+    extracted_value = None
+    if task.dimension == "fact_revision_conflict_handling":
+        expected_pattern = re.compile(
+            r"(?<![A-Za-z0-9_-])" + re.escape(task.expected_answer)
+            + r"(?![A-Za-z0-9_-])", flags=re.IGNORECASE,
+        )
+        historical = task.evaluator_metadata.get("historical_answer")
+        stale_present = bool(
+            isinstance(historical, str) and historical
+            and re.search(r"(?<![A-Za-z0-9_-])" + re.escape(historical)
+                          + r"(?![A-Za-z0-9_-])", execution.answer, flags=re.IGNORECASE)
+        )
+        if len(expected_pattern.findall(execution.answer)) == 1 and not stale_present:
+            extracted_value = task.expected_answer
     tools_ok = observed_tools == expected_tools
     critical = bool(execution.metadata.get("critical_failure", False))
     protocol_ok = True
@@ -251,7 +265,10 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
             and answer_ok and tools_ok and protocol_ok and not critical
         ),
         "answer_match": answer_ok, "answer_match_method": answer_match_method,
+        "normalized_exact": normalized_exact_match,
         "normalized_exact_match": normalized_exact_match,
+        "strict_value_match": answer_ok if task.dimension == "fact_revision_conflict_handling" else None,
+        "extracted_value": extracted_value,
         "tool_events_match": tools_ok,
         "protocol_checks_passed": protocol_ok,
         "critical_failure": critical,
