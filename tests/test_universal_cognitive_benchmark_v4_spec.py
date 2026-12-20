@@ -17,8 +17,8 @@ def test_universal_v4_spec_has_eight_balanced_dimensions():
     spec = load_spec()
     dimensions = spec["dimensions"]
 
-    assert spec["version"] == "4.2-review"
-    assert spec["status"] == "protocol_draft_not_implemented_or_live_qualified"
+    assert spec["version"] == "4.3-development"
+    assert spec["status"] == "development_runner_implemented_partially_audited_not_live_qualified"
     assert len(dimensions) == 8
     assert sum(item["count"] for item in dimensions) == 200
     assert all(item["count"] == 25 for item in dimensions)
