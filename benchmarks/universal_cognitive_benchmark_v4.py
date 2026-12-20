@@ -194,7 +194,7 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
             and execution.metadata.get("far_transfer_ok") is True
         )
     if task.dimension == "long_horizon_goal_continuity":
-        protocol_ok = execution.metadata.get("goal_continuity_ok", answer_ok) is True
+        protocol_ok = execution.metadata.get("goal_continuity_ok") is True
     return {
         "task_id": task.task_id, "family_id": task.family_id,
         "dimension": task.dimension, "success": bool(
