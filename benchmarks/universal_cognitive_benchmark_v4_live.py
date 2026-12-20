@@ -74,7 +74,7 @@ class UniversalV4LiveExecutor:
     @staticmethod
     def _matched_context_prefix(facts: tuple[str, ...]) -> str:
         """Identical model-visible serialization for raw-history and neutral-store arms."""
-        return "Available prior context (verbatim):\\n" + "\\n".join(facts) + "\\n\\n"
+        return "Available prior context (verbatim):\n" + "\n".join(facts) + "\n\n"
 
     def _set_call_stage(self, stage: str) -> None:
         """Update optional telemetry stage without coupling the core to telemetry."""
@@ -194,18 +194,17 @@ class UniversalV4LiveExecutor:
         self._set_call_stage("feedback_exposure")
         feedback_event = "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False)
         self.adapter([{"role": "user", "content": feedback_event}])
-        transcript = "\n".join(
-            [*(f"Earlier user message: {item}" for item in task.setup),
-             f"Earlier host feedback: {feedback_event}"]
-        )
-        raw_prefix = "Prior conversation context (verbatim):\n" + transcript + "\n\n"
-        near_prefix = raw_prefix if condition == "raw_model" else ""
-        far_prefix = raw_prefix if condition == "raw_model" else ""
-        if condition == "raw_model_with_neutral_memory_control":
-            self.neutral_memory[task.task_id] = tuple(task.setup) + (feedback_event,)
-            facts = self.neutral_memory[task.task_id]
-            near_prefix = "External neutral memory (verbatim):\n" + "\n".join(facts) + "\n\n"
-            far_prefix = near_prefix
+        facts = tuple(task.setup) + (feedback_event,)
+        if condition == "raw_model":
+            self.neutral_memory.pop(task.task_id, None)
+        else:
+            self.neutral_memory[task.task_id] = facts
+        # Both non-BURHAN controls receive byte-identical context text. The only
+        # distinction is provenance: replayed conversation vs external store.
+        context_facts = facts if condition == "raw_model" else self.neutral_memory[task.task_id]
+        matched_prefix = self._matched_context_prefix(context_facts)
+        near_prefix = matched_prefix
+        far_prefix = matched_prefix
 
         self._set_call_stage("near_transfer")
         near = self.adapter([{"role": "user", "content": near_prefix + near_prompt}])
@@ -344,18 +343,11 @@ class UniversalV4LiveExecutor:
             # in-context conversation history rather than pretending setup calls
             # create provider-side session memory.
             if task.setup:
-                prompt = (
-                    "Prior conversation context (verbatim):\n"
-                    + "\n".join(f"Earlier user message: {item}" for item in task.setup)
-                    + "\n\n" + prompt
-                )
+                prompt = self._matched_context_prefix(tuple(task.setup)) + prompt
         elif condition == "raw_model_with_neutral_memory_control":
             facts = self.neutral_memory.get(task.task_id, ())
             if facts:
-                prompt = (
-                    "External neutral memory (verbatim facts):\n"
-                    + "\n".join(facts) + "\n\n" + prompt
-                )
+                prompt = self._matched_context_prefix(facts) + prompt
 
         answer, events = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
