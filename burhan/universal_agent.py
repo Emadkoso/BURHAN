@@ -475,7 +475,7 @@ class UniversalAgentBrain:
     @classmethod
     def _tokens(cls, text: str) -> set:
         normalized = cls._normalize_retrieval_text(text)
-        tokens = set(re.findall(r"[\\w-]{2,}", normalized, flags=re.UNICODE))
+        tokens = set(re.findall(r"[\w-]{2,}", normalized, flags=re.UNICODE))
         # Normalize the Arabic definite article as a morphological prefix.
         tokens = {
             token[2:] if token.startswith("ال") and len(token) > 4 else token
