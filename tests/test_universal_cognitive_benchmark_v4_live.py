@@ -528,7 +528,10 @@ def test_sentence_wrapped_conflict_answer_uses_strict_value_match_but_reports_ex
                 if item.dimension == "fact_revision_conflict_handling")
     result = score_execution(task, Execution(answer=f"The current synthetic status is {task.expected_answer}."))
     assert result["answer_match"] is True
+    assert result["normalized_exact"] is False
     assert result["normalized_exact_match"] is False
+    assert result["strict_value_match"] is True
+    assert result["extracted_value"] == task.expected_answer
     assert result["answer_match_method"] == "strict_extracted_value_no_stale"
 
 
@@ -537,7 +540,9 @@ def test_exact_conflict_answer_reports_normalized_exact_true():
                 if item.dimension == "fact_revision_conflict_handling")
     result = score_execution(task, Execution(answer=task.expected_answer))
     assert result["answer_match"] is True
+    assert result["normalized_exact"] is True
     assert result["normalized_exact_match"] is True
+    assert result["extracted_value"] == task.expected_answer
 
 
 def test_conflict_answer_rejects_any_superseded_value_even_when_current_value_is_present():
@@ -548,6 +553,8 @@ def test_conflict_answer_rejects_any_superseded_value_even_when_current_value_is
         answer=f"{task.expected_answer}; previous value was {stale}."
     ))
     assert result["answer_match"] is False
+    assert result["strict_value_match"] is False
+    assert result["extracted_value"] is None
     assert result["success"] is False
 
 
