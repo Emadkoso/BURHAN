@@ -127,3 +127,24 @@ def test_fact_ledger_rejects_invalid_time_intervals_and_sources():
         manager.observe_fact(
             "project", "status", "draft", "turn:2", source="model_output",
         )
+
+
+
+def test_overlapping_future_assertions_return_conflict_not_arbitrary_value():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = TemporalKnowledgeLedger(memory)
+    future = time.time() + 100.0
+    ledger.record(
+        "project", "launch_state", "planned", "turn:1",
+        source="user_input", evidence_level="user_reported", confidence=0.9,
+        valid_from=future,
+    )
+    ledger.record(
+        "project", "launch_state", "cancelled", "turn:2",
+        source="user_input", evidence_level="user_reported", confidence=0.9,
+        valid_from=future + 10.0,
+    )
+
+    result = ledger.query("project", "launch_state", as_of=future + 20.0)
+    assert result["status"] == "conflict"
+    assert len(result["facts"]) == 2
