@@ -242,6 +242,9 @@ class TIIEngine:
         self._trim_mapping(self.relationships, lambda item: (item.recorded_tick, item.recorded_sequence))
         # deque(maxlen=...) bounds retained history; track evictions explicitly.
         if self.fact_ledger.maxlen != self.memory_limit:
+            while len(self.fact_ledger) > self.memory_limit:
+                self.fact_ledger.popleft()
+                self.fact_ledger_dropped += 1
             self.fact_ledger = deque(self.fact_ledger, maxlen=self.memory_limit)
         self._trim_mapping(self.evidence_memory, lambda item: (item.ingested_tick, item.ingested_sequence))
         self._trim_mapping(self.predictions, lambda item: (item.created_tick, item.created_sequence))
@@ -262,18 +265,40 @@ class TIIEngine:
         """Append an idempotent, durable fact event outside episode working state."""
         if not isinstance(event, dict):
             raise TypeError("fact event must be a dictionary")
+        required = (
+            "event_id", "event_type", "entity", "slot", "fact_key", "value",
+            "source", "evidence_level", "confidence", "turn_id",
+            "recorded_at", "valid_from", "valid_until", "supersedes_event_id",
+        )
+        if any(key not in event for key in required):
+            raise ValueError("fact event is missing required fields")
         event_id = event.get("event_id")
         if not isinstance(event_id, str) or not event_id.strip():
             raise ValueError("fact event requires a non-empty event_id")
+        if event.get("event_type") not in {"assertion", "correction"}:
+            raise ValueError("unsupported fact event type")
+        for key in ("entity", "slot", "fact_key", "source", "evidence_level", "turn_id"):
+            if not isinstance(event.get(key), str) or not event[key].strip():
+                raise ValueError("fact event %s must be non-empty text" % key)
+        confidence = clamp_finite_unit_interval(event.get("confidence"), "fact confidence")
+        recorded_at = finite_float(event.get("recorded_at"), "fact recorded_at")
+        valid_from = finite_float(event.get("valid_from"), "fact valid_from")
+        valid_until = optional_finite_float(event.get("valid_until"), "fact valid_until")
+        if valid_until is not None and valid_until <= valid_from:
+            raise ValueError("fact valid_until must be later than valid_from")
+        stored = dict(event)
+        stored["confidence"] = confidence
+        stored["recorded_at"] = recorded_at
+        stored["valid_from"] = valid_from
+        stored["valid_until"] = valid_until
         for existing in self.fact_ledger:
             if existing.get("event_id") == event_id:
-                if existing != event:
+                if existing != stored:
                     raise ValueError("fact event ID collision")
                 return dict(existing)
         if len(self.fact_ledger) >= self.memory_limit:
             self.fact_ledger.popleft()
             self.fact_ledger_dropped += 1
-        stored = dict(event)
         self.fact_ledger.append(stored)
         return dict(stored)
 
@@ -715,7 +740,8 @@ class TIIEngine:
                 not isinstance(item, dict) for item in raw_fact_ledger
             ):
                 raise ValueError
-            engine.fact_ledger.extend(raw_fact_ledger)
+            for fact_event in raw_fact_ledger:
+                engine.append_fact_event(fact_event)
             dropped = data.get("fact_ledger_dropped", 0)
             if isinstance(dropped, bool) or not isinstance(dropped, int) or dropped < 0:
                 raise ValueError
