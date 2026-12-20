@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+## Unreleased — Universal Cognitive Benchmark V4.3 protocol corrections
+
+- Replace feedback labels with a staged evaluator-authored feedback lifecycle, verified persistence through Agent Brain, runtime recreation, and separate near/far transfer scoring.
+- Interleave long-horizon project goals and constraint updates with unrelated work before runtime recreation.
+- Make synthetic tool lookup return the fixture value and require a successful lookup plus exact returned-value matching before verification.
+- Derive conservative paired-run request/token ceilings before provider construction; reject undersized budgets before any provider call.
+- Extend offline exports and response scoring for staged protocol metadata without exporting expected-answer fields.
+- Align the README release heading with canonical v2.0.0 metadata so the release-consistency check can validate it.
+- Keep the benchmark classified as development-only; no live model calls or confirmatory claims are authorized by these changes.
+
 ## Unreleased — Paused website deployment
 
 - Disable automatic marketing-site deployment while no website is available to publish.
