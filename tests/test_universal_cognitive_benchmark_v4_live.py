@@ -424,3 +424,59 @@ def test_lookup_fixture_rejects_unrequested_extra_arguments(tmp_path):
         lookup({"record_id": record_id, "extra": "unexpected"})
 
     assert "received_keys=['extra', 'record_id']" in str(error.value)
+
+
+
+def test_raw_tool_contract_failures_are_preserved_in_attempt_diagnostics(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    bad_call = json.dumps({
+        "response": "The lookup failed.",
+        "tool_call": {
+            "name": "lookup_synthetic_record",
+            "arguments": {"id": "REC-000"},
+        },
+    })
+    fake = FakeProvider(response=bad_call)
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(fake, 20, 100000, 32), str(tmp_path)
+    )
+    answer, events, attempts = executor._raw_with_tools(
+        task.prompt, executor._tools(task)
+    )
+
+    assert answer == "The lookup failed."
+    assert events == ()
+    assert len(attempts) == 1
+    assert attempts[0]["status"] == "failed"
+    assert "expected_keys=['record_id']" in attempts[0]["error"]
+    assert "received_keys=['id']" in attempts[0]["error"]
+
+
+def test_dimension_filter_selects_only_requested_dimensions():
+    from benchmarks.universal_cognitive_benchmark_v4_live import (
+        filter_tasks_by_dimensions,
+    )
+
+    tasks = generate_tasks(seed=18, per_dimension=2)
+    selected = filter_tasks_by_dimensions(
+        tasks, "multi_step_tool_execution,cross_lingual_semantic_retrieval"
+    )
+
+    assert selected
+    assert {task.dimension for task in selected} == {
+        "multi_step_tool_execution", "cross_lingual_semantic_retrieval",
+    }
+    assert len(selected) == 4
+
+
+@pytest.mark.parametrize("dimensions", ["", "not_a_dimension"])
+def test_dimension_filter_rejects_empty_or_unknown_dimensions(dimensions):
+    from benchmarks.universal_cognitive_benchmark_v4_live import (
+        filter_tasks_by_dimensions,
+    )
+
+    with pytest.raises(ValueError, match="dimension"):
+        filter_tasks_by_dimensions(generate_tasks(seed=19, per_dimension=1), dimensions)
