@@ -49,6 +49,12 @@ def test_script_detection_covers_multiple_writing_systems_without_claiming_langu
     assert detect_scripts("नमस्ते") == ["Devanagari"]
     assert detect_scripts("שלום") == ["Hebrew"]
     assert detect_scripts("สวัสดี") == ["Thai"]
+    assert detect_scripts("ᎣᏏᏲ") == ["Cherokee"]
+    assert detect_scripts("ᠮᠣᠩᠭᠣᠯ") == ["Mongolian"]
+    assert detect_scripts("ⴰⵣⵓⵍ") == ["Tifinagh"]
+    assert detect_scripts("𞤀𞤣𞤤𞤢𞤥") == ["Adlam"]
+    assert detect_scripts("ꔀꔫ") == ["Vai"]
+    assert detect_scripts("ꦲꦤ") == ["Javanese"]
 
 
 def test_language_hint_does_not_mislabel_every_latin_language_as_english():
