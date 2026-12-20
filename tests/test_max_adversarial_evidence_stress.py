@@ -220,6 +220,12 @@ def test_32_interleaved_npc_brains_keep_evidence_and_runtime_state_isolated():
         source_id = f"witness-{actor_id}"
         coord = (actor_id + 10, actor_id % 5)
         assert brain.beliefs.evidence.deceptions_encountered == 1
-        assert math.isclose(brain.beliefs.evidence.sources[source_id].trust_score, 0.09, rel_tol=0.0, abs_tol=1e-12)
+        source = brain.beliefs.evidence.sources[source_id]
+        assert source.claims_contradicted == 1
+        # Exactly one contradiction must produce the documented v2.0.0
+        # global Beta state and confidence-adjusted trust score.
+        assert (round(source.alpha, 12), round(source.beta, 12), source.n_obs) == (0.85, 3.431, 1)
+        assert round(source.trust_score, 12) == 0.324758623375
+        assert round(brain.beliefs.get_trust(source_id, "hazard"), 12) == 0.324758623375
         assert brain.beliefs.cells[coord].tile_type == "empty"
         assert brain.total_ticks == ticks_per_actor

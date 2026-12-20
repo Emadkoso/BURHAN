@@ -403,6 +403,8 @@ class UniversalAgentBrain:
         )
         if self.memory.ticks_per_game_day != ticks_per_game_day:
             raise ValueError("ticks_per_game_day does not match persisted Agent Brain memory")
+        # Keep the canonical fact manager attached to the brain and its memory.
+        self.fact_lifecycle = FactLifecycleManager(self.memory)
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
         if len(self.tools) != len(tool_list):
@@ -1196,6 +1198,7 @@ class UniversalAgentBrain:
         """Reload the latest snapshot while holding the persistence file lock."""
         if self.persistence_path and self.persistence_path.exists():
             self.memory = TIIEngine.load(str(self.persistence_path))
+            self.fact_lifecycle = FactLifecycleManager(self.memory)
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
             self._turn = self._load_turn_sequence()
@@ -1626,7 +1629,7 @@ class UniversalAgentBrain:
         turn_id = "%s:%d" % (self.agent_id, self._turn)
         # Extract only conservative, explicit facts from the user's own turn.
         # Assistant/model output is never promoted into user-authored facts.
-        fact_update = FactLifecycleManager(self.memory).observe_user_text(user_input, turn_id)
+        fact_update = self.fact_lifecycle.observe_user_text(user_input, turn_id)
         # Commit an explicit user fact before retrieval or any external model call.
         # This preserves the fact even if a later stage of the turn raises.
         if fact_update is not None:

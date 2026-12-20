@@ -1,9 +1,23 @@
 """Tests for the C++17 native cognitive core and Python ctypes bindings."""
 
 import math
+import subprocess
+from pathlib import Path
+
+import pytest
+
 from burhan.native_bridge import NativeBatchRunner, NativeNPCBrain, is_native_available
 from burhan.types import ActionType, BudgetConfig, CellPerception, SignClaim, TileType, WorldObservation
 from benchmarks.v12_aaa_stress_suite import _build_resource_pressure, run_episode
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _ensure_native_core_built():
+    """Make direct pytest runs self-contained instead of requiring a manual build."""
+    if is_native_available():
+        return
+    native_dir = Path(__file__).resolve().parents[1] / "burhan" / "core" / "native"
+    subprocess.run(["make", "all"], cwd=native_dir, check=True)
 
 
 def test_native_library_loaded():
