@@ -277,7 +277,7 @@ def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages(
     tasks = generate_tasks(seed=11, per_dimension=1)
     requests, tokens = estimate_live_budget(tasks, repetitions=2, max_output_tokens=64)
     assert requests > len(tasks) * 3 * 2
-    assert tokens > requests * 21000
+    assert tokens == requests * 64
     with pytest.raises(ValueError):
         estimate_live_budget(tasks, repetitions=0)
 
