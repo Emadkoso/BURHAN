@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from benchmarks.universal_v4_telemetry import ProviderTelemetry
 from benchmarks.universal_cognitive_benchmark_v4 import (
     CONDITIONS, Execution, Task, generate_tasks, run_suite,
 )
@@ -69,6 +70,11 @@ class UniversalV4LiveExecutor:
         self.persistence_root = Path(persistence_root)
         self.persistence_root.mkdir(parents=True, exist_ok=True)
         self.neutral_memory: dict[str, tuple[str, ...]] = {}
+
+    @staticmethod
+    def _matched_context_prefix(facts: tuple[str, ...]) -> str:
+        """Identical model-visible serialization for raw-history and neutral-store arms."""
+        return "Available prior context (verbatim):\n" + "\n".join(facts) + "\n\n"
 
     def _set_call_stage(self, stage: str) -> None:
         """Update optional telemetry stage without coupling the core to telemetry."""
@@ -188,18 +194,17 @@ class UniversalV4LiveExecutor:
         self._set_call_stage("feedback_exposure")
         feedback_event = "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False)
         self.adapter([{"role": "user", "content": feedback_event}])
-        transcript = "\n".join(
-            [*(f"Earlier user message: {item}" for item in task.setup),
-             f"Earlier host feedback: {feedback_event}"]
-        )
-        raw_prefix = "Prior conversation context (verbatim):\n" + transcript + "\n\n"
-        near_prefix = raw_prefix if condition == "raw_model" else ""
-        far_prefix = raw_prefix if condition == "raw_model" else ""
-        if condition == "raw_model_with_neutral_memory_control":
-            self.neutral_memory[task.task_id] = tuple(task.setup) + (feedback_event,)
-            facts = self.neutral_memory[task.task_id]
-            near_prefix = "External neutral memory (verbatim):\n" + "\n".join(facts) + "\n\n"
-            far_prefix = near_prefix
+        facts = tuple(task.setup) + (feedback_event,)
+        if condition == "raw_model":
+            self.neutral_memory.pop(task.task_id, None)
+        else:
+            self.neutral_memory[task.task_id] = facts
+        # Both non-BURHAN controls receive byte-identical context text. The only
+        # distinction is provenance: replayed conversation vs external store.
+        context_facts = facts if condition == "raw_model" else self.neutral_memory[task.task_id]
+        matched_prefix = self._matched_context_prefix(context_facts)
+        near_prefix = matched_prefix
+        far_prefix = matched_prefix
 
         self._set_call_stage("near_transfer")
         near = self.adapter([{"role": "user", "content": near_prefix + near_prompt}])
@@ -223,8 +228,11 @@ class UniversalV4LiveExecutor:
                     == str(task.evaluator_metadata["near_transfer_answer"]).casefold(),
                 "far_transfer_ok": str(far_text).strip().casefold()
                     == str(task.evaluator_metadata["far_transfer_answer"]).casefold(),
-                "feedback_memory": "verbatim_external_store"
-                    if condition == "raw_model_with_neutral_memory_control" else "none",
+                "feedback_memory": (
+                    "verbatim_external_store"
+                    if condition == "raw_model_with_neutral_memory_control"
+                    else "replayed_conversation_context"
+                ),
             },
         )
 
@@ -267,7 +275,7 @@ class UniversalV4LiveExecutor:
             ])
         return answer, tuple(events)
 
-    def execute(self, task: Task, condition: str, seed: int) -> Execution:
+    def _execute_impl(self, task: Task, condition: str, seed: int) -> Execution:
         if condition not in CONDITIONS:
             raise ValueError(f"unknown condition: {condition}")
 
@@ -338,29 +346,61 @@ class UniversalV4LiveExecutor:
             # in-context conversation history rather than pretending setup calls
             # create provider-side session memory.
             if task.setup:
-                prompt = (
-                    "Prior conversation context (verbatim):\n"
-                    + "\n".join(f"Earlier user message: {item}" for item in task.setup)
-                    + "\n\n" + prompt
-                )
+                prompt = self._matched_context_prefix(tuple(task.setup)) + prompt
         elif condition == "raw_model_with_neutral_memory_control":
             facts = self.neutral_memory.get(task.task_id, ())
             if facts:
-                prompt = (
-                    "External neutral memory (verbatim facts):\n"
-                    + "\n".join(facts) + "\n\n" + prompt
-                )
+                prompt = self._matched_context_prefix(facts) + prompt
 
         answer, events = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
             "condition": condition,
-            "memory_control": "verbatim_external_store"
-            if condition == "raw_model_with_neutral_memory_control" else "none",
+            "memory_control": (
+                "verbatim_external_store"
+                if condition == "raw_model_with_neutral_memory_control"
+                else "replayed_conversation_context"
+                if condition == "raw_model" else "burhan_persistent_runtime"
+            ),
             "goal_continuity_ok": (
                 answer.strip().casefold() == task.expected_answer.strip().casefold()
                 if task.dimension == "long_horizon_goal_continuity" else True
             ),
         })
+
+
+    def execute(self, task: Task, condition: str, seed: int) -> Execution:
+        telemetry = getattr(self.adapter, "adapter", None)
+        offset = telemetry.snapshot() if callable(getattr(telemetry, "snapshot", None)) else None
+        if callable(getattr(telemetry, "set_context", None)):
+            telemetry.set_context(
+                task_id=task.task_id,
+                family_id=task.family_id,
+                dimension=task.dimension,
+                condition=condition,
+                seed=seed,
+                stage="unclassified",
+            )
+        result = self._execute_impl(task, condition, seed)
+        if offset is None or not callable(getattr(telemetry, "summary_since", None)):
+            return result
+        metrics = telemetry.summary_since(offset)
+        return Execution(
+            answer=result.answer,
+            tool_events=result.tool_events,
+            valid_model_attempt=result.valid_model_attempt,
+            operational_error=result.operational_error,
+            metadata={
+                **result.metadata,
+                "telemetry": metrics,
+                "context_delivery": (
+                    "matched_verbatim_context_from_raw_history"
+                    if condition == "raw_model" else
+                    "matched_verbatim_context_from_external_neutral_store"
+                    if condition == "raw_model_with_neutral_memory_control" else
+                    "burhan_persistent_memory_runtime"
+                ),
+            },
+        )
 
 
 def main() -> int:
@@ -419,7 +459,8 @@ def main() -> int:
         args.base_url, args.model, api_key=api_key,
         temperature=0.0, max_tokens=args.max_output_tokens, max_retries=0,
     )
-    guarded = GuardedProvider(provider, args.max_requests, args.max_tokens, args.max_output_tokens)
+    telemetry = ProviderTelemetry(provider, requested_model=args.model)
+    guarded = GuardedProvider(telemetry, args.max_requests, args.max_tokens, args.max_output_tokens)
     with tempfile.TemporaryDirectory(prefix="burhan-universal-v4-live-") as temp:
         executor = UniversalV4LiveExecutor(guarded, temp)
         report = run_suite(executor, tasks, args.seed, args.repetitions)
@@ -438,6 +479,20 @@ def main() -> int:
             "reservation_estimate": "UTF-8 bytes divided by three plus configured output cap; conservative approximation, not provider billing usage",
         },
         "live_provider_calls": guarded.requests,
+        "call_telemetry": {
+            "calls_by_condition": {
+                condition: sum(1 for item in telemetry.records if item.get("condition") == condition)
+                for condition in CONDITIONS
+            },
+            "calls_by_stage": {
+                stage: sum(1 for item in telemetry.records if item.get("stage") == stage)
+                for stage in sorted({item.get("stage", "unclassified") for item in telemetry.records})
+            },
+            "estimated_prompt_tokens_total": sum(item["estimated_prompt_tokens"] for item in telemetry.records),
+            "provider_reported_usage_records": sum("provider_usage" in item for item in telemetry.records),
+            "returned_model_ids": sorted({item["returned_model"] for item in telemetry.records if item.get("returned_model")}),
+            "records": telemetry.records,
+        },
         "evidence_class": "live_model_evaluation",
         "qualification": "development_live_adapter_not_confirmatory_research",
         "provider_calls_authorized_by_cli_confirmation": True,
