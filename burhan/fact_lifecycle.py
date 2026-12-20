@@ -121,10 +121,10 @@ register_fact_schema(
 register_fact_schema(
     "synthetic", "reference",
     query_patterns=(
-        r"\\bsynthetic\\s+reference\\b",
+        r"\bsynthetic\s+reference\b",
     ),
     assertion_patterns=(
-        r"^remember\\s+(?:this\\s+)?synthetic\\s+reference\\s*[:=]\\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\\s*[.!?]?$",
+        r"^remember\s+(?:this\s+)?synthetic\s+reference\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
     ),
     max_value_length=64,
 )
