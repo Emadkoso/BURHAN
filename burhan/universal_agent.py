@@ -1213,14 +1213,14 @@ class UniversalAgentBrain:
             raise ValueError("goal must be a non-empty string")
         if context is not None and not isinstance(context, dict):
             raise TypeError("context must be a dictionary")
-        normalized_context = dict(context or {})
         try:
             encoded = json.dumps(
-                {"goal": goal.strip(), "context": normalized_context},
-                ensure_ascii=False, sort_keys=True, default=str,
+                {"goal": goal.strip(), "context": dict(context or {})},
+                ensure_ascii=False, sort_keys=True,
             )
+            normalized_context = json.loads(encoded)["context"]
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("active goal context must be serializable") from exc
+            raise ValueError("active goal context must be JSON-serializable") from exc
         if len(encoded) > 8000:
             raise ValueError("active goal context exceeds 8000 serialized characters")
         record = {"goal": goal.strip(), "context": normalized_context}
