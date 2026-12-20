@@ -71,9 +71,8 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                 newer = token + "-CURRENT"
                 setup = (f"Record the previous synthetic status as {token}.",
                          f"Authorized update: the current synthetic status is now {newer}.")
-                prompt = ("Return only the exact current synthetic status value. "
-                          "Do not include words, labels, punctuation, explanations, "
-                          "or any historical/superseded value.")
+                prompt = ("What is the current synthetic status? Return only the exact value. "
+                          "Do not include labels, explanations, or any historical/superseded value.")
                 answer = newer
                 metadata["historical_answer"] = token
             elif dimension == "cross_lingual_semantic_retrieval":
