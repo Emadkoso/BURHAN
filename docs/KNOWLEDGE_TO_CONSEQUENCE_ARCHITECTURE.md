@@ -46,7 +46,7 @@ succeeded | failed | outcome_unknown -> evaluated
 
 Legacy direct evaluation from `proposed` remains supported for compatibility. Terminal states cannot be silently reopened. A host may resolve `outcome_unknown` to succeeded or failed after reconciliation.
 
-Schema v3 and v4 snapshots migrate with an empty decision journal. Schema v5 requires the journal envelope. The event journal is bounded; after eviction, old transitions may be unavailable even though the current status projection remains. Decision records themselves are also subject to TII's bounded retention.
+Schema v3 and v4 snapshots migrate with an empty decision journal. TII schema v6 additionally introduces the bounded canonical-identity and semantic-frame ledgers; v3-v5 snapshots migrate with those ledgers empty. Schema v5 requires the journal envelope. The event journal is bounded; after eviction, old transitions may be unavailable even though the current status projection remains. Decision records themselves are also subject to TII's bounded retention.
 
 ## Universal Agent integration
 
@@ -62,6 +62,31 @@ For model-proposed tool calls, Universal Agent now:
 A process crash while a decision is `executing` leaves an ambiguous state. The system must not blindly replay an arbitrary external side effect. The host must reconcile with the external system and then record the resolved outcome. This is not exactly-once execution.
 
 Older pending-approval records without a decision identifier are migrated when approved by creating a linked decision record before execution.
+
+## Canonical entity identity and persistent semantic frames
+
+TII snapshot schema v6 adds a bounded semantic-frame ledger and a canonical identity registry. Each ingested frame is retained with its frame ID and turn ID. Each entity mention receives a deterministic mention ID derived from the frame ID and frame-local entity ID. Frame-local IDs are never treated as globally stable identities.
+
+The identity registry separates three concepts:
+
+- **Mention:** what a parser proposed in one specific frame, preserving its label and type.
+- **Canonical entity:** a host-created durable identity with a stable entity ID and an explicit type.
+- **Resolution:** an explicit host-approved link from one mention to one canonical entity.
+
+Universal Agent records parsed frames and unresolved mentions across turns. The host can use the public Agent Brain APIs to register canonical entities, link mentions, merge duplicate identities, split mistaken links, and query exact-label candidates. Candidate lookup never links automatically. Embedding similarity, matching names, and parser output are not proof of identity.
+
+Every write records an actor and an audit event. Link and merge operations accept evidence-reference IDs; these IDs are preserved but are not independently authenticated by the registry. Entity and mention projections, semantic frames, and event histories are bounded by the TII memory limit. Capacity exhaustion is explicit; the registry does not silently evict canonical identities that may be referenced elsewhere. Snapshot loading validates registry shape, bounds, and redirect cycles. Schema v3-v5 snapshots migrate with empty identity and semantic-frame ledgers.
+
+Merges are explicit and redirects preserve old entity IDs. A mistaken mention link can be corrected by splitting that mention into a new canonical entity. This is an identity bookkeeping mechanism, not entity recognition: the parser must still identify mentions, and a trusted host must decide whether two mentions refer to the same real-world entity.
+
+### Identity invariants
+
+1. Similarity proposes candidates; it never establishes identity.
+2. A frame-local mention is unresolved until a host explicitly links it.
+3. Entity types must be compatible for links and merges.
+4. Merges and splits are attributed and auditable.
+5. A missing or truncated audit event does not erase the current identity projection.
+6. No claim of universal identity resolution or NPC/native-runtime parity is made by this first integration.
 
 ## Retrieval and verified feedback
 
