@@ -708,17 +708,23 @@ class TIIEngine:
             "succeeded", "failed", "outcome_unknown", "rejected",
             "cancelled", "expired", "evaluated",
         }
-        if status not in allowed:
+        if not isinstance(status, str) or status not in allowed:
             raise ValueError("unsupported decision status")
+        if payload is not None and not isinstance(payload, dict):
+            raise TypeError("decision payload must be an object")
         body = dict(payload or {})
         try:
-            encoded = json.dumps(body, ensure_ascii=False, sort_keys=True, default=str)
+            encoded = json.dumps(
+                body, ensure_ascii=False, sort_keys=True, default=str, allow_nan=False,
+            )
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("decision payload must be JSON serializable") from exc
+            raise ValueError("decision payload must be finite JSON data") from exc
         if len(encoded) > 8192:
             raise ValueError("decision payload exceeds 8192 serialized characters")
         # Store the canonical JSON value, not caller-owned mutable objects.
         body = json.loads(encoded)
+        if evidence_refs is not None and not isinstance(evidence_refs, (list, tuple)):
+            raise TypeError("evidence_refs must be a list or tuple")
         refs = list(evidence_refs or [])
         if len(refs) > 64 or any(
             not isinstance(item, str) or not item.strip() or len(item) > 256
