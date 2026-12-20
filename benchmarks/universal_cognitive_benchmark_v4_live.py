@@ -70,6 +70,14 @@ class UniversalV4LiveExecutor:
         self.persistence_root.mkdir(parents=True, exist_ok=True)
         self.neutral_memory: dict[str, tuple[str, ...]] = {}
 
+    def _set_call_stage(self, stage: str) -> None:
+        """Update optional telemetry stage without coupling the core to telemetry."""
+        candidate = getattr(self.adapter, "adapter", None)
+        setter = getattr(candidate, "set_context", None)
+        context = getattr(candidate, "context", None)
+        if callable(setter) and isinstance(context, dict):
+            setter(**{**context, "stage": stage})
+
     @property
     def live_provider_calls(self) -> int:
         return self.adapter.requests
@@ -138,6 +146,7 @@ class UniversalV4LiveExecutor:
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
             for setup in task.setup:
+                self._set_call_stage("setup")
                 brain.run(setup)
             # The verifier is host-owned and deterministic: only the exact
             # preregistered evaluator payload can become a verified lesson.
@@ -150,11 +159,13 @@ class UniversalV4LiveExecutor:
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
+            self._set_call_stage("near_transfer")
             near = brain.run(near_prompt)
             brain = UniversalAgentBrain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
+            self._set_call_stage("far_transfer")
             far = brain.run(far_prompt)
             return Execution(
                 answer=str(far.get("response", "")).strip(),
@@ -170,7 +181,9 @@ class UniversalV4LiveExecutor:
 
         # Both non-BURHAN arms receive identical setup and evaluator feedback.
         for setup in task.setup:
+            self._set_call_stage("setup")
             self.adapter([{"role": "user", "content": setup}])
+        self._set_call_stage("feedback_exposure")
         feedback_event = "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False)
         self.adapter([{"role": "user", "content": feedback_event}])
         near_prefix = ""
@@ -180,7 +193,9 @@ class UniversalV4LiveExecutor:
             facts = self.neutral_memory[task.task_id]
             near_prefix = "External neutral memory (verbatim):\n" + "\n".join(facts) + "\n\n"
             far_prefix = near_prefix
+        self._set_call_stage("near_transfer")
         near = self.adapter([{"role": "user", "content": near_prefix + near_prompt}])
+        self._set_call_stage("far_transfer")
         far = self.adapter([{"role": "user", "content": far_prefix + far_prompt}])
 
         def response_text(raw: Any) -> str:
@@ -214,6 +229,7 @@ class UniversalV4LiveExecutor:
         ]
         events, answer = [], ""
         for step in range(3):
+            self._set_call_stage("scored_turn" if step == 0 else "tool_cycle")
             raw = self.adapter(messages)
             try:
                 parsed = json.loads(raw)
@@ -258,6 +274,7 @@ class UniversalV4LiveExecutor:
                 agent_id="universal-v4-live-agent", tools=tools, max_tool_calls=3,
             )
             for setup in task.setup:
+                self._set_call_stage("setup")
                 brain.run(setup)
             if task.dimension == "long_horizon_goal_continuity":
                 goal_state = brain.set_active_goal(
@@ -271,6 +288,7 @@ class UniversalV4LiveExecutor:
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-live-agent", tools=tools, max_tool_calls=3,
             )
+            self._set_call_stage("scored_agent_run")
             result = brain.run(task.prompt)
             events = tuple(
                 {"tool": event.get("tool"), "arguments": event.get("arguments")}
@@ -303,6 +321,7 @@ class UniversalV4LiveExecutor:
         # All arms receive the same setup interactions. Only the neutral arm
         # receives a verbatim external-memory record at the scored turn.
         for setup in task.setup:
+            self._set_call_stage("setup")
             self.adapter([{"role": "user", "content": setup}])
 
         prompt = task.prompt
