@@ -81,10 +81,20 @@ def normalize_text(text: str) -> str:
     if not isinstance(text, str):
         return ""
     value = unicodedata.normalize("NFKC", text)
-    value = "".join(
-        normalize_arabic(char) if _is_arabic_char(char) else char
-        for char in value
-    )
+    normalized_chars = []
+    for char in value:
+        if not _is_arabic_char(char):
+            normalized_chars.append(char)
+            continue
+        category = unicodedata.category(char)
+        if char == "\\u0640" or category in {"Mn", "Me"}:
+            continue
+        if char.isalpha() or char.isdigit():
+            normalized_chars.append(normalize_arabic(char))
+        else:
+            # Arabic punctuation must remain a token boundary in mixed text.
+            normalized_chars.append(" ")
+    value = "".join(normalized_chars)
     # Run English-safe cleanup after Arabic normalization; Unicode letters
     # remain intact, so mixed-language tokens are preserved.
     value = value.casefold().replace("’", "'").replace("‘", "'")
