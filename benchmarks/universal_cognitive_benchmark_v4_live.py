@@ -8,7 +8,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import tempfile
+import time
+from email.utils import parsedate_to_datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -19,16 +23,69 @@ from benchmarks.universal_cognitive_benchmark_v4 import (
 )
 
 
+def _unwrap_model_response(raw: Any) -> tuple[str, str, dict[str, Any] | None]:
+    """Unwrap plain or fenced JSON consistently while retaining the raw payload."""
+    raw_text = raw if isinstance(raw, str) else str(raw)
+    candidate = re.sub(r"^\\s*\\x60\\x60\\x60(?:json)?\\s*|\\s*\\x60\\x60\\x60\\s*$", "", raw_text, flags=re.IGNORECASE)
+    try:
+        parsed = json.loads(candidate)
+    except (TypeError, ValueError):
+        return raw_text.strip(), raw_text, None
+    if isinstance(parsed, dict) and "response" in parsed:
+        response = parsed.get("response")
+        return ("" if response is None else str(response)).strip(), raw_text, parsed
+    return raw_text.strip(), raw_text, parsed if isinstance(parsed, dict) else None
+
+
 class GuardedProvider:
-    """One budget guard shared by raw, neutral-memory and BURHAN conditions."""
+    """Budget guard plus bounded operational 429 retry; retries are not task failures."""
     def __init__(self, adapter: Any, max_requests: int, max_tokens: int,
-                 max_output_tokens: int) -> None:
+                 max_output_tokens: int, request_delay_seconds: float = 0.0,
+                 max_429_retries: int = 2) -> None:
+        if request_delay_seconds < 0 or max_429_retries < 0:
+            raise ValueError("request delay and retry count must be non-negative")
         self.adapter = adapter
         self.max_requests = max_requests
         self.max_tokens = max_tokens
         self.max_output_tokens = max_output_tokens
+        self.request_delay_seconds = request_delay_seconds
+        self.max_429_retries = max_429_retries
         self.requests = 0
         self.reserved_tokens = 0
+        self.operational_retries: list[dict[str, Any]] = []
+        self.last_raw_response: str | None = None
+        self._last_request_at: float | None = None
+
+    @property
+    def response_history(self):
+        return getattr(self.adapter, "response_history", [])
+
+    @staticmethod
+    def _status_code(exc: Exception) -> int | None:
+        response = getattr(exc, "response", None)
+        value = getattr(exc, "status_code", None) or getattr(response, "status_code", None)
+        try:
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _retry_after(exc: Exception) -> float | None:
+        response = getattr(exc, "response", None)
+        headers = getattr(response, "headers", None) or getattr(exc, "headers", None) or {}
+        value = headers.get("Retry-After") if hasattr(headers, "get") else None
+        if value is None:
+            return None
+        try:
+            return max(0.0, float(value))
+        except (TypeError, ValueError):
+            try:
+                target = parsedate_to_datetime(str(value))
+                if target.tzinfo is None:
+                    target = target.replace(tzinfo=timezone.utc)
+                return max(0.0, (target - datetime.now(timezone.utc)).total_seconds())
+            except (TypeError, ValueError, OverflowError):
+                return None
 
     @property
     def response_history(self):
@@ -41,9 +98,38 @@ class GuardedProvider:
             raise RuntimeError("hard live request budget exhausted before provider call")
         if self.reserved_tokens + reserve > self.max_tokens:
             raise RuntimeError("hard live token reservation budget exhausted before provider call")
-        self.requests += 1
+        if self.reserved_tokens + reserve > self.max_tokens:
+            raise RuntimeError("hard live token reservation budget exhausted before provider call")
         self.reserved_tokens += reserve
-        return self.adapter(messages)
+        retry_index = 0
+        while True:
+            if self.requests + 1 > self.max_requests:
+                raise RuntimeError("hard live request budget exhausted before provider attempt")
+            wait_seconds = self.request_delay_seconds
+            if self._last_request_at is not None and wait_seconds:
+                elapsed = time.monotonic() - self._last_request_at
+                if elapsed < wait_seconds:
+                    time.sleep(wait_seconds - elapsed)
+            self.requests += 1
+            self._last_request_at = time.monotonic()
+            try:
+                result = self.adapter(messages)
+                self.last_raw_response = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, default=str)
+                return result
+            except Exception as exc:
+                if self._status_code(exc) != 429 or retry_index >= self.max_429_retries:
+                    raise
+                retry_index += 1
+                retry_after = self._retry_after(exc)
+                delay = max(self.request_delay_seconds, retry_after or 0.0)
+                self.operational_retries.append({
+                    "status_code": 429, "retry_index": retry_index,
+                    "wait_seconds": round(delay, 3),
+                    "retry_after_header_seconds": round(retry_after, 3) if retry_after is not None else None,
+                    "classification": "operational_rate_limit_retry",
+                })
+                if delay > 0:
+                    time.sleep(delay)
 
 
 def estimate_live_budget(tasks: list[Task], repetitions: int = 1,
@@ -310,15 +396,12 @@ class UniversalV4LiveExecutor:
         for step in range(3):
             self._set_call_stage("scored_turn" if step == 0 else "tool_cycle")
             raw = self.adapter(messages)
-            try:
-                parsed = json.loads(raw)
-            except (TypeError, ValueError):
-                answer = str(raw)
+            answer_text, raw_text, parsed = _unwrap_model_response(raw)
+            self._last_raw_answer = raw_text
+            if not isinstance(parsed, dict) or "response" not in parsed:
+                answer = answer_text
                 break
-            if not isinstance(parsed, dict):
-                answer = str(raw)
-                break
-            answer = str(parsed.get("response", ""))
+            answer = answer_text
             call = parsed.get("tool_call")
             if not call:
                 break
@@ -404,6 +487,7 @@ class UniversalV4LiveExecutor:
                 tool_events=events,
                 metadata={
                     "condition": condition,
+                    "raw_answer": guarded_raw if (guarded_raw := getattr(self.adapter, "last_raw_response", None)) is not None else answer,
                     "model_calls": result.get("model_calls"),
                     "goal_continuity_ok": (
                         answer.casefold() == task.expected_answer.strip().casefold()
@@ -458,6 +542,7 @@ class UniversalV4LiveExecutor:
         answer, events, tool_attempts = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
             "condition": condition,
+            "raw_answer": getattr(self.adapter, "last_raw_response", None) or answer,
             "tool_attempts": tool_attempts,
             "memory_control": (
                 "verbatim_external_store"
@@ -526,6 +611,10 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=None,
                         help="Hard reserved-token cap; default is conservatively derived from the plan.")
     parser.add_argument("--max-output-tokens", type=int, default=256)
+    parser.add_argument("--request-delay-seconds", type=float, default=0.0,
+                        help="Minimum seconds between provider attempts (default: 0).")
+    parser.add_argument("--max-429-retries", type=int, default=2,
+                        help="Maximum operational HTTP 429 retries per provider call.")
     parser.add_argument(
         "--semantic-retrieval", choices=("off", "e5"), default="off",
         help="Enable optional multilingual E5 embeddings for BURHAN memory retrieval.",
@@ -548,6 +637,8 @@ def main() -> int:
         parser.error("per-dimension and repetitions must be positive")
     if args.max_output_tokens < 1:
         parser.error("max-output-tokens must be positive")
+    if args.request_delay_seconds < 0 or args.max_429_retries < 0:
+        parser.error("request-delay-seconds and max-429-retries must be non-negative")
 
     all_tasks = generate_tasks(args.seed, args.per_dimension)
     try:
@@ -588,7 +679,11 @@ def main() -> int:
         temperature=0.0, max_tokens=args.max_output_tokens, max_retries=0,
     )
     telemetry = ProviderTelemetry(provider, requested_model=args.model)
-    guarded = GuardedProvider(telemetry, args.max_requests, args.max_tokens, args.max_output_tokens)
+    guarded = GuardedProvider(
+        telemetry, args.max_requests, args.max_tokens, args.max_output_tokens,
+        request_delay_seconds=args.request_delay_seconds,
+        max_429_retries=args.max_429_retries,
+    )
     with tempfile.TemporaryDirectory(prefix="burhan-universal-v4-live-") as temp:
         executor = UniversalV4LiveExecutor(guarded, temp, embedding_fn=embedding_fn)
         report = run_suite(executor, tasks, args.seed, args.repetitions)
@@ -609,6 +704,12 @@ def main() -> int:
             "reservation_estimate": "UTF-8 bytes divided by three plus configured output cap; conservative approximation, not provider billing usage",
         },
         "live_provider_calls": guarded.requests,
+        "operational_retry_summary": {
+            "http_429_retries": len(guarded.operational_retries),
+            "events": guarded.operational_retries,
+            "request_delay_seconds": args.request_delay_seconds,
+            "max_429_retries_per_call": args.max_429_retries,
+        },
         "call_telemetry": {
             "calls_by_condition": {
                 condition: sum(1 for item in telemetry.records if item.get("condition") == condition)
