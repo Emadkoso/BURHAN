@@ -112,6 +112,11 @@ def normalize_language_tag(tag: str) -> str:
     parts = value.split("-")
     if any(not p or not p.isascii() or not p.isalnum() for p in parts):
         raise ValueError("invalid language tag subtag")
+    if parts[0].lower() == "x":
+        if len(parts) < 2 or any(not 1 <= len(p) <= 8 for p in parts[1:]):
+            raise ValueError("private-use tag requires one or more subtags")
+        return "-".join(["x"] + [p.lower() for p in parts[1:]])
+
     language = parts[0]
     if not language.isalpha() or not 2 <= len(language) <= 8:
         raise ValueError("invalid primary language subtag")
