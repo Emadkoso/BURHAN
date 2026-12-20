@@ -216,12 +216,9 @@ class EntityIdentityLedger:
         prior = mention.get("canonical_entity_id")
         if prior is not None and self._canonical_id(prior) != entity_id:
             raise ValueError("mention is already linked to a different identity")
+        # Homonyms are valid: duplicate labels may refer to different real entities.
+        # The caller selected an exact canonical ID, so never resolve by alias here.
         alias = mention["label"]
-        for other_id, other in self.state["entities"].items():
-            if other_id != entity_id and other.get("status") == "active" and alias.casefold() in {
-                str(value).casefold() for value in other.get("aliases", [])
-            }:
-                raise ValueError("alias collision; explicit identity review required")
         refs = list(evidence_refs or [])
         if len(refs) > 8 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
             raise ValueError("evidence_refs must contain at most 8 non-empty IDs")
