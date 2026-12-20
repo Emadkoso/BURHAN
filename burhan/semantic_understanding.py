@@ -268,6 +268,30 @@ class UniversalSemanticUnderstanding:
         return frame
 
 
+class SemanticContextResolver:
+    """Resolve only explicit, frame-declared context IDs; never guess coreference."""
+
+    def resolve(self, frame: SemanticFrame,
+                context: Mapping[str, Any]) -> Dict[str, Any]:
+        if not isinstance(frame, SemanticFrame):
+            raise TypeError("frame must be a SemanticFrame")
+        if not isinstance(context, Mapping):
+            raise TypeError("context must be a mapping")
+        resolved = {}
+        unresolved = []
+        for reference in frame.context_refs:
+            if reference in context:
+                resolved[reference] = context[reference]
+            else:
+                unresolved.append(reference)
+        return {
+            "resolved": resolved,
+            "unresolved": unresolved,
+            "complete": not unresolved,
+            "inferred_references": [],
+        }
+
+
 class CrossLingualSemanticBridge:
     """Embedding-based cross-lingual candidate retrieval with calibrated abstention.
 
@@ -323,5 +347,6 @@ class CrossLingualSemanticBridge:
 
 __all__ = [
     "CrossLingualSemanticBridge", "SemanticEntity", "SemanticFrame",
-    "SemanticIntent", "SemanticRelation", "UniversalSemanticUnderstanding",
+    "SemanticIntent", "SemanticRelation", "SemanticContextResolver",
+    "UniversalSemanticUnderstanding",
 ]
