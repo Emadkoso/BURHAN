@@ -1160,12 +1160,24 @@ class TIIEngine:
                 engine.semantic_frame_event_dropped = frame_dropped
                 entity_ids = set(identity_state["entities"])
                 for entity_id, entity in identity_state["entities"].items():
-                    if not isinstance(entity, dict) or entity.get("entity_id") != entity_id:
-                        raise ValueError
-                    if entity.get("status") not in {"active", "merged"}:
+                    if (
+                        not isinstance(entity, dict)
+                        or entity.get("entity_id") != entity_id
+                        or entity.get("status") not in {"active", "merged"}
+                        or not isinstance(entity.get("label"), str)
+                        or not entity["label"].strip()
+                        or not isinstance(entity.get("entity_type"), str)
+                        or not isinstance(entity.get("aliases"), list)
+                        or any(not isinstance(alias, str) or not alias.strip() for alias in entity["aliases"])
+                    ):
                         raise ValueError
                 for mention_id, mention in identity_state["mentions"].items():
-                    if not isinstance(mention, dict) or mention.get("mention_id") != mention_id:
+                    if (
+                        not isinstance(mention, dict)
+                        or mention.get("mention_id") != mention_id
+                        or not all(isinstance(mention.get(key), str) and mention[key].strip()
+                                   for key in ("frame_id", "turn_id", "local_entity_id", "label", "entity_type"))
+                    ):
                         raise ValueError
                     linked = mention.get("canonical_entity_id")
                     if linked is not None and linked not in entity_ids:
@@ -1173,7 +1185,10 @@ class TIIEngine:
                 for source_id, target_id in identity_state["redirects"].items():
                     if source_id not in entity_ids or target_id not in entity_ids or source_id == target_id:
                         raise ValueError
-                    if identity_state["entities"][source_id].get("status") != "merged":
+                    if (
+                        identity_state["entities"][source_id].get("status") != "merged"
+                        or identity_state["entities"][source_id].get("merged_into") != target_id
+                    ):
                         raise ValueError
                     seen_redirects = set()
                     current_id = source_id
@@ -1184,9 +1199,38 @@ class TIIEngine:
                         current_id = identity_state["redirects"][current_id]
                     if current_id not in entity_ids:
                         raise ValueError
-                for frame in frame_ledger:
-                    if not all(key in frame for key in ("frame_id", "turn_id", "frame", "mention_ids")):
+                event_ids = set()
+                for event in identity_events:
+                    if (
+                        not all(key in event for key in ("event_id", "event_type", "actor", "payload", "recorded_at"))
+                        or not isinstance(event["event_id"], str) or not event["event_id"].strip()
+                        or event["event_id"] in event_ids
+                        or event["event_type"] not in {
+                            "entity_registered", "mention_observed", "mention_linked",
+                            "entities_merged", "mention_split",
+                        }
+                        or not isinstance(event["actor"], str) or not event["actor"].strip()
+                        or not isinstance(event["payload"], dict)
+                        or isinstance(event["recorded_at"], bool)
+                        or not isinstance(event["recorded_at"], (int, float))
+                        or not math.isfinite(float(event["recorded_at"]))
+                        or event["recorded_at"] < 0
+                    ):
                         raise ValueError
+                    event_ids.add(event["event_id"])
+                frame_ids = set()
+                for frame in frame_ledger:
+                    if (
+                        not all(key in frame for key in ("frame_id", "turn_id", "frame", "mention_ids"))
+                        or not isinstance(frame["frame_id"], str) or not frame["frame_id"].strip()
+                        or frame["frame_id"] in frame_ids
+                        or not isinstance(frame["turn_id"], str) or not frame["turn_id"].strip()
+                        or not isinstance(frame["frame"], dict)
+                        or not isinstance(frame["mention_ids"], list)
+                        or any(mention_id not in identity_state["mentions"] for mention_id in frame["mention_ids"])
+                    ):
+                        raise ValueError
+                    frame_ids.add(frame["frame_id"])
             for record in data.get("evidence_memory", []):
                 for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"):
                     if key not in record:
