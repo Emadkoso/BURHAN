@@ -100,6 +100,14 @@ class EntityIdentityLedger:
         entities = payload.get("entities", [])
         if not isinstance(entities, list):
             raise ValueError("frame entities must be a list")
+        new_mention_count = sum(
+            1 for entity in entities
+            if isinstance(entity, Mapping)
+            and self._mention_id(frame_id, _text(entity.get("entity_id"), "entity.entity_id", 128))
+            not in self.state["mentions"]
+        )
+        if len(self.state["mentions"]) + new_mention_count > self.memory.memory_limit:
+            raise RuntimeError("canonical identity mention capacity reached")
         mention_ids = []
         for entity in entities:
             if not isinstance(entity, Mapping):
@@ -144,6 +152,8 @@ class EntityIdentityLedger:
             raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
         if identity in self.state["entities"] or identity in self.state["redirects"]:
             raise ValueError("entity_id already exists")
+        if len(self.state["entities"]) >= self.memory.memory_limit:
+            raise RuntimeError("canonical entity capacity reached")
         entity = {
             "entity_id": identity, "label": label, "entity_type": entity_type,
             "aliases": [label], "status": "active", "merged_into": None,
@@ -242,6 +252,8 @@ class EntityIdentityLedger:
         refs = list(evidence_refs or [])
         if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
             raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        if len(self.state["entities"]) >= self.memory.memory_limit:
+            raise RuntimeError("canonical entity capacity reached")
         new_id = "entity:" + uuid.uuid4().hex
         new_entity = {
             "entity_id": new_id, "label": mention["label"],
