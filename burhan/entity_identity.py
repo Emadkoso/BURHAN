@@ -74,7 +74,7 @@ class EntityIdentityLedger:
 
     @staticmethod
     def _mention_id(frame_id: str, local_entity_id: str) -> str:
-        raw = (frame_id + "\\0" + local_entity_id).encode("utf-8")
+        raw = (frame_id + chr(0) + local_entity_id).encode("utf-8")
         return "mention:" + hashlib.sha256(raw).hexdigest()
 
     def record_frame(self, frame: Mapping[str, Any], frame_id: str,
