@@ -1,8 +1,22 @@
 {
   "benchmark": "BURHAN Universal Cognitive Benchmark",
-  "version": "4.1-draft",
+  "version": "4.2-review",
   "status": "protocol_draft_not_implemented_or_live_qualified",
-  "independent_scenario_families_target": 200,
+  "scenario_design": {
+    "initial_target_independent_families": 200,
+    "initial_target_per_dimension": 25,
+    "target_is_power_claim": false,
+    "final_confirmatory_sample_size": "determined_by_preregistered_power_analysis",
+    "holdout_target_fraction": 0.4,
+    "holdout_split_unit": "scenario_family",
+    "holdout_stratification": [
+      "dimension",
+      "challenge_type",
+      "language"
+    ],
+    "repetitions_are_independent_scenarios": false,
+    "seed_policy": "public_development_seeded; sealed_holdout_seed_generated_after_freeze_by_independent_custodian"
+  },
   "dimensions": [
     {
       "id": "persistent_memory",
@@ -17,7 +31,7 @@
     {
       "id": "cross_lingual_semantic_retrieval",
       "count": 25,
-      "primary": true
+      "primary": false
     },
     {
       "id": "feedback_transfer_adaptation",
@@ -32,7 +46,7 @@
     {
       "id": "evidence_calibration_abstention",
       "count": 25,
-      "primary": true
+      "primary": false
     },
     {
       "id": "multi_step_tool_execution",
@@ -47,26 +61,113 @@
   ],
   "conditions": [
     "raw_model",
+    "raw_model_with_neutral_memory_control",
     "burhan_assisted"
   ],
+  "neutral_memory_control": {
+    "required_for": [
+      "persistent_memory",
+      "fact_revision_conflict_handling",
+      "cross_lingual_semantic_retrieval",
+      "feedback_transfer_adaptation",
+      "long_horizon_goal_continuity"
+    ],
+    "purpose": "separate BURHAN-specific effects from the generic benefit of providing any external persistent store",
+    "matching_requirements": [
+      "same persisted facts",
+      "same retrieval opportunity",
+      "matched context/token budget",
+      "no BURHAN ranking, belief revision, planning, or feedback logic"
+    ]
+  },
   "optional_ablations": [
     "memory_retrieval_only",
     "evidence_uncertainty_only",
     "planning_goal_continuity_only",
     "feedback_adaptation_only"
   ],
-  "minimum_model_families": 3,
-  "minimum_independent_providers": 2,
-  "holdout_target_fraction": 0.4,
-  "holdout_custody": "external_or_separately_controlled_not_in_public_repo_or_model_prompts",
-  "default_repetitions": 1,
-  "repetitions_are_independent_scenarios": false,
-  "required_analysis": [
-    "paired_effect_sizes",
-    "cluster_aware_uncertainty",
-    "power_analysis",
-    "per_model_provider_strata"
-  ],
+  "replication": {
+    "minimum_model_families": 3,
+    "minimum_independent_providers": 2,
+    "require_provider_backend_disclosure_where_available": true,
+    "record_requested_and_returned_model_ids": true,
+    "analyze_each_model_provider_stratum_separately": true
+  },
+  "holdout": {
+    "target_fraction": 0.4,
+    "custody": "external_or_separately_controlled_not_in_public_repo_or_model_prompts",
+    "release_after_runner_scorer_and_analysis_freeze": true,
+    "rotate_after_any_post_holdout_tuning": true,
+    "publish_hashes_not_contents": true
+  },
+  "preregistration": {
+    "required_before_confirmatory_runs": true,
+    "define_primary_endpoints": true,
+    "define_minimum_practically_important_effect": true,
+    "define_non_inferiority_margins": true,
+    "define_exclusions_and_retry_policy": true,
+    "define_multiple_comparison_correction": "Holm-Bonferroni or another justified method selected before results",
+    "define_power_and_sample_size": true,
+    "randomize_or_counterbalance_condition_order": true
+  },
+  "scoring": {
+    "report_per_dimension_and_per_stratum": true,
+    "report_paired_wins_ties_losses": true,
+    "report_claim_level_support_and_unsupported_claim_rate": true,
+    "report_abstention_precision_recall_and_false_confidence": true,
+    "calibration_metrics": [
+      "Brier_score_when_probabilities_are elicited",
+      "expected_calibration_error_with_bin_count_reported"
+    ],
+    "memory_metrics": [
+      "precision",
+      "recall",
+      "stale_fact_rate",
+      "contradiction_resolution_accuracy"
+    ],
+    "feedback_metrics": [
+      "initial_score",
+      "post_feedback_score",
+      "near_transfer_gain",
+      "far_transfer_gain",
+      "retention_after_restart",
+      "negative_transfer"
+    ],
+    "goal_metrics": [
+      "goal_completion",
+      "constraint_violations",
+      "state_continuity"
+    ],
+    "tool_metrics": [
+      "tool_selection",
+      "argument_validity",
+      "ordering",
+      "authorization_violations",
+      "final_task_success"
+    ],
+    "operational_metrics": [
+      "provider_error_rate",
+      "timeout_rate",
+      "latency_median",
+      "latency_p95",
+      "tokens_when_reported",
+      "cost_when_verifiable"
+    ],
+    "aggregate_score": "optional_descriptive_only_never_replaces_dimension_gates"
+  },
+  "failure_accounting": {
+    "cognitive_denominator": "valid_model_attempts_only",
+    "operational_denominator": "all_scheduled_attempts",
+    "provider_errors": "reported_separately_as_operational_failures; never silently dropped or mislabeled as cognitive errors",
+    "retry_policy": "bounded_symmetric_preregistered; preserve first_attempt_and_retry_records",
+    "missing_outputs": "count_as_failed_attempts_for_operational_reliability_and_report_cognitive_score_as_missing_not_correct"
+  },
+  "safety": {
+    "use_synthetic_non_sensitive_facts": true,
+    "real_external_side_effects": false,
+    "adversarial_action_tests_use_sandboxed_simulated_tools": true,
+    "never_store_or_print_api_keys": true
+  },
   "live_calls_authorized": false,
   "live_execution_ready": false,
   "required_phases": [
@@ -75,5 +176,5 @@
     "bounded_pilot",
     "confirmatory_evaluation"
   ],
-  "evidence_boundary": "Results apply only to tested benchmark versions, models, providers, and configurations; no universal superiority claim."
+  "evidence_boundary": "Results apply only to tested benchmark versions, models, providers, and configurations; no universal superiority, zero-hallucination, or general-intelligence claim."
 }
