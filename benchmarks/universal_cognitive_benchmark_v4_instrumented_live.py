@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from burhan import OpenAICompatibleChatAdapter
-from benchmarks.universal_cognitive_benchmark_v4 import Execution, generate_tasks, run_suite
+from benchmarks.universal_cognitive_benchmark_v4 import DIMENSIONS, Execution, generate_tasks, run_suite
 from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
 )
@@ -65,6 +65,10 @@ def main() -> int:
     parser.add_argument("--api-key-env", default="OPENAI_API_KEY")
     parser.add_argument("--seed", type=int, default=20261218)
     parser.add_argument("--per-dimension", type=int, default=1)
+    parser.add_argument(
+        "--dimensions", nargs="+", choices=DIMENSIONS, default=None,
+        help="Optional subset of dimensions. Use one dimension for a bounded pilot.",
+    )
     parser.add_argument("--repetitions", type=int, default=1)
     parser.add_argument("--max-requests", type=int, default=None)
     parser.add_argument("--max-tokens", type=int, default=None)
@@ -83,6 +87,11 @@ def main() -> int:
         parser.error("per-dimension, repetitions, and max-output-tokens must be positive")
 
     tasks = generate_tasks(args.seed, args.per_dimension)
+    if args.dimensions:
+        selected = set(args.dimensions)
+        tasks = [task for task in tasks if task.dimension in selected]
+    if not tasks:
+        parser.error("dimension selection produced no tasks; no provider calls")
     request_ceiling, token_ceiling = estimate_live_budget(
         tasks, args.repetitions, args.max_output_tokens
     )
@@ -112,6 +121,7 @@ def main() -> int:
     report.update({
         "evaluation_mode": "live_provider_instrumented",
         "requested_model": args.model,
+        "selected_dimensions": sorted({task.dimension for task in tasks}),
         "base_url": args.base_url,
         "provider_returned_models": sorted({
             call["returned_model"] for call in all_calls if call.get("returned_model")
