@@ -280,6 +280,14 @@ class TIIEngine:
         for key in ("entity", "slot", "fact_key", "source", "evidence_level", "turn_id"):
             if not isinstance(event.get(key), str) or not event[key].strip():
                 raise ValueError("fact event %s must be non-empty text" % key)
+        for key, limit in (("entity", 128), ("slot", 128), ("fact_key", 260),
+                           ("source", 128), ("evidence_level", 128), ("turn_id", 256)):
+            if len(event[key]) > limit:
+                raise ValueError("fact event %s exceeds its length limit" % key)
+        if event["source"] not in {
+            "user_input", "user_saved_memory", "host_verified_feedback", "verified_tool"
+        }:
+            raise ValueError("untrusted source cannot be promoted to a canonical fact")
         confidence = finite_float(event.get("confidence"), "fact confidence")
         if not 0.0 <= confidence <= 1.0:
             raise ValueError("fact confidence must be between 0 and 1")
