@@ -65,6 +65,7 @@ def test_bcp47_tag_normalization_handles_language_script_region_and_extensions()
     assert normalize_language_tag("sr-Latn-RS") == "sr-Latn-RS"
     assert normalize_language_tag("en-US-u-ca-gregory") == "en-US-u-ca-gregory"
     assert normalize_language_tag("de-CH-x-phonebk") == "de-CH-x-phonebk"
+    assert normalize_language_tag("x-private-variant") == "x-private-variant"
 
 
 def test_bcp47_tag_validation_rejects_malformed_and_duplicate_subtags():
