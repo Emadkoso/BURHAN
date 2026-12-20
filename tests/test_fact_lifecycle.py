@@ -390,6 +390,36 @@ def test_fact_schema_registry_supports_new_fields_without_lifecycle_branches():
         FACT_SCHEMA.pop("project::project_name", None)
 
 
+def test_synthetic_status_schema_extracts_revision_and_routes_equivalent_queries():
+    from burhan.fact_lifecycle import extract_fact_query, extract_user_fact
+
+    previous = "OLD-STATUS-42"
+    current = "NEW-STATUS-84"
+    first = extract_user_fact(
+        f"Record the previous synthetic status as {previous}."
+    )
+    assert first == {
+        "entity": "synthetic", "slot": "status",
+        "key": "synthetic::status", "value": previous, "kind": "assertion",
+    }
+
+    revised = extract_user_fact(
+        f"Authorized update: the current synthetic status is now {current}.",
+        {"synthetic::status": {"value": previous}},
+    )
+    assert revised == {
+        "entity": "synthetic", "slot": "status",
+        "key": "synthetic::status", "value": current, "kind": "correction",
+    }
+
+    for query in (
+        "What is the current synthetic status?",
+        "What is the current synthetic status? Return only the exact value. "
+        "Do not include labels, explanations, or any historical/superseded value.",
+    ):
+        assert extract_fact_query(query) == ("synthetic", "status")
+
+
 def test_archive_date_query_is_schema_recognized_but_not_confused_with_code():
     from burhan.fact_lifecycle import extract_fact_query
 
