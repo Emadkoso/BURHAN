@@ -178,3 +178,44 @@ def test_conflict_created_by_inference_is_reported_and_withheld():
     assert len(result["conflicts"]) == 1
     assert result["facts"] == []
     assert result["conflicts"][0]["status"] == "unresolved_conflict"
+
+
+
+def test_agent_can_include_auditable_reasoning_without_granting_authority():
+    import json
+    from burhan import UniversalAgentBrain
+    from burhan.semantic_understanding import UniversalSemanticUnderstanding
+
+    captured = {}
+    parser = lambda text, **kwargs: {
+        "entities": [
+            {"entity_id": "a", "label": "Alice"},
+            {"entity_id": "b", "label": "Book"},
+        ],
+        "relations": [{
+            "relation_id": "r1", "subject_id": "a", "predicate": "owns",
+            "object_id": "b", "polarity": "positive", "modality": "asserted",
+            "confidence": 0.9, "evidence": ["explicit user statement"],
+        }],
+        "confidence": 0.9,
+    }
+    reasoner = SemanticReasoner([rule(
+        "ownership-to-possession",
+        [atom("$x", "owns", "$y")],
+        atom("$x", "possesses", "$y"),
+    )])
+
+    def model(messages):
+        captured.update(json.loads(messages[-1]["content"]))
+        return '{"response":"recorded","tool_call":null}'
+
+    brain = UniversalAgentBrain(
+        model,
+        semantic_understanding=UniversalSemanticUnderstanding(parser),
+        semantic_reasoner=reasoner,
+    )
+    result = brain.run("Alice owns a book.")
+    assert result["semantic_reasoning"]["inferred_fact_count"] == 1
+    assert captured["semantic_reasoning_untrusted_data"]["inferred_fact_count"] == 1
+    assert "not authorization" in brain.system_prompt
+    assert result["semantic_reasoning_error"] is None
