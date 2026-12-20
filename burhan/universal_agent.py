@@ -1207,8 +1207,10 @@ class UniversalAgentBrain:
 
     def set_active_goal(
         self, goal: str, context: Optional[Dict[str, Any]] = None,
+        principal_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Persist a host-declared long-horizon goal separately from the current turn."""
+        self._authorize(principal_id, "set_active_goal")
         if not isinstance(goal, str) or not goal.strip():
             raise ValueError("goal must be a non-empty string")
         if context is not None and not isinstance(context, dict):
@@ -1235,8 +1237,11 @@ class UniversalAgentBrain:
                 self._persist()
         return {"status": "recorded", "active_goal": record}
 
-    def clear_active_goal(self) -> Dict[str, Any]:
+    def clear_active_goal(
+        self, principal_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
         """Clear the host-declared long-horizon goal without altering conversation memory."""
+        self._authorize(principal_id, "clear_active_goal")
         with self._state_lock:
             if self._file_lock:
                 with self._file_lock:
