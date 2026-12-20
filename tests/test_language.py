@@ -35,3 +35,42 @@ def test_language_detection_distinguishes_arabic_english_mixed_and_undetermined(
     assert detect_language("What is the cat's name?") == "en"
     assert detect_language("ما اسم قطتي Mishmish") == "mixed"
     assert detect_language("123 !!!") == "und"
+
+
+def test_script_detection_covers_multiple_writing_systems_without_claiming_language():
+    from burhan.language import detect_scripts
+
+    assert detect_scripts("Hello مرحبا") == ["Latin", "Arabic"]
+    assert detect_scripts("Привет") == ["Cyrillic"]
+    assert detect_scripts("你好") == ["Han"]
+    assert detect_scripts("こんにちは") == ["Hiragana"]
+    assert detect_scripts("カタカナ") == ["Katakana"]
+    assert detect_scripts("안녕하세요") == ["Hangul"]
+    assert detect_scripts("नमस्ते") == ["Devanagari"]
+    assert detect_scripts("שלום") == ["Hebrew"]
+    assert detect_scripts("สวัสดี") == ["Thai"]
+
+
+def test_language_hint_does_not_mislabel_every_latin_language_as_english():
+    assert detect_language("What is the answer?") == "en"
+    assert detect_language("¿Cómo estás?") == "und"
+    assert detect_language("123 !!!") == "und"
+
+
+def test_bcp47_tag_normalization_handles_language_script_region_and_extensions():
+    from burhan.language import normalize_language_tag
+
+    assert normalize_language_tag("zh_hant_tw") == "zh-Hant-TW"
+    assert normalize_language_tag("EN-us") == "en-US"
+    assert normalize_language_tag("sr-Latn-RS") == "sr-Latn-RS"
+    assert normalize_language_tag("en-US-u-ca-gregory") == "en-US-u-ca-gregory"
+    assert normalize_language_tag("de-CH-x-phonebk") == "de-CH-x-phonebk"
+
+
+def test_bcp47_tag_validation_rejects_malformed_and_duplicate_subtags():
+    import pytest
+    from burhan.language import normalize_language_tag
+
+    for invalid in ("", "e", "en--US", "en-US-u", "en-abcde-abcde", "en-a-foo-a-bar"):
+        with pytest.raises(ValueError):
+            normalize_language_tag(invalid)
