@@ -329,11 +329,28 @@ class TIIEngine:
         stored["recorded_at"] = recorded_at
         stored["valid_from"] = valid_from
         stored["valid_until"] = valid_until
-        for existing in self.fact_ledger:
-            if existing.get("event_id") == event_id:
-                if existing != stored:
-                    raise ValueError("fact event ID collision")
-                return dict(existing)
+        prior = next(
+            (item for item in self.fact_ledger if item.get("event_id") == event_id),
+            None,
+        )
+        supplied_sequence = event.get("recorded_sequence")
+        if supplied_sequence is None and prior is not None:
+            stored["recorded_sequence"] = prior.get("recorded_sequence")
+        elif supplied_sequence is None:
+            stored["recorded_sequence"] = self.next_sequence()
+        else:
+            if (
+                isinstance(supplied_sequence, bool)
+                or not isinstance(supplied_sequence, int)
+                or supplied_sequence < 1
+            ):
+                raise ValueError("fact recorded_sequence must be a positive integer")
+            stored["recorded_sequence"] = supplied_sequence
+            self.current_sequence = max(self.current_sequence, supplied_sequence)
+        if prior is not None:
+            if prior != stored:
+                raise ValueError("fact event ID collision")
+            return dict(prior)
         if len(self.fact_ledger) >= self.memory_limit:
             self.fact_ledger.popleft()
             self.fact_ledger_dropped += 1
