@@ -1457,7 +1457,34 @@ class UniversalAgentBrain:
                 raise ValueError("stored tool arguments are invalid")
             decision_id = pending.get("decision_id")
             if not isinstance(decision_id, str):
-                raise ValueError("pending approval is missing its decision record")
+                # Backward-compatible recovery for approvals created by older
+                # snapshots before decision journaling existed.
+                legacy_arguments = pending.get("arguments", {})
+                if not isinstance(legacy_arguments, dict):
+                    legacy_arguments = {}
+                decision = self.memory.make_decision(
+                    goal="Legacy pending tool approval",
+                    alternatives=[{
+                        "tool": str(pending.get("tool", "")),
+                        "arguments": legacy_arguments,
+                    }],
+                    chosen_option=str(pending.get("tool", "")),
+                    reasons=["Migrated pending approval; human authorization is still required."],
+                    constraints={"approval_required": True},
+                    assumptions={"originated_before_decision_journal": True},
+                    risks={"external_side_effects_possible": True},
+                    reversible=False,
+                )
+                decision_id = decision.decision_id
+                pending["decision_id"] = decision_id
+                self.memory.record_decision_event(
+                    decision_id, "proposed", actor="legacy_approval_migration",
+                    payload={"tool": str(pending.get("tool", ""))},
+                )
+                self.memory.record_decision_event(
+                    decision_id, "awaiting_approval", actor="legacy_approval_migration",
+                    payload={"approval_id": approval_id},
+                )
             self.memory.record_decision_event(
                 decision_id, "authorized", actor="human_approval",
                 payload={"approval_id": approval_id, "tool": tool.name},
