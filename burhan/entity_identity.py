@@ -230,6 +230,34 @@ class EntityIdentityLedger:
         }, actor)
         return {"source_id": source_id, "canonical_entity_id": target_id, "event_id": event["event_id"]}
 
+    def split_mention(self, mention_id: str, *, actor: str,
+                      evidence_refs: Optional[Iterable[str]] = None) -> Dict[str, Any]:
+        """Separate one previously linked mention into a new canonical identity."""
+        mention_id = _text(mention_id, "mention_id", 256)
+        actor = _text(actor, "actor", 128)
+        mention = self.state["mentions"].get(mention_id)
+        if mention is None or mention.get("canonical_entity_id") is None:
+            raise ValueError("only a resolved mention can be split")
+        old_id = self._canonical_id(mention["canonical_entity_id"])
+        refs = list(evidence_refs or [])
+        if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
+            raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        new_id = "entity:" + uuid.uuid4().hex
+        new_entity = {
+            "entity_id": new_id, "label": mention["label"],
+            "entity_type": mention["entity_type"], "aliases": [mention["label"]],
+            "status": "active", "merged_into": None, "created_at": time.time(),
+            "created_by": actor, "evidence_refs": refs,
+        }
+        self.state["entities"][new_id] = new_entity
+        mention["canonical_entity_id"] = new_id
+        event = self._event("mention_split", {
+            "mention_id": mention_id, "previous_entity_id": old_id,
+            "new_entity_id": new_id, "evidence_refs": refs,
+        }, actor)
+        return {"mention_id": mention_id, "previous_entity_id": old_id,
+                "canonical_entity_id": new_id, "event_id": event["event_id"]}
+
     def resolve_mention(self, mention_id: str) -> Dict[str, Any]:
         mention_id = _text(mention_id, "mention_id", 256)
         mention = self.state["mentions"].get(mention_id)
