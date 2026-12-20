@@ -40,9 +40,9 @@ NPC Brain, Universal Agent Brain, and Universal Embodied Adapter remain separate
 
 ### P2 — Reasoner validation and proof aggregation had audit gaps
 
-An already-constructed `InferenceRule` object could bypass mapping-based validation. When different rules derived the same conclusion in one pass, the additions map could overwrite one proof path with another.
+An already-constructed `InferenceRule` object could bypass mapping-based validation. When different rules derived the same conclusion in one pass, the additions map could overwrite one proof path with another. The max-facts check also occurred after insertion and could exceed the configured limit by one fact.
 
-**Addressed in this change:** direct rule objects are normalized through the same validation path; duplicate conclusions merge distinct proof paths, source IDs, and evidence, with a bounded maximum of 32 retained derivation records per fact.
+**Addressed in this change:** direct rule objects are normalized through the same validation path; duplicate conclusions merge distinct proof paths, source IDs, and evidence, with a bounded maximum of 32 retained derivation records per fact; and the max-facts budget is checked before insertion.
 
 ### P2 — Confidence and source trust must remain calibrated externally
 
