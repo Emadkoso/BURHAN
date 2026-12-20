@@ -26,6 +26,7 @@ from burhan.semantic_understanding import (
     SemanticFrame, SemanticIntent, SemanticRelation,
     UniversalSemanticUnderstanding,
 )
+from burhan.semantic_reasoning import InferenceRule, RuleAtom, SemanticReasoner
 from burhan.self_model import SelfModel
 from burhan.types import (
     ActionType, BeliefCell, BudgetConfig, CellPerception, Coord, NPCCommand,
@@ -69,4 +70,5 @@ __all__ = [
     "MetaIntervention", "ToolRegistry", "ActionType", "BeliefCell", "BudgetConfig",
     "CellPerception", "Coord", "NPCCommand", "OverlayType", "SignClaim",
     "SourceTrust", "SourceType", "TileType", "WorldObservation",
+    "InferenceRule", "RuleAtom", "SemanticReasoner",
 ]
