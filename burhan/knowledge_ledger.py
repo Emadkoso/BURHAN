@@ -112,13 +112,16 @@ class TemporalKnowledgeLedger:
         if len(applicable) > 1:
             return {
                 "status": "conflict", "entity": entity, "slot": slot,
-                "facts": applicable, "as_of": valid_time, "known_at": known_at, "known_sequence": known_sequence,
+                "facts": applicable, "as_of": valid_time, "known_at": known_at,
+                "known_sequence": known_sequence,
+                "history_may_be_truncated": self.memory.fact_ledger_dropped > 0,
             }
         if not applicable:
             return {
                 "status": "unknown", "entity": entity, "slot": slot,
                 "fact": None, "as_of": valid_time, "known_at": known_at,
                 "known_sequence": known_sequence,
+                "history_may_be_truncated": self.memory.fact_ledger_dropped > 0,
             }
         selected = applicable[0]
         superseded_history = []
@@ -141,6 +144,7 @@ class TemporalKnowledgeLedger:
             "status": "found", "entity": entity, "slot": slot,
             "fact": dict(selected), "history": superseded_history,
             "as_of": valid_time, "known_at": known_at, "known_sequence": known_sequence,
+            "history_may_be_truncated": self.memory.fact_ledger_dropped > 0,
         }
 
     def current(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
