@@ -23,6 +23,8 @@ def test_english_normalization_handles_case_unicode_punctuation_and_spacing():
 
 def test_mixed_normalization_preserves_both_scripts_and_shared_tokens():
     assert normalize_text("إِسْمُ القِطَّة — CAT’s name!") == "اسم القطة cat's name"
+    assert normalize_text("مرحبا،كيف حالك؟") == "مرحبا كيف حالك"
+    assert normalize_text("الرقم ١٢٣ — ID 45") == "الرقم 123 id 45"
     assert tokenize("شو اسم قطتي؟ My cat's name") == [
         "شو", "اسم", "قطتي", "my", "cat's", "name"
     ]
