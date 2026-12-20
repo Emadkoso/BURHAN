@@ -54,6 +54,11 @@ class EntityIdentityLedger:
             memory.semantic_frame_ledger = deque(maxlen=memory.memory_limit)
         if not hasattr(memory, "semantic_frame_event_dropped"):
             memory.semantic_frame_event_dropped = 0
+        if not hasattr(memory, "semantic_frame_ledger_bytes"):
+            memory.semantic_frame_ledger_bytes = sum(
+                len(json.dumps(item, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8"))
+                for item in memory.semantic_frame_ledger
+            )
         self.memory = memory
 
     @property
@@ -68,7 +73,7 @@ class EntityIdentityLedger:
             "payload": dict(payload),
             "recorded_at": time.time(),
         }
-        _json_size(event, 8192)
+        _json_size(event, 4096)
         events = self.memory.entity_identity_events
         if len(events) >= self.memory.memory_limit:
             self.memory.entity_identity_event_dropped += 1
@@ -144,15 +149,16 @@ class EntityIdentityLedger:
         if record_size > MAX_SEMANTIC_FRAME_LEDGER_BYTES:
             raise ValueError("semantic frame exceeds ledger byte budget")
         if len(frames) >= self.memory.memory_limit:
+            removed = frames.popleft()
+            self.memory.semantic_frame_ledger_bytes -= len(json.dumps(
+                removed, ensure_ascii=False, sort_keys=True, allow_nan=False
+            ).encode("utf-8"))
             self.memory.semantic_frame_event_dropped += 1
         frames.append(record)
-        total_size = sum(
-            len(json.dumps(item, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8"))
-            for item in frames
-        )
-        while frames and total_size > MAX_SEMANTIC_FRAME_LEDGER_BYTES:
+        self.memory.semantic_frame_ledger_bytes += record_size
+        while frames and self.memory.semantic_frame_ledger_bytes > MAX_SEMANTIC_FRAME_LEDGER_BYTES:
             removed = frames.popleft()
-            total_size -= len(json.dumps(
+            self.memory.semantic_frame_ledger_bytes -= len(json.dumps(
                 removed, ensure_ascii=False, sort_keys=True, allow_nan=False
             ).encode("utf-8"))
             self.memory.semantic_frame_event_dropped += 1
@@ -166,8 +172,8 @@ class EntityIdentityLedger:
         actor = _text(actor, "actor", 128)
         identity = _text(entity_id, "entity_id", 128) if entity_id else "entity:" + uuid.uuid4().hex
         refs = list(evidence_refs or [])
-        if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
-            raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        if len(refs) > 8 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
+            raise ValueError("evidence_refs must contain at most 8 non-empty IDs")
         if identity in self.state["entities"] or identity in self.state["redirects"]:
             raise ValueError("entity_id already exists")
         if len(self.state["entities"]) >= self.memory.memory_limit:
