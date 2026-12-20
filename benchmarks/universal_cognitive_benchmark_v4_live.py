@@ -252,10 +252,18 @@ class UniversalV4LiveExecutor:
                 for event in result.get("tool_events", [])
                 if isinstance(event, dict) and event.get("status", "success") == "success"
             )
+            answer = str(result.get("response", "")).strip()
             return Execution(
-                answer=str(result.get("response", "")),
+                answer=answer,
                 tool_events=events,
-                metadata={"condition": condition, "model_calls": result.get("model_calls")},
+                metadata={
+                    "condition": condition,
+                    "model_calls": result.get("model_calls"),
+                    "goal_continuity_ok": (
+                        answer.casefold() == task.expected_answer.strip().casefold()
+                        if task.dimension == "long_horizon_goal_continuity" else True
+                    ),
+                },
             )
 
         if condition == "raw_model_with_neutral_memory_control":
@@ -281,6 +289,10 @@ class UniversalV4LiveExecutor:
             "condition": condition,
             "memory_control": "verbatim_external_store"
             if condition == "raw_model_with_neutral_memory_control" else "none",
+            "goal_continuity_ok": (
+                answer.strip().casefold() == task.expected_answer.strip().casefold()
+                if task.dimension == "long_horizon_goal_continuity" else True
+            ),
         })
 
 
