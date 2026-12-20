@@ -26,7 +26,7 @@
     {
       "id": "fact_revision_conflict_handling",
       "count": 25,
-      "primary": true
+      "primary": false
     },
     {
       "id": "cross_lingual_semantic_retrieval",
