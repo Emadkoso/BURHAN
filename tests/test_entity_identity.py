@@ -186,3 +186,19 @@ def test_homonymous_entities_remain_distinct_and_host_can_select_exact_identity(
     ledger.link_mention(mention_id, second["entity_id"], actor="host")
     assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == second["entity_id"]
     assert ledger.resolve_mention(mention_id)["canonical_entity_id"] != first["entity_id"]
+
+def test_reingestion_after_frame_history_eviction_preserves_existing_identity_link():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = EntityIdentityLedger(memory)
+    entity = ledger.register_entity("Mishmish", "animal", actor="host")
+    first = ledger.record_frame(_frame(), "frame:stable", "turn:1")
+    mention_id = first["mention_ids"][0]
+    ledger.link_mention(mention_id, entity["entity_id"], actor="host")
+
+    # Simulate bounded frame-history eviction while the durable mention projection remains.
+    memory.semantic_frame_ledger.clear()
+    memory.semantic_frame_ledger_bytes = 0
+    replay = ledger.record_frame(_frame(), "frame:stable", "turn:1")
+
+    assert replay["idempotent"] is True
+    assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == entity["entity_id"]
