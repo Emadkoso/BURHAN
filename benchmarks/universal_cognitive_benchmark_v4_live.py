@@ -135,8 +135,11 @@ def estimate_live_budget(tasks: list[Task], repetitions: int = 1,
         if task.dimension == "feedback_transfer_adaptation":
             calls_per_arm += 2  # near/far transfer turns after verified feedback
         request_ceiling += calls_per_arm * len(CONDITIONS) * repetitions
-    # Reserve against a bounded 128k-character context envelope for every call.
-    token_ceiling = request_ceiling * (((128000 + 2) // 3) + max_output_tokens)
+    # Preflight reserves the configured output cap for every planned logical call.
+    # Prompt/input tokens are variable and are enforced cumulatively at runtime by
+    # GuardedProvider using the actual serialized messages; a fixed 128k context
+    # envelope here grossly over-reserves small, narrowly scoped benchmark plans.
+    token_ceiling = request_ceiling * max_output_tokens
     return request_ceiling, token_ceiling
 
 
