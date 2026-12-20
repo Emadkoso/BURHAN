@@ -32,8 +32,6 @@ def test_fact_ledger_separates_valid_time_from_knowledge_time():
         source="user_input", evidence_level="user_reported", confidence=0.9,
         valid_from=start,
     )
-    first_known_at = first["event"]["recorded_at"]
-
     second = ledger.record(
         "project", "status", "approved", "turn:2",
         source="user_input", evidence_level="user_reported", confidence=0.9,
