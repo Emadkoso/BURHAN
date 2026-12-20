@@ -295,7 +295,7 @@ def test_ticks_per_game_day_is_required_and_positive():
             TIIEngine(ticks_per_game_day=invalid)
 
 
-def test_schema_v3_persists_logical_ticks_and_independent_sequences():
+def test_schema_v5_persists_logical_ticks_and_independent_sequences():
     engine = TIIEngine(ticks_per_game_day=100)
     engine.advance_tick()
     first = engine.observe("fact", {"value": 1})
@@ -306,7 +306,7 @@ def test_schema_v3_persists_logical_ticks_and_independent_sequences():
     assert first.updated_tick == 2
     assert first.updated_sequence > first_created_sequence
     snapshot = engine.to_dict()
-    assert snapshot["schema_version"] == 3
+    assert snapshot["schema_version"] == 5
     assert snapshot["current_tick"] == 2
     restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
     assert restored.current_tick == 2
@@ -368,7 +368,7 @@ def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
         NPCBrain.from_dict({"state_version": 4})
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
-        TIIEngine.from_dict({"schema_version": 4})
+        TIIEngine.from_dict({"schema_version": 6})
 
 
 def test_schema_v3_rejects_missing_required_envelope_fields():
@@ -403,3 +403,107 @@ def test_creation_and_update_sequences_are_distinct_and_persisted():
     restored = TIIEngine.from_dict(json.loads(json.dumps(engine.to_dict())))
     assert restored.procedural_memory["routine"]["created_sequence"] == created_sequence
     assert restored.procedural_memory["routine"]["updated_sequence"] == procedure["updated_sequence"]
+
+
+
+def test_schema_v3_snapshot_migrates_with_empty_durable_fact_ledger():
+    engine = TIIEngine(ticks_per_game_day=24)
+    snapshot = engine.to_dict()
+    snapshot["schema_version"] = 3
+    snapshot.pop("fact_ledger", None)
+    snapshot.pop("fact_ledger_dropped", None)
+    snapshot.pop("decision_events", None)
+    snapshot.pop("decision_event_dropped", None)
+    snapshot.pop("decision_status", None)
+
+    restored = TIIEngine.from_dict(snapshot)
+    assert not restored.fact_ledger
+    assert restored.fact_ledger_dropped == 0
+    assert not restored.decision_events
+    assert restored.decision_event_dropped == 0
+    assert not restored.decision_status
+
+
+def test_fact_ledger_events_are_validated_and_idempotent():
+    engine = TIIEngine(ticks_per_game_day=24)
+    event = {
+        "event_id": "event-1", "event_type": "assertion",
+        "entity": "project", "slot": "name", "fact_key": "project::name",
+        "value": "BURHAN", "source": "user_input",
+        "evidence_level": "user_reported", "confidence": 0.9,
+        "turn_id": "turn:1", "recorded_at": 100.0, "valid_from": 100.0,
+        "valid_until": None, "supersedes_event_id": None,
+    }
+    first = engine.append_fact_event(event)
+    second = engine.append_fact_event(event)
+    assert first == second
+    assert first["recorded_sequence"] > 0
+    assert len(engine.fact_ledger) == 1
+    invalid = dict(event, event_id="event-2", confidence=float("nan"))
+    with pytest.raises(ValueError):
+        engine.append_fact_event(invalid)
+
+
+
+def test_schema_v4_requires_durable_fact_ledger_envelope():
+    snapshot = TIIEngine(ticks_per_game_day=24).to_dict()
+    snapshot["schema_version"] = 4
+    snapshot.pop("decision_events")
+    snapshot.pop("decision_event_dropped")
+    snapshot.pop("decision_status")
+    snapshot.pop("fact_ledger")
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict(snapshot)
+
+
+def test_schema_v5_requires_decision_journal_envelope():
+    snapshot = TIIEngine(ticks_per_game_day=24).to_dict()
+    snapshot.pop("decision_events")
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict(snapshot)
+
+
+def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
+    engine = TIIEngine(ticks_per_game_day=24, memory_limit=8)
+    decision = engine.make_decision(
+        goal="restore network service",
+        alternatives=[{"tool": "inspect_dns"}],
+        chosen_option="inspect_dns",
+        reasons=["diagnostic step before intervention"],
+        constraints={"allowlisted": True},
+        assumptions={"dns_is_relevant": True},
+        risks={"service_interruption": "low"},
+        reversible=False,
+        affected_parties=["operator", "service_users"],
+        predicted_outcomes={"dns_resolution": "restored"},
+    )
+    states = [
+        ("awaiting_approval", "host_policy"),
+        ("authorized", "human_approval"),
+        ("executing", "runtime"),
+        ("succeeded", "runtime"),
+    ]
+    for status, actor in states:
+        engine.record_decision_event(
+            decision.decision_id, status, actor=actor,
+            payload={"tool": "inspect_dns"},
+            evidence_refs=["fact:network-configuration"],
+        )
+    engine.reset_episode()
+    snapshot = json.loads(json.dumps(engine.to_dict()))
+    restored = TIIEngine.from_dict(snapshot)
+
+    assert restored.decision_status[decision.decision_id] == "succeeded"
+    restored_decision = restored.decisions[decision.decision_id]
+    assert restored_decision.lifecycle_status == "succeeded"
+    assert restored_decision.authorization_status == "authorized"
+    assert restored_decision.affected_parties == ["operator", "service_users"]
+    assert restored_decision.predicted_outcomes == {"dns_resolution": "restored"}
+    assert [
+        event["status"] for event in restored.decision_events
+        if event["decision_id"] == decision.decision_id
+    ] == ["proposed"] + [status for status, _ in states]
+    with pytest.raises(ValueError, match="invalid decision lifecycle transition"):
+        restored.record_decision_event(
+            decision.decision_id, "executing", actor="runtime",
+        )

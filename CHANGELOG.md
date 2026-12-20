@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## Unreleased — Temporal knowledge ledger and architecture hardening
+
+- Add a bounded append-only bitemporal fact ledger to TII snapshots (schema v4), separating fact valid time from recorded/known time and preserving explicit correction history across episode resets.
+- Migrate legacy canonical fact projections into the durable ledger and keep TII schema v3 snapshots readable.
+- Harden symbolic rule-object validation and preserve multiple proof paths, source IDs, and evidence for identical inferred conclusions.
+- Add regression tests and architecture-audit documentation; cross-turn semantic reasoning and a unified NPC/Agent/Embodied kernel remain future work pending explicit entity identity and parity contracts.
+
 ## Unreleased — Universal Cognitive Benchmark V4.3 protocol corrections
 
 - Replace feedback labels with a staged evaluator-authored feedback lifecycle, verified persistence through Agent Brain, runtime recreation, and separate near/far transfer scoring.
@@ -570,3 +577,12 @@
 - Verify NPC exact-slot retrieval, correction/supersession history, and fact persistence across episode reset.
 - Verify model-generated responses are not promoted into NPC canonical facts.
 - Scope: validates the host-side handoff contract only; it does not add automatic synchronization or establish Unity/game runtime integration.
+
+
+## Unreleased — Knowledge-to-Consequence Architecture
+
+- Add a bounded, durable TII decision lifecycle journal in snapshot schema v5, with explicit proposal, approval, authorization, execution, outcome, and evaluation transitions.
+- Connect Universal Agent tool proposals and approvals to the decision journal; persist in-flight execution before side effects and preserve ambiguous crash states for host reconciliation.
+- Extend decision records with lifecycle and authorization projections, affected-party identifiers, predicted outcomes, and revision links.
+- Add exact structured-property retrieval as a ranking signal while preserving provenance and AL-MIZAN gates.
+- Route the verified-feedback transfer probe through the production host-verifier API and add restart-transfer regression coverage.

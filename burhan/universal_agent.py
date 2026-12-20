@@ -543,6 +543,25 @@ class UniversalAgentBrain:
                 diagnostics: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
         """Hybrid semantic/lexical retrieval with deduplication and a relevance floor."""
         terms = self._tokens(query)
+        structured_query_fields = {
+            key: self._normalize_retrieval_text(value)
+            for key, value in re.findall(
+                r"(?<![\w])([a-z][a-z0-9_]*)=([a-z0-9_.:-]+)",
+                self._normalize_retrieval_text(query),
+            )
+        }
+
+        def has_exact_structured_match(properties: Any) -> bool:
+            if not isinstance(properties, dict):
+                return False
+            for key, expected in structured_query_fields.items():
+                actual = properties.get(key)
+                if isinstance(actual, (str, int, float, bool)) and (
+                    self._normalize_retrieval_text(str(actual)) == expected
+                ):
+                    return True
+            return False
+
         self._last_recall_diagnostics = {
             "query": query, "raw_candidates_count": 0, "raw_candidates": [],
             "mizan_decision": None, "mizan_reason": None,
@@ -585,7 +604,7 @@ class UniversalAgentBrain:
 
         def rank(payload: str, confidence: float, updated_tick: int,
                  source: str = "", is_question: bool = False,
-                 candidate_id: str = "") -> float:
+                 candidate_id: str = "", structured_match: bool = False) -> float:
             nonlocal query_vector
             payload_terms = self._tokens(payload)
             matched = len(terms & payload_terms)
@@ -603,7 +622,10 @@ class UniversalAgentBrain:
                         % type(exc).__name__
                     )
                     query_vector = None
-                    return rank(payload, confidence, updated_tick, source, is_question, candidate_id)
+                    return rank(
+                        payload, confidence, updated_tick, source, is_question,
+                        candidate_id, structured_match,
+                    )
                 if len(candidate_vector) != len(query_vector):
                     raise ValueError("embedding_fn returned inconsistent vector dimensions")
                 dot = sum(a * b for a, b in zip(query_vector, candidate_vector))
@@ -615,6 +637,11 @@ class UniversalAgentBrain:
                 threshold = 0.68  # Used when no cross-encoder verifier is configured.
             else:
                 threshold = 0.35
+            if structured_match:
+                # Exact equality on a declared property is a typed retrieval
+                # signal, not proof of truth. Provenance and AL-MIZAN still gate
+                # whether the candidate may be supplied as answerable memory.
+                relevance = 1.0
             if self.reranker_fn is not None:
                 # Keep a broad embedding shortlist; the cross-encoder verifies it in one batch.
                 threshold = 0.0
@@ -625,6 +652,7 @@ class UniversalAgentBrain:
                     "semantic_similarity": semantic,
                     "reranker_score": None,
                     "lexical_coverage": coverage,
+                    "structured_field_match": structured_match,
                     "threshold": threshold,
                     "accepted": relevance >= threshold,
                 })
@@ -744,8 +772,10 @@ class UniversalAgentBrain:
             payload = json.dumps(node.properties, ensure_ascii=False, sort_keys=True, default=str)
             source = node.evidence[-1].source if node.evidence else ""
             question = any(mark in payload for mark in ("?", "؟"))
-            score = rank(payload, node.confidence, node.updated_tick,
-                         source, question, node.node_id)
+            score = rank(
+                payload, node.confidence, node.updated_tick, source, question,
+                node.node_id, has_exact_structured_match(node.properties),
+            )
             if score:
                 fingerprint = hashlib.sha256(
                     self._normalize_retrieval_text(payload).encode("utf-8")
@@ -1409,6 +1439,12 @@ class UniversalAgentBrain:
             if requested_at <= 0 or time.time() - requested_at > self.approval_ttl_seconds:
                 pending["status"] = "expired"
                 pending["expired_at"] = time.time()
+                decision_id = pending.get("decision_id")
+                if isinstance(decision_id, str):
+                    self.memory.record_decision_event(
+                        decision_id, "expired", actor="host_approval_policy",
+                        payload={"reason": "approval_ttl_elapsed"},
+                    )
                 self._persist()
                 raise ValueError("approval request has expired")
             tool = self.tools.get(pending.get("tool", ""))
@@ -1419,6 +1455,44 @@ class UniversalAgentBrain:
             arguments = pending.get("arguments", {})
             if not isinstance(arguments, dict):
                 raise ValueError("stored tool arguments are invalid")
+            decision_id = pending.get("decision_id")
+            if not isinstance(decision_id, str):
+                # Backward-compatible recovery for approvals created by older
+                # snapshots before decision journaling existed.
+                legacy_arguments = pending.get("arguments", {})
+                if not isinstance(legacy_arguments, dict):
+                    legacy_arguments = {}
+                decision = self.memory.make_decision(
+                    goal="Legacy pending tool approval",
+                    alternatives=[{
+                        "tool": str(pending.get("tool", "")),
+                        "arguments": legacy_arguments,
+                    }],
+                    chosen_option=str(pending.get("tool", "")),
+                    reasons=["Migrated pending approval; human authorization is still required."],
+                    constraints={"approval_required": True},
+                    assumptions={"originated_before_decision_journal": True},
+                    risks={"external_side_effects_possible": True},
+                    reversible=False,
+                )
+                decision_id = decision.decision_id
+                pending["decision_id"] = decision_id
+                self.memory.record_decision_event(
+                    decision_id, "proposed", actor="legacy_approval_migration",
+                    payload={"tool": str(pending.get("tool", ""))},
+                )
+                self.memory.record_decision_event(
+                    decision_id, "awaiting_approval", actor="legacy_approval_migration",
+                    payload={"approval_id": approval_id},
+                )
+            self.memory.record_decision_event(
+                decision_id, "authorized", actor="human_approval",
+                payload={"approval_id": approval_id, "tool": tool.name},
+            )
+            self.memory.record_decision_event(
+                decision_id, "executing", actor="runtime",
+                payload={"tool": tool.name},
+            )
             pending["status"] = "executing"
             pending["approved_at"] = time.time()
             self._persist()
@@ -1437,6 +1511,16 @@ class UniversalAgentBrain:
             )
             pending["completed_at"] = time.time()
             pending["outcome"] = outcome
+            self.memory.record_decision_event(
+                decision_id,
+                "succeeded" if execution["status"] == "success" else "failed",
+                actor="runtime",
+                payload={
+                    "approval_id": approval_id,
+                    "execution_status": execution["status"],
+                    "result_recorded": execution.get("result") is not None,
+                },
+            )
             self.memory.observe(
                 "approval:" + approval_id, outcome, source="approved_tool_execution",
                 evidence_level="tool_output",
@@ -1538,6 +1622,12 @@ class UniversalAgentBrain:
                 raise ValueError("approval request is not pending")
             pending["status"] = "rejected"
             pending["rejected_at"] = time.time()
+            decision_id = pending.get("decision_id")
+            if isinstance(decision_id, str):
+                self.memory.record_decision_event(
+                    decision_id, "rejected", actor="human_approval",
+                    payload={"reason": str(reason)[:500]},
+                )
             pending["rejection_reason"] = str(reason)
             self._persist()
             return {
@@ -1802,10 +1892,48 @@ class UniversalAgentBrain:
                 break
             name = name.strip()
             tool = self.tools.get(name)
+            safe_arguments = arguments if isinstance(arguments, dict) else {}
+            try:
+                encoded_safe_arguments = json.dumps(
+                    safe_arguments, ensure_ascii=False, sort_keys=True,
+                )
+            except (TypeError, ValueError, OverflowError):
+                safe_arguments = {"rejected": "non_json_arguments"}
+                encoded_safe_arguments = "{}"
+            if len(encoded_safe_arguments) > self.max_tool_argument_chars:
+                safe_arguments = {"rejected": "arguments_exceed_limit"}
+            decision = self.memory.make_decision(
+                goal=user_input[:1000] or "Execute requested tool",
+                alternatives=[{"tool": name, "arguments": safe_arguments}],
+                chosen_option=name,
+                reasons=["Model-proposed tool call; host policy controls authorization and execution."],
+                constraints={
+                    "tool_allowlisted": tool is not None,
+                    "approval_required": bool(tool.requires_approval) if tool is not None else True,
+                },
+                assumptions={"tool_arguments_are_model_generated": True},
+                risks={"external_side_effects_possible": True},
+                reversible=False,
+                actor="agent_model",
+                evidence_refs=[
+                    str(item.get("id")) for item in recalled
+                    if isinstance(item, dict) and item.get("id") is not None
+                ][:64],
+                proposal_payload={"tool": name, "arguments": safe_arguments},
+            )
+            decision_id = decision.decision_id
             if tool is None:
                 outcome = {"status": "rejected", "error": "unknown_tool"}
+                self.memory.record_decision_event(
+                    decision_id, "rejected", actor="host_tool_registry",
+                    payload={"reason": "unknown_tool"},
+                )
             elif not isinstance(arguments, dict):
                 outcome = {"status": "rejected", "error": "arguments_must_be_object"}
+                self.memory.record_decision_event(
+                    decision_id, "rejected", actor="host_argument_validator",
+                    payload={"reason": "arguments_must_be_object"},
+                )
             else:
                 try:
                     encoded_arguments = json.dumps(arguments, ensure_ascii=False, sort_keys=True)
@@ -1813,41 +1941,84 @@ class UniversalAgentBrain:
                     encoded_arguments = None
                 if encoded_arguments is None:
                     outcome = {"status": "rejected", "error": "arguments_must_be_json_serializable"}
+                    self.memory.record_decision_event(
+                        decision_id, "rejected", actor="host_argument_validator",
+                        payload={"reason": "arguments_must_be_json_serializable"},
+                    )
                 elif len(encoded_arguments) > self.max_tool_argument_chars:
                     outcome = {"status": "rejected", "error": "tool_arguments_too_large"}
+                    self.memory.record_decision_event(
+                        decision_id, "rejected", actor="host_argument_validator",
+                        payload={"reason": "tool_arguments_too_large"},
+                    )
                 elif tool.requires_approval and sum(
                     1 for item in self._pending_actions.values()
                     if isinstance(item, dict) and item.get("status") == "pending"
                 ) >= self.max_pending_approvals:
                     outcome = {"status": "rejected", "error": "pending_approval_limit_reached"}
+                    self.memory.record_decision_event(
+                        decision_id, "rejected", actor="host_approval_policy",
+                        payload={"reason": "pending_approval_limit_reached"},
+                    )
                 elif tool.requires_approval:
                     self._prune_approval_history()
                     if len(self._pending_actions) >= self.max_approval_history:
                         outcome = {"status": "rejected", "error": "approval_history_limit_reached"}
+                        self.memory.record_decision_event(
+                            decision_id, "rejected", actor="host_approval_policy",
+                            payload={"reason": "approval_history_limit_reached"},
+                        )
                     else:
                         approval_id = uuid.uuid4().hex
                         self._pending_actions[approval_id] = {
                             "approval_id": approval_id, "agent_id": self.agent_id,
                             "turn_id": turn_id, "tool": name, "tool_version": tool.version,
-                            "arguments": arguments, "status": "pending", "requested_at": time.time(),
+                            "arguments": arguments, "decision_id": decision_id,
+                            "status": "pending", "requested_at": time.time(),
                             "resume_messages": messages + [{"role": "assistant", "content": raw}],
                             "resume_remaining_steps": max(0, self.max_tool_calls - step - 1),
                             "estimated_tokens_used": estimated_tokens,
                         }
+                        self.memory.record_decision_event(
+                            decision_id, "awaiting_approval", actor="host_approval_policy",
+                            payload={"approval_id": approval_id, "tool": name},
+                        )
                         outcome = {
                             "status": "approval_required", "approval_id": approval_id,
                             "tool": name, "arguments": arguments,
+                            "decision_id": decision_id,
                         }
                 else:
+                    self.memory.record_decision_event(
+                        decision_id, "authorized", actor="host_tool_allowlist",
+                        payload={"tool": name, "approval_required": False},
+                    )
+                    self.memory.record_decision_event(
+                        decision_id, "executing", actor="runtime",
+                        payload={"tool": name},
+                    )
+                    # Persist the in-flight marker before an external side effect.
+                    # A crash leaves an ambiguous state; reconcile with the host
+                    # instead of blindly replaying the operation.
+                    self._persist()
                     execution = self.memory.execute(
                         lambda: self._bounded_value(tool.handler(arguments)),
                         action_name="tool:" + name
+                    )
+                    self.memory.record_decision_event(
+                        decision_id,
+                        "succeeded" if execution["status"] == "success" else "failed",
+                        actor="runtime",
+                        payload={
+                            "execution_status": execution["status"],
+                            "result_recorded": execution.get("result") is not None,
+                        },
                     )
                     outcome = {
                         "status": execution["status"], "result": execution.get("result"),
                         "error": execution.get("error"),
                     }
-            event = {"tool": name, "arguments": arguments, **outcome}
+            event = {"tool": name, "arguments": arguments, "decision_id": decision_id, **outcome}
             tool_events.append(event)
             self.memory.observe(
                 "turn:%s:tool:%d" % (turn_id, step), event, source="tool_execution",

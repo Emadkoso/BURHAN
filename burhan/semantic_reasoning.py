@@ -145,8 +145,8 @@ class SemanticReasoner:
     Rule variables use '$name'. Rules are data, never executable code. Only
     asserted, non-zero-confidence premises are eligible. Any direct positive /
     negative conflict on the same triple and temporal scope blocks that triple
-    from inference. Confidence is the minimum confidence along a proof path,
-    not a calibrated probability.
+    from inference. Each proof path uses the minimum premise/rule confidence; when paths merge,
+    the best retained path score is reported. These are not calibrated probabilities.
     """
 
     def __init__(self, rules: Sequence[Union[InferenceRule, Mapping[str, Any]]] = (),
@@ -159,10 +159,31 @@ class SemanticReasoner:
         self.max_facts = max_facts
         self.max_depth = max_depth
         self.max_rule_applications = max_rule_applications
-        self.rules = tuple(
-            rule if isinstance(rule, InferenceRule) else InferenceRule.from_dict(rule)
-            for rule in rules
-        )
+        if not isinstance(rules, (list, tuple)):
+            raise TypeError("rules must be a sequence")
+        validated_rules = []
+        for rule in rules:
+            if isinstance(rule, InferenceRule):
+                payload = {
+                    "rule_id": rule.rule_id,
+                    "premises": [
+                        {"subject": atom.subject, "predicate": atom.predicate,
+                         "object": atom.object, "polarity": atom.polarity}
+                        for atom in rule.premises
+                    ],
+                    "conclusion": {
+                        "subject": rule.conclusion.subject,
+                        "predicate": rule.conclusion.predicate,
+                        "object": rule.conclusion.object,
+                        "polarity": rule.conclusion.polarity,
+                    },
+                    "confidence": rule.confidence,
+                    "description": rule.description,
+                }
+                validated_rules.append(InferenceRule.from_dict(payload))
+            else:
+                validated_rules.append(InferenceRule.from_dict(rule))
+        self.rules = tuple(validated_rules)
         ids = [rule.rule_id for rule in self.rules]
         if len(ids) != len(set(ids)):
             raise ValueError("rule IDs must be unique")
@@ -259,6 +280,22 @@ class SemanticReasoner:
                 return None
         return result
 
+    @staticmethod
+    def _merge_proofs(existing: _Fact, candidate: _Fact) -> _Fact:
+        """Retain distinct proof paths instead of overwriting provenance."""
+        derivations = list(existing.derivation)
+        for proof in candidate.derivation:
+            if proof not in derivations and len(derivations) < 32:
+                derivations.append(proof)
+        return _Fact(
+            existing.subject, existing.predicate, existing.object, existing.polarity,
+            max(existing.confidence, candidate.confidence),
+            existing.temporal_status, existing.tense, existing.modality,
+            tuple(sorted(set(existing.source_ids + candidate.source_ids))),
+            tuple(dict.fromkeys(existing.evidence + candidate.evidence)),
+            tuple(derivations), existing.inferred and candidate.inferred,
+        )
+
     def reason(self, frames: Sequence[SemanticFrame]) -> Dict[str, Any]:
         if not isinstance(frames, (list, tuple)):
             raise TypeError("frames must be a sequence")
@@ -315,11 +352,24 @@ class SemanticReasoner:
                         "inferred", "asserted", source_ids, evidence,
                         proof, True,
                     )
-                    if inferred.key() not in {item.key() for item in facts}:
-                        additions[inferred.key()] = inferred
-                    if len(facts) + len(additions) >= self.max_facts:
-                        truncated = True
-                        break
+                    key = inferred.key()
+                    existing_addition = additions.get(key)
+                    if existing_addition is not None:
+                        additions[key] = self._merge_proofs(existing_addition, inferred)
+                    else:
+                        existing_index = next(
+                            (index for index, item in enumerate(facts) if item.key() == key),
+                            None,
+                        )
+                        if existing_index is None:
+                            if len(facts) + len(additions) >= self.max_facts:
+                                truncated = True
+                                break
+                            additions[key] = inferred
+                        else:
+                            facts[existing_index] = self._merge_proofs(
+                                facts[existing_index], inferred
+                            )
                 if truncated:
                     break
             if not additions:
@@ -348,7 +398,11 @@ class SemanticReasoner:
                 "max_rule_applications": self.max_rule_applications,
                 "rule_applications": min(derivations, self.max_rule_applications),
             },
-            "confidence_semantics": "minimum confidence along proof path; not a calibrated probability",
+            "confidence_semantics": (
+                "minimum premise/rule confidence per proof path; maximum retained "
+                "path score when proofs merge; not a calibrated probability"
+            ),
+            "max_derivation_records_per_fact": 32,
         }
 
 

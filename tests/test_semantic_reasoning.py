@@ -1,7 +1,7 @@
 import pytest
 
 from burhan.semantic_understanding import SemanticFrame
-from burhan.semantic_reasoning import InferenceRule, SemanticReasoner
+from burhan.semantic_reasoning import InferenceRule, RuleAtom, SemanticReasoner
 
 
 def frame(frame_id, facts, *, confidence=0.95, temporal_status="current"):
@@ -219,3 +219,49 @@ def test_agent_can_include_auditable_reasoning_without_granting_authority():
     assert captured["semantic_reasoning_untrusted_data"]["inferred_fact_count"] == 1
     assert "not authorization" in brain.system_prompt
     assert result["semantic_reasoning_error"] is None
+
+
+
+def test_direct_inference_rule_objects_cannot_bypass_validation():
+    malformed = InferenceRule(
+        "bad-direct",
+        (RuleAtom("$x", "owns", "$y"),),
+        RuleAtom("$x", "knows", "$z"),
+        0.9,
+    )
+    with pytest.raises(ValueError, match="unbound"):
+        SemanticReasoner([malformed])
+
+
+def test_multiple_derivations_preserve_all_proof_sources():
+    rules = [
+        rule("owns-to-knows", [atom("$x", "owns", "$y")], atom("$x", "knows", "$y")),
+        rule("likes-to-knows", [atom("$x", "likes", "$y")], atom("$x", "knows", "$y")),
+    ]
+    result = SemanticReasoner(rules).reason([
+        frame("owns-source", [("Alice", "owns", "Book", "positive", 0.8)]),
+        frame("likes-source", [("Alice", "likes", "Book", "positive", 0.7)]),
+    ])
+    inferred = [
+        fact for fact in result["facts"]
+        if fact["inferred"] and fact["predicate"] == "knows"
+    ]
+    assert len(inferred) == 1
+    assert set(inferred[0]["source_ids"]) == {"owns-source", "likes-source"}
+    assert {proof["rule_id"] for proof in inferred[0]["derivation"]} == {
+        "owns-to-knows", "likes-to-knows"
+    }
+
+
+
+def test_reasoner_never_exceeds_max_facts_when_input_fills_budget():
+    reasoner = SemanticReasoner([
+        rule("derive", [atom("$x", "owns", "$y")], atom("$x", "possesses", "$y"))
+    ], max_facts=1)
+    result = reasoner.reason([
+        frame("only-input", [("Alice", "owns", "Book", "positive", 0.9)])
+    ])
+
+    assert result["fact_count"] == 1
+    assert result["inferred_fact_count"] == 0
+    assert result["status"] == "bounded"

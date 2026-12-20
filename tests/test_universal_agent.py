@@ -1383,3 +1383,73 @@ def test_multilingual_embedding_passage_cache_survives_agent_restart(tmp_path):
     hits = restored._recall("¿Cómo se llama el gato?")
     assert any(item.get("id") == "cat-name" for item in hits)
     assert len(encoder.passage_calls) == encoded_passages
+
+
+
+def test_tool_execution_records_proposed_authorized_and_final_decision_states():
+    model = ScriptedModel([
+        encoded("Inspecting.", {"name": "inspect", "arguments": {"target": "dns"}}),
+        encoded("Inspection complete."),
+    ])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("inspect", "Inspect DNS configuration", lambda args: {"ok": True}, False)
+    ])
+    result = brain.run("Inspect the DNS configuration.")
+
+    decision_id = result["tool_events"][0]["decision_id"]
+    assert brain.memory.decision_status[decision_id] == "succeeded"
+    assert [
+        event["status"] for event in brain.memory.decision_events
+        if event["decision_id"] == decision_id
+    ] == ["proposed", "authorized", "executing", "succeeded"]
+
+
+def test_approved_tool_decision_journal_tracks_human_authorization():
+    model = ScriptedModel([
+        encoded("Awaiting approval.", {
+            "name": "write_note", "arguments": {"text": "approved"},
+        }),
+    ])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("write_note", "Write a note", lambda args: {"written": args["text"]})
+    ])
+    request = brain.run("Write the approved note.")
+    event = request["tool_events"][0]
+    decision_id = event["decision_id"]
+
+    assert brain.memory.decision_status[decision_id] == "awaiting_approval"
+    outcome = brain.approve_tool_call(event["approval_id"])
+    assert outcome["status"] == "success"
+    assert brain.memory.decision_status[decision_id] == "succeeded"
+    assert [
+        item["status"] for item in brain.memory.decision_events
+        if item["decision_id"] == decision_id
+    ] == ["proposed", "awaiting_approval", "authorized", "executing", "succeeded"]
+
+
+def test_exact_structured_property_match_prioritizes_matching_verified_lesson():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "training-transcript",
+        {"text": "TRAIN domain=cooling case=cooling-000 context=coolant level diagnostic attempt failed."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.9, node_type="ConversationTurn",
+    )
+    brain.memory.observe(
+        "verified-cooling-lesson",
+        {
+            "domain": "cooling",
+            "context": "coolant level",
+            "lesson_status": "verified",
+            "recommended_action": "inspect_coolant_level",
+        },
+        source="host_verified_feedback", evidence_level="host_verified",
+        confidence=1.0, node_type="VerifiedLesson",
+    )
+
+    hits = brain._recall(
+        "TRANSFER domain=cooling case=cooling-000 context=coolant level"
+    )
+    assert hits
+    assert hits[0]["id"] == "verified-cooling-lesson"
+    assert hits[0]["properties"]["recommended_action"] == "inspect_coolant_level"
