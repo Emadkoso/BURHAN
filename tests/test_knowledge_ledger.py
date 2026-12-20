@@ -79,6 +79,8 @@ def test_fact_ledger_is_bounded_and_reports_evicted_events():
 
     assert len(memory.fact_ledger) == 2
     assert memory.fact_ledger_dropped == 1
+    restored = TIIEngine.from_dict(memory.to_dict())
+    assert restored.fact_ledger_dropped == 1
     assert manager.current("a", "value") is None
     current = manager.current("c", "value")
     assert current["value"] == "three"
@@ -96,6 +98,7 @@ def test_fact_ledger_persists_through_tii_snapshot_round_trip(tmp_path):
     current = FactLifecycleManager(restored).current("archive", "code")
     assert current["value"] == "6BTGLS8E-05"
     assert restored.to_dict()["schema_version"] == 4
+    assert restored.fact_ledger[0]["recorded_sequence"] == memory.fact_ledger[0]["recorded_sequence"]
 
 
 def test_legacy_working_memory_facts_are_migrated_into_durable_ledger():
