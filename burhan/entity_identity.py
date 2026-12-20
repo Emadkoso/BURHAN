@@ -93,7 +93,16 @@ class EntityIdentityLedger:
             raise TypeError("frame must be a mapping")
         frame_id = _text(frame_id, "frame_id", 256)
         turn_id = _text(turn_id, "turn_id", 256)
-        payload = dict(frame)
+        # Normalize at the persistence boundary. SemanticFrame.to_dict()
+        # legitimately contains tuples (entities, relations, scripts), while
+        # JSON snapshots restore them as lists. Canonical JSON-native data keeps
+        # first-write and post-restart idempotency comparisons equivalent.
+        try:
+            payload = json.loads(json.dumps(
+                dict(frame), ensure_ascii=False, sort_keys=True, allow_nan=False
+            ))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("semantic frame must contain finite JSON-compatible data") from exc
         _json_size(payload, 65536)
         existing = next(
             (item for item in self.memory.semantic_frame_ledger
