@@ -1993,7 +1993,7 @@ class UniversalAgentBrain:
                         "status": execution["status"], "result": execution.get("result"),
                         "error": execution.get("error"),
                     }
-            event = {"tool": name, "arguments": arguments, **outcome}
+            event = {"tool": name, "arguments": arguments, "decision_id": decision_id, **outcome}
             tool_events.append(event)
             self.memory.observe(
                 "turn:%s:tool:%d" % (turn_id, step), event, source="tool_execution",
