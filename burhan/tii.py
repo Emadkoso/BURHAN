@@ -1150,9 +1150,21 @@ class TIIEngine:
                     or isinstance(frame_dropped, bool) or not isinstance(frame_dropped, int) or frame_dropped < 0
                 ):
                     raise ValueError
-                json.dumps(identity_state, ensure_ascii=False, allow_nan=False)
-                json.dumps(identity_events, ensure_ascii=False, allow_nan=False)
-                json.dumps(frame_ledger, ensure_ascii=False, allow_nan=False)
+                identity_state_bytes = len(json.dumps(
+                    identity_state, ensure_ascii=False, allow_nan=False
+                ).encode("utf-8"))
+                identity_event_bytes = len(json.dumps(
+                    identity_events, ensure_ascii=False, allow_nan=False
+                ).encode("utf-8"))
+                frame_ledger_bytes = len(json.dumps(
+                    frame_ledger, ensure_ascii=False, allow_nan=False
+                ).encode("utf-8"))
+                if (
+                    identity_state_bytes > 16 * 1024 * 1024
+                    or identity_event_bytes > 16 * 1024 * 1024
+                    or frame_ledger_bytes > 8 * 1024 * 1024
+                ):
+                    raise ValueError
                 engine.entity_identity_state = identity_state
                 engine.entity_identity_events.extend(identity_events)
                 engine.entity_identity_event_dropped = identity_dropped
