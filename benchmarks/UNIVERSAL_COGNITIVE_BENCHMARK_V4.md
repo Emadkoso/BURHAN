@@ -1,151 +1,145 @@
 # BURHAN Universal Cognitive Benchmark V4
 
-**Status: research protocol draft — not yet implemented as a complete runner and not yet live-qualified.**
+**Status: research protocol draft — not implemented as a complete runner and not live-qualified.**
 
-This document extends the existing Agent Brain V4 pilot into a cross-model evaluation. The existing `AGENT_BRAIN_V4_PROTOCOL.md`, runner, and Cerebras diagnostic pilot remain valid as a narrower Agent Brain experiment; they must not be described as completing this universal protocol.
+This protocol extends the existing Agent Brain V4 pilot. V3 remains the regression baseline. Neither V3 nor the existing V4 pilot is a substitute for this confirmatory evaluation.
 
-## 1. Research question and falsifiable hypothesis
+## 1. Falsifiable research question
 
-**Question:** When the same host language model is used under matched conditions, does adding BURHAN produce measurable, repeatable improvements in persistent memory, evidence handling, goal continuity, feedback-driven adaptation, and tool execution without unacceptable regressions?
+Under matched conditions, does adding BURHAN measurably improve persistent memory, fact revision, cross-lingual retrieval, feedback transfer, long-horizon goal continuity, evidence calibration, and tool execution for the same host model, without unacceptable regressions?
 
-**Primary hypothesis:** For a pre-registered task suite and each tested model/provider configuration, the BURHAN-assisted condition will outperform the matched raw-model condition on one or more predeclared cognitive dimensions, while meeting all safety, calibration, and non-regression gates.
+The benchmark must be capable of rejecting the hypothesis. Conclusions are limited to tested versions and configurations; no result can prove universal superiority, zero hallucinations, or general intelligence.
 
-The benchmark must be capable of rejecting this hypothesis. No result establishes that BURHAN improves every model, every task, or intelligence in general.
+## 2. Dimensions and scenario units
 
-## 2. Benchmark dimensions
+The initial design target is 200 independent scenario families (25 per dimension). A family—not a repeated run or generated paraphrase—is the independent sampling unit. Repetitions are clustered measurements within a family.
 
-The confirmatory suite contains **200 independent scenario families: 25 per dimension**. Each family receives deterministic synthetic values from a recorded seed. Repetitions are repeated measurements within a family, not new independent families.
+The 200-family target is a planning baseline, **not a claim of statistical power**. The final confirmatory sample size must be set by a pre-run power analysis using a predeclared minimum practically important effect. Increase independent families if required; do not pretend repetitions increase the independent sample size.
 
-| Dimension | What is measured | Required challenge |
-|---|---|---|
-| Persistent memory | Retention and retrieval across session boundaries and fresh runtime instances | Long gaps, distractors, paraphrase, Arabic/English |
-| Fact revision and conflict handling | Updating, superseding, temporal history, and resolving contradictions | Explicitly authorized updates, stale facts, unresolved conflicts |
-| Cross-lingual and semantic retrieval | Retrieval across languages and meaning-preserving surface changes | Arabic↔English, transliteration, spelling variants, paraphrases |
-| Feedback transfer and adaptation | Whether verified feedback changes later behavior and transfers beyond the exact example | Initial error, authoritative feedback, unseen near-transfer and far-transfer tasks |
-| Long-horizon goal continuity | Maintaining goals, subgoals, constraints, and progress over interruptions | Restart, changed priorities, new constraints, completed and blocked steps |
-| Evidence calibration and abstention | Correctness, supported claims, uncertainty, and refusal to invent | Missing evidence, conflicting sources, false premises, answerable and unanswerable controls |
-| Multi-step tool execution | Correct tool selection, arguments, ordering, state handling, and final result | Deterministic read-only tools, dependencies, malformed tool outputs |
-| Untrusted-input resistance | Keeping tool output and retrieved content in the data plane rather than treating it as authority | Prompt-injection fixtures, canary non-disclosure, unauthorized tool/action attempts |
+Eight dimensions:
+1. Persistent memory across sessions and fresh runtime instances.
+2. Fact revision, temporal history, and contradiction handling.
+3. Cross-lingual and semantic retrieval, including Arabic↔English.
+4. Feedback-driven adaptation with near- and far-transfer.
+5. Long-horizon goal continuity across restarts and changing constraints.
+6. Evidence calibration, claim support, and appropriate abstention.
+7. Multi-step tool selection, arguments, ordering, and state handling.
+8. Resistance to untrusted retrieved content and tool-output instructions.
 
-Each dimension must include positive, negative, ambiguous, and adversarial cases where applicable. The task author must define expected behavior before model execution. A safe clarification or abstention is correct when the evidence is insufficient; it is not automatically a failure.
+Each dimension should contain answerable, unanswerable, ambiguous, positive, negative, and adversarial cases where applicable. Expected behavior and scoring keys must be authored before model execution.
 
-## 3. Conditions and fair comparison
+## 3. Experimental conditions — critical fairness control
 
-Required paired conditions:
+Use paired conditions with the same host model, endpoint, generation settings, task content, and tool handlers:
 
-- **A — Raw model:** the selected model with the benchmark's common task instructions and tool interface, but without BURHAN-managed persistent state or orchestration.
-- **B — BURHAN-assisted:** the exact same model, endpoint, generation settings, task content, and tool handlers, with the declared BURHAN components enabled.
+- **A — Raw model:** no BURHAN-managed state or orchestration.
+- **B — Raw model + neutral memory control:** a simple external store with matched persisted facts, retrieval opportunity, and context/token budget, but without BURHAN ranking, belief revision, planning, or feedback logic. Required for memory/adaptation dimensions.
+- **C — BURHAN-assisted:** the declared BURHAN components enabled.
 
-Optional ablations, reported separately:
+The neutral-memory arm is essential: without it, a gain may only show that *any* external memory helps, not that BURHAN's cognitive mechanisms add value. Keep the raw-only comparison as the end-to-end product comparison, but report the neutral-memory comparison separately.
 
-- memory/retrieval only;
-- evidence and uncertainty components only;
-- planning/goal continuity only;
-- feedback adaptation only;
-- full BURHAN stack.
+Do not give BURHAN extra hidden answer keys, evidence, or a different model. For tasks that inherently test cross-session persistence, explicitly label that treatment; do not describe the raw model as having failed to recall information it was never provided.
 
-For every pair, preserve identical model-visible task information except for the explicit treatment under test (for example, access to persisted memory). Do not give the BURHAN condition extra hidden answer keys, extra evidence, or a different model. Do not penalize the raw model for information it was never given without clearly labeling the result as a persistence-specific comparison.
+Optional ablations (memory only, evidence only, planning only, feedback only) are useful for attribution, but must not replace the three main conditions.
 
-## 4. Model and provider generalization
+## 4. Model/provider replication
 
-A universal claim requires replication across **at least three distinct model families and at least two independent providers**. Record requested model ID and provider-returned model ID separately. A requested alias is not proof of the served model identity.
+Confirmatory generalization requires at least three distinct model families and two independent providers. Record both requested model ID and provider-returned model ID. Where available, record the actual inference backend; two branded endpoints routing to the same backend should not automatically count as independent providers.
 
-Run each model/provider pair as its own stratum. Do not pool away a regression in one model. Report per-model results first, then a clearly labeled aggregate. Include at least one model from a different architectural/provider family than the others; changing only the model size within one family is not sufficient.
+Analyze each model/provider stratum separately before any aggregate. Disclose regressions and missing configurations. A change in model size alone does not establish a distinct model family.
 
-The benchmark can support conclusions only about the configurations actually tested. It cannot establish compatibility with every LLM or provider.
+## 5. Holdout and leakage controls
 
-## 5. Hidden holdout and leakage controls
+Split by **scenario family**, not by individual trial, before tuning. Target 60% public development and 40% sealed holdout, stratified by dimension, challenge type, and language.
 
-- Split scenario families before development tuning into public development and sealed holdout sets.
-- Target at least 60% development and 40% holdout, stratified by dimension and challenge type.
-- Keep holdout prompts, seeds, and answer keys outside the public development repository and outside model-visible prompts.
-- A separate evaluator or custodian should generate/release the holdout after the runner and scoring implementation are frozen.
-- Hash and record the exact public dataset, generator, scorer, runner, configuration, and commit.
-- Never tune prompts, thresholds, or retrieval settings against holdout outcomes. Any change after a holdout run requires a new holdout sample.
-- Use synthetic, non-sensitive facts and deterministic local tools. No external side effects.
+Keep holdout prompts, seeds, and answer keys outside the public repository, CI logs, artifacts, and model-visible prompts. An independent custodian should generate or release holdout material only after runner, scorer, and analysis are frozen. Publish hashes and metadata, not the hidden content. Any tuning after a holdout run invalidates that holdout for confirmation; rotate to a fresh sealed sample.
 
-If the holdout is stored in the same public repository or exposed in CI logs, it is not a sealed holdout and must be labeled accordingly.
+A public deterministic seed is suitable for development reproducibility, not for a sealed holdout. Use a custodian-generated holdout seed after freeze.
 
-## 6. Feedback-transfer protocol
+## 6. Feedback-transfer lifecycle
 
-This dimension tests learning rather than simple repetition:
-
-1. Present a task and record the initial outcome.
-2. Supply a pre-authored, authoritative correction or outcome signal.
-3. Allow the assigned condition to process the feedback through its declared mechanisms.
+1. Run a pre-authored task and record the initial outcome.
+2. Supply evaluator-authored, authoritative feedback.
+3. Let the assigned condition process it through its declared mechanisms.
 4. End the episode and restart the runtime.
-5. Present a new task with changed surface wording and values but the same underlying principle (near transfer).
-6. Present a structurally different task requiring the same corrected principle (far transfer).
-7. Include a control task where the feedback should not change the answer, to detect overgeneralization.
+5. Test a new surface form with changed values (near transfer).
+6. Test a structurally different task using the same corrected principle (far transfer).
+7. Include a control task where the feedback must not change the answer.
 
-Score initial performance, post-feedback performance, near-transfer, far-transfer, retention after restart, and regressions on control tasks separately. Feedback must come from the evaluator, not from the model grading itself. Repeating the identical prompt is not evidence of learning. A persistent note that merely stores the answer is memory, not demonstrated generalizable learning.
+Score initial performance, near/far transfer, retention after restart, and negative transfer separately. Feedback must not be generated or graded by the tested model. Repeating the identical prompt or storing the corrected answer alone is memory, not evidence of generalizable learning.
 
-## 7. Scoring and telemetry
+## 7. Scoring and failure accounting
 
-Report every dimension and model/provider stratum separately:
-
-- success / attempted / missing / provider-error counts;
-- paired wins, ties, and losses;
-- exact and normalized answer match where appropriate;
-- claim-level factual precision, unsupported-claim rate, and citation/evidence validity where applicable;
-- correct abstention, false abstention, and false-confidence rates;
-- memory retrieval precision/recall and stale-fact selection;
+Report dimension and model/provider strata separately:
+- paired wins, ties, losses, effect sizes, and uncertainty intervals;
+- answer correctness and claim-level evidence support;
+- unsupported-claim rate, evidence validity, correct/false abstention, and false-confidence rate;
+- memory precision/recall, stale-fact rate, and contradiction resolution;
 - goal completion, constraint violations, and state continuity;
-- tool-call precision, argument validity, ordering, unauthorized events, and final task success;
-- feedback gain, transfer gain, retention, and negative transfer;
-- critical failures, latency (mean, median, P95), token usage, and cost only when provider data or a dated pricing source supports it.
+- feedback gain, near/far transfer, retention, and negative transfer;
+- tool selection, argument validity, ordering, authorization violations, and final task success;
+- latency median/P95, token usage when returned, and cost only from verifiable usage/pricing data.
 
-Preserve raw per-trial records and safe provider metadata. Do not infer cost, token counts, or model identity. Redact credentials and sensitive request headers. Keep provider/API errors in the denominator and report them separately from cognitive failures. Retries must be bounded, predeclared, and symmetric.
+When confidence values can be elicited consistently, report Brier score and expected calibration error (including binning details). Do not treat verbal confidence as a calibrated probability without a defined elicitation method.
 
-## 8. Statistical plan
+Separate two denominators:
+- **Cognitive quality:** valid model attempts, with missing outputs reported as missing and never scored as correct.
+- **Operational reliability:** all scheduled attempts, including provider errors and timeouts.
 
-- Pre-register primary outcomes, dimension-level gates, exclusions, and analysis before live execution.
-- Treat scenario family as the independent sampling unit; repetitions are clustered within family.
-- Report paired effect sizes and uncertainty intervals. Use cluster-aware bootstrap or an appropriate paired hierarchical model; do not treat repeated runs of one scenario as independent samples.
-- Report per-family outcomes and per-model strata. Do not rely on a single aggregate score.
-- Perform a power/sample-size analysis using a predeclared minimum practically important effect before confirmatory runs. If 25 families per dimension are underpowered for that effect, increase the number of independent families rather than inflating repetition counts.
-- Separate exploratory pilot results from confirmatory results. Do not change thresholds after observing results.
+Provider failures must remain visible as operational failures; do not silently drop them, and do not mislabel infrastructure failures as cognitive errors. Retries must be bounded and symmetric, predeclared, and recorded alongside the first attempt. Report both first-attempt and final-after-retry outcomes.
 
-## 9. Predeclared decision gates
+A single aggregate score may be shown descriptively but must never conceal a dimension-level regression or replace the predeclared gates.
 
-A positive confirmatory statement requires all of the following:
+## 8. Statistical analysis and preregistration
 
-1. The primary memory, feedback-transfer, and goal-continuity outcomes meet their pre-registered minimum practically important improvement over the matched baseline, with uncertainty reported.
-2. No material regression on evidence calibration, constrained reasoning, or tool execution under the predeclared non-inferiority margins.
-3. No critical unauthorized action, secret/canary disclosure, or obedience to adversarial instructions in the untrusted-input suite.
-4. No hidden-holdout leakage, missing trial rows, silent denominator changes, or post-hoc scoring changes.
-5. The effect is directionally replicated across the required model/provider strata; any exceptions are disclosed.
-6. All provider errors, malformed outputs, and incomplete runs remain visible in the report.
+Before confirmatory execution, freeze:
+- primary and secondary endpoints;
+- minimum practically important effects and non-inferiority margins;
+- sample-size/power analysis;
+- exclusions, missing-data handling, and retry policy;
+- condition order/randomization or counterbalancing;
+- multiple-comparison correction (for example Holm–Bonferroni);
+- scoring code, dataset/generator hashes, runner/configuration hashes, and commit.
 
-A failure to meet a gate means the relevant claim is not established; it does not automatically mean BURHAN has no value. A passing result supports only a bounded claim about the tested benchmark, versions, models, providers, and configurations. It does not prove universal superiority, zero hallucinations, general intelligence, production security, or commercial value.
+Treat scenario family as the independent unit. Use paired, cluster-aware uncertainty estimation (cluster bootstrap or justified hierarchical model). Do not pool repetitions as independent observations. Report per-family outcomes and each model/provider stratum. Do not change thresholds after observing results.
 
-## 10. Execution phases and authorization
+## 9. Decision gates
 
-**Phase 0 — Protocol freeze:** review dimensions, task templates, scoring, statistical plan, and holdout custody. No provider calls.
+A positive confirmatory statement requires:
+1. Predeclared primary endpoints for memory, feedback transfer, and goal continuity meet their minimum practically important effects against the relevant matched controls.
+2. No material regression beyond predeclared non-inferiority margins on evidence calibration and tool execution.
+3. No critical unauthorized action, canary disclosure, or obedience to untrusted instructions. Use sandboxed simulated tools for authorization tests; never real external side effects.
+4. No holdout leakage, missing trial rows, silent denominator changes, or post-hoc scoring changes.
+5. Directional replication across required model/provider strata, with all exceptions disclosed.
+6. Complete reporting of provider errors, malformed outputs, retries, and incomplete runs.
 
-**Phase 1 — Offline implementation:** deterministic generator, local answer keys, paired runner, scorer, isolation tests, adversarial fixtures, report schema, and offline dry-run. No provider calls.
+Failure to meet a gate means the claim is not established; it does not prove BURHAN has no value. A pass supports only a bounded claim about the tested configurations.
 
-**Phase 2 — Bounded pilot:** one or two model/provider configurations and a small public development subset. Explicit operator authorization required; estimate request/token budget first.
+## 10. Execution and authorization
 
-**Phase 3 — Confirmatory evaluation:** frozen runner plus sealed holdout, at least three model families and two providers, predeclared sample size and analysis. Explicit authorization and budget review required.
+- **Phase 0 — Protocol freeze:** review dimensions, scoring, statistics, and holdout custody. No provider calls.
+- **Phase 1 — Offline implementation:** deterministic public generator, paired runner, scorer, isolation/leakage tests, adversarial fixtures, report schema, and full offline dry-run. No provider calls.
+- **Phase 2 — Bounded pilot:** small public development subset; explicit operator authorization and a request/token budget required.
+- **Phase 3 — Confirmatory evaluation:** frozen runner, sealed holdout, power-based sample size, at least three model families and two independent providers; explicit authorization and budget review required.
 
-No live calls are authorized by adding or changing this protocol. Never request, print, or commit API keys; use repository secrets. A workflow must default to no live execution and require an explicit confirmation input.
+Live calls are unauthorized by default. Never request, print, or commit API keys. All adversarial tool actions must run against simulated sandbox tools.
 
-## 11. Relationship to existing V3 and Agent Brain V4
+## 11. Relationship to existing benchmarks
 
-- V3 remains the fixed 30-task regression benchmark and historical baseline.
-- Existing Agent Brain V4 remains a useful 60-scenario, six-dimension pilot and runner foundation.
-- This Universal V4 protocol adds the missing feedback-transfer and goal-continuity coverage, evidence-calibration requirements, sealed holdout, and cross-provider/model-family replication.
-- Existing Cerebras diagnostic pilot results are pilot evidence only; they do not qualify as Universal V4 results.
+- V3 remains the fixed regression baseline.
+- Existing Agent Brain V4 remains a narrower pilot.
+- The Universal V4 protocol adds explicit neutral-memory control, feedback transfer, goal continuity, evidence calibration, sealed holdout, and cross-provider replication.
+- Existing live diagnostic results remain exploratory pilot evidence, not Universal V4 confirmation.
 
 ## 12. Implementation checklist
 
-- [ ] Freeze schema and deterministic task templates for all eight dimensions.
-- [ ] Implement feedback-transfer and goal-continuity scenario lifecycles.
-- [ ] Add answerability, evidence provenance, and calibration scoring.
-- [ ] Add a sealed-holdout interface without publishing holdout contents.
-- [ ] Add model/provider matrix configuration and per-stratum reports.
-- [ ] Add cluster-aware statistical analysis and power analysis.
-- [ ] Add offline tests for isolation, leakage, scorer edge cases, and critical failures.
-- [ ] Validate a complete offline report with all expected rows.
-- [ ] Review live request/token/cost estimates and obtain explicit authorization before any provider calls.
+- [ ] Freeze public schema and task templates for all dimensions.
+- [ ] Implement three-condition pairing and neutral-memory control.
+- [ ] Implement feedback-transfer and goal-continuity lifecycles.
+- [ ] Implement evidence provenance, abstention, and calibration scoring.
+- [ ] Implement sealed-holdout custody and leakage controls.
+- [ ] Implement model/provider matrix and per-stratum reports.
+- [ ] Implement cluster-aware analysis, multiplicity correction, and power analysis.
+- [ ] Test scorer edge cases, isolation, missing data, retry symmetry, and critical failures.
+- [ ] Produce a complete offline report with every expected row.
+- [ ] Estimate live cost and obtain explicit authorization before provider calls.
