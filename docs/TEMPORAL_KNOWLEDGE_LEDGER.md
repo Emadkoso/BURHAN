@@ -38,7 +38,7 @@ result = ledger.query(
 )
 ```
 
-`as_of` selects the represented-world time. `known_at` limits the query to events BURHAN had recorded by that time. Omitting them uses the current time.
+`as_of` selects the represented-world time. `known_at` limits the query to events BURHAN had recorded by that time. `known_sequence` adds a monotonic TII sequence cutoff, so two events recorded at effectively the same wall-clock time can still be ordered deterministically. Omitting the cutoffs uses the current time.
 
 ## Event rules
 
@@ -48,6 +48,7 @@ result = ledger.query(
 - A correction's `valid_from` is its effective time; the previous value remains queryable before that time.
 - New fact events cannot be recorded with a future `valid_from` yet. Future scheduling requires a separate cancellation/rescheduling lifecycle and is intentionally rejected rather than creating overlapping versions.
 - Repeating an identical event ID is idempotent. Reusing an ID for different event content is rejected.
+- Each event receives a monotonic TII `recorded_sequence` for deterministic ordering and precise knowledge-time cutoffs.
 - Only configured source classes can be promoted to canonical facts. Model output is not an allowed source.
 
 ## Persistence and bounds
