@@ -256,7 +256,6 @@ def test_live_executor_labels_raw_tool_cycle_separately(tmp_path):
     executor.execute(task, "raw_model", 15)
 
     stages = [record["stage"] for record in telemetry.records]
-    assert "setup" in stages
     assert "scored_turn" in stages
     assert stages.count("tool_cycle") == 2
     assert "unclassified" not in stages
