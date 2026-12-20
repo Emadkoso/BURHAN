@@ -310,6 +310,8 @@ class FactLifecycleManager:
             return fact
         if result.get("status") == "conflict":
             return None
+        if self.ledger.history(entity, field):
+            return None
         fact = self._state().get(_storage_key(entity, field))
         if not isinstance(fact, dict) or fact.get("status", ACTIVE) != ACTIVE:
             return None
@@ -340,9 +342,7 @@ class FactLifecycleManager:
             raise ValueError("confidence must be between 0 and 1")
         key = _storage_key(entity, slot)
         state = self._state()
-        existing = state.get(key)
-        if not isinstance(existing, dict) or existing.get("status", ACTIVE) != ACTIVE:
-            existing = None
+        existing = self.current(entity, slot)
         if existing and str(existing.get("value")) == str(value):
             return {"status":"unchanged","entity":entity,"slot":slot,"value":value}
         if existing and change_type != "correction":
