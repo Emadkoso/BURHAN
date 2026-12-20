@@ -30,3 +30,11 @@ def test_policy_covers_code_switching_and_cross_language_memory():
     assert "code-switching" in UNIVERSAL_LANGUAGE_INSTRUCTION
     assert "language-neutral evidence" in UNIVERSAL_LANGUAGE_INSTRUCTION
     assert "rather than guessing" in UNIVERSAL_LANGUAGE_INSTRUCTION
+
+def test_universal_agent_appends_multilingual_policy_to_custom_prompt():
+    from burhan import UniversalAgentBrain
+
+    brain = UniversalAgentBrain(model=lambda _: "{}", system_prompt="Custom host policy")
+    assert brain.system_prompt.startswith("Custom host policy")
+    assert "code-switching" in brain.system_prompt
+    assert "language-neutral evidence" in brain.system_prompt
