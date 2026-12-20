@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - research/universal-cognitive-benchmark-v4
+      - research/v4-context-parity-fix
     paths:
       - "benchmarks/universal_cognitive_benchmark_v4_live.py"
       - "benchmarks/universal_v4_telemetry.py"
