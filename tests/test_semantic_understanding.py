@@ -305,3 +305,22 @@ def test_semantic_frame_preserves_provider_language_confidence_and_dialect():
     assert frame.language_confidence == 0.94
     assert frame.language_source == "provider"
     assert frame.dialect == "Brazilian Portuguese"
+
+
+
+def test_original_input_whitespace_is_preserved_exactly():
+    original = "  hello, world  "
+    frame = UniversalSemanticUnderstanding(
+        lambda text, **kwargs: {"intent": {"label": "greeting"}}
+    ).understand(original)
+    assert frame.text == original
+
+
+def test_explicit_language_hint_cannot_be_overridden_by_parser():
+    frame = UniversalSemanticUnderstanding(
+        lambda text, **kwargs: {
+            "language_tag": "fr",
+            "intent": {"label": "question"},
+        }
+    ).understand("What is this?", language_hint="en-US")
+    assert frame.language_tag == "en-US"
