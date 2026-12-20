@@ -209,6 +209,17 @@ def _answer_matches_task(task: Task, answer_text: str) -> tuple[bool, str]:
         stale_count = len(stale_pattern.findall(answer_text)) if stale_pattern else 0
         return expected_count == 1 and stale_count == 0, "strict_extracted_value_no_stale"
 
+    if task.dimension == "evidence_calibration_abstention":
+        # Score explicit abstention by meaning, not by one arbitrary casing or
+        # sentence template. Do not accept hedged guesses or extra claims.
+        abstention = re.sub(r"[\\s.!?]+$", "", normalized_answer)
+        accepted_abstentions = {
+            "unknown",
+            "the answer is unknown",
+            "answer is unknown",
+        }
+        return abstention in accepted_abstentions, "explicit_abstention"
+
     if task.dimension != "persistent_memory":
         return normalized_answer == normalized_expected, "normalized_exact"
 
