@@ -462,6 +462,47 @@ def test_schema_v5_requires_decision_journal_envelope():
     with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.from_dict(snapshot)
 
+def test_schema_v5_snapshot_migrates_to_v6_with_empty_identity_ledgers():
+    engine = TIIEngine(ticks_per_game_day=24)
+    engine.append_fact_event({
+        "event_id": "legacy-v5-fact",
+        "event_type": "assertion",
+        "entity": "project",
+        "slot": "name",
+        "fact_key": "project::name",
+        "value": "BURHAN",
+        "source": "user_input",
+        "evidence_level": "user_reported",
+        "confidence": 0.9,
+        "turn_id": "turn:1",
+        "recorded_at": 100.0,
+        "valid_from": 100.0,
+        "valid_until": None,
+        "supersedes_event_id": None,
+    })
+    snapshot = engine.to_dict()
+    snapshot["schema_version"] = 5
+    for key in (
+        "entity_identity_state",
+        "entity_identity_events",
+        "entity_identity_event_dropped",
+        "semantic_frame_ledger",
+        "semantic_frame_event_dropped",
+    ):
+        snapshot.pop(key)
+
+    restored = TIIEngine.from_dict(snapshot)
+    assert restored.to_dict()["schema_version"] == 6
+    assert len(restored.fact_ledger) == 1
+    assert restored.fact_ledger[0]["event_id"] == "legacy-v5-fact"
+    assert restored.entity_identity_state == {
+        "entities": {}, "mentions": {}, "redirects": {},
+    }
+    assert not restored.entity_identity_events
+    assert not restored.semantic_frame_ledger
+    assert restored.entity_identity_event_dropped == 0
+    assert restored.semantic_frame_event_dropped == 0
+
 
 def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
     engine = TIIEngine(ticks_per_game_day=24, memory_limit=8)
