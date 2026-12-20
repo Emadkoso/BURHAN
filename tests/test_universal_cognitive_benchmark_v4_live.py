@@ -149,6 +149,11 @@ def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(
     )
     assert "HOST-VERIFIED FEEDBACK" in raw_text
     assert "External neutral memory" not in raw_text
+    for transfer_call in raw_provider.messages[-2:]:
+        transfer_text = "\\n".join(str(message.get("content", "")) for message in transfer_call)
+        assert "Prior conversation context (verbatim)" in transfer_text
+        assert "HOST-VERIFIED FEEDBACK" in transfer_text
+        assert all(setup in transfer_text for setup in task.setup)
 
     neutral_provider = FakeProvider(response="BLUE")
     neutral = UniversalV4LiveExecutor(
@@ -161,6 +166,11 @@ def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(
     )
     assert "HOST-VERIFIED FEEDBACK" in neutral_text
     assert "External neutral memory (verbatim)" in neutral_text
+    for transfer_call in neutral_provider.messages[-2:]:
+        transfer_text = "\\n".join(str(message.get("content", "")) for message in transfer_call)
+        assert "External neutral memory (verbatim)" in transfer_text
+        assert "HOST-VERIFIED FEEDBACK" in transfer_text
+        assert all(setup in transfer_text for setup in task.setup)
 
 def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches():
     task = next(
