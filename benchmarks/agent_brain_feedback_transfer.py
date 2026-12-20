@@ -251,8 +251,9 @@ def main() -> int:
         "summary": summary,
         "methodology": (
             "For each task, the scripted model first emits a known failed action. "
-            "The benchmark verifier then optionally writes a structured lesson into "
-            "TII memory; unverified feedback is rejected by the benchmark wrapper. "
+            "The benchmark then optionally submits structured feedback through the "
+            "production host-verifier API; unverified feedback is rejected by that "
+            "same API before persistence. "
             "A fresh Agent Brain instance must retrieve that persisted lesson and "
             "apply it to a different incident prompt. Transcript-only and raw-model "
             "conditions receive no verified lesson. The scripted test double is "
