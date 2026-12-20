@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 from burhan import OpenAICompatibleChatAdapter
-from benchmarks.universal_cognitive_benchmark_v4 import generate_tasks, run_suite
+from benchmarks.universal_cognitive_benchmark_v4 import Execution, generate_tasks, run_suite
 from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
 )
@@ -39,10 +39,17 @@ class TrialTelemetryExecutor:
             family_id=task.family_id,
             dimension=task.dimension,
             condition=condition,
-            repetition=seed,
+            execution_seed=seed,
             stage="trial_execution_unclassified",
         )
-        execution = self.executor.execute(task, condition, seed)
+        try:
+            execution = self.executor.execute(task, condition, seed)
+        except Exception as exc:
+            execution = Execution(
+                answer="",
+                valid_model_attempt=False,
+                operational_error=f"{type(exc).__name__}: {str(exc)[:300]}",
+            )
         execution.metadata["provider_telemetry"] = {
             "summary": self.telemetry.summary_since(offset),
             "calls": self.telemetry.records_since(offset),
