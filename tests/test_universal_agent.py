@@ -1264,6 +1264,7 @@ def test_synthetic_reference_is_canonical_and_survives_agent_restart(tmp_path):
         item.get("kind") == "user_fact" and item.get("value") == token
         for item in result["memory_recall"]
     )
-    diagnostics = result["memory_recall_diagnostics"]
+    diagnostics = result["memory_recall_summary"]
     assert diagnostics["fact_query"] is True
     assert diagnostics["mizan_decision"]["accept"] is True
+    assert isinstance(result["memory_recall_diagnostics"], list)
