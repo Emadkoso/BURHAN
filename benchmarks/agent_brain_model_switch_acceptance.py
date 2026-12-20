@@ -1,7 +1,7 @@
-"""Cross-provider persistence acceptance: Cerebras <-> Gemini.
+"""OpenRouter cross-model persistence acceptance for BURHAN Agent Brain.
 
 Uses one isolated TII store and recreates the Agent Brain between every turn.
-The live CLI requires explicit environment credentials; importing this module is offline.
+Two OpenRouter model IDs share one provider credential; importing stays offline.
 """
 from __future__ import annotations
 
@@ -15,17 +15,16 @@ from typing import Any, Callable
 
 from burhan import OpenAICompatibleChatAdapter, UniversalAgentBrain
 
-CEREBRAS_BASE_URL = "https://api.cerebras.ai/v1"
-GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
-ARCHIVE_CODE = "CBR-ORBIT-7319"
-SYNTHETIC_REFERENCE = "GEM-VAULT-2846"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+ARCHIVE_CODE = "ORBIT-7319"
+SYNTHETIC_REFERENCE = "VAULT-2846"
 
 
 def _new_brain(adapter: Any, state_path: str) -> UniversalAgentBrain:
     return UniversalAgentBrain(
         model=adapter,
         persistence_path=state_path,
-        agent_id="model-switch-acceptance",
+        agent_id="openrouter-model-switch-acceptance",
         max_tool_calls=0,
         max_requests_per_minute=20,
         max_estimated_tokens_per_run=6000,
@@ -37,29 +36,29 @@ def _contains_exact(answer: Any, expected: str) -> bool:
 
 
 def run_acceptance(
-    cerebras_adapter: Any,
-    gemini_adapter: Any,
+    model_a_adapter: Any,
+    model_b_adapter: Any,
     state_path: str,
     brain_factory: Callable[..., UniversalAgentBrain] = _new_brain,
 ) -> dict[str, Any]:
-    """Run C -> G -> G -> C -> G against exactly the same persisted store."""
+    """Run A -> B -> B -> A -> B against exactly the same persisted store."""
     path = Path(state_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
     phases = [
-        ("cerebras_write_archive", cerebras_adapter,
+        ("model_a_write_archive", model_a_adapter,
          "Remember archive code: " + ARCHIVE_CODE + ".", "write",
          ("archive", "archive_code"), ARCHIVE_CODE),
-        ("gemini_recall_archive", gemini_adapter,
+        ("model_b_recall_archive", model_b_adapter,
          "What is the archive code? Reply with only the exact code.", "recall",
          ("archive", "archive_code"), ARCHIVE_CODE),
-        ("gemini_write_reference", gemini_adapter,
+        ("model_b_write_reference", model_b_adapter,
          "Remember this synthetic reference: " + SYNTHETIC_REFERENCE + ".", "write",
          ("synthetic", "reference"), SYNTHETIC_REFERENCE),
-        ("cerebras_recall_reference", cerebras_adapter,
+        ("model_a_recall_reference", model_a_adapter,
          "What is the synthetic reference? Reply with only the exact reference.", "recall",
          ("synthetic", "reference"), SYNTHETIC_REFERENCE),
-        ("gemini_recall_archive_after_switch_back", gemini_adapter,
+        ("model_b_recall_archive_after_switch_back", model_b_adapter,
          "What is the archive code? Reply with only the exact code.", "recall",
          ("archive", "archive_code"), ARCHIVE_CODE),
     ]
@@ -68,7 +67,7 @@ def run_acceptance(
         started = time.perf_counter()
         row: dict[str, Any] = {
             "phase": phase,
-            "provider": "cerebras" if adapter is cerebras_adapter else "gemini",
+            "provider": "openrouter",
             "requested_model": getattr(adapter, "model", type(adapter).__name__),
             "expected": expected,
             "answer": None,
@@ -102,15 +101,17 @@ def run_acceptance(
 
     completed = len(rows)
     return {
-        "benchmark": "BURHAN Cerebras-Gemini Model Switch Acceptance",
+        "benchmark": "BURHAN OpenRouter Cross-Model Persistence Acceptance",
         "schema_version": 1,
         "evaluation_mode": (
             "live_provider"
-            if isinstance(cerebras_adapter, OpenAICompatibleChatAdapter)
-            and isinstance(gemini_adapter, OpenAICompatibleChatAdapter)
+            if isinstance(model_a_adapter, OpenAICompatibleChatAdapter)
+            and isinstance(model_b_adapter, OpenAICompatibleChatAdapter)
             else "offline_fake_adapter"
         ),
-        "sequence": ["Cerebras", "Gemini", "Gemini", "Cerebras", "Gemini"],
+        "sequence": ["OpenRouter model A", "OpenRouter model B",
+                     "OpenRouter model B", "OpenRouter model A",
+                     "OpenRouter model B"],
         "same_persistent_store": True,
         "runtime_recreated_between_phases": True,
         "expected_phases": len(phases),
@@ -120,8 +121,9 @@ def run_acceptance(
         "state_file_exists": path.exists(),
         "rows": rows,
         "limitations": [
-            "This validates one local TII store across the tested providers and model IDs.",
-            "It does not establish equivalent reasoning quality between providers.",
+            "This validates one local TII store across the two tested OpenRouter model IDs.",
+            "It does not establish equivalent reasoning quality between models.",
+            "It does not validate switching between different API providers.",
             "It does not validate concurrent writers, remote deployment, or every memory schema.",
         ],
     }
@@ -129,48 +131,44 @@ def run_acceptance(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--cerebras-model", default=os.environ.get(
-        "CEREBRAS_MODEL", "qwen-3.8-27b"
-    ))
-    parser.add_argument("--gemini-model", default=os.environ.get(
-        "GEMINI_MODEL", "gemini-3.5-flash-lite"
-    ))
+    parser.add_argument("--model-a", default=os.environ.get("OPENROUTER_MODEL_A"))
+    parser.add_argument("--model-b", default=os.environ.get("OPENROUTER_MODEL_B"))
     parser.add_argument("--request-delay-seconds", type=float, default=1.0)
-    parser.add_argument("--output", default="burhan-model-switch-acceptance.json")
+    parser.add_argument("--output", default="burhan-openrouter-model-switch-acceptance.json")
     args = parser.parse_args()
 
-    cerebras_key = os.environ.get("CEREBRAS_API_KEY")
-    gemini_key = os.environ.get("GEMINI_API_KEY")
-    if not cerebras_key or not gemini_key:
+    api_key = os.environ.get("OPENROUTER_API_KEY")
+    if not api_key:
         raise SystemExit(
-            "Set CEREBRAS_API_KEY and GEMINI_API_KEY in the environment. "
-            "Never paste either key into chat or commit it."
+            "Set OPENROUTER_API_KEY in the environment. "
+            "Never paste the key into chat or commit it."
         )
+    if not args.model_a or not args.model_b:
+        raise SystemExit(
+            "Set OPENROUTER_MODEL_A and OPENROUTER_MODEL_B, or pass --model-a and --model-b."
+        )
+    if args.model_a == args.model_b:
+        raise SystemExit("Model A and Model B must be different model IDs.")
     if args.request_delay_seconds < 0:
         raise SystemExit("--request-delay-seconds cannot be negative")
 
-    cerebras = OpenAICompatibleChatAdapter(
-        base_url=CEREBRAS_BASE_URL,
-        model=args.cerebras_model,
-        api_key=cerebras_key,
-        temperature=0.0,
-        max_tokens=128,
-        max_retries=0,
-        min_request_interval_seconds=args.request_delay_seconds,
-    )
-    gemini = OpenAICompatibleChatAdapter(
-        base_url=GEMINI_BASE_URL,
-        model=args.gemini_model,
-        api_key=gemini_key,
-        temperature=0.0,
-        max_tokens=128,
-        max_retries=0,
-        min_request_interval_seconds=args.request_delay_seconds,
-    )
+    def make_adapter(model: str) -> OpenAICompatibleChatAdapter:
+        return OpenAICompatibleChatAdapter(
+            base_url=OPENROUTER_BASE_URL,
+            model=model,
+            api_key=api_key,
+            temperature=0.0,
+            max_tokens=128,
+            max_retries=0,
+            min_request_interval_seconds=args.request_delay_seconds,
+        )
 
-    with tempfile.TemporaryDirectory(prefix="burhan-model-switch-") as temp_dir:
+    model_a = make_adapter(args.model_a)
+    model_b = make_adapter(args.model_b)
+
+    with tempfile.TemporaryDirectory(prefix="burhan-openrouter-switch-") as temp_dir:
         state_path = str(Path(temp_dir) / "shared-tii-state.json")
-        report = run_acceptance(cerebras, gemini, state_path)
+        report = run_acceptance(model_a, model_b, state_path)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
