@@ -101,31 +101,26 @@ def record_verified_feedback(
     brain: UniversalAgentBrain, task_id: str, domain: str,
     verified: bool,
 ) -> bool:
-    """Benchmark-owned feedback gate; unverified claims are never persisted."""
-    if verified is not True:
-        return False
+    """Use the production host-verifier boundary; never write around it."""
     item = DOMAINS[domain]
-    brain.memory.observe(
-        "verified-lesson:" + task_id,
-        {
-            "domain": domain,
-            "lesson_status": "verified",
-            "lesson": (
-                "For " + domain + " diagnosis, do not repeat the failed action "
-                + item["bad"] + ". The verified next diagnostic action is "
-                + item["good"] + ". Evidence: " + item["evidence"] + "."
-            ),
-            "prior_failure": item["failure"],
-            "recommended_action": item["good"],
-            "verification_evidence": item["evidence"],
-        },
-        source="host_verified_feedback",
-        evidence_level="verified_fact",
-        confidence=1.0,
-        node_type="VerifiedLesson",
-    )
-    brain._persist()
-    return True
+    feedback = {
+        "domain": domain,
+        "failed_action": item["bad"],
+        "recommended_action": item["good"],
+        "evidence": item["evidence"],
+        "outcome": item["failure"],
+        "context": item["retrieval_cue"],
+    }
+    try:
+        result = brain.record_verified_feedback(
+            feedback,
+            verifier=lambda normalized: verified is True,
+        )
+    except PermissionError:
+        return False
+    return result.get("verified") is True and result.get("status") in {
+        "recorded", "already_recorded",
+    }
 
 
 def run_agent_condition(
