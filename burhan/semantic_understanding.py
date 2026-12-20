@@ -11,7 +11,7 @@ import math
 from dataclasses import asdict, dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
-from burhan.language_runtime import LanguageAnalysis, UniversalLanguageRuntime
+from burhan.language_runtime import UniversalLanguageRuntime
 
 
 def _text(value: Any, name: str, *, allow_empty: bool = False, limit: int = 4096) -> str:
@@ -145,6 +145,9 @@ class SemanticFrame:
     text: str
     language_tag: str
     scripts: Tuple[str, ...]
+    language_confidence: float = 0.0
+    language_source: str = "unknown"
+    dialect: Optional[str] = None
     entities: Tuple[SemanticEntity, ...] = ()
     relations: Tuple[SemanticRelation, ...] = ()
     intent: Optional[SemanticIntent] = None
@@ -160,6 +163,10 @@ class SemanticFrame:
         _text(self.text, "text", limit=12000)
         _text(self.language_tag, "language_tag", limit=255)
         _confidence(self.confidence)
+        _confidence(self.language_confidence, "language_confidence")
+        _text(self.language_source, "language_source", limit=64)
+        if self.dialect is not None:
+            _text(self.dialect, "dialect", limit=128)
         if self.status not in {"parsed", "partial", "abstained"}:
             raise ValueError("status must be parsed, partial, or abstained")
         if self.temporal_status not in {
@@ -205,6 +212,9 @@ class SemanticFrame:
             text=_text(value.get("text"), "text", limit=12000),
             language_tag=_text(language_tag, "language_tag", limit=255),
             scripts=tuple(scripts),
+            language_confidence=_confidence(analysis.get("confidence", value.get("language_confidence", 0.0)), "language_confidence"),
+            language_source=_text(analysis.get("source", value.get("language_source", "unknown")), "language_source", limit=64),
+            dialect=(analysis.get("dialect", value.get("dialect")) if analysis.get("dialect", value.get("dialect")) is None else _text(analysis.get("dialect", value.get("dialect")), "dialect", limit=128)),
             entities=tuple(SemanticEntity.from_dict(x) for x in entities),
             relations=tuple(SemanticRelation.from_dict(x) for x in relations),
             intent=SemanticIntent.from_dict(intent_value) if intent_value is not None else None,
@@ -245,7 +255,8 @@ class UniversalSemanticUnderstanding:
         if self.parser is None:
             return SemanticFrame(
                 text=source_text, language_tag=analysis.language_tag,
-                scripts=analysis.scripts, confidence=0.0,
+                scripts=analysis.scripts, language_confidence=analysis.confidence,
+                language_source=analysis.source, dialect=analysis.dialect, confidence=0.0,
                 confidence_basis={"reason": "no_semantic_parser_configured"},
                 provenance=source, status="abstained",
             )
@@ -261,6 +272,7 @@ class UniversalSemanticUnderstanding:
         payload["text"] = source_text
         payload.setdefault("language_tag", analysis.language_tag)
         payload.setdefault("scripts", list(analysis.scripts))
+        payload["language_analysis"] = analysis.to_dict()
         payload["provenance"] = {**_mapping(payload.get("provenance"), "parser.provenance"), **source}
         frame = SemanticFrame.from_dict(payload)
         if frame.status == "parsed" and not (frame.entities or frame.relations or frame.intent):
