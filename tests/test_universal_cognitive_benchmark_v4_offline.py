@@ -18,3 +18,9 @@ def test_offline_export_uses_three_conditions_and_hides_answer_key(tmp_path):
         "raw_model", "raw_model_with_neutral_memory_control", "burhan_assisted"
     }
     assert all("expected_answer" not in row for row in rows)
+    feedback = next(row for row in rows if row["dimension"] == "feedback_transfer_adaptation")
+    assert "feedback_event" in feedback["protocol"]
+    assert "near_transfer_prompt" in feedback["protocol"]
+    assert "far_transfer_prompt" in feedback["protocol"]
+    goal = next(row for row in rows if row["dimension"] == "long_horizon_goal_continuity")
+    assert len(goal["setup"]) >= 4
