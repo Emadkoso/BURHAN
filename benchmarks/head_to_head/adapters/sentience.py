@@ -24,7 +24,7 @@ def _stable_snapshot(brain) -> dict:
 
 class SentienceAdapter:
     system = "sentience"
-    expected_version = "1.5.1-rc.1"
+    expected_version = "2.0.0"
 
     def __init__(self):
         self.model_calls = 0
@@ -35,9 +35,9 @@ class SentienceAdapter:
         from burhan.types import CellPerception, SignClaim, TileType, WorldObservation
         import burhan
         self._modules = (NPCBrain, CellPerception, SignClaim, TileType, WorldObservation)
-        version = getattr(sentience, "__version__", self.expected_version)
+        version = getattr(burhan, "__version__", None)
         if version != self.expected_version:
-            raise RuntimeError(f"SENTIENCE version mismatch: expected {self.expected_version}, got {version}")
+            raise RuntimeError(f"BURHAN version mismatch: expected {self.expected_version}, got {version}")
         return self
 
     def translate(self, canonical_scenario: Mapping[str, Any]) -> dict:

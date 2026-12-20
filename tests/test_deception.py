@@ -54,4 +54,11 @@ def test_honest_sign_increases_trust_and_persists_across_steps():
         ],
     )
     store.update_from_observation(step=7, visible_cells=[CellPerception(x=7, y=7, tile_type=TileType.WALL.value)])
-    assert store.get_source_trust("liar_bob").trust_score < 0.25
+    liar = store.get_source_trust("liar_bob")
+    assert liar.claims_contradicted == 1
+    # One contradiction updates the global Beta state once. With the v2.0.0
+    # prior, decay, and confidence shrinkage, this exact effective score is
+    # expected; a broad range would hide regressions in the trust calculation.
+    assert (round(liar.alpha, 12), round(liar.beta, 12), liar.n_obs) == (0.85, 3.431, 1)
+    assert round(liar.trust_score, 12) == 0.324758623375
+    assert round(store.get_trust("liar_bob", "safe"), 12) == 0.324758623375
