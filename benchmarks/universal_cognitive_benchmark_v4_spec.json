@@ -116,7 +116,7 @@
     "report_claim_level_support_and_unsupported_claim_rate": true,
     "report_abstention_precision_recall_and_false_confidence": true,
     "calibration_metrics": [
-      "Brier_score_when_probabilities_are elicited",
+      "brier_score_when_probabilities_are_elicited",
       "expected_calibration_error_with_bin_count_reported"
     ],
     "memory_metrics": [
