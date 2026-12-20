@@ -210,6 +210,7 @@ class TIIEngine:
         # Parsed semantic frames are retained independently of episode working memory.
         self.semantic_frame_ledger: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.semantic_frame_event_dropped = 0
+        self.semantic_frame_ledger_bytes = 0
         self.episodic_memory: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.semantic_memory: Dict[str, KnowledgeNode] = {}
         self.procedural_memory: Dict[str, Dict[str, Any]] = {}
@@ -1160,8 +1161,8 @@ class TIIEngine:
                     frame_ledger, ensure_ascii=False, allow_nan=False
                 ).encode("utf-8"))
                 if (
-                    identity_state_bytes > 16 * 1024 * 1024
-                    or identity_event_bytes > 16 * 1024 * 1024
+                    identity_state_bytes > 32 * 1024 * 1024
+                    or identity_event_bytes > 32 * 1024 * 1024
                     or frame_ledger_bytes > 8 * 1024 * 1024
                 ):
                     raise ValueError
@@ -1169,6 +1170,7 @@ class TIIEngine:
                 engine.entity_identity_events.extend(identity_events)
                 engine.entity_identity_event_dropped = identity_dropped
                 engine.semantic_frame_ledger.extend(frame_ledger)
+                engine.semantic_frame_ledger_bytes = frame_ledger_bytes
                 engine.semantic_frame_event_dropped = frame_dropped
                 entity_ids = set(identity_state["entities"])
                 for entity_id, entity in identity_state["entities"].items():
