@@ -47,7 +47,7 @@ result = ledger.query(
 - An explicit correction creates a new correction event linked to the superseded event.
 - A correction's `valid_from` is its effective time; the previous value remains queryable before that time.
 - New fact events cannot be recorded with a future `valid_from` yet. Future scheduling requires a separate cancellation/rescheduling lifecycle and is intentionally rejected rather than creating overlapping versions.
-- Repeating an identical event ID is idempotent. Reusing an ID for different event content is rejected.
+- Repeating an identical event ID is idempotent while that event remains retained. Reusing a retained ID for different event content is rejected; after eviction, idempotency history is no longer available.
 - Each event receives a monotonic TII `recorded_sequence` for deterministic ordering and precise knowledge-time cutoffs.
 - Only configured source classes can be promoted to canonical facts. Model output is not an allowed source.
 
@@ -56,7 +56,7 @@ result = ledger.query(
 - The ledger is part of TII snapshot schema v4.
 - Schema v3 snapshots remain readable; they restore with an empty ledger. Existing legacy `fact_lifecycle_v1` projections are migrated when the fact manager is initialized.
 - `reset_episode()` clears transient episode state but does not clear the fact ledger.
-- The ledger is bounded by `TIIEngine.memory_limit`. Oldest events are evicted first and the cumulative `fact_ledger_dropped` counter records those evictions.
+- The ledger is bounded by `TIIEngine.memory_limit`. Oldest events are evicted first and the cumulative `fact_ledger_dropped` counter records those evictions. Queries conservatively expose `history_may_be_truncated` after any eviction rather than pretending the retained history is complete.
 - This is durable bounded local state, not a distributed database or an infinite archive. The host remains responsible for backups, encryption, and retention policy.
 
 ## Important boundary
