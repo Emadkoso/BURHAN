@@ -211,6 +211,55 @@ class FactLifecycleManager:
         state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
         return state if isinstance(state, dict) else {}
 
+    def _migrate_legacy_projection(self) -> None:
+        """Migrate pre-ledger working-memory facts once into durable TII events."""
+        if self.memory.fact_ledger:
+            return
+        legacy = self.memory.working_memory.get(self.STORAGE_KEY, {})
+        if not isinstance(legacy, dict):
+            return
+        for key, current in legacy.items():
+            if not isinstance(current, dict) or "value" not in current:
+                continue
+            versions = list(current.get("history", [])) + [current]
+            previous_event_id = None
+            for index, version in enumerate(versions):
+                if not isinstance(version, dict) or "value" not in version:
+                    continue
+                recorded_at = (
+                    version.get("updated_at") or version.get("timestamp")
+                    or version.get("created_at") or time.time()
+                )
+                try:
+                    recorded_at = float(recorded_at)
+                    if not math.isfinite(recorded_at) or recorded_at < 0:
+                        raise ValueError
+                except (TypeError, ValueError, OverflowError):
+                    recorded_at = time.time()
+                entity = str(version.get("entity") or current.get("entity") or "unknown")
+                slot = str(version.get("slot") or current.get("slot") or key)
+                turn_id = str(version.get("turn_id") or ("legacy:%s:%d" % (key, index)))
+                identity = json.dumps(
+                    [key, turn_id, version["value"], recorded_at],
+                    ensure_ascii=False, sort_keys=True, default=str,
+                )
+                event_id = "fact-event:" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+                event = {
+                    "event_id": event_id,
+                    "event_type": "assertion" if previous_event_id is None else "correction",
+                    "entity": entity, "slot": slot, "fact_key": key,
+                    "value": version["value"],
+                    "source": version.get("source", "user_input"),
+                    "evidence_level": version.get("evidence_level", "user_reported"),
+                    "confidence": float(version.get("confidence", 0.9)),
+                    "turn_id": turn_id, "recorded_at": recorded_at,
+                    "valid_from": recorded_at, "valid_until": None,
+                    "supersedes_event_id": previous_event_id,
+                    "evidence_node_id": version.get("evidence_node_id"),
+                }
+                self.memory.append_fact_event(event)
+                previous_event_id = event_id
+
     def current(self, key: str, slot: Optional[str] = None) -> Optional[Dict[str, Any]]:
         if slot is None:
             if key == "pet_name":
