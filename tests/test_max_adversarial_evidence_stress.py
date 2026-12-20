@@ -222,7 +222,10 @@ def test_32_interleaved_npc_brains_keep_evidence_and_runtime_state_isolated():
         assert brain.beliefs.evidence.deceptions_encountered == 1
         source = brain.beliefs.evidence.sources[source_id]
         assert source.claims_contradicted == 1
-        # The global trust score is confidence-adjusted toward the 0.35 prior.
-        assert 0.02 <= source.trust_score < 0.35
+        # Exactly one contradiction must produce the documented v2.0.0
+        # global Beta state and confidence-adjusted trust score.
+        assert (round(source.alpha, 12), round(source.beta, 12), source.n_obs) == (0.85, 3.431, 1)
+        assert round(source.trust_score, 12) == 0.324758623375
+        assert round(brain.beliefs.get_trust(source_id, "hazard"), 12) == 0.324758623375
         assert brain.beliefs.cells[coord].tile_type == "empty"
         assert brain.total_ticks == ticks_per_actor
