@@ -180,7 +180,7 @@ python benchmarks/universal_cognitive_benchmark_v4_live.py \
   --max-output-tokens 256
 ```
 
-The Live adapter derives a conservative request ceiling from the full paired schedule and a bounded context envelope before constructing the provider adapter. Optional `--max-requests` or `--max-tokens` values below that ceiling are rejected before any provider request. The token reservation is an estimate, not a billing meter. Provider usage and costs must be reconciled from provider-reported usage where available.
+The Live adapter derives a conservative request ceiling from the full paired schedule and a bounded 128k-character context envelope before constructing the provider adapter. Optional `--max-requests` or `--max-tokens` values below that ceiling are rejected before any provider request. The token reservation is an estimate, not a billing meter. Provider usage and costs must be reconciled from provider-reported usage where available.
 
 ### V4.3 execution protocol corrections
 
