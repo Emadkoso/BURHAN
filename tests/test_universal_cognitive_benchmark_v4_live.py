@@ -168,6 +168,19 @@ def test_active_goal_survives_runtime_restart_and_is_included_in_model_context(t
     assert restarted.clear_active_goal()["status"] == "cleared"
 
 
+def test_active_goal_mutations_obey_host_authorization_policy():
+    brain = UniversalAgentBrain(
+        FakeProvider(),
+        tenant_id="tenant-a",
+        agent_id="agent-a",
+        authorization_fn=lambda tenant, agent, principal, action: action == "run",
+    )
+    with pytest.raises(PermissionError):
+        brain.set_active_goal("Protected goal", principal_id="user-a")
+    with pytest.raises(PermissionError):
+        brain.clear_active_goal(principal_id="user-a")
+
+
 def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages():
     tasks = generate_tasks(seed=11, per_dimension=1)
     requests, tokens = estimate_live_budget(tasks, repetitions=2, max_output_tokens=64)
