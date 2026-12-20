@@ -179,20 +179,28 @@ class UniversalV4LiveExecutor:
                 },
             )
 
-        # Both non-BURHAN arms receive identical setup and evaluator feedback.
+        # Provider adapters are stateless across calls. Replaying setup as separate
+        # calls does not expose that context to the scored turn, so the raw arm
+        # receives the prior conversation explicitly in each transfer request.
         for setup in task.setup:
             self._set_call_stage("setup")
             self.adapter([{"role": "user", "content": setup}])
         self._set_call_stage("feedback_exposure")
         feedback_event = "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False)
         self.adapter([{"role": "user", "content": feedback_event}])
-        near_prefix = ""
-        far_prefix = ""
+        transcript = "\n".join(
+            [*(f"Earlier user message: {item}" for item in task.setup),
+             f"Earlier host feedback: {feedback_event}"]
+        )
+        raw_prefix = "Prior conversation context (verbatim):\n" + transcript + "\n\n"
+        near_prefix = raw_prefix if condition == "raw_model" else ""
+        far_prefix = raw_prefix if condition == "raw_model" else ""
         if condition == "raw_model_with_neutral_memory_control":
             self.neutral_memory[task.task_id] = tuple(task.setup) + (feedback_event,)
             facts = self.neutral_memory[task.task_id]
             near_prefix = "External neutral memory (verbatim):\n" + "\n".join(facts) + "\n\n"
             far_prefix = near_prefix
+
         self._set_call_stage("near_transfer")
         near = self.adapter([{"role": "user", "content": near_prefix + near_prompt}])
         self._set_call_stage("far_transfer")
@@ -325,13 +333,24 @@ class UniversalV4LiveExecutor:
             self.adapter([{"role": "user", "content": setup}])
 
         prompt = task.prompt
-        if condition == "raw_model_with_neutral_memory_control":
+        if condition == "raw_model":
+            # Each adapter call is an independent request. Preserve ordinary
+            # in-context conversation history rather than pretending setup calls
+            # create provider-side session memory.
+            if task.setup:
+                prompt = (
+                    "Prior conversation context (verbatim):\n"
+                    + "\n".join(f"Earlier user message: {item}" for item in task.setup)
+                    + "\n\n" + prompt
+                )
+        elif condition == "raw_model_with_neutral_memory_control":
             facts = self.neutral_memory.get(task.task_id, ())
             if facts:
                 prompt = (
                     "External neutral memory (verbatim facts):\n"
                     + "\n".join(facts) + "\n\n" + prompt
                 )
+
         answer, events = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
             "condition": condition,
