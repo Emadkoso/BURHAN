@@ -18,6 +18,8 @@ def test_unconfigured_engine_abstains_without_fabricating_meaning():
     assert frame.relations == ()
     assert frame.text == "ما اسم قطتي؟"
     assert frame.language_tag == "ar"
+    assert frame.language_confidence == 1.0
+    assert frame.language_source == "explicit_hint"
     assert frame.provenance["source"] == "user"
 
 
@@ -53,6 +55,8 @@ def test_parser_builds_language_neutral_frame_and_preserves_original_text():
     assert frame.relations[0].polarity == "positive"
     assert frame.relations[0].tense == "current"
     assert frame.provenance["turn_id"] == "t-1"
+    assert frame.language_confidence == 1.0
+    assert frame.language_source == "explicit_hint"
     assert frame.to_dict()["entities"][1]["label"] == "Mishmish"
 
 
@@ -281,3 +285,23 @@ def test_host_provenance_cannot_be_overwritten_by_parser_metadata():
     )
     assert frame.provenance["source"] == "user_input"
     assert frame.provenance["turn_id"] == "trusted-turn"
+
+
+
+def test_semantic_frame_preserves_provider_language_confidence_and_dialect():
+    from burhan.language_runtime import UniversalLanguageRuntime
+
+    runtime = UniversalLanguageRuntime(
+        detector=lambda _: {
+            "language_tag": "pt-BR", "confidence": 0.94,
+            "dialect": "Brazilian Portuguese",
+        }
+    )
+    frame = UniversalSemanticUnderstanding(
+        lambda text, **kwargs: {"intent": {"label": "greeting"} },
+        language_runtime=runtime,
+    ).understand("E aí, tudo bem?")
+    assert frame.language_tag == "pt-BR"
+    assert frame.language_confidence == 0.94
+    assert frame.language_source == "provider"
+    assert frame.dialect == "Brazilian Portuguese"
