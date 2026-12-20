@@ -5,6 +5,8 @@ import re
 import time
 from typing import Any, Dict, Iterable, Optional, Tuple
 
+from burhan.language import normalize_text
+
 ACTIVE = "ACTIVE"
 SUPERSEDED = "SUPERSEDED"
 
@@ -142,15 +144,8 @@ register_fact_schema(
 )
 
 def _normalize_fact_query(query: str) -> str:
-    import unicodedata
-    lowered = unicodedata.normalize("NFKC", query).lower()
-    lowered = "".join(
-        char for char in lowered
-        if unicodedata.category(char) != "Mn" and char != "\u0640"
-    )
-    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
-    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
-    return lowered
+    """Use the shared bilingual normalizer before schema-based query routing."""
+    return normalize_text(query)
 
 def extract_user_fact(text: str, current_facts: Optional[Dict[str, Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(text, str):
