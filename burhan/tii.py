@@ -172,6 +172,12 @@ class TIIEngine:
         # reset_episode(); it is serialized as part of the TII snapshot.
         self.fact_ledger: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.fact_ledger_dropped = 0
+        # Durable append-only decision lifecycle journal. The status projection
+        # preserves each decision's current state even when old journal entries
+        # are evicted by bounded retention.
+        self.decision_events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
+        self.decision_event_dropped = 0
+        self.decision_status: Dict[str, str] = {}
         self.episodic_memory: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.semantic_memory: Dict[str, KnowledgeNode] = {}
         self.procedural_memory: Dict[str, Dict[str, Any]] = {}
@@ -249,6 +255,14 @@ class TIIEngine:
         self._trim_mapping(self.evidence_memory, lambda item: (item.ingested_tick, item.ingested_sequence))
         self._trim_mapping(self.predictions, lambda item: (item.created_tick, item.created_sequence))
         self._trim_mapping(self.decisions, lambda item: (item.created_tick, item.created_sequence))
+        for decision_id in list(self.decision_status):
+            if decision_id not in self.decisions:
+                self.decision_status.pop(decision_id, None)
+        if self.decision_events.maxlen != self.memory_limit:
+            while len(self.decision_events) > self.memory_limit:
+                self.decision_events.popleft()
+                self.decision_event_dropped += 1
+            self.decision_events = deque(self.decision_events, maxlen=self.memory_limit)
         self._trim_mapping(
             self.procedural_memory,
             lambda item: (int(item.get("updated_tick", item.get("created_tick", 0))), int(item.get("updated_sequence", item.get("created_sequence", 0))),),
@@ -615,10 +629,87 @@ class TIIEngine:
         self._enforce_limits()
         return decision
 
+    def record_decision_event(
+        self,
+        decision_id: str,
+        status: str,
+        *,
+        actor: str,
+        payload: Optional[Dict[str, Any]] = None,
+        evidence_refs: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Append a validated decision lifecycle transition.
+
+        This journal records what the host/runtime did; it does not prove that
+        the decision was wise or that an external side effect happened exactly once.
+        An interrupted 'executing' state requires host reconciliation.
+        """
+        if not isinstance(decision_id, str) or not decision_id.strip():
+            raise ValueError("decision_id must be non-empty text")
+        if decision_id not in self.decisions:
+            raise KeyError("unknown decision_id")
+        if not isinstance(actor, str) or not actor.strip() or len(actor) > 120:
+            raise ValueError("decision actor must be non-empty text up to 120 characters")
+        allowed = {
+            "proposed", "awaiting_approval", "authorized", "executing",
+            "succeeded", "failed", "outcome_unknown", "rejected",
+            "cancelled", "expired", "evaluated",
+        }
+        if status not in allowed:
+            raise ValueError("unsupported decision status")
+        body = dict(payload or {})
+        try:
+            encoded = json.dumps(body, ensure_ascii=False, sort_keys=True, default=str)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError("decision payload must be JSON serializable") from exc
+        if len(encoded) > 8192:
+            raise ValueError("decision payload exceeds 8192 serialized characters")
+        refs = list(evidence_refs or [])
+        if len(refs) > 64 or any(
+            not isinstance(item, str) or not item.strip() or len(item) > 256
+            for item in refs
+        ):
+            raise ValueError("evidence_refs must contain up to 64 non-empty IDs")
+        transitions = {
+            None: {"proposed"},
+            "proposed": {"awaiting_approval", "authorized", "rejected", "cancelled", "evaluated"},
+            "awaiting_approval": {"authorized", "rejected", "cancelled", "expired"},
+            "authorized": {"executing", "cancelled"},
+            "executing": {"succeeded", "failed", "outcome_unknown"},
+            "outcome_unknown": {"succeeded", "failed", "evaluated"},
+            "succeeded": {"evaluated"},
+            "failed": {"evaluated"},
+        }
+        previous = self.decision_status.get(decision_id)
+        if status not in transitions.get(previous, set()):
+            raise ValueError("invalid decision lifecycle transition: %s -> %s" % (previous, status))
+        event = {
+            "decision_id": decision_id,
+            "previous_status": previous,
+            "status": status,
+            "actor": actor.strip(),
+            "payload": body,
+            "evidence_refs": refs,
+            "recorded_at": time.time(),
+            "recorded_tick": self.current_tick,
+            "recorded_sequence": self.next_sequence(),
+        }
+        if len(self.decision_events) >= self.memory_limit:
+            self.decision_events.popleft()
+            self.decision_event_dropped += 1
+        self.decision_events.append(event)
+        self.decision_status[decision_id] = status
+        return dict(event)
+
     def evaluate_decision(self, decision_id: str, outcome: Any) -> Decision:
         decision = self.decisions[decision_id]
         decision.outcome = outcome
         decision.evaluated_at = time.time()
+        if decision_id not in self.decision_status:
+            self.record_decision_event(decision_id, "proposed", actor="legacy_evaluator")
+        self.record_decision_event(
+            decision_id, "evaluated", actor="evaluator", payload={"outcome": outcome},
+        )
         return decision
 
     def execute(
@@ -703,7 +794,7 @@ class TIIEngine:
     def get_snapshot(self) -> Dict[str, Any]:
         return {
             "version": self.version,
-            "schema_version": 4,
+            "schema_version": 5,
             "current_tick": self.current_tick,
             "current_sequence": self.current_sequence,
             "ticks_per_game_day": self.ticks_per_game_day,
@@ -713,6 +804,9 @@ class TIIEngine:
             "working_memory": dict(self.working_memory),
             "fact_ledger": [dict(record) for record in self.fact_ledger],
             "fact_ledger_dropped": self.fact_ledger_dropped,
+            "decision_events": [dict(record) for record in self.decision_events],
+            "decision_event_dropped": self.decision_event_dropped,
+            "decision_status": dict(self.decision_status),
             "episodic_memory": [dict(record) for record in self.episodic_memory],
             "semantic_memory": [asdict(node) for node in self.semantic_memory.values()],
             "procedural_memory": dict(self.procedural_memory),
@@ -766,7 +860,7 @@ class TIIEngine:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
-        if schema_version > 4:
+        if schema_version > 5:
             raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
         required = (
             "current_tick", "current_sequence", "ticks_per_game_day", "seed",
@@ -778,6 +872,12 @@ class TIIEngine:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version >= 4 and any(
             key not in data for key in ("fact_ledger", "fact_ledger_dropped")
+        ):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if schema_version >= 5 and any(
+            key not in data for key in (
+                "decision_events", "decision_event_dropped", "decision_status"
+            )
         ):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if any(
@@ -862,6 +962,53 @@ class TIIEngine:
                     **record,
                     "evidence_used": load_evidence(record.get("evidence_used", [])),
                 })
+            if schema_version >= 5:
+                raw_decision_events = data.get("decision_events", [])
+                raw_decision_status = data.get("decision_status", {})
+                dropped_decisions = data.get("decision_event_dropped", 0)
+                if (
+                    not isinstance(raw_decision_events, list)
+                    or any(not isinstance(item, dict) for item in raw_decision_events)
+                    or not isinstance(raw_decision_status, dict)
+                    or isinstance(dropped_decisions, bool)
+                    or not isinstance(dropped_decisions, int)
+                    or dropped_decisions < 0
+                ):
+                    raise ValueError
+                allowed_statuses = {
+                    "proposed", "awaiting_approval", "authorized", "executing",
+                    "succeeded", "failed", "outcome_unknown", "rejected",
+                    "cancelled", "expired", "evaluated",
+                }
+                for item in raw_decision_events:
+                    if not all(key in item for key in (
+                        "decision_id", "previous_status", "status", "actor",
+                        "payload", "evidence_refs", "recorded_at",
+                        "recorded_tick", "recorded_sequence",
+                    )):
+                        raise ValueError
+                    if (
+                        item["decision_id"] not in engine.decisions
+                        or item["status"] not in allowed_statuses
+                        or (item["previous_status"] is not None
+                            and item["previous_status"] not in allowed_statuses)
+                        or not isinstance(item["actor"], str)
+                        or not isinstance(item["payload"], dict)
+                        or not isinstance(item["evidence_refs"], list)
+                        or isinstance(item["recorded_sequence"], bool)
+                        or not isinstance(item["recorded_sequence"], int)
+                        or item["recorded_sequence"] < 1
+                        or item["recorded_sequence"] > engine.current_sequence
+                    ):
+                        raise ValueError
+                if any(
+                    key not in engine.decisions or value not in allowed_statuses
+                    for key, value in raw_decision_status.items()
+                ):
+                    raise ValueError
+                engine.decision_events.extend(dict(item) for item in raw_decision_events)
+                engine.decision_event_dropped = dropped_decisions
+                engine.decision_status = dict(raw_decision_status)
             for record in data.get("evidence_memory", []):
                 for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"):
                     if key not in record:
@@ -893,6 +1040,8 @@ class TIIEngine:
                 logical_sequences.append(item.created_sequence)
             for item in engine.decisions.values():
                 logical_sequences.append(item.created_sequence)
+            for item in engine.decision_events:
+                logical_sequences.append(int(item["recorded_sequence"]))
             for item in engine.procedural_memory.values():
                 logical_sequences.extend((int(item["created_sequence"]), int(item["updated_sequence"])))
             for item in list(engine.events) + list(engine.episodic_memory) + list(engine.temporal_memory):
