@@ -7,6 +7,7 @@ from benchmarks.universal_cognitive_benchmark_v4 import (
 )
 from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
+    select_tasks_by_dimensions,
 )
 from burhan import UniversalAgentBrain
 from benchmarks.universal_v4_telemetry import ProviderTelemetry
@@ -424,3 +425,85 @@ def test_lookup_fixture_rejects_unrequested_extra_arguments(tmp_path):
         lookup({"record_id": record_id, "extra": "unexpected"})
 
     assert "received_keys=['extra', 'record_id']" in str(error.value)
+
+
+
+def test_raw_tool_executor_preserves_rejected_tool_diagnostics(tmp_path):
+    class ToolFailureProvider:
+        def __call__(self, messages):
+            return json.dumps({
+                "response": "The lookup failed.",
+                "tool_call": {
+                    "name": "lookup_synthetic_record",
+                    "arguments": {"id": "REC-000"},
+                },
+            })
+
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(ToolFailureProvider(), str(tmp_path))
+    tools = executor._tools(task)
+    answer, events, attempts = executor._raw_with_tools("lookup the record", tools)
+
+    assert answer == "The lookup failed."
+    assert events == ()
+    assert len(attempts) == 1
+    assert attempts[0]["tool"] == "lookup_synthetic_record"
+    assert attempts[0]["status"] == "rejected"
+    assert attempts[0]["error_type"] == "ValueError"
+    assert "expected_keys=['record_id']" in attempts[0]["error"]
+    assert "received_keys=['id']" in attempts[0]["error"]
+
+
+def test_raw_tool_executor_records_successful_attempts(tmp_path):
+    class SuccessfulToolProvider:
+        def __init__(self):
+            self.calls = 0
+
+        def __call__(self, messages):
+            self.calls += 1
+            if self.calls == 1:
+                return json.dumps({
+                    "response": "Looking up.",
+                    "tool_call": {
+                        "name": "lookup_synthetic_record",
+                        "arguments": {"record_id": "REC-000"},
+                    },
+                })
+            return json.dumps({"response": "Found it.", "tool_call": None})
+
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(SuccessfulToolProvider(), str(tmp_path))
+    answer, events, attempts = executor._raw_with_tools(
+        "lookup the record", executor._tools(task)
+    )
+
+    assert answer == "Found it."
+    assert len(events) == 1
+    assert len(attempts) == 1
+    assert attempts[0]["status"] == "success"
+
+
+def test_dimension_filter_selects_only_requested_dimensions():
+    tasks = generate_tasks(seed=12, per_dimension=1)
+    selected = select_tasks_by_dimensions(
+        tasks, "multi_step_tool_execution,cross_lingual_semantic_retrieval"
+    )
+
+    assert {task.dimension for task in selected} == {
+        "multi_step_tool_execution",
+        "cross_lingual_semantic_retrieval",
+    }
+    assert len(selected) == 2
+
+
+def test_dimension_filter_rejects_unknown_dimensions():
+    tasks = generate_tasks(seed=12, per_dimension=1)
+
+    with pytest.raises(ValueError, match="unknown benchmark dimension"):
+        select_tasks_by_dimensions(tasks, "not_a_real_dimension")
