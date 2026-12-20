@@ -390,7 +390,8 @@ class FactLifecycleManager:
             "source_turn_id":str(turn_id),"change_type":change_type,
             "supersedes_node_id":previous_id,"superseded":False},
             source=source,evidence_level=evidence_level,confidence=float(confidence),
-            node_type="UserFact")
+            node_type="UserFact",
+            event_time=float(ledger_result["event"].get("valid_from", now)))
         return {"status":"recorded","entity":entity,"slot":slot,"key":key,
             "value":value,"change_type":change_type}
 
