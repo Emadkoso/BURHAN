@@ -235,6 +235,10 @@ class FactLifecycleManager:
                     version.get("updated_at") or version.get("timestamp")
                     or version.get("created_at") or time.time()
                 )
+                if index > 0 and isinstance(versions[index - 1], dict):
+                    recorded_at = (
+                        versions[index - 1].get("superseded_at") or recorded_at
+                    )
                 try:
                     recorded_at = float(recorded_at)
                     if not math.isfinite(recorded_at) or recorded_at < 0:
