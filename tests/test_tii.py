@@ -295,7 +295,7 @@ def test_ticks_per_game_day_is_required_and_positive():
             TIIEngine(ticks_per_game_day=invalid)
 
 
-def test_schema_v5_persists_logical_ticks_and_independent_sequences():
+def test_schema_v6_persists_logical_ticks_and_independent_sequences():
     engine = TIIEngine(ticks_per_game_day=100)
     engine.advance_tick()
     first = engine.observe("fact", {"value": 1})
@@ -306,7 +306,7 @@ def test_schema_v5_persists_logical_ticks_and_independent_sequences():
     assert first.updated_tick == 2
     assert first.updated_sequence > first_created_sequence
     snapshot = engine.to_dict()
-    assert snapshot["schema_version"] == 5
+    assert snapshot["schema_version"] == 6
     assert snapshot["current_tick"] == 2
     restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
     assert restored.current_tick == 2
@@ -368,7 +368,7 @@ def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
         NPCBrain.from_dict({"state_version": 4})
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
-        TIIEngine.from_dict({"schema_version": 6})
+        TIIEngine.from_dict({"schema_version": 7})
 
 
 def test_schema_v3_rejects_missing_required_envelope_fields():
