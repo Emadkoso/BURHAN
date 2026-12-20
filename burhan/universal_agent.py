@@ -336,8 +336,16 @@ class UniversalAgentBrain:
         if authorization_fn is not None and tenant_id is None:
             raise ValueError("authorization_fn requires tenant_id")
         self.authorization_fn = authorization_fn
-        if embedding_fn is not None and not callable(embedding_fn):
-            raise TypeError("embedding_fn must be callable")
+        if embedding_fn is not None:
+            has_role_methods = (
+                callable(getattr(embedding_fn, "embed_query", None))
+                and callable(getattr(embedding_fn, "embed_passage", None))
+            )
+            if not callable(embedding_fn) and not has_role_methods:
+                raise TypeError(
+                    "embedding_fn must be callable or expose callable "
+                    "embed_query(text) and embed_passage(text) methods"
+                )
         self.embedding_fn = embedding_fn
         if reranker_fn is not None and not callable(reranker_fn):
             raise TypeError("reranker_fn must be callable")

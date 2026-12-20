@@ -82,11 +82,20 @@ def select_tasks_by_dimensions(tasks: list[Task], dimensions: str | None = None)
 class UniversalV4LiveExecutor:
     evidence_class = "live_provider_evaluation"
 
-    def __init__(self, adapter: Any, persistence_root: str) -> None:
+    def __init__(self, adapter: Any, persistence_root: str, embedding_fn: Any = None,
+                 reranker_fn: Any = None) -> None:
         self.adapter = adapter
         self.persistence_root = Path(persistence_root)
         self.persistence_root.mkdir(parents=True, exist_ok=True)
         self.neutral_memory: dict[str, tuple[str, ...]] = {}
+        self.embedding_fn = embedding_fn
+        self.reranker_fn = reranker_fn
+
+    def _new_brain(self, *args: Any, **kwargs: Any) -> UniversalAgentBrain:
+        """Build every benchmark brain with the same configured retrieval stack."""
+        kwargs.setdefault("embedding_fn", self.embedding_fn)
+        kwargs.setdefault("reranker_fn", self.reranker_fn)
+        return UniversalAgentBrain(*args, **kwargs)
 
     @staticmethod
     def _matched_context_prefix(facts: tuple[str, ...]) -> str:
@@ -194,7 +203,7 @@ class UniversalV4LiveExecutor:
         if condition == "burhan_assisted":
             store = self.persistence_root / f"{task.task_id}-{seed}-feedback.json"
             tools = self._tools(task)
-            brain = UniversalAgentBrain(
+            brain = self._new_brain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
@@ -208,13 +217,13 @@ class UniversalV4LiveExecutor:
             )
             if recorded.get("verified") is not True:
                 raise RuntimeError("host evaluator feedback was not persisted as verified")
-            brain = UniversalAgentBrain(
+            brain = self._new_brain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
             self._set_call_stage("near_transfer")
             near = brain.run(near_prompt)
-            brain = UniversalAgentBrain(
+            brain = self._new_brain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-feedback-agent", tools=tools, max_tool_calls=3,
             )
@@ -363,7 +372,7 @@ class UniversalV4LiveExecutor:
         if condition == "burhan_assisted":
             tools = self._tools(task)
             store = self.persistence_root / f"{task.task_id}-{seed}.json"
-            brain = UniversalAgentBrain(
+            brain = self._new_brain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-live-agent", tools=tools, max_tool_calls=3,
             )
@@ -378,7 +387,7 @@ class UniversalV4LiveExecutor:
                 if goal_state.get("status") != "recorded":
                     raise RuntimeError("active project goal was not persisted")
             # New runtime instance: only persisted state survives.
-            brain = UniversalAgentBrain(
+            brain = self._new_brain(
                 self.adapter, persistence_path=str(store),
                 agent_id="universal-v4-live-agent", tools=tools, max_tool_calls=3,
             )
@@ -517,6 +526,14 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=None,
                         help="Hard reserved-token cap; default is conservatively derived from the plan.")
     parser.add_argument("--max-output-tokens", type=int, default=256)
+    parser.add_argument(
+        "--semantic-retrieval", choices=("off", "e5"), default="off",
+        help="Enable optional multilingual E5 embeddings for BURHAN memory retrieval.",
+    )
+    parser.add_argument(
+        "--semantic-model", default="intfloat/multilingual-e5-small",
+        help="Sentence-Transformers model used when --semantic-retrieval=e5.",
+    )
     parser.add_argument("--output", default="universal-v4-live-report.json")
     args = parser.parse_args()
 
@@ -558,6 +575,14 @@ def main() -> int:
             f"{token_ceiling}; no provider calls were made"
         )
 
+    embedding_fn = None
+    if args.semantic_retrieval == "e5":
+        try:
+            from burhan.semantic_embeddings import MultilingualE5Small
+            embedding_fn = MultilingualE5Small(model_name=args.semantic_model)
+        except Exception as exc:
+            parser.error("could not configure multilingual embeddings: %s" % type(exc).__name__)
+
     provider = OpenAICompatibleChatAdapter(
         args.base_url, args.model, api_key=api_key,
         temperature=0.0, max_tokens=args.max_output_tokens, max_retries=0,
@@ -565,7 +590,7 @@ def main() -> int:
     telemetry = ProviderTelemetry(provider, requested_model=args.model)
     guarded = GuardedProvider(telemetry, args.max_requests, args.max_tokens, args.max_output_tokens)
     with tempfile.TemporaryDirectory(prefix="burhan-universal-v4-live-") as temp:
-        executor = UniversalV4LiveExecutor(guarded, temp)
+        executor = UniversalV4LiveExecutor(guarded, temp, embedding_fn=embedding_fn)
         report = run_suite(executor, tasks, args.seed, args.repetitions)
 
     report.update({
@@ -573,6 +598,8 @@ def main() -> int:
         "requested_model": args.model,
         "base_url": args.base_url,
         "temperature": 0.0,
+        "semantic_retrieval": args.semantic_retrieval,
+        "semantic_model": args.semantic_model if args.semantic_retrieval == "e5" else None,
         "max_output_tokens": args.max_output_tokens,
         "budget": {
             "max_requests": args.max_requests,
