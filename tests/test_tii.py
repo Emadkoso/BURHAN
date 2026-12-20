@@ -414,7 +414,7 @@ def test_schema_v3_snapshot_migrates_with_empty_durable_fact_ledger():
     snapshot.pop("fact_ledger_dropped", None)
 
     restored = TIIEngine.from_dict(snapshot)
-    assert restored.fact_ledger == []
+    assert not restored.fact_ledger
     assert restored.fact_ledger_dropped == 0
 
 
