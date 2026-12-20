@@ -87,10 +87,6 @@ class GuardedProvider:
             except (TypeError, ValueError, OverflowError):
                 return None
 
-    @property
-    def response_history(self):
-        return getattr(self.adapter, "response_history", [])
-
     def __call__(self, messages):
         reserve = (len(json.dumps(messages, ensure_ascii=False).encode("utf-8")) + 2) // 3
         reserve += self.max_output_tokens
@@ -320,6 +316,7 @@ class UniversalV4LiveExecutor:
                     "far_transfer_ok": str(far.get("response", "")).strip().casefold()
                         == str(task.evaluator_metadata["far_transfer_answer"]).casefold(),
                     "feedback_lesson_id": recorded.get("lesson_id"),
+                    "raw_answer": getattr(self.adapter, "last_raw_response", None),
                 },
             )
 
