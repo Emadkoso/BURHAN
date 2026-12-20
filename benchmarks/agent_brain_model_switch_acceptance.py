@@ -158,7 +158,7 @@ def main() -> int:
             model=model,
             api_key=api_key,
             temperature=0.0,
-            max_tokens=128,
+            max_tokens=1024,
             max_retries=0,
             min_request_interval_seconds=args.request_delay_seconds,
         )
