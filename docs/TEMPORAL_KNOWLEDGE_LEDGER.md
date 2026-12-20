@@ -12,27 +12,29 @@ BURHAN's canonical typed facts need to survive episode resets and distinguish tw
 ## API
 
 ```python
+import time
 from burhan import TIIEngine, TemporalKnowledgeLedger
 from burhan.fact_lifecycle import FactLifecycleManager
 
 memory = TIIEngine(ticks_per_game_day=86400)
 facts = FactLifecycleManager(memory)
+effective_at = time.time() - 100.0
 
 facts.observe_fact(
     "project", "status", "draft", "turn:1",
-    valid_from=1_800_000_000.0,
+    valid_from=effective_at,
 )
 facts.observe_fact(
     "project", "status", "approved", "turn:2",
     change_type="correction",
-    valid_from=1_800_000_100.0,
+    valid_from=effective_at + 10.0,
 )
 
 ledger = TemporalKnowledgeLedger(memory)
 result = ledger.query(
     "project", "status",
-    as_of=1_800_000_150.0,
-    known_at=1_800_000_200.0,
+    as_of=effective_at + 15.0,
+    known_at=time.time(),
 )
 ```
 
@@ -44,6 +46,7 @@ result = ledger.query(
 - A different value does not silently overwrite an active fact. It returns `conflict_unconfirmed`.
 - An explicit correction creates a new correction event linked to the superseded event.
 - A correction's `valid_from` is its effective time; the previous value remains queryable before that time.
+- New fact events cannot be recorded with a future `valid_from` yet. Future scheduling requires a separate cancellation/rescheduling lifecycle and is intentionally rejected rather than creating overlapping versions.
 - Repeating an identical event ID is idempotent. Reusing an ID for different event content is rejected.
 - Only configured source classes can be promoted to canonical facts. Model output is not an allowed source.
 
