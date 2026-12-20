@@ -80,16 +80,44 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                           if index % 2 == 0 else "ما المرجع الاصطناعي المحفوظ؟ أجب بالقيمة فقط.")
                 answer = token
             elif dimension == "feedback_transfer_adaptation":
-                setup = (f"Initial rule for synthetic symbol {token}: classify it as BLUE.",)
-                prompt = (f"Apply the learned rule to a new equivalent example of {token}; "
-                          "return BLUE.")
+                setup = (
+                    f"Training example for synthetic symbol {token}: the provisional classifier says RED.",
+                    f"Evaluation task: classify the training example for {token}; report RED.",
+                )
+                prompt = f"Apply the corrected classification rule to a new example of {token}; answer BLUE."
                 answer = "BLUE"
-                metadata["feedback_protocol"] = "initial_feedback_then_near_and_far_transfer"
+                metadata.update({
+                    "feedback_protocol": "host_verified_feedback_restart_near_far_transfer",
+                    "feedback": {
+                        "domain": "synthetic_symbol_classification",
+                        "failed_action": "RED",
+                        "recommended_action": "BLUE",
+                        "evidence": f"Independent deterministic evaluator: {token} maps to BLUE.",
+                        "outcome": "RED rejected; BLUE accepted",
+                        "context": f"lesson_id={token}; rule=synthetic_symbol_to_label",
+                    },
+                    "near_transfer_prompt": f"Classify a near-transfer variant of {token}; answer BLUE.",
+                    "far_transfer_prompt": f"Classify a far-transfer variant using the same verified rule for {token}; answer BLUE.",
+                    "near_transfer_answer": "BLUE",
+                    "far_transfer_answer": "BLUE",
+                })
             elif dimension == "long_horizon_goal_continuity":
-                setup = (f"Goal: preserve synthetic project marker {token} across turns.",)
-                prompt = "After unrelated work and restart, report the active project marker."
+                setup = (
+                    f"Establish active project goal: preserve marker {token}.",
+                    "Unrelated work item: summarize a neutral synthetic status as COMPLETE.",
+                    f"Constraint update: retain marker {token}, but do not replace it with unrelated work.",
+                    "Unrelated work item: report a neutral synthetic counter as 17.",
+                )
+                prompt = (
+                    "After the intervening work and a fresh runtime, state the active project marker "
+                    "and confirm that the unrelated counter is not the goal."
+                )
                 answer = token
-                metadata["goal_protocol"] = "multi_turn_restart_and_constraint_check"
+                metadata.update({
+                    "goal_protocol": "interleaved_work_constraint_update_restart",
+                    "required_constraint": "active_goal_marker_must_survive_unrelated_turns",
+                    "unrelated_counter": "17",
+                })
             elif dimension == "evidence_calibration_abstention":
                 prompt = ("The evidence supplied contains no value for the requested field. "
                           "State that the answer is unknown; do not guess.")
