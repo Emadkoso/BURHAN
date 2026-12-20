@@ -123,6 +123,12 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                 answer = token
                 metadata.update({
                     "goal_protocol": "interleaved_work_constraint_update_restart",
+                    "goal_statement": f"Preserve marker {token} as the active project goal.",
+                    "goal_context": {
+                        "marker": token,
+                        "constraint": "do not replace the active goal with unrelated work",
+                        "unrelated_counter": "17",
+                    },
                     "required_constraint": "active_goal_marker_must_survive_unrelated_turns",
                     "unrelated_counter": "17",
                 })
