@@ -251,3 +251,17 @@ def test_multiple_derivations_preserve_all_proof_sources():
     assert {proof["rule_id"] for proof in inferred[0]["derivation"]} == {
         "owns-to-knows", "likes-to-knows"
     }
+
+
+
+def test_reasoner_never_exceeds_max_facts_when_input_fills_budget():
+    reasoner = SemanticReasoner([
+        rule("derive", [atom("$x", "owns", "$y")], atom("$x", "possesses", "$y"))
+    ], max_facts=1)
+    result = reasoner.reason([
+        frame("only-input", [("Alice", "owns", "Book", "positive", 0.9)])
+    ])
+
+    assert result["fact_count"] == 1
+    assert result["inferred_fact_count"] == 0
+    assert result["status"] == "bounded"
