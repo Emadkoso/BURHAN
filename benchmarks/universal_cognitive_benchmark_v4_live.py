@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from burhan import OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
 from benchmarks.universal_cognitive_benchmark_v4 import (
     CONDITIONS, Execution, Task, generate_tasks, run_suite,
 )
@@ -117,7 +117,7 @@ def main() -> int:
     )
     tasks = generate_tasks(args.seed, args.per_dimension)
     with tempfile.TemporaryDirectory(prefix="burhan-universal-v4-live-") as temp:
-        executor = UniversalV4LiveExecutor(adapter, temp)
+        executor = UniversalV4LiveExecutor(adapter, temp, args.max_requests, args.max_tokens, args.max_output_tokens)
         report = run_suite(executor, tasks, args.seed, args.repetitions)
     report.update({
         "evaluation_mode": "live_provider",
@@ -127,7 +127,7 @@ def main() -> int:
         "max_output_tokens": args.max_output_tokens,
         "configured_max_requests": args.max_requests,
         "configured_max_tokens": args.max_tokens,
-        "budget_enforcement": "not_yet_implemented",
+        "budget_enforcement": "hard_preflight_request_and_conservative_token_reservations",\n        "conservative_tokens_reserved": executor.reserved_tokens,\n        "configured_max_output_tokens": args.max_output_tokens,
         "live_provider_calls": executor.live_provider_calls,
         "evidence_class": "live_model_evaluation",
         "qualification": "development_live_adapter_not_confirmatory_research",
