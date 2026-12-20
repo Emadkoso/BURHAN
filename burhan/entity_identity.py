@@ -12,6 +12,9 @@ import uuid
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 
+MAX_SEMANTIC_FRAME_LEDGER_BYTES = 8 * 1024 * 1024
+
+
 def _text(value: Any, name: str, limit: int = 512) -> str:
     if not isinstance(value, str) or not value.strip() or len(value.strip()) > limit:
         raise ValueError("%s must be non-empty text up to %d characters" % (name, limit))
@@ -65,7 +68,7 @@ class EntityIdentityLedger:
             "payload": dict(payload),
             "recorded_at": time.time(),
         }
-        _json_size(event)
+        _json_size(event, 8192)
         events = self.memory.entity_identity_events
         if len(events) >= self.memory.memory_limit:
             self.memory.entity_identity_event_dropped += 1
@@ -84,7 +87,7 @@ class EntityIdentityLedger:
         frame_id = _text(frame_id, "frame_id", 256)
         turn_id = _text(turn_id, "turn_id", 256)
         payload = dict(frame)
-        _json_size(payload, 262144)
+        _json_size(payload, 65536)
         existing = next(
             (item for item in self.memory.semantic_frame_ledger
              if item.get("frame_id") == frame_id), None,
@@ -135,9 +138,24 @@ class EntityIdentityLedger:
             "mention_ids": mention_ids,
         }
         frames = self.memory.semantic_frame_ledger
+        record_size = len(json.dumps(
+            record, ensure_ascii=False, sort_keys=True, allow_nan=False
+        ).encode("utf-8"))
+        if record_size > MAX_SEMANTIC_FRAME_LEDGER_BYTES:
+            raise ValueError("semantic frame exceeds ledger byte budget")
         if len(frames) >= self.memory.memory_limit:
             self.memory.semantic_frame_event_dropped += 1
         frames.append(record)
+        total_size = sum(
+            len(json.dumps(item, ensure_ascii=False, sort_keys=True, allow_nan=False).encode("utf-8"))
+            for item in frames
+        )
+        while frames and total_size > MAX_SEMANTIC_FRAME_LEDGER_BYTES:
+            removed = frames.popleft()
+            total_size -= len(json.dumps(
+                removed, ensure_ascii=False, sort_keys=True, allow_nan=False
+            ).encode("utf-8"))
+            self.memory.semantic_frame_event_dropped += 1
         return {"frame_id": frame_id, "mention_ids": mention_ids, "idempotent": False}
 
     def register_entity(self, label: str, entity_type: str = "unknown", *,
