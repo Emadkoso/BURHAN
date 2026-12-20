@@ -516,7 +516,7 @@ class RateLimitError(Exception):
 
 
 def test_fenced_json_response_is_unwrapped_and_raw_payload_retained():
-    raw = ' ```json\\n{"response":"ORBIT-42","tool_call":null}\\n``` '
+    raw = ' ```json\n{"response":"ORBIT-42","tool_call":null}\n``` '
     answer, raw_answer, parsed = _unwrap_model_response(raw)
     assert answer == "ORBIT-42"
     assert raw_answer == raw
@@ -580,3 +580,16 @@ def test_guarded_provider_stops_after_bounded_429_retries(monkeypatch):
         guarded([{"role":"user","content":"hello"}])
     assert guarded.requests == 3
     assert len(guarded.operational_retries) == 2
+
+
+def test_fenced_json_unwrap_is_symmetric_across_all_three_conditions(tmp_path):
+    task = next(item for item in generate_tasks(seed=47, per_dimension=1)
+                if item.dimension == "persistent_memory")
+    fenced = ' ```json\n{"response":"' + task.expected_answer + '","tool_call":null}\n``` '
+    for condition in ("raw_model", "raw_model_with_neutral_memory_control", "burhan_assisted"):
+        provider = lambda messages, payload=fenced: payload
+        guarded = GuardedProvider(provider, 100, 1000000, 32)
+        executor = UniversalV4LiveExecutor(guarded, str(tmp_path / condition))
+        execution = executor.execute(task, condition, 47)
+        assert execution.answer == task.expected_answer
+        assert execution.metadata["raw_answer"] == fenced
