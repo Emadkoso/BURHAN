@@ -143,6 +143,17 @@ def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches(
     assert result["success"] is False
 
 
+def test_goal_scoring_fails_closed_without_restored_goal_state_metadata():
+    task = next(
+        item for item in generate_tasks(seed=13, per_dimension=1)
+        if item.dimension == "long_horizon_goal_continuity"
+    )
+    result = score_execution(task, Execution(answer=task.expected_answer))
+    assert result["answer_match"] is True
+    assert result["protocol_checks_passed"] is False
+    assert result["success"] is False
+
+
 def test_active_goal_survives_runtime_restart_and_is_included_in_model_context(tmp_path):
     fake = FakeProvider()
     store = tmp_path / "active-goal.json"
