@@ -18,7 +18,7 @@ _ALLOWED_SOURCES = {
 
 
 def _key(entity: str, slot: str) -> str:
-    return "%s::%s" % (entity, slot)
+    return "pet_name" if entity == "pet" and slot == "pet_name" else "%s::%s" % (entity, slot)
 
 
 def _finite_time(value: Any, name: str) -> float:
