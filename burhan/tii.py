@@ -146,6 +146,26 @@ class Decision:
     def __post_init__(self) -> None:
         self.created_at = finite_float(self.created_at, "created_at")
         self.evaluated_at = optional_finite_float(self.evaluated_at, "evaluated_at")
+        if self.lifecycle_status not in {
+            "proposed", "awaiting_approval", "authorized", "executing",
+            "succeeded", "failed", "outcome_unknown", "rejected",
+            "cancelled", "expired", "evaluated",
+        }:
+            raise ValueError("invalid decision lifecycle_status")
+        if self.authorization_status not in {
+            "not_requested", "pending", "authorized", "rejected", "expired", "cancelled",
+        }:
+            raise ValueError("invalid decision authorization_status")
+        if not isinstance(self.affected_parties, list) or any(
+            not isinstance(item, str) or not item.strip() for item in self.affected_parties
+        ):
+            raise ValueError("decision affected_parties must be non-empty string IDs")
+        if not isinstance(self.predicted_outcomes, dict):
+            raise ValueError("decision predicted_outcomes must be an object")
+        if not isinstance(self.revision_links, list) or any(
+            not isinstance(item, str) or not item.strip() for item in self.revision_links
+        ):
+            raise ValueError("decision revision_links must be non-empty decision IDs")
 
 
 class TIIEngine:
