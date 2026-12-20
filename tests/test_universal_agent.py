@@ -1239,6 +1239,44 @@ def test_pet_fact_query_supports_possessive_and_natural_language_forms():
 
 
 
+@pytest.mark.parametrize(
+    "query",
+    [
+        "What is the current synthetic status?",
+        "What is the current synthetic status? Return only the exact value. "
+        "Do not include labels, explanations, or any historical/superseded value.",
+    ],
+)
+def test_revised_synthetic_status_is_recalled_without_superseded_value(tmp_path, query):
+    path = tmp_path / "synthetic-status-memory.json"
+    previous = "OLD-STATUS-42"
+    current = "NEW-STATUS-84"
+
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Recorded."), encoded("Updated.")]),
+        persistence_path=str(path),
+        agent_id="synthetic-status-agent",
+    )
+    first.run(f"Record the previous synthetic status as {previous}.")
+    first.run(
+        f"Authorized update: the current synthetic status is now {current}."
+    )
+
+    second = UniversalAgentBrain(
+        ScriptedModel([encoded(current)]),
+        persistence_path=str(path),
+        agent_id="synthetic-status-agent",
+    )
+    result = second.run(query)
+
+    assert result["memory_hits"] >= 1
+    assert result["memory_recall_summary"]["fact_query"] is True
+    recalled = json.dumps(result["memory_recall"], ensure_ascii=False)
+    assert current in recalled
+    assert previous not in recalled
+    assert result["response"] == current
+
+
 def test_synthetic_reference_is_canonical_and_survives_agent_restart(tmp_path):
     path = tmp_path / "synthetic-reference-memory.json"
     token = "2ATTCU67KS-00"
