@@ -475,10 +475,33 @@ class UniversalAgentBrain:
     @classmethod
     def _tokens(cls, text: str) -> set:
         normalized = cls._normalize_retrieval_text(text)
-        tokens = set(re.findall(r"[\w-]{2,}", normalized, flags=re.UNICODE))
+        tokens = set(re.findall(r"[\\w-]{2,}", normalized, flags=re.UNICODE))
         # Normalize the Arabic definite article as a morphological prefix.
-        return {token[2:] if token.startswith("ال") and len(token) > 4 else token
-                for token in tokens}
+        tokens = {
+            token[2:] if token.startswith("ال") and len(token) > 4 else token
+            for token in tokens
+        }
+        # Small explicit Arabic/English concept bridge for common memory queries.
+        # This is lexical normalization, not a substitute for multilingual embeddings.
+        aliases = {
+            "احفظ": "memory_action", "تذكر": "memory_action",
+            "remember": "memory_action", "remembered": "memory_action",
+            "stored": "memory_action", "save": "memory_action",
+            "محفوظ": "memory_action", "مرجع": "reference",
+            "reference": "reference", "اصطناعي": "synthetic",
+            "synthetic": "synthetic", "موثوق": "trusted",
+            "موثوقة": "trusted", "trusted": "trusted",
+            "علامة": "marker", "علامه": "marker", "marker": "marker",
+        }
+        stopwords = {
+            "a", "an", "and", "are", "after", "did", "do", "does", "for",
+            "from", "have", "i", "in", "is", "it", "me", "my", "of", "on",
+            "please", "the", "this", "to", "was", "what", "when", "where",
+            "which", "who", "with", "you", "your", "التالي", "هذا", "هذه",
+            "من", "في", "ما", "ماذا", "هل", "عن", "الى", "إلى", "على",
+            "هو", "هي", "انا", "أنا", "لي", "كان", "كانت",
+        }
+        return {aliases.get(token, token) for token in tokens if token not in stopwords}
 
     @classmethod
     def _is_canonical_fact_query(cls, query: str, fact_state: Any) -> bool:
