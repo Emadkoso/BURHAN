@@ -215,12 +215,12 @@ class FactLifecycleManager:
 
     def _migrate_legacy_projection(self) -> None:
         """Migrate pre-ledger working-memory facts once into durable TII events."""
-        if self.memory.fact_ledger:
-            return
         legacy = self.memory.working_memory.get(self.STORAGE_KEY, {})
         if not isinstance(legacy, dict):
             return
         for key, current in legacy.items():
+            if any(event.get("fact_key") == key for event in self.memory.fact_ledger):
+                continue
             if not isinstance(current, dict) or "value" not in current:
                 continue
             versions = list(current.get("history", [])) + [current]
@@ -310,12 +310,7 @@ class FactLifecycleManager:
             return fact
         if result.get("status") == "conflict":
             return None
-        if self.ledger.history(entity, field):
-            return None
-        fact = self._state().get(_storage_key(entity, field))
-        if not isinstance(fact, dict) or fact.get("status", ACTIVE) != ACTIVE:
-            return None
-        return dict(fact)
+        return None
 
     def get(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
         return self.current(entity, slot)
