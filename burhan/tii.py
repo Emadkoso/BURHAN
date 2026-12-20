@@ -203,6 +203,13 @@ class TIIEngine:
         self.decision_events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.decision_event_dropped = 0
         self.decision_status: Dict[str, str] = {}
+        # Durable canonical identity projections and their bounded audit history.
+        self.entity_identity_state: Dict[str, Any] = {"entities": {}, "mentions": {}, "redirects": {}}
+        self.entity_identity_events: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
+        self.entity_identity_event_dropped = 0
+        # Parsed semantic frames are retained independently of episode working memory.
+        self.semantic_frame_ledger: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
+        self.semantic_frame_event_dropped = 0
         self.episodic_memory: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.semantic_memory: Dict[str, KnowledgeNode] = {}
         self.procedural_memory: Dict[str, Dict[str, Any]] = {}
@@ -895,7 +902,7 @@ class TIIEngine:
     def get_snapshot(self) -> Dict[str, Any]:
         return {
             "version": self.version,
-            "schema_version": 5,
+            "schema_version": 6,
             "current_tick": self.current_tick,
             "current_sequence": self.current_sequence,
             "ticks_per_game_day": self.ticks_per_game_day,
@@ -908,6 +915,11 @@ class TIIEngine:
             "decision_events": [dict(record) for record in self.decision_events],
             "decision_event_dropped": self.decision_event_dropped,
             "decision_status": dict(self.decision_status),
+            "entity_identity_state": json.loads(json.dumps(self.entity_identity_state, ensure_ascii=False)),
+            "entity_identity_events": [dict(record) for record in self.entity_identity_events],
+            "entity_identity_event_dropped": self.entity_identity_event_dropped,
+            "semantic_frame_ledger": [dict(record) for record in self.semantic_frame_ledger],
+            "semantic_frame_event_dropped": self.semantic_frame_event_dropped,
             "episodic_memory": [dict(record) for record in self.episodic_memory],
             "semantic_memory": [asdict(node) for node in self.semantic_memory.values()],
             "procedural_memory": dict(self.procedural_memory),
@@ -961,7 +973,7 @@ class TIIEngine:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
-        if schema_version > 5:
+        if schema_version > 6:
             raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
         required = (
             "current_tick", "current_sequence", "ticks_per_game_day", "seed",
@@ -978,6 +990,14 @@ class TIIEngine:
         if schema_version >= 5 and any(
             key not in data for key in (
                 "decision_events", "decision_event_dropped", "decision_status"
+            )
+        ):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if schema_version >= 6 and any(
+            key not in data for key in (
+                "entity_identity_state", "entity_identity_events",
+                "entity_identity_event_dropped", "semantic_frame_ledger",
+                "semantic_frame_event_dropped",
             )
         ):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
@@ -1109,6 +1129,50 @@ class TIIEngine:
                 engine.decision_events.extend(dict(item) for item in raw_decision_events)
                 engine.decision_event_dropped = dropped_decisions
                 engine.decision_status = dict(raw_decision_status)
+            if schema_version >= 6:
+                identity_state = data.get("entity_identity_state")
+                identity_events = data.get("entity_identity_events")
+                frame_ledger = data.get("semantic_frame_ledger")
+                identity_dropped = data.get("entity_identity_event_dropped")
+                frame_dropped = data.get("semantic_frame_event_dropped")
+                if (
+                    not isinstance(identity_state, dict)
+                    or set(identity_state) != {"entities", "mentions", "redirects"}
+                    or any(not isinstance(identity_state[key], dict) for key in ("entities", "mentions", "redirects"))
+                    or not isinstance(identity_events, list)
+                    or any(not isinstance(item, dict) for item in identity_events)
+                    or not isinstance(frame_ledger, list)
+                    or any(not isinstance(item, dict) for item in frame_ledger)
+                    or isinstance(identity_dropped, bool) or not isinstance(identity_dropped, int) or identity_dropped < 0
+                    or isinstance(frame_dropped, bool) or not isinstance(frame_dropped, int) or frame_dropped < 0
+                ):
+                    raise ValueError
+                json.dumps(identity_state, ensure_ascii=False, allow_nan=False)
+                json.dumps(identity_events, ensure_ascii=False, allow_nan=False)
+                json.dumps(frame_ledger, ensure_ascii=False, allow_nan=False)
+                engine.entity_identity_state = identity_state
+                engine.entity_identity_events.extend(identity_events)
+                engine.entity_identity_event_dropped = identity_dropped
+                engine.semantic_frame_ledger.extend(frame_ledger)
+                engine.semantic_frame_event_dropped = frame_dropped
+                entity_ids = set(identity_state["entities"])
+                for entity_id, entity in identity_state["entities"].items():
+                    if not isinstance(entity, dict) or entity.get("entity_id") != entity_id:
+                        raise ValueError
+                    if entity.get("status") not in {"active", "merged"}:
+                        raise ValueError
+                for mention_id, mention in identity_state["mentions"].items():
+                    if not isinstance(mention, dict) or mention.get("mention_id") != mention_id:
+                        raise ValueError
+                    linked = mention.get("canonical_entity_id")
+                    if linked is not None and linked not in entity_ids:
+                        raise ValueError
+                for source_id, target_id in identity_state["redirects"].items():
+                    if source_id not in entity_ids or target_id not in entity_ids or source_id == target_id:
+                        raise ValueError
+                for frame in frame_ledger:
+                    if not all(key in frame for key in ("frame_id", "turn_id", "frame", "mention_ids")):
+                        raise ValueError
             for record in data.get("evidence_memory", []):
                 for key in ("observed_tick", "observed_sequence", "ingested_tick", "ingested_sequence"):
                     if key not in record:
