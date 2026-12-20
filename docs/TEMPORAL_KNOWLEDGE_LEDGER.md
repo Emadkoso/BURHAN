@@ -1,0 +1,59 @@
+# Temporal Knowledge Ledger
+
+## Purpose
+
+BURHAN's canonical typed facts need to survive episode resets and distinguish two different times:
+
+- **Valid time**: when the fact applies in the represented world.
+- **Recorded time**: when BURHAN learned or recorded the fact.
+
+`TemporalKnowledgeLedger` stores append-only assertion and correction events in `TIIEngine.fact_ledger`. This state is serialized in TII snapshot schema v4 and is independent of episode `working_memory`.
+
+## API
+
+```python
+from burhan import TIIEngine, FactLifecycleManager, TemporalKnowledgeLedger
+
+memory = TIIEngine(ticks_per_game_day=86400)
+facts = FactLifecycleManager(memory)
+
+facts.observe_fact(
+    "project", "status", "draft", "turn:1",
+    valid_from=1_800_000_000.0,
+)
+facts.observe_fact(
+    "project", "status", "approved", "turn:2",
+    change_type="correction",
+    valid_from=1_800_000_100.0,
+)
+
+ledger = TemporalKnowledgeLedger(memory)
+result = ledger.query(
+    "project", "status",
+    as_of=1_800_000_150.0,
+    known_at=1_800_000_200.0,
+)
+```
+
+`as_of` selects the represented-world time. `known_at` limits the query to events BURHAN had recorded by that time. Omitting them uses the current time.
+
+## Event rules
+
+- An initial assertion creates an assertion event.
+- A different value does not silently overwrite an active fact. It returns `conflict_unconfirmed`.
+- An explicit correction creates a new correction event linked to the superseded event.
+- A correction's `valid_from` is its effective time; the previous value remains queryable before that time.
+- Repeating an identical event ID is idempotent. Reusing an ID for different event content is rejected.
+- Only configured source classes can be promoted to canonical facts. Model output is not an allowed source.
+
+## Persistence and bounds
+
+- The ledger is part of TII snapshot schema v4.
+- Schema v3 snapshots remain readable; they restore with an empty ledger. Existing legacy `fact_lifecycle_v1` projections are migrated when the fact manager is initialized.
+- `reset_episode()` clears transient episode state but does not clear the fact ledger.
+- The ledger is bounded by `TIIEngine.memory_limit`. Oldest events are evicted first and the cumulative `fact_ledger_dropped` counter records those evictions.
+- This is durable bounded local state, not a distributed database or an infinite archive. The host remains responsible for backups, encryption, and retention policy.
+
+## Important boundary
+
+The ledger currently covers schema-extracted canonical facts. Semantic frames from the optional language parser are still per-turn data, and the symbolic reasoner currently reasons over the supplied frame set. Cross-turn semantic inference must wait for an explicit global entity-resolution contract: frame-local entity IDs and matching display labels are not proof that two mentions refer to the same real-world entity.
