@@ -7,7 +7,7 @@ from benchmarks.universal_cognitive_benchmark_v4 import (
 )
 from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
-    select_tasks_by_dimensions,
+    select_tasks_by_dimensions, _unwrap_model_response,
 )
 from burhan import UniversalAgentBrain
 from benchmarks.universal_v4_telemetry import ProviderTelemetry
@@ -507,3 +507,68 @@ def test_dimension_filter_rejects_unknown_dimensions():
 
     with pytest.raises(ValueError, match="unknown benchmark dimension"):
         select_tasks_by_dimensions(tasks, "not_a_real_dimension")
+
+
+class RateLimitError(Exception):
+    status_code = 429
+    def __init__(self, retry_after="0"):
+        self.response = type("Response", (), {"status_code": 429, "headers": {"Retry-After": retry_after}})()
+
+
+def test_fenced_json_response_is_unwrapped_and_raw_payload_retained():
+    raw = ' ```json\\n{"response":"ORBIT-42","tool_call":null}\\n``` '
+    answer, raw_answer, parsed = _unwrap_model_response(raw)
+    assert answer == "ORBIT-42"
+    assert raw_answer == raw
+    assert parsed == {"response": "ORBIT-42", "tool_call": None}
+
+
+def test_sentence_wrapped_conflict_answer_uses_strict_value_match_but_reports_exact_false():
+    task = next(item for item in generate_tasks(seed=44, per_dimension=1)
+                if item.dimension == "fact_revision_conflict_handling")
+    result = score_execution(task, Execution(answer=f"The current synthetic status is {task.expected_answer}."))
+    assert result["answer_match"] is True
+    assert result["normalized_exact_match"] is False
+    assert result["answer_match_method"] == "strict_extracted_value_no_stale"
+
+
+def test_conflict_answer_rejects_any_superseded_value_even_when_current_value_is_present():
+    task = next(item for item in generate_tasks(seed=45, per_dimension=1)
+                if item.dimension == "fact_revision_conflict_handling")
+    stale = task.evaluator_metadata["historical_answer"]
+    result = score_execution(task, Execution(
+        answer=f"{task.expected_answer}; previous value was {stale}."
+    ))
+    assert result["answer_match"] is False
+    assert result["success"] is False
+
+
+def test_guarded_provider_retries_429_honors_retry_after_and_accounts_operationally(monkeypatch):
+    waits = []
+    monkeypatch.setattr("benchmarks.universal_cognitive_benchmark_v4_live.time.sleep", waits.append)
+    class OnceLimited:
+        def __init__(self): self.calls = 0
+        def __call__(self, messages):
+            self.calls += 1
+            if self.calls == 1: raise RateLimitError("3")
+            return '{"response":"ok","tool_call":null}'
+    provider = OnceLimited()
+    guarded = GuardedProvider(provider, 3, 10000, 16, request_delay_seconds=0, max_429_retries=1)
+    response = guarded([{"role":"user","content":"hello"}])
+    assert response == '{"response":"ok","tool_call":null}'
+    assert provider.calls == 2
+    assert guarded.requests == 2
+    assert len(guarded.operational_retries) == 1
+    assert guarded.operational_retries[0]["classification"] == "operational_rate_limit_retry"
+    assert waits == [3.0]
+
+
+def test_guarded_provider_stops_after_bounded_429_retries(monkeypatch):
+    monkeypatch.setattr("benchmarks.universal_cognitive_benchmark_v4_live.time.sleep", lambda _: None)
+    class AlwaysLimited:
+        def __call__(self, messages): raise RateLimitError("0")
+    guarded = GuardedProvider(AlwaysLimited(), 5, 10000, 16, max_429_retries=2)
+    with pytest.raises(RateLimitError):
+        guarded([{"role":"user","content":"hello"}])
+    assert guarded.requests == 3
+    assert len(guarded.operational_retries) == 2
