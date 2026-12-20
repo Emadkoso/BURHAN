@@ -124,3 +124,19 @@ def test_schema_v5_snapshot_migrates_with_empty_identity_ledgers():
     }
     assert list(restored.entity_identity_events) == []
     assert list(restored.semantic_frame_ledger) == []
+
+def test_split_mention_corrects_a_previously_linked_identity():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = EntityIdentityLedger(memory)
+    entity = ledger.register_entity("Mishmish", "animal", actor="host")
+    mention = ledger.record_frame(_frame(), "frame:1", "turn:1")
+    mention_id = mention["mention_ids"][0]
+    ledger.link_mention(mention_id, entity["entity_id"], actor="host")
+
+    split = ledger.split_mention(
+        mention_id, actor="host", evidence_refs=["manual-review:split-1"]
+    )
+
+    assert split["previous_entity_id"] == entity["entity_id"]
+    assert split["canonical_entity_id"] != entity["entity_id"]
+    assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == split["canonical_entity_id"]
