@@ -182,14 +182,16 @@ class UniversalV4LiveExecutor:
             far_prefix = near_prefix
         near = self.adapter([{"role": "user", "content": near_prefix + near_prompt}])
         far = self.adapter([{"role": "user", "content": far_prefix + far_prompt}])
-        try:
-            near_text = json.loads(near).get("response", near)
-        except (TypeError, ValueError):
-            near_text = near
-        try:
-            far_text = json.loads(far).get("response", far)
-        except (TypeError, ValueError):
-            far_text = far
+
+        def response_text(raw: Any) -> str:
+            try:
+                parsed = json.loads(raw)
+            except (TypeError, ValueError):
+                return str(raw)
+            return str(parsed.get("response", raw)) if isinstance(parsed, dict) else str(raw)
+
+        near_text = response_text(near)
+        far_text = response_text(far)
         return Execution(
             answer=str(far_text).strip(),
             metadata={
