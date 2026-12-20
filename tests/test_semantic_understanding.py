@@ -2,6 +2,7 @@ import pytest
 
 from burhan.semantic_understanding import (
     CrossLingualSemanticBridge,
+    SemanticContextResolver,
     SemanticFrame,
     UniversalSemanticUnderstanding,
 )
@@ -209,3 +210,61 @@ def test_cross_lingual_bridge_rejects_invalid_vectors(vectors):
 def test_cross_lingual_bridge_rejects_bad_threshold():
     with pytest.raises((ValueError, TypeError)):
         CrossLingualSemanticBridge(lambda text: [1.0], candidate_threshold=2.0)
+
+
+
+def test_context_resolver_uses_only_explicit_references():
+    frame = SemanticFrame.from_dict({
+        "text": "he owns it",
+        "context_refs": ["person:7", "object:9", "missing:1"],
+        "status": "partial",
+    })
+    result = SemanticContextResolver().resolve(frame, {
+        "person:7": {"label": "Sam"},
+        "object:9": {"label": "book"},
+    })
+    assert result["resolved"]["person:7"]["label"] == "Sam"
+    assert result["unresolved"] == ["missing:1"]
+    assert result["complete"] is False
+    assert result["inferred_references"] == []
+
+
+def test_universal_agent_injects_semantic_frame_as_untrusted_data():
+    import json
+    from burhan import UniversalAgentBrain
+
+    captured = {}
+
+    def model(messages):
+        payload = json.loads(messages[-1]["content"])
+        captured.update(payload)
+        return '{"response":"ok","tool_call":null}'
+
+    parser = lambda text, **kwargs: {
+        "intent": {"label": "question", "confidence": 0.8},
+        "confidence": 0.8,
+    }
+    brain = UniversalAgentBrain(
+        model,
+        semantic_understanding=UniversalSemanticUnderstanding(parser),
+    )
+    result = brain.run("What is the answer?")
+    assert captured["semantic_frame_untrusted_data"]["intent"]["label"] == "question"
+    assert result["semantic_frame"]["status"] == "parsed"
+    assert result["semantic_frame_error"] is None
+
+
+def test_semantic_parser_failure_does_not_break_core_agent_turn():
+    from burhan import UniversalAgentBrain
+
+    def broken_parser(*args, **kwargs):
+        raise RuntimeError("parser unavailable")
+
+    brain = UniversalAgentBrain(
+        lambda messages: '{"response":"core path works","tool_call":null}',
+        semantic_understanding=UniversalSemanticUnderstanding(broken_parser),
+    )
+    result = brain.run("hello")
+    assert result["response"] == "core path works"
+    assert result["semantic_frame"] is None
+    assert result["semantic_frame_error"] == "RuntimeError"
