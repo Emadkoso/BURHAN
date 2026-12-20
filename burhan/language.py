@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Iterable, List
+from typing import List
 
 ARABIC_RANGES = (
     (0x0600, 0x06FF),
