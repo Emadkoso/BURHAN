@@ -168,6 +168,10 @@ class TIIEngine:
         self.persistence_path = Path(persistence_path) if persistence_path else None
         self.created_at = time.time()
         self.working_memory: Dict[str, Any] = {}
+        # Durable, bounded fact-event ledger. Unlike working_memory, this survives
+        # reset_episode(); it is serialized as part of the TII snapshot.
+        self.fact_ledger: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
+        self.fact_ledger_dropped = 0
         self.episodic_memory: Deque[Dict[str, Any]] = deque(maxlen=self.memory_limit)
         self.semantic_memory: Dict[str, KnowledgeNode] = {}
         self.procedural_memory: Dict[str, Dict[str, Any]] = {}
@@ -236,6 +240,9 @@ class TIIEngine:
                 if relationship.source_id in removed_nodes or relationship.target_id in removed_nodes:
                     self.relationships.pop(relationship_id, None)
         self._trim_mapping(self.relationships, lambda item: (item.recorded_tick, item.recorded_sequence))
+        # deque(maxlen=...) bounds retained history; track evictions explicitly.
+        if self.fact_ledger.maxlen != self.memory_limit:
+            self.fact_ledger = deque(self.fact_ledger, maxlen=self.memory_limit)
         self._trim_mapping(self.evidence_memory, lambda item: (item.ingested_tick, item.ingested_sequence))
         self._trim_mapping(self.predictions, lambda item: (item.created_tick, item.created_sequence))
         self._trim_mapping(self.decisions, lambda item: (item.created_tick, item.created_sequence))
@@ -594,7 +601,7 @@ class TIIEngine:
     def get_snapshot(self) -> Dict[str, Any]:
         return {
             "version": self.version,
-            "schema_version": 3,
+            "schema_version": 4,
             "current_tick": self.current_tick,
             "current_sequence": self.current_sequence,
             "ticks_per_game_day": self.ticks_per_game_day,
@@ -602,6 +609,8 @@ class TIIEngine:
             "memory_limit": self.memory_limit,
             "created_at": self.created_at,
             "working_memory": dict(self.working_memory),
+            "fact_ledger": [dict(record) for record in self.fact_ledger],
+            "fact_ledger_dropped": self.fact_ledger_dropped,
             "episodic_memory": [dict(record) for record in self.episodic_memory],
             "semantic_memory": [asdict(node) for node in self.semantic_memory.values()],
             "procedural_memory": dict(self.procedural_memory),
@@ -655,7 +664,7 @@ class TIIEngine:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if schema_version < 3:
             raise ValueError("SENTIENCE_ERR_LEGACY_FORMAT")
-        if schema_version > 3:
+        if schema_version > 4:
             raise ValueError("SENTIENCE_ERR_FUTURE_FORMAT")
         required = (
             "current_tick", "current_sequence", "ticks_per_game_day", "seed",
@@ -682,6 +691,16 @@ class TIIEngine:
                 raise ValueError
             engine.created_at = finite_float(data["created_at"], "created_at")
             engine.working_memory = dict(data.get("working_memory", {}))
+            raw_fact_ledger = data.get("fact_ledger", [])
+            if not isinstance(raw_fact_ledger, list) or any(
+                not isinstance(item, dict) for item in raw_fact_ledger
+            ):
+                raise ValueError
+            engine.fact_ledger.extend(raw_fact_ledger)
+            dropped = data.get("fact_ledger_dropped", 0)
+            if isinstance(dropped, bool) or not isinstance(dropped, int) or dropped < 0:
+                raise ValueError
+            engine.fact_ledger_dropped = dropped
 
             def load_evidence(items: List[Dict[str, Any]]) -> List[Evidence]:
                 for item in items:
