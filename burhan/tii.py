@@ -670,6 +670,19 @@ class TIIEngine:
         if len(encoded_outcomes) > 8192:
             raise ValueError("predicted_outcomes exceeds 8192 serialized characters")
         outcomes = json.loads(encoded_outcomes)
+        if proposal_payload is not None and not isinstance(proposal_payload, dict):
+            raise TypeError("proposal_payload must be an object")
+        if not isinstance(actor, str) or not actor.strip() or len(actor) > 120:
+            raise ValueError("decision actor must be non-empty text up to 120 characters")
+        if evidence_refs is not None and (
+            not isinstance(evidence_refs, (list, tuple))
+            or len(evidence_refs) > 64
+            or any(
+                not isinstance(item, str) or not item.strip() or len(item) > 256
+                for item in evidence_refs
+            )
+        ):
+            raise ValueError("evidence_refs must contain up to 64 non-empty IDs")
         decision = Decision(
             decision_id=self._id("decision"),
             goal=goal,
@@ -691,8 +704,6 @@ class TIIEngine:
         self._enforce_limits()
         proposal = {"goal": goal, "chosen_option": chosen_option}
         if proposal_payload is not None:
-            if not isinstance(proposal_payload, dict):
-                raise TypeError("proposal_payload must be an object")
             proposal.update(proposal_payload)
         self.record_decision_event(
             decision.decision_id, "proposed", actor=actor,
