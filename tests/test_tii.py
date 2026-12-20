@@ -428,8 +428,10 @@ def test_fact_ledger_events_are_validated_and_idempotent():
         "turn_id": "turn:1", "recorded_at": 100.0, "valid_from": 100.0,
         "valid_until": None, "supersedes_event_id": None,
     }
-    assert engine.append_fact_event(event) == event
-    assert engine.append_fact_event(event) == event
+    first = engine.append_fact_event(event)
+    second = engine.append_fact_event(event)
+    assert first == second
+    assert first["recorded_sequence"] > 0
     assert len(engine.fact_ledger) == 1
     invalid = dict(event, event_id="event-2", confidence=float("nan"))
     with pytest.raises(ValueError):
