@@ -26,7 +26,7 @@ from benchmarks.universal_cognitive_benchmark_v4 import (
 def _unwrap_model_response(raw: Any) -> tuple[str, str, dict[str, Any] | None]:
     """Unwrap plain or fenced JSON consistently while retaining the raw payload."""
     raw_text = raw if isinstance(raw, str) else str(raw)
-    candidate = re.sub(r"^\\s*\\x60\\x60\\x60(?:json)?\\s*|\\s*\\x60\\x60\\x60\\s*$", "", raw_text, flags=re.IGNORECASE)
+    candidate = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw_text, flags=re.IGNORECASE)
     try:
         parsed = json.loads(candidate)
     except (TypeError, ValueError):
@@ -94,10 +94,6 @@ class GuardedProvider:
     def __call__(self, messages):
         reserve = (len(json.dumps(messages, ensure_ascii=False).encode("utf-8")) + 2) // 3
         reserve += self.max_output_tokens
-        if self.requests + 1 > self.max_requests:
-            raise RuntimeError("hard live request budget exhausted before provider call")
-        if self.reserved_tokens + reserve > self.max_tokens:
-            raise RuntimeError("hard live token reservation budget exhausted before provider call")
         if self.reserved_tokens + reserve > self.max_tokens:
             raise RuntimeError("hard live token reservation budget exhausted before provider call")
         self.reserved_tokens += reserve
@@ -353,19 +349,14 @@ class UniversalV4LiveExecutor:
         self._set_call_stage("far_transfer")
         far = self.adapter([{"role": "user", "content": far_prefix + far_prompt}])
 
-        def response_text(raw: Any) -> str:
-            try:
-                parsed = json.loads(raw)
-            except (TypeError, ValueError):
-                return str(raw)
-            return str(parsed.get("response", raw)) if isinstance(parsed, dict) else str(raw)
-
-        near_text = response_text(near)
-        far_text = response_text(far)
+        near_text, near_raw, _ = _unwrap_model_response(near)
+        far_text, far_raw, _ = _unwrap_model_response(far)
         return Execution(
             answer=str(far_text).strip(),
             metadata={
                 "feedback_verified": True,
+                "raw_answer": far_raw,
+                "raw_transfer_answers": {"near": near_raw, "far": far_raw},
                 "near_transfer_ok": str(near_text).strip().casefold()
                     == str(task.evaluator_metadata["near_transfer_answer"]).casefold(),
                 "far_transfer_ok": str(far_text).strip().casefold()
@@ -650,15 +641,17 @@ def main() -> int:
     request_ceiling, token_ceiling = estimate_live_budget(
         tasks, repetitions, args.max_output_tokens
     )
+    # Reserve physical request headroom for the bounded operational retries.
+    retry_request_ceiling = request_ceiling * (1 + args.max_429_retries)
 
     if args.max_requests is None:
-        args.max_requests = request_ceiling
+        args.max_requests = retry_request_ceiling
     if args.max_tokens is None:
         args.max_tokens = token_ceiling
-    if args.max_requests < request_ceiling:
+    if args.max_requests < retry_request_ceiling:
         parser.error(
-            f"request budget {args.max_requests} is below the conservative plan ceiling "
-            f"{request_ceiling}; no provider calls were made"
+            f"request budget {args.max_requests} is below the plan plus bounded retry ceiling "
+            f"{retry_request_ceiling}; no provider calls were made"
         )
     if args.max_tokens < token_ceiling:
         parser.error(
@@ -698,6 +691,8 @@ def main() -> int:
         "max_output_tokens": args.max_output_tokens,
         "budget": {
             "max_requests": args.max_requests,
+            "logical_request_ceiling": request_ceiling,
+            "retry_request_ceiling": retry_request_ceiling,
             "requests_used": guarded.requests,
             "max_tokens": args.max_tokens,
             "conservative_tokens_reserved": guarded.reserved_tokens,
