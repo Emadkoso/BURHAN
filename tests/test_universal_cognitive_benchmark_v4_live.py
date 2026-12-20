@@ -439,7 +439,15 @@ def test_raw_tool_contract_failures_are_preserved_in_attempt_diagnostics(tmp_pat
             "arguments": {"id": "REC-000"},
         },
     })
-    fake = FakeProvider(response=bad_call)
+    class RawPayloadProvider:
+        def __init__(self):
+            self.calls = 0
+
+        def __call__(self, messages):
+            self.calls += 1
+            return bad_call
+
+    fake = RawPayloadProvider()
     executor = UniversalV4LiveExecutor(
         GuardedProvider(fake, 20, 100000, 32), str(tmp_path)
     )
