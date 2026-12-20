@@ -220,8 +220,8 @@ class EntityIdentityLedger:
             }:
                 raise ValueError("alias collision; explicit identity review required")
         refs = list(evidence_refs or [])
-        if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
-            raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        if len(refs) > 8 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
+            raise ValueError("evidence_refs must contain at most 8 non-empty IDs")
         mention["canonical_entity_id"] = entity_id
         if alias.casefold() not in {value.casefold() for value in entity["aliases"]}:
             entity["aliases"].append(alias)
@@ -245,8 +245,8 @@ class EntityIdentityLedger:
         if source["entity_type"] != "unknown" and target["entity_type"] != "unknown" and source["entity_type"] != target["entity_type"]:
             raise ValueError("entity type mismatch; merge rejected")
         refs = list(evidence_refs or [])
-        if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
-            raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        if len(refs) > 8 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
+            raise ValueError("evidence_refs must contain at most 8 non-empty IDs")
         aliases = {value.casefold() for value in target["aliases"]}
         for alias in source["aliases"]:
             if alias.casefold() not in aliases:
@@ -274,8 +274,8 @@ class EntityIdentityLedger:
             raise ValueError("only a resolved mention can be split")
         old_id = self._canonical_id(mention["canonical_entity_id"])
         refs = list(evidence_refs or [])
-        if len(refs) > 64 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
-            raise ValueError("evidence_refs must contain at most 64 non-empty IDs")
+        if len(refs) > 8 or any(not isinstance(x, str) or not x.strip() or len(x) > 256 for x in refs):
+            raise ValueError("evidence_refs must contain at most 8 non-empty IDs")
         if len(self.state["entities"]) >= self.memory.memory_limit:
             raise RuntimeError("canonical entity capacity reached")
         new_id = "entity:" + uuid.uuid4().hex
