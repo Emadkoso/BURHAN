@@ -1,6 +1,5 @@
 import json
 
-from burhan.entity_identity import EntityIdentityLedger
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan.universal_agent import UniversalAgentBrain
 
