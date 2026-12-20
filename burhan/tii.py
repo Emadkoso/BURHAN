@@ -1229,6 +1229,12 @@ class TIIEngine:
                         or not isinstance(event["recorded_at"], (int, float))
                         or not math.isfinite(float(event["recorded_at"]))
                         or event["recorded_at"] < 0
+                        or isinstance(event.get("recorded_tick"), bool)
+                        or not isinstance(event.get("recorded_tick"), int)
+                        or event["recorded_tick"] < 0 or event["recorded_tick"] > engine.current_tick
+                        or isinstance(event.get("recorded_sequence"), bool)
+                        or not isinstance(event.get("recorded_sequence"), int)
+                        or event["recorded_sequence"] < 1 or event["recorded_sequence"] > engine.current_sequence
                     ):
                         raise ValueError
                     event_ids.add(event["event_id"])
@@ -1242,6 +1248,12 @@ class TIIEngine:
                         or not isinstance(frame["frame"], dict)
                         or not isinstance(frame["mention_ids"], list)
                         or any(mention_id not in identity_state["mentions"] for mention_id in frame["mention_ids"])
+                        or isinstance(frame.get("recorded_tick"), bool)
+                        or not isinstance(frame.get("recorded_tick"), int)
+                        or frame["recorded_tick"] < 0 or frame["recorded_tick"] > engine.current_tick
+                        or isinstance(frame.get("recorded_sequence"), bool)
+                        or not isinstance(frame.get("recorded_sequence"), int)
+                        or frame["recorded_sequence"] < 1 or frame["recorded_sequence"] > engine.current_sequence
                     ):
                         raise ValueError
                     frame_ids.add(frame["frame_id"])
@@ -1277,6 +1289,10 @@ class TIIEngine:
             for item in engine.decisions.values():
                 logical_sequences.append(item.created_sequence)
             for item in engine.decision_events:
+                logical_sequences.append(int(item["recorded_sequence"]))
+            for item in engine.entity_identity_events:
+                logical_sequences.append(int(item["recorded_sequence"]))
+            for item in engine.semantic_frame_ledger:
                 logical_sequences.append(int(item["recorded_sequence"]))
             for item in engine.procedural_memory.values():
                 logical_sequences.extend((int(item["created_sequence"]), int(item["updated_sequence"])))
