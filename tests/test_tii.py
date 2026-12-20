@@ -474,6 +474,8 @@ def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
         assumptions={"dns_is_relevant": True},
         risks={"service_interruption": "low"},
         reversible=False,
+        affected_parties=["operator", "service_users"],
+        predicted_outcomes={"dns_resolution": "restored"},
     )
     states = [
         ("proposed", "agent_model"),
@@ -493,6 +495,11 @@ def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
     restored = TIIEngine.from_dict(snapshot)
 
     assert restored.decision_status[decision.decision_id] == "succeeded"
+    restored_decision = restored.decisions[decision.decision_id]
+    assert restored_decision.lifecycle_status == "succeeded"
+    assert restored_decision.authorization_status == "authorized"
+    assert restored_decision.affected_parties == ["operator", "service_users"]
+    assert restored_decision.predicted_outcomes == {"dns_resolution": "restored"}
     assert [
         event["status"] for event in restored.decision_events
         if event["decision_id"] == decision.decision_id
