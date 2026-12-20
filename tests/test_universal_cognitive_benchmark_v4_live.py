@@ -94,6 +94,36 @@ def test_feedback_transfer_is_host_verified_and_persisted_across_runtime_recreat
     assert guarded.requests >= len(task.setup) + 2
 
 
+
+def test_raw_and_neutral_arms_receive_same_feedback_but_only_neutral_retains_it(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=12, per_dimension=1)
+        if item.dimension == "feedback_transfer_adaptation"
+    )
+    raw_provider = FakeProvider(response="BLUE")
+    raw = UniversalV4LiveExecutor(
+        GuardedProvider(raw_provider, 50, 1000000, 32), str(tmp_path / "raw")
+    )
+    raw.execute(task, "raw_model", 12)
+    raw_text = "\\n".join(
+        str(message.get("content", ""))
+        for call in raw_provider.messages for message in call
+    )
+    assert "HOST-VERIFIED FEEDBACK" in raw_text
+    assert "External neutral memory" not in raw_text
+
+    neutral_provider = FakeProvider(response="BLUE")
+    neutral = UniversalV4LiveExecutor(
+        GuardedProvider(neutral_provider, 50, 1000000, 32), str(tmp_path / "neutral")
+    )
+    neutral.execute(task, "raw_model_with_neutral_memory_control", 12)
+    neutral_text = "\\n".join(
+        str(message.get("content", ""))
+        for call in neutral_provider.messages for message in call
+    )
+    assert "HOST-VERIFIED FEEDBACK" in neutral_text
+    assert "External neutral memory (verbatim)" in neutral_text
+
 def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches():
     task = next(
         item for item in generate_tasks(seed=10, per_dimension=1)
