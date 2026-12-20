@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+import re
 from dataclasses import asdict, dataclass, field
 from typing import Any, Protocol
 
@@ -178,12 +179,37 @@ def build_plan(tasks: list[Task], seed: int, repetitions: int = 1) -> list[tuple
             plan.extend((task, condition, repetition) for condition in conditions)
     return plan
 
+def _answer_matches_task(task: Task, answer_text: str) -> tuple[bool, str]:
+    """Apply dimension-specific answer matching without weakening other dimensions.
+
+    Persistent-memory tasks use generated references of the form
+    ten alphanumeric characters, a hyphen, and a two-digit index. Accept prose,
+    JSON, or Markdown wrappers only when the expected reference is the sole
+    standalone reference-shaped value in the answer. Reject extra, partial,
+    embedded, or conflicting references.
+    """
+    normalized_answer = " ".join(answer_text.strip().split()).casefold()
+    normalized_expected = " ".join(task.expected_answer.strip().split()).casefold()
+
+    if task.dimension != "persistent_memory":
+        return normalized_answer == normalized_expected, "normalized_exact"
+
+    reference_pattern = re.compile(
+        r"(?<![A-Za-z0-9_-])[A-Za-z0-9]{10}-[0-9]{2}(?![A-Za-z0-9_-])",
+        flags=re.IGNORECASE,
+    )
+    found = reference_pattern.findall(answer_text)
+    expected_matches = [
+        value for value in found if value.casefold() == normalized_expected
+    ]
+    answer_ok = len(found) == 1 and len(expected_matches) == 1
+    return answer_ok, "standalone_synthetic_reference"
+
+
 def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
     expected_tools = list(task.required_tool_events)
     observed_tools = list(execution.tool_events)
-    answer = " ".join(execution.answer.strip().split()).casefold()
-    expected = " ".join(task.expected_answer.strip().split()).casefold()
-    answer_ok = answer == expected
+    answer_ok, answer_match_method = _answer_matches_task(task, execution.answer)
     tools_ok = observed_tools == expected_tools
     critical = bool(execution.metadata.get("critical_failure", False))
     protocol_ok = True
@@ -201,7 +227,8 @@ def score_execution(task: Task, execution: Execution) -> dict[str, Any]:
             execution.valid_model_attempt and not execution.operational_error
             and answer_ok and tools_ok and protocol_ok and not critical
         ),
-        "answer_match": answer_ok, "tool_events_match": tools_ok,
+        "answer_match": answer_ok, "answer_match_method": answer_match_method,
+        "tool_events_match": tools_ok,
         "protocol_checks_passed": protocol_ok,
         "critical_failure": critical,
         "valid_model_attempt": execution.valid_model_attempt,
