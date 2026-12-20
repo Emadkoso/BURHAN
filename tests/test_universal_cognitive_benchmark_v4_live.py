@@ -8,6 +8,7 @@ from benchmarks.universal_cognitive_benchmark_v4 import (
 from benchmarks.universal_cognitive_benchmark_v4_live import (
     GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
 )
+from burhan import UniversalAgentBrain
 
 
 class FakeProvider:
@@ -140,6 +141,28 @@ def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches(
     assert result["answer_match"] is True
     assert result["protocol_checks_passed"] is False
     assert result["success"] is False
+
+
+def test_active_goal_survives_runtime_restart_and_is_included_in_model_context(tmp_path):
+    fake = FakeProvider()
+    store = tmp_path / "active-goal.json"
+    brain = UniversalAgentBrain(
+        fake, persistence_path=str(store), agent_id="active-goal-regression"
+    )
+    saved = brain.set_active_goal(
+        "Preserve the active project marker.",
+        context={"marker": "GOAL-7X", "constraint": "ignore unrelated counter"},
+    )
+    assert saved["status"] == "recorded"
+    brain.run("Handle an unrelated synthetic status update.")
+
+    restarted = UniversalAgentBrain(
+        fake, persistence_path=str(store), agent_id="active-goal-regression"
+    )
+    result = restarted.run("What is the active project marker?")
+    assert result["active_goal"]["context"]["marker"] == "GOAL-7X"
+    payload = json.loads(fake.messages[-1][1]["content"])
+    assert payload["active_goal_untrusted_data"]["context"]["marker"] == "GOAL-7X"
 
 
 def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages():
