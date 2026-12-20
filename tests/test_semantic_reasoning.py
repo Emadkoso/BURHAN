@@ -164,3 +164,17 @@ def test_fact_temporal_scope_is_not_mixed_between_frames():
         frame("now", [("Book", "owns", "Cover", "positive", 0.9)], temporal_status="current"),
     ])
     assert result["inferred_fact_count"] == 0
+
+
+
+def test_conflict_created_by_inference_is_reported_and_withheld():
+    rules = [rule("derive-negative", [
+        atom("$x", "owns", "$y", "positive"),
+    ], atom("$x", "owns", "$y", "negative"))]
+    result = SemanticReasoner(rules).reason([
+        frame("assertion", [("Alice", "owns", "Book", "positive", 0.9)])
+    ])
+    assert result["inferred_fact_count"] == 1
+    assert len(result["conflicts"]) == 1
+    assert result["facts"] == []
+    assert result["conflicts"][0]["status"] == "unresolved_conflict"
