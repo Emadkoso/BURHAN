@@ -740,12 +740,12 @@ class TIIEngine:
                 not isinstance(item, dict) for item in raw_fact_ledger
             ):
                 raise ValueError
-            for fact_event in raw_fact_ledger:
-                engine.append_fact_event(fact_event)
             dropped = data.get("fact_ledger_dropped", 0)
             if isinstance(dropped, bool) or not isinstance(dropped, int) or dropped < 0:
                 raise ValueError
             engine.fact_ledger_dropped = dropped
+            for fact_event in raw_fact_ledger:
+                engine.append_fact_event(fact_event)
 
             def load_evidence(items: List[Dict[str, Any]]) -> List[Evidence]:
                 for item in items:
