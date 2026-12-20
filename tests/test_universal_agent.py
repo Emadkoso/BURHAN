@@ -1348,3 +1348,38 @@ def test_memory_query_stopwords_do_not_dilute_trusted_marker_recall():
     )
     assert hits
     assert hits[0]["id"] == "trusted-marker"
+
+
+def test_multilingual_embedding_passage_cache_survives_agent_restart(tmp_path):
+    class SharedSpaceEncoder:
+        def __init__(self):
+            self.passage_calls = []
+        def embed_query(self, text):
+            return [1.0, 0.0]
+        def embed_passage(self, text):
+            self.passage_calls.append(text)
+            return [1.0, 0.0]
+
+    path = tmp_path / "multilingual-memory.json"
+    encoder = SharedSpaceEncoder()
+    first = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="multilingual-test",
+        embedding_fn=encoder,
+    )
+    first.memory.observe(
+        "cat-name", {"statement": "The cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    first._recall("¿Cómo se llama el gato?")
+    first.memory.save(str(path))
+    encoded_passages = len(encoder.passage_calls)
+    assert encoded_passages > 0
+
+    restored = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="multilingual-test",
+        embedding_fn=encoder,
+    )
+    hits = restored._recall("¿Cómo se llama el gato?")
+    assert any(item.get("id") == "cat-name" for item in hits)
+    assert len(encoder.passage_calls) == encoded_passages
