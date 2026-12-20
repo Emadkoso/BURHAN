@@ -1,7 +1,7 @@
 import pytest
 
 from burhan.semantic_understanding import SemanticFrame
-from burhan.semantic_reasoning import InferenceRule, SemanticReasoner
+from burhan.semantic_reasoning import InferenceRule, RuleAtom, SemanticReasoner
 
 
 def frame(frame_id, facts, *, confidence=0.95, temporal_status="current"):
