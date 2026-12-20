@@ -1,17 +1,26 @@
 import json
+
 import pytest
 
-from benchmarks.universal_cognitive_benchmark_v4 import generate_tasks
+from benchmarks.universal_cognitive_benchmark_v4 import (
+    Execution, generate_tasks, score_execution,
+)
 from benchmarks.universal_cognitive_benchmark_v4_live import (
-    GuardedProvider, UniversalV4LiveExecutor,
+    GuardedProvider, UniversalV4LiveExecutor, estimate_live_budget,
 )
 
+
 class FakeProvider:
-    def __init__(self):
+    def __init__(self, response="fixture-response"):
         self.calls = 0
+        self.messages = []
+        self.response = response
+
     def __call__(self, messages):
         self.calls += 1
-        return json.dumps({"response": "fixture-response", "tool_call": None})
+        self.messages.append(messages)
+        return json.dumps({"response": self.response, "tool_call": None})
+
 
 def test_guarded_provider_blocks_before_request_and_token_overrun():
     fake = FakeProvider()
@@ -28,14 +37,85 @@ def test_guarded_provider_blocks_before_request_and_token_overrun():
         guarded2([{"role": "user", "content": "hello"}])
     assert fake2.calls == 0
 
-def test_live_executor_uses_shared_three_condition_contract_without_network():
+
+def test_live_executor_uses_shared_three_condition_contract_without_network(tmp_path):
     fake = FakeProvider()
-    guarded = GuardedProvider(fake, max_requests=20, max_tokens=10000, max_output_tokens=32)
+    guarded = GuardedProvider(fake, max_requests=100, max_tokens=100000, max_output_tokens=32)
     tasks = generate_tasks(seed=3, per_dimension=1)
-    executor = UniversalV4LiveExecutor(guarded, "/tmp/universal-v4-live-test")
+    executor = UniversalV4LiveExecutor(guarded, str(tmp_path))
     task = tasks[0]
     raw = executor.execute(task, "raw_model", 4)
     neutral = executor.execute(task, "raw_model_with_neutral_memory_control", 4)
     assert raw.answer == neutral.answer == "fixture-response"
     assert fake.calls == guarded.requests
     assert guarded.requests > 0
+
+
+def test_tool_fixtures_require_lookup_before_exact_verification(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(
+        GuardedProvider(FakeProvider(), 20, 100000, 32), str(tmp_path)
+    )
+    tools = {tool.name: tool for tool in executor._tools(task)}
+    record_id = task.required_tool_events[0]["arguments"]["record_id"]
+    with pytest.raises(PermissionError, match="preceding successful lookup"):
+        tools["verify_synthetic_record"].handler(
+            {"record_id": record_id, "value": task.expected_answer}
+        )
+    lookup = tools["lookup_synthetic_record"].handler({"record_id": record_id})
+    assert lookup == {"record_id": record_id, "value": task.expected_answer}
+    with pytest.raises(ValueError, match="does not match"):
+        tools["verify_synthetic_record"].handler(
+            {"record_id": record_id, "value": "WRONG"}
+        )
+    verified = tools["verify_synthetic_record"].handler(
+        {"record_id": record_id, "value": lookup["value"]}
+    )
+    assert verified["verified"] is True
+
+
+def test_feedback_transfer_is_host_verified_and_persisted_across_runtime_recreation(tmp_path):
+    fake = FakeProvider(response="BLUE")
+    guarded = GuardedProvider(fake, 100, 1000000, 32)
+    task = next(
+        item for item in generate_tasks(seed=9, per_dimension=1)
+        if item.dimension == "feedback_transfer_adaptation"
+    )
+    executor = UniversalV4LiveExecutor(guarded, str(tmp_path))
+    result = executor.execute(task, "burhan_assisted", 10)
+    assert result.metadata["feedback_verified"] is True
+    assert result.metadata["near_transfer_ok"] is True
+    assert result.metadata["far_transfer_ok"] is True
+    assert result.answer == "BLUE"
+    assert (tmp_path / f"{task.task_id}-10-feedback.json").exists()
+    assert guarded.requests >= len(task.setup) + 2
+
+
+def test_feedback_scoring_rejects_missing_transfer_even_if_final_answer_matches():
+    task = next(
+        item for item in generate_tasks(seed=10, per_dimension=1)
+        if item.dimension == "feedback_transfer_adaptation"
+    )
+    result = score_execution(task, Execution(
+        answer="BLUE",
+        metadata={
+            "feedback_verified": True,
+            "near_transfer_ok": False,
+            "far_transfer_ok": True,
+        },
+    ))
+    assert result["answer_match"] is True
+    assert result["protocol_checks_passed"] is False
+    assert result["success"] is False
+
+
+def test_budget_preflight_covers_all_conditions_repetitions_and_feedback_stages():
+    tasks = generate_tasks(seed=11, per_dimension=1)
+    requests, tokens = estimate_live_budget(tasks, repetitions=2, max_output_tokens=64)
+    assert requests > len(tasks) * 3 * 2
+    assert tokens > requests * 21000
+    with pytest.raises(ValueError):
+        estimate_live_budget(tasks, repetitions=0)
