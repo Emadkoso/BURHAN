@@ -208,9 +208,20 @@ class SemanticReasoner:
     def _conflicts(facts: Sequence[_Fact]) -> Tuple[List[Dict[str, Any]], set]:
         groups: Dict[Tuple[str, str, str, str], Dict[str, _Fact]] = {}
         for fact in facts:
-            if fact.inferred:
-                continue
-            groups.setdefault(fact.triple_key(), {})[fact.polarity] = fact
+            polarity_map = groups.setdefault(fact.triple_key(), {})
+            previous = polarity_map.get(fact.polarity)
+            if previous is None:
+                polarity_map[fact.polarity] = fact
+            else:
+                polarity_map[fact.polarity] = _Fact(
+                    fact.subject, fact.predicate, fact.object, fact.polarity,
+                    max(previous.confidence, fact.confidence), fact.temporal_status,
+                    fact.tense, fact.modality,
+                    tuple(sorted(set(previous.source_ids + fact.source_ids))),
+                    tuple(dict.fromkeys(previous.evidence + fact.evidence)),
+                    previous.derivation + fact.derivation,
+                    previous.inferred and fact.inferred,
+                )
         conflicts = []
         blocked = set()
         for key, polarities in groups.items():
@@ -260,6 +271,8 @@ class SemanticReasoner:
                     next_partial = []
                     for binding, used in partial:
                         for fact in eligible:
+                            if used and fact.temporal_status != used[0].temporal_status:
+                                continue
                             derivations += 1
                             if derivations > self.max_rule_applications:
                                 truncated = True
@@ -288,9 +301,10 @@ class SemanticReasoner:
                         {"rule_id": rule.rule_id, "premise": fact.to_dict()}
                         for fact in used
                     )
+                    temporal_scope = used[0].temporal_status
                     inferred = _Fact(
                         subject, rule.conclusion.predicate, obj,
-                        rule.conclusion.polarity, confidence, "current",
+                        rule.conclusion.polarity, confidence, temporal_scope,
                         "inferred", "asserted", source_ids, evidence,
                         proof, True,
                     )
