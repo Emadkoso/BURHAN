@@ -268,3 +268,16 @@ def test_semantic_parser_failure_does_not_break_core_agent_turn():
     assert result["response"] == "core path works"
     assert result["semantic_frame"] is None
     assert result["semantic_frame_error"] == "RuntimeError"
+
+
+
+def test_host_provenance_cannot_be_overwritten_by_parser_metadata():
+    parser = lambda text, **kwargs: {
+        "intent": {"label": "inform"},
+        "provenance": {"source": "parser-claimed-source", "turn_id": "forged"},
+    }
+    frame = UniversalSemanticUnderstanding(parser).understand(
+        "hello", provenance={"source": "user_input", "turn_id": "trusted-turn"}
+    )
+    assert frame.provenance["source"] == "user_input"
+    assert frame.provenance["turn_id"] == "trusted-turn"
