@@ -70,7 +70,7 @@ def test_scoring_includes_calibration_transfer_and_non_aggregated_reporting():
     spec = load_spec()
     scoring = spec["scoring"]
     assert scoring["report_per_dimension_and_per_stratum"] is True
-    assert "Brier_score_when_probabilities_are elicited" in scoring["calibration_metrics"]
+    assert "brier_score_when_probabilities_are_elicited" in scoring["calibration_metrics"]
     assert "far_transfer_gain" in scoring["feedback_metrics"]
     assert "negative_transfer" in scoring["feedback_metrics"]
     assert scoring["aggregate_score"].startswith("optional_descriptive_only")
