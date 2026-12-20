@@ -295,7 +295,7 @@ def test_ticks_per_game_day_is_required_and_positive():
             TIIEngine(ticks_per_game_day=invalid)
 
 
-def test_schema_v4_persists_logical_ticks_and_independent_sequences():
+def test_schema_v5_persists_logical_ticks_and_independent_sequences():
     engine = TIIEngine(ticks_per_game_day=100)
     engine.advance_tick()
     first = engine.observe("fact", {"value": 1})
@@ -306,7 +306,7 @@ def test_schema_v4_persists_logical_ticks_and_independent_sequences():
     assert first.updated_tick == 2
     assert first.updated_sequence > first_created_sequence
     snapshot = engine.to_dict()
-    assert snapshot["schema_version"] == 4
+    assert snapshot["schema_version"] == 5
     assert snapshot["current_tick"] == 2
     restored = TIIEngine.from_dict(json.loads(json.dumps(snapshot)))
     assert restored.current_tick == 2
@@ -368,7 +368,7 @@ def test_npcbrain_tick_scale_validation_and_future_snapshot_rejection():
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
         NPCBrain.from_dict({"state_version": 4})
     with pytest.raises(ValueError, match="SENTIENCE_ERR_FUTURE_FORMAT"):
-        TIIEngine.from_dict({"schema_version": 5})
+        TIIEngine.from_dict({"schema_version": 6})
 
 
 def test_schema_v3_rejects_missing_required_envelope_fields():
@@ -412,10 +412,16 @@ def test_schema_v3_snapshot_migrates_with_empty_durable_fact_ledger():
     snapshot["schema_version"] = 3
     snapshot.pop("fact_ledger", None)
     snapshot.pop("fact_ledger_dropped", None)
+    snapshot.pop("decision_events", None)
+    snapshot.pop("decision_event_dropped", None)
+    snapshot.pop("decision_status", None)
 
     restored = TIIEngine.from_dict(snapshot)
     assert not restored.fact_ledger
     assert restored.fact_ledger_dropped == 0
+    assert not restored.decision_events
+    assert restored.decision_event_dropped == 0
+    assert not restored.decision_status
 
 
 def test_fact_ledger_events_are_validated_and_idempotent():
@@ -441,6 +447,57 @@ def test_fact_ledger_events_are_validated_and_idempotent():
 
 def test_schema_v4_requires_durable_fact_ledger_envelope():
     snapshot = TIIEngine(ticks_per_game_day=24).to_dict()
+    snapshot["schema_version"] = 4
+    snapshot.pop("decision_events")
+    snapshot.pop("decision_event_dropped")
+    snapshot.pop("decision_status")
     snapshot.pop("fact_ledger")
     with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
         TIIEngine.from_dict(snapshot)
+
+
+def test_schema_v5_requires_decision_journal_envelope():
+    snapshot = TIIEngine(ticks_per_game_day=24).to_dict()
+    snapshot.pop("decision_events")
+    with pytest.raises(ValueError, match="SENTIENCE_ERR_CORRUPT_SNAPSHOT"):
+        TIIEngine.from_dict(snapshot)
+
+
+def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
+    engine = TIIEngine(ticks_per_game_day=24, memory_limit=8)
+    decision = engine.make_decision(
+        goal="restore network service",
+        alternatives=[{"tool": "inspect_dns"}],
+        chosen_option="inspect_dns",
+        reasons=["diagnostic step before intervention"],
+        constraints={"allowlisted": True},
+        assumptions={"dns_is_relevant": True},
+        risks={"service_interruption": "low"},
+        reversible=False,
+    )
+    states = [
+        ("proposed", "agent_model"),
+        ("awaiting_approval", "host_policy"),
+        ("authorized", "human_approval"),
+        ("executing", "runtime"),
+        ("succeeded", "runtime"),
+    ]
+    for status, actor in states:
+        engine.record_decision_event(
+            decision.decision_id, status, actor=actor,
+            payload={"tool": "inspect_dns"},
+            evidence_refs=["fact:network-configuration"],
+        )
+    engine.reset_episode()
+    snapshot = json.loads(json.dumps(engine.to_dict()))
+    restored = TIIEngine.from_dict(snapshot)
+
+    assert restored.decision_status[decision.decision_id] == "succeeded"
+    assert [
+        event["status"] for event in restored.decision_events
+        if event["decision_id"] == decision.decision_id
+    ] == [status for status, _ in states]
+    with pytest.raises(ValueError, match="invalid decision lifecycle transition"):
+        restored.record_decision_event(
+            decision.decision_id, "executing", actor="runtime",
+        )
