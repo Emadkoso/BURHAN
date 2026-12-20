@@ -188,7 +188,7 @@ class SemanticFrame:
     def from_dict(cls, value: Mapping[str, Any]) -> "SemanticFrame":
         if not isinstance(value, Mapping):
             raise TypeError("semantic frame must be a mapping")
-        analysis = value.get("language_analysis") or {}
+        analysis = _mapping(value.get("language_analysis"), "language_analysis")
         language_tag = value.get("language_tag") or analysis.get("language_tag", "und")
         scripts = value.get("scripts", analysis.get("scripts", ()))
         if not isinstance(scripts, (list, tuple)) or any(not isinstance(x, str) for x in scripts):
@@ -261,7 +261,7 @@ class UniversalSemanticUnderstanding:
         payload["text"] = source_text
         payload.setdefault("language_tag", analysis.language_tag)
         payload.setdefault("scripts", list(analysis.scripts))
-        payload["provenance"] = {**source, **_mapping(payload.get("provenance"), "parser.provenance")}
+        payload["provenance"] = {**_mapping(payload.get("provenance"), "parser.provenance"), **source}
         frame = SemanticFrame.from_dict(payload)
         if frame.status == "parsed" and not (frame.entities or frame.relations or frame.intent):
             raise ValueError("parsed frame must contain entities, relations, or intent")
