@@ -478,7 +478,6 @@ def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
         predicted_outcomes={"dns_resolution": "restored"},
     )
     states = [
-        ("proposed", "agent_model"),
         ("awaiting_approval", "host_policy"),
         ("authorized", "human_approval"),
         ("executing", "runtime"),
@@ -503,7 +502,7 @@ def test_decision_lifecycle_is_append_only_bounded_and_survives_episode_reset():
     assert [
         event["status"] for event in restored.decision_events
         if event["decision_id"] == decision.decision_id
-    ] == [status for status, _ in states]
+    ] == ["proposed"] + [status for status, _ in states]
     with pytest.raises(ValueError, match="invalid decision lifecycle transition"):
         restored.record_decision_event(
             decision.decision_id, "executing", actor="runtime",
