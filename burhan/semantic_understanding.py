@@ -208,8 +208,11 @@ class SemanticFrame:
         if not isinstance(context_refs, (list, tuple)):
             raise TypeError("context_refs must be a sequence")
         intent_value = value.get("intent")
+        source_text = value.get("text")
+        if not isinstance(source_text, str) or not source_text.strip() or len(source_text) > 12000:
+            raise ValueError("text must be a non-empty string within 12000 characters")
         return cls(
-            text=_text(value.get("text"), "text", limit=12000),
+            text=source_text,
             language_tag=_text(language_tag, "language_tag", limit=255),
             scripts=tuple(scripts),
             language_confidence=_confidence(analysis.get("confidence", value.get("language_confidence", 0.0)), "language_confidence"),
@@ -248,7 +251,9 @@ class UniversalSemanticUnderstanding:
     def understand(self, text: str, *, language_hint: Optional[str] = None,
                    context: Optional[Mapping[str, Any]] = None,
                    provenance: Optional[Mapping[str, Any]] = None) -> SemanticFrame:
-        source_text = _text(text, "text", limit=12000)
+        if not isinstance(text, str) or not text.strip() or len(text) > 12000:
+            raise ValueError("text must be a non-empty string within 12000 characters")
+        source_text = text
         analysis = self.language_runtime.analyze(source_text, language_hint=language_hint)
         safe_context = _mapping(context, "context")
         source = _mapping(provenance, "provenance")
@@ -270,7 +275,10 @@ class UniversalSemanticUnderstanding:
         # Source text and detected language are authoritative; parser output
         # cannot silently replace the text being explained.
         payload["text"] = source_text
-        payload.setdefault("language_tag", analysis.language_tag)
+        if analysis.source != "script_only":
+            payload["language_tag"] = analysis.language_tag
+        else:
+            payload.setdefault("language_tag", analysis.language_tag)
         payload.setdefault("scripts", list(analysis.scripts))
         payload["language_analysis"] = analysis.to_dict()
         payload["provenance"] = {**_mapping(payload.get("provenance"), "parser.provenance"), **source}
