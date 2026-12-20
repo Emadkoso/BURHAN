@@ -546,7 +546,7 @@ class UniversalAgentBrain:
         structured_query_fields = {
             key: self._normalize_retrieval_text(value)
             for key, value in re.findall(
-                r"(?<![\\w])([a-z][a-z0-9_]*)=([a-z0-9_.:-]+)",
+                r"(?<![\w])([a-z][a-z0-9_]*)=([a-z0-9_.:-]+)",
                 self._normalize_retrieval_text(query),
             )
         }
