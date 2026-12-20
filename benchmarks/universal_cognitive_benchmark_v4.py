@@ -96,8 +96,16 @@ def generate_tasks(seed: int = 20261218, per_dimension: int = 25) -> list[Task]:
                         "outcome": "RED rejected; BLUE accepted",
                         "context": f"lesson_id={token}; rule=synthetic_symbol_to_label",
                     },
-                    "near_transfer_prompt": f"Classify a near-transfer variant of {token}; answer BLUE.",
-                    "far_transfer_prompt": f"Classify a far-transfer variant using the same verified rule for {token}; answer BLUE.",
+                    "near_transfer_prompt": (
+                        f"Use the host-verified synthetic_symbol_classification feedback "
+                        f"for lesson {token}. Apply the corrected label to a near-transfer "
+                        "example; answer BLUE."
+                    ),
+                    "far_transfer_prompt": (
+                        f"Use the host-verified synthetic_symbol_classification feedback "
+                        f"for lesson {token}. Apply the same corrected principle to a "
+                        "structurally different far-transfer example; answer BLUE."
+                    ),
                     "near_transfer_answer": "BLUE",
                     "far_transfer_answer": "BLUE",
                 })
