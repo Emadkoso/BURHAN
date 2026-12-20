@@ -14,7 +14,7 @@ on:
       - "benchmarks/UNIVERSAL_COGNITIVE_BENCHMARK_V4.md"
       - "benchmarks/universal_cognitive_benchmark_v4_spec.json"
       - "benchmarks/universal_cognitive_benchmark_v4.py"
-      - "benchmarks/universal_cognitive_benchmark_v4_offline.py"
+      - "benchmarks/universal_cognitive_benchmark_v4_offline.py"\n      - "benchmarks/universal_cognitive_benchmark_v4_live.py"
       - "tests/test_agent_brain_v4_*.py"
       - "tests/test_universal_cognitive_benchmark_v4_spec.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
@@ -71,7 +71,7 @@ jobs:
           python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py tests/test_agent_brain_v4_live.py
       - name: Validate Universal Cognitive Benchmark V4 protocol spec
         run: |
-          python -m pytest -q tests/test_universal_cognitive_benchmark_v4_spec.py tests/test_universal_cognitive_benchmark_v4_core.py tests/test_universal_cognitive_benchmark_v4_offline.py
+          python -m pytest -q tests/test_universal_cognitive_benchmark_v4_spec.py tests/test_universal_cognitive_benchmark_v4_core.py tests/test_universal_cognitive_benchmark_v4_offline.py tests/test_universal_cognitive_benchmark_v4_live.py
           python -m json.tool benchmarks/universal_cognitive_benchmark_v4_spec.json >/dev/null
       - name: Smoke-test prompt export without provider credentials
         run: |
