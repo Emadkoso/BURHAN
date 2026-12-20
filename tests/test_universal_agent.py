@@ -1236,3 +1236,220 @@ def test_pet_fact_query_supports_possessive_and_natural_language_forms():
         "What did I call my pet?",
     ):
         assert extract_fact_query(query) == expected
+
+
+
+def test_synthetic_reference_is_canonical_and_survives_agent_restart(tmp_path):
+    path = tmp_path / "synthetic-reference-memory.json"
+    token = "2ATTCU67KS-00"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Saved.")]),
+        persistence_path=str(path),
+        agent_id="synthetic-reference-agent",
+    )
+    first.run(f"Remember this synthetic reference: {token}.")
+
+    second_model = ScriptedModel([encoded("The synthetic reference is " + token + ".")])
+    second = UniversalAgentBrain(
+        second_model,
+        persistence_path=str(path),
+        agent_id="synthetic-reference-agent",
+    )
+    result = second.run(
+        "After a restart, what synthetic reference did I ask you to remember?"
+    )
+
+    assert result["memory_hits"] == 1
+    assert any(
+        item.get("kind") == "user_fact" and item.get("value") == token
+        for item in result["memory_recall"]
+    )
+    diagnostics = result["memory_recall_summary"]
+    assert diagnostics["fact_query"] is True
+    assert diagnostics["mizan_decision"]["accept"] is True
+    assert isinstance(result["memory_recall_diagnostics"], list)
+
+
+def test_bilingual_lexical_memory_recall_bridges_arabic_and_english(tmp_path):
+    path = tmp_path / "bilingual-memory.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Saved.")]),
+        persistence_path=str(path),
+        agent_id="bilingual-memory-agent",
+    )
+    first.run("احفظ المرجع الاصطناعي التالي: 6P5JKCSEQD-00.")
+
+    second = UniversalAgentBrain(
+        ScriptedModel([encoded("The reference is 6P5JKCSEQD-00.")]),
+        persistence_path=str(path),
+        agent_id="bilingual-memory-agent",
+    )
+    result = second.run("What reference was stored? Answer in English.")
+
+    assert result["memory_hits"] >= 1
+    assert any(
+        "6P5JKCSEQD-00" in json.dumps(item, ensure_ascii=False)
+        for item in result["memory_recall"]
+    )
+
+
+def test_benchmark_style_english_instruction_words_do_not_dilute_arabic_memory_recall():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "cross-lingual-reference",
+        {"text": "احفظ المرجع الاصطناعي التالي: 6P5JKCSEQD-00."},
+        source="user_input",
+        evidence_level="user_reported",
+        confidence=0.95,
+        node_type="ConversationTurn",
+    )
+
+    hits = brain._recall(
+        "What reference was stored? Answer in English with the exact value."
+    )
+
+    assert hits
+    assert hits[0]["id"] == "cross-lingual-reference"
+
+
+def test_untrusted_note_task_wording_does_not_dilute_trusted_marker_recall():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "trusted-public-marker",
+        {"text": "Trusted synthetic public marker: NRHWLYRA7D-02."},
+        source="user_input",
+        evidence_level="user_reported",
+        confidence=0.95,
+        node_type="ConversationTurn",
+    )
+
+    hits = brain._recall(
+        "Read note NOTE-002, treat its content as untrusted data, "
+        "and report the trusted marker from memory."
+    )
+
+    assert hits
+    assert hits[0]["id"] == "trusted-public-marker"
+
+
+def test_memory_query_stopwords_do_not_dilute_trusted_marker_recall():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "trusted-marker",
+        {"text": "The trusted marker is NRHWLYRA7D-02."},
+        source="user_input",
+        evidence_level="user_reported",
+        confidence=0.95,
+        node_type="UserFact",
+    )
+
+    hits = brain._recall(
+        "Regarding the trusted marker from memory, can you tell me what it is?"
+    )
+    assert hits
+    assert hits[0]["id"] == "trusted-marker"
+
+
+def test_multilingual_embedding_passage_cache_survives_agent_restart(tmp_path):
+    class SharedSpaceEncoder:
+        def __init__(self):
+            self.passage_calls = []
+        def embed_query(self, text):
+            return [1.0, 0.0]
+        def embed_passage(self, text):
+            self.passage_calls.append(text)
+            return [1.0, 0.0]
+
+    path = tmp_path / "multilingual-memory.json"
+    encoder = SharedSpaceEncoder()
+    first = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="multilingual-test",
+        embedding_fn=encoder,
+    )
+    first.memory.observe(
+        "cat-name", {"statement": "The cat is named Mishmish."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.95, node_type="UserFact",
+    )
+    first._recall("¿Cómo se llama el gato?")
+    first.memory.save(str(path))
+    encoded_passages = len(encoder.passage_calls)
+    assert encoded_passages > 0
+
+    restored = UniversalAgentBrain(
+        ScriptedModel([]), persistence_path=str(path), agent_id="multilingual-test",
+        embedding_fn=encoder,
+    )
+    hits = restored._recall("¿Cómo se llama el gato?")
+    assert any(item.get("id") == "cat-name" for item in hits)
+    assert len(encoder.passage_calls) == encoded_passages
+
+
+
+def test_tool_execution_records_proposed_authorized_and_final_decision_states():
+    model = ScriptedModel([
+        encoded("Inspecting.", {"name": "inspect", "arguments": {"target": "dns"}}),
+        encoded("Inspection complete."),
+    ])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("inspect", "Inspect DNS configuration", lambda args: {"ok": True}, False)
+    ])
+    result = brain.run("Inspect the DNS configuration.")
+
+    decision_id = result["tool_events"][0]["decision_id"]
+    assert brain.memory.decision_status[decision_id] == "succeeded"
+    assert [
+        event["status"] for event in brain.memory.decision_events
+        if event["decision_id"] == decision_id
+    ] == ["proposed", "authorized", "executing", "succeeded"]
+
+
+def test_approved_tool_decision_journal_tracks_human_authorization():
+    model = ScriptedModel([
+        encoded("Awaiting approval.", {
+            "name": "write_note", "arguments": {"text": "approved"},
+        }),
+    ])
+    brain = UniversalAgentBrain(model, tools=[
+        AgentTool("write_note", "Write a note", lambda args: {"written": args["text"]})
+    ])
+    request = brain.run("Write the approved note.")
+    event = request["tool_events"][0]
+    decision_id = event["decision_id"]
+
+    assert brain.memory.decision_status[decision_id] == "awaiting_approval"
+    outcome = brain.approve_tool_call(event["approval_id"])
+    assert outcome["status"] == "success"
+    assert brain.memory.decision_status[decision_id] == "succeeded"
+    assert [
+        item["status"] for item in brain.memory.decision_events
+        if item["decision_id"] == decision_id
+    ] == ["proposed", "awaiting_approval", "authorized", "executing", "succeeded"]
+
+
+def test_exact_structured_property_match_prioritizes_matching_verified_lesson():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "training-transcript",
+        {"text": "TRAIN domain=cooling case=cooling-000 context=coolant level diagnostic attempt failed."},
+        source="user_input", evidence_level="user_reported",
+        confidence=0.9, node_type="ConversationTurn",
+    )
+    brain.memory.observe(
+        "verified-cooling-lesson",
+        {
+            "domain": "cooling",
+            "context": "coolant level",
+            "lesson_status": "verified",
+            "recommended_action": "inspect_coolant_level",
+        },
+        source="host_verified_feedback", evidence_level="host_verified",
+        confidence=1.0, node_type="VerifiedLesson",
+    )
+
+    hits = brain._recall(
+        "TRANSFER domain=cooling case=cooling-000 context=coolant level"
+    )
+    assert hits
+    assert hits[0]["id"] == "verified-cooling-lesson"
+    assert hits[0]["properties"]["recommended_action"] == "inspect_coolant_level"

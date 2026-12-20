@@ -21,6 +21,14 @@ from burhan.navigator import Navigator, PlanResult
 from burhan.prediction import PredictionEngine
 from burhan.registry import ToolRegistry
 from burhan.universal_agent import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan.semantic_understanding import (
+    CrossLingualSemanticBridge, SemanticContextResolver, SemanticEntity,
+    SemanticFrame, SemanticIntent, SemanticRelation,
+    UniversalSemanticUnderstanding,
+)
+from burhan.semantic_reasoning import InferenceRule, RuleAtom, SemanticReasoner
+from burhan.knowledge_ledger import TemporalKnowledgeLedger
+from burhan.entity_identity import EntityIdentityLedger
 from burhan.self_model import SelfModel
 from burhan.types import (
     ActionType, BeliefCell, BudgetConfig, CellPerception, Coord, NPCCommand,
@@ -41,6 +49,9 @@ AgentBrain = UniversalAgentBrain
 from burhan.truth.verifier import TruthVerifier
 
 __all__ = [
+    "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
+    "SemanticContextResolver", "CrossLingualSemanticBridge",
+    "UniversalSemanticUnderstanding",
     "AgentBrain", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
     "CovenantAuditEvent", "SQLiteAuditStore", "UniversalEmbodiedAdapter",
     "EmbodiedObservation", "EmbodiedDecision", "EmbodiedFeedback",
@@ -61,4 +72,6 @@ __all__ = [
     "MetaIntervention", "ToolRegistry", "ActionType", "BeliefCell", "BudgetConfig",
     "CellPerception", "Coord", "NPCCommand", "OverlayType", "SignClaim",
     "SourceTrust", "SourceType", "TileType", "WorldObservation",
+    "InferenceRule", "RuleAtom", "SemanticReasoner", "TemporalKnowledgeLedger",
+    "EntityIdentityLedger",
 ]

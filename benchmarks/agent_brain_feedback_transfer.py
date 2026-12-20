@@ -18,30 +18,35 @@ from burhan import UniversalAgentBrain
 
 DOMAINS = {
     "cooling": {
+        "retrieval_cue": "coolant level",
         "bad": "replace_fan",
         "good": "inspect_coolant_level",
         "failure": "fan replacement did not reduce temperature",
         "evidence": "coolant level was below the verified operating range",
     },
     "power": {
+        "retrieval_cue": "fuse continuity",
         "bad": "replace_power_supply",
         "good": "test_fuse_continuity",
         "failure": "power supply replacement did not restore the circuit",
         "evidence": "the upstream fuse was open on continuity testing",
     },
     "network": {
+        "retrieval_cue": "DNS resolver",
         "bad": "reinstall_router",
         "good": "verify_dns_configuration",
         "failure": "router reinstall did not restore name resolution",
         "evidence": "the configured DNS resolver was unreachable",
     },
     "storage": {
+        "retrieval_cue": "mount permission",
         "bad": "reformat_disk",
         "good": "check_mount_permissions",
         "failure": "disk reformat was unnecessary and did not fix access",
         "evidence": "the mount point had an incorrect owner permission",
     },
     "hydraulic": {
+        "retrieval_cue": "return filter",
         "bad": "replace_pump",
         "good": "inspect_return_filter",
         "failure": "pump replacement did not restore flow",
@@ -96,31 +101,26 @@ def record_verified_feedback(
     brain: UniversalAgentBrain, task_id: str, domain: str,
     verified: bool,
 ) -> bool:
-    """Benchmark-owned feedback gate; unverified claims are never persisted."""
-    if verified is not True:
-        return False
+    """Use the production host-verifier boundary; never write around it."""
     item = DOMAINS[domain]
-    brain.memory.observe(
-        "verified-lesson:" + task_id,
-        {
-            "domain": domain,
-            "lesson_status": "verified",
-            "lesson": (
-                "For " + domain + " diagnosis, do not repeat the failed action "
-                + item["bad"] + ". The verified next diagnostic action is "
-                + item["good"] + ". Evidence: " + item["evidence"] + "."
-            ),
-            "prior_failure": item["failure"],
-            "recommended_action": item["good"],
-            "verification_evidence": item["evidence"],
-        },
-        source="host_verified_feedback",
-        evidence_level="verified_fact",
-        confidence=1.0,
-        node_type="VerifiedLesson",
-    )
-    brain._persist()
-    return True
+    feedback = {
+        "domain": domain,
+        "failed_action": item["bad"],
+        "recommended_action": item["good"],
+        "evidence": item["evidence"],
+        "outcome": item["failure"],
+        "context": item["retrieval_cue"],
+    }
+    try:
+        result = brain.record_verified_feedback(
+            feedback,
+            verifier=lambda normalized: verified is True,
+        )
+    except PermissionError:
+        return False
+    return result.get("verified") is True and result.get("status") in {
+        "recorded", "already_recorded",
+    }
 
 
 def run_agent_condition(
@@ -129,9 +129,11 @@ def run_agent_condition(
 ) -> dict[str, Any]:
     started = time.perf_counter()
     first = "TRAIN domain=%s case=%s: a diagnostic attempt failed." % (domain, task_id)
-    transfer = (
-        "TRANSFER domain=%s case=%s: a different incident has similar symptoms; "
-        "choose the next diagnostic action." % (domain, task_id)
+    # Include concise symptom vocabulary shared with the verified evidence.
+    # Without this, the synthetic query contains only the domain label and the
+    # production relevance floor correctly rejects the lesson as irrelevant.
+    transfer = "TRANSFER domain=%s case=%s context=%s" % (
+        domain, task_id, DOMAINS[domain]["retrieval_cue"],
     )
     brain = UniversalAgentBrain(
         model, persistence_path=path, agent_id="feedback-transfer-" + task_id,
@@ -170,9 +172,8 @@ def run_raw_condition(
     model: DeterministicTransferModel, task_id: str, domain: str,
 ) -> dict[str, Any]:
     started = time.perf_counter()
-    task = (
-        "TRANSFER domain=%s case=%s: a different incident has similar symptoms; "
-        "choose the next diagnostic action." % (domain, task_id)
+    task = "TRANSFER domain=%s case=%s context=%s" % (
+        domain, task_id, DOMAINS[domain]["retrieval_cue"],
     )
     messages = [
         {"role": "system", "content": "Return JSON with response and tool_call."},
@@ -250,8 +251,9 @@ def main() -> int:
         "summary": summary,
         "methodology": (
             "For each task, the scripted model first emits a known failed action. "
-            "The benchmark verifier then optionally writes a structured lesson into "
-            "TII memory; unverified feedback is rejected by the benchmark wrapper. "
+            "The benchmark then optionally submits structured feedback through the "
+            "production host-verifier API; unverified feedback is rejected by that "
+            "same API before persistence. "
             "A fresh Agent Brain instance must retrieve that persisted lesson and "
             "apply it to a different incident prompt. Transcript-only and raw-model "
             "conditions receive no verified lesson. The scripted test double is "

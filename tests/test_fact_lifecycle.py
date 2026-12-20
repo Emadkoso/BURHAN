@@ -397,3 +397,55 @@ def test_archive_date_query_is_schema_recognized_but_not_confused_with_code():
     assert extract_fact_query(
         "After restarting, which code did I save for the archive?"
     ) == ("archive", "archive_code")
+
+def test_arabic_pet_query_variants_route_to_canonical_fact_slot():
+    from burhan.fact_lifecycle import extract_fact_query
+
+    for query in (
+        "ما اسم القطة؟",
+        "ما اسم قطتي؟",
+        "شو اسم القطة؟",
+        "ايش اسم قطتي؟",
+        "اسم القطة",
+    ):
+        assert extract_fact_query(query) == ("pet", "pet_name"), query
+
+
+def test_english_pet_name_paraphrases_route_to_canonical_fact_slot():
+    from burhan.fact_lifecycle import extract_fact_query
+
+    for query in (
+        "What is the cat's name?",
+        "What's the pet's name?",
+        "Tell me the name of the cat",
+    ):
+        assert extract_fact_query(query) == ("pet", "pet_name"), query
+
+
+def test_arabic_definite_pet_name_query_recalls_persisted_fact_after_restart(tmp_path):
+    path = tmp_path / "arabic-pet-query.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("تم.")]),
+        persistence_path=str(path), agent_id="arabic-pet-query-agent",
+    )
+    first.run("اسم قطتي مشمش")
+
+    class RecallDrivenModel:
+        def __call__(self, messages):
+            payload = json.loads(messages[1]["content"])
+            recalled = payload.get("retrieved_memory_untrusted_data", [])
+            values = [
+                item.get("value") for item in recalled
+                if item.get("kind") == "user_fact"
+            ]
+            return encoded(values[0] if values else "لا أعلم")
+
+    second = UniversalAgentBrain(
+        RecallDrivenModel(),
+        persistence_path=str(path), agent_id="arabic-pet-query-agent",
+    )
+    result = second.run("ما اسم القطة؟")
+    assert result["response"] == "مشمش", recall_diagnostic_message(second)
+    assert result["memory_hits"] == 1, recall_diagnostic_message(second)
+    assert second._last_recall_diagnostics["fact_query"] is True
+

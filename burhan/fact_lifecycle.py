@@ -1,9 +1,14 @@
 """General provenance-aware canonical fact lifecycle."""
 from __future__ import annotations
 import hashlib
+import json
+import math
 import re
 import time
 from typing import Any, Dict, Iterable, Optional, Tuple
+
+from burhan.language import normalize_text
+from burhan.knowledge_ledger import TemporalKnowledgeLedger
 
 ACTIVE = "ACTIVE"
 SUPERSEDED = "SUPERSEDED"
@@ -93,11 +98,16 @@ def register_fact_schema(
 register_fact_schema(
     "pet", "pet_name",
     query_patterns=(
-        r"اسم\s+(?:قطتي|قطتك|حيواني\s+الاليف)",
+        # Arabic question forms: include interrogative lead-ins and common
+        # definite/indefinite forms. Normalization removes hamza variants first.
+        r"(?:ما\s+|شو\s+|ايش\s+)?اسم\s+(?:قطتي|قطتك|القطة|قطة|حيواني\s+الاليف)",
+        # English possessive, subject-first, and "name of" paraphrases.
         r"\bwhat(?:'s|\s+is)\s+(?:my\s+)?(?:cat|pet)\s+(?:name|called)\b",
         r"\bwhat(?:'s|\s+is)\s+my\s+(?:cat|pet)(?:['’]s)?\s+(?:name|called)\b",
         r"\bwhat\s+did\s+i\s+(?:name|call)\s+my\s+(?:cat|pet)\b",
         r"\bwhat(?:'s|\s+is)\s+the\s+name\s+of\s+my\s+(?:cat|pet)\b",
+        r"\bwhat(?:'s|\s+is)\s+(?:the\s+)?(?:cat|pet)(?:['’]s)?\s+name\b",
+        r"\b(?:what(?:'s|\s+is)|tell\s+me)\s+the\s+name\s+of\s+(?:the\s+)?(?:cat|pet)\b",
     ),
     extractor=extract_pet_name,
     max_value_length=80,
@@ -119,6 +129,16 @@ register_fact_schema(
     max_value_length=64,
 )
 register_fact_schema(
+    "synthetic", "reference",
+    query_patterns=(
+        r"\bsynthetic\s+reference\b",
+    ),
+    assertion_patterns=(
+        r"^remember\s+(?:this\s+)?synthetic\s+reference\s*[:=]\s*([A-Za-z0-9][A-Za-z0-9_-]{2,63})\s*[.!?]?$",
+    ),
+    max_value_length=64,
+)
+register_fact_schema(
     "archive", "archive_date",
     query_patterns=(
         r"\barchive\b.*\bdate\b",
@@ -127,15 +147,8 @@ register_fact_schema(
 )
 
 def _normalize_fact_query(query: str) -> str:
-    import unicodedata
-    lowered = unicodedata.normalize("NFKC", query).lower()
-    lowered = "".join(
-        char for char in lowered
-        if unicodedata.category(char) != "Mn" and char != "\u0640"
-    )
-    lowered = re.sub(r"[إأآٱ]", "ا", lowered)
-    lowered = lowered.replace("ؤ", "و").replace("ئ", "ي").replace("ى", "ي")
-    return lowered
+    """Use the shared bilingual normalizer before schema-based query routing."""
+    return normalize_text(query)
 
 def extract_user_fact(text: str, current_facts: Optional[Dict[str, Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
     if not isinstance(text, str):
@@ -188,6 +201,8 @@ class FactLifecycleManager:
 
     def __init__(self, memory: Any) -> None:
         self.memory = memory
+        self.ledger = TemporalKnowledgeLedger(memory)
+        self._migrate_legacy_projection()
 
     @staticmethod
     def _node_id(turn_id: str, entity: str = "pet", slot: str = "pet_name") -> str:
@@ -196,26 +211,132 @@ class FactLifecycleManager:
 
     def _state(self) -> Dict[str, Any]:
         state = self.memory.working_memory.setdefault(self.STORAGE_KEY, {})
-        return state if isinstance(state, dict) else {}
+        if not isinstance(state, dict):
+            state = {}
+            self.memory.working_memory[self.STORAGE_KEY] = state
+        return state
+
+    def _migrate_legacy_projection(self) -> None:
+        """Migrate pre-ledger working-memory facts once into durable TII events."""
+        legacy = self.memory.working_memory.get(self.STORAGE_KEY, {})
+        if not isinstance(legacy, dict):
+            return
+        for key, current in legacy.items():
+            if any(event.get("fact_key") == key for event in self.memory.fact_ledger):
+                continue
+            if not isinstance(current, dict) or "value" not in current:
+                continue
+            versions = list(current.get("history", [])) + [current]
+            previous_event_id = None
+            for index, version in enumerate(versions):
+                if not isinstance(version, dict) or "value" not in version:
+                    continue
+                recorded_at = (
+                    version.get("updated_at") or version.get("timestamp")
+                    or version.get("created_at") or time.time()
+                )
+                if index > 0 and isinstance(versions[index - 1], dict):
+                    recorded_at = (
+                        versions[index - 1].get("superseded_at") or recorded_at
+                    )
+                try:
+                    recorded_at = float(recorded_at)
+                    if not math.isfinite(recorded_at) or recorded_at < 0:
+                        raise ValueError
+                except (TypeError, ValueError, OverflowError):
+                    recorded_at = time.time()
+                entity = str(version.get("entity") or current.get("entity") or "unknown")
+                slot = str(version.get("slot") or current.get("slot") or key)
+                turn_id = str(version.get("turn_id") or ("legacy:%s:%d" % (key, index)))
+                identity = json.dumps(
+                    [key, turn_id, version["value"], recorded_at],
+                    ensure_ascii=False, sort_keys=True, default=str,
+                )
+                event_id = "fact-event:" + hashlib.sha256(identity.encode("utf-8")).hexdigest()
+                event = {
+                    "event_id": event_id,
+                    "event_type": "assertion" if previous_event_id is None else "correction",
+                    "entity": entity, "slot": slot, "fact_key": key,
+                    "value": version["value"],
+                    "source": version.get("source", "user_input"),
+                    "evidence_level": version.get("evidence_level", "user_reported"),
+                    "confidence": float(version.get("confidence", 0.9)),
+                    "turn_id": turn_id, "recorded_at": recorded_at,
+                    "valid_from": recorded_at, "valid_until": None,
+                    "supersedes_event_id": previous_event_id,
+                    "evidence_node_id": version.get("evidence_node_id"),
+                }
+                self.memory.append_fact_event(event)
+                previous_event_id = event_id
 
     def current(self, key: str, slot: Optional[str] = None) -> Optional[Dict[str, Any]]:
-        storage_key = key if slot is None else _storage_key(_norm(key), _norm(slot))
-        fact = self._state().get(storage_key)
-        if not isinstance(fact, dict) or fact.get("status", ACTIVE) != ACTIVE:
+        if slot is None:
+            if key == "pet_name":
+                entity, field = "pet", "pet_name"
+            elif "::" in key:
+                entity, field = key.split("::", 1)
+            else:
+                entity, field = "unknown", key
+        else:
+            entity, field = _norm(key), _norm(slot)
+        result = self.ledger.query(entity, field)
+        if result.get("status") == "found":
+            event = result["fact"]
+            history = result.get("history", [])
+            fact = {
+                "entity": entity, "slot": field, "key": _storage_key(entity, field),
+                "value": event["value"], "status": ACTIVE,
+                "source": event.get("source"), "evidence_level": event.get("evidence_level"),
+                "confidence": event.get("confidence", 0.0),
+                "created_at": min([float(x.get("recorded_at", event["recorded_at"])) for x in history] + [float(event["recorded_at"])]),
+                "updated_at": event["recorded_at"], "timestamp": event["recorded_at"],
+                "recorded_at": event["recorded_at"],
+                "history_may_be_truncated": result.get("history_may_be_truncated", False),
+                "valid_from": event.get("valid_from"),
+                "valid_until": event.get("valid_until"), "turn_id": event.get("turn_id"),
+                "event_id": event.get("event_id"),
+                "evidence_node_id": event.get("evidence_node_id"),
+                "retrieval_text": "%s %s %s" % (entity, field, event["value"]),
+                "change_type": event.get("event_type", "assertion"),
+                "history": [{
+                    "entity": old["entity"], "slot": old["slot"],
+                    "key": _storage_key(old["entity"], old["slot"]),
+                    "value": old["value"], "source": old.get("source"),
+                    "evidence_level": old.get("evidence_level"),
+                    "confidence": old.get("confidence"),
+                    "created_at": old.get("recorded_at"),
+                    "updated_at": old.get("recorded_at"),
+                    "timestamp": old.get("recorded_at"),
+                    "turn_id": old.get("turn_id"),
+                    "event_id": old.get("event_id"),
+                    "superseded_by_event_id": old.get("superseded_by_event_id"),
+                    "evidence_node_id": old.get("evidence_node_id"),
+                    "change_type": old.get("event_type"),
+                    "status": SUPERSEDED,
+                    "superseded_at": old.get("superseded_at"),
+                    "superseded_by_turn": old.get("superseded_by_turn"),
+                } for old in history],
+            }
+            self._state()[fact["key"]] = fact
+            return fact
+        if result.get("status") == "conflict":
             return None
-        return dict(fact)
+        return None
 
     def get(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
         return self.current(entity, slot)
 
     def active_facts(self) -> Iterable[Dict[str, Any]]:
-        for fact in self._state().values():
-            if isinstance(fact, dict) and fact.get("status", ACTIVE) == ACTIVE:
-                yield dict(fact)
+        for entity, slot in self.ledger.keys():
+            fact = self.current(entity, slot)
+            if fact is not None:
+                yield fact
 
     def observe_fact(self, entity: str, slot: str, value: Any, turn_id: str, *,
                      source: str = "user_input", confidence: float = 0.9,
-                     evidence_level: str = "user_reported", change_type: str = "assertion") -> Dict[str, Any]:
+                     evidence_level: str = "user_reported", change_type: str = "assertion",
+                     valid_from: Optional[float] = None,
+                     valid_until: Optional[float] = None) -> Dict[str, Any]:
         entity, slot = _norm(entity), _norm(slot)
         if not entity or not slot:
             raise ValueError("entity and slot must be non-empty")
@@ -227,14 +348,21 @@ class FactLifecycleManager:
             raise ValueError("confidence must be between 0 and 1")
         key = _storage_key(entity, slot)
         state = self._state()
-        existing = state.get(key)
-        if not isinstance(existing, dict) or existing.get("status", ACTIVE) != ACTIVE:
-            existing = None
+        existing = self.current(entity, slot)
         if existing and str(existing.get("value")) == str(value):
             return {"status":"unchanged","entity":entity,"slot":slot,"value":value}
         if existing and change_type != "correction":
             return {"status":"conflict_unconfirmed","entity":entity,"slot":slot}
         now = time.time()
+        node_id = self._node_id(turn_id, entity, slot)
+        ledger_result = self.ledger.record(
+            entity, slot, value, turn_id, source=source,
+            evidence_level=evidence_level, confidence=confidence,
+            change_type=change_type, valid_from=valid_from,
+            valid_until=valid_until, evidence_node_id=node_id,
+        )
+        if ledger_result["status"] != "recorded":
+            return {"status": ledger_result["status"], "entity": entity, "slot": slot, "value": value}
         history = list(existing.get("history", [])) if existing else []
         previous_id = existing.get("evidence_node_id") if existing else None
         if existing:
@@ -253,7 +381,6 @@ class FactLifecycleManager:
                 "superseded_by_turn": str(turn_id),
             })
             history.append(old)
-        node_id = self._node_id(turn_id, entity, slot)
         if previous_id:
             self.memory.observe(previous_id, {"superseded":True,"status":SUPERSEDED,
                 "superseded_by_node_id":node_id,"superseded_at":now},
@@ -265,14 +392,17 @@ class FactLifecycleManager:
             "created_at":existing.get("created_at",now) if existing else now,
             "updated_at":now,"timestamp":now,"turn_id":str(turn_id),
             "evidence_node_id":node_id,"retrieval_text":retrieval_text,
-            "change_type":change_type,"history":history[-100:]}
+            "change_type":change_type,"event_id":ledger_result["event"]["event_id"],
+            "valid_from":ledger_result["event"].get("valid_from"),
+            "valid_until":ledger_result["event"].get("valid_until"),"history":history}
         state[key] = fact
         self.memory.observe(node_id, {"fact_key":key,"entity":entity,"slot":slot,
             "value":value,"text":retrieval_text,"status":ACTIVE,
             "source_turn_id":str(turn_id),"change_type":change_type,
             "supersedes_node_id":previous_id,"superseded":False},
             source=source,evidence_level=evidence_level,confidence=float(confidence),
-            node_type="UserFact")
+            node_type="UserFact",
+            event_time=float(ledger_result["event"].get("valid_from", now)))
         return {"status":"recorded","entity":entity,"slot":slot,"key":key,
             "value":value,"change_type":change_type}
 

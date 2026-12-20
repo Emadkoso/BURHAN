@@ -58,7 +58,8 @@ Important boundaries:
 - AL-MIZAN evaluates supplied evidence/provenance metadata. It does not independently prove that a source or claim is objectively true.
 - The C# `SemanticMemoryStore` maintains bounded structured facts and exposes versioned snapshot DTOs through `CaptureSnapshot()` / `FromSnapshot()`. The host game owns durable I/O, storage, encryption, and save timing. The snapshot API does not itself provide an application save service.
 - The Python NPCBrain save/load API is a separate implementation path. Do not infer that Python persistence behavior automatically applies to Unity or Godot.
-- The Python NPCBrain exposes a schema-driven canonical fact lifecycle (typed entity/slot records, explicit correction with supersession history, exact-slot lookup, and conservative registered text extraction). Facts are stored in TII working state, survive Python episode resets, and are included in Python NPCBrain checkpoints. This is not proof of parity across every engine bridge.
+- The Python fact lifecycle now uses a bounded, append-only bitemporal fact-event ledger in TII snapshot state, separate from episode `working_memory`. It distinguishes valid time from recorded/known time, preserves explicit correction history, survives `reset_episode()`, migrates legacy working-memory facts, and reports event evictions through `fact_ledger_dropped`. The ledger is bounded by the TII `memory_limit`; it is not an unbounded archive.
+- Semantic frames and symbolic reasoning remain a separate, currently per-turn Agent Brain path. Frames are not yet durably accumulated or globally entity-resolved across turns. The system must not join frame-local entity labels as if they were proven identity.
 
 ## 2. Universal Agent Brain
 

@@ -19,6 +19,8 @@
 
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers and NPC Brain / Universal Agent Brain boundaries.
+- [Architecture Audit](ARCHITECTURE_AUDIT_2026-12-20.md) — source-level findings, fixes, and remaining structural work.
+- [Temporal Knowledge Ledger](TEMPORAL_KNOWLEDGE_LEDGER.md) — bitemporal fact events, correction history, and persistence contract.
 - [API Reference](API_REFERENCE.md) — public API contracts.
 - [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, and persistence.
 - [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
@@ -58,3 +60,6 @@ BURHAN follows an **open-source + paid-services** direction. The root project an
 ## العربية
 
 ابدأ من [حالة مشروع BURHAN والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). الاسم الحالي هو BURHAN، وقد تبقى أسماء SENTIENCE القديمة في المسارات والحزم والواجهات البرمجية لأسباب توافقية. نموذج العمل المقصود هو المصدر المفتوح مع خدمات هندسية مدفوعة، مع بقاء مراجعة التراخيص والحقوق غير مكتملة. وجود التكامل أو نجاح CI لا يعني اعتماد كل منصة إنتاجياً.
+
+
+- [Knowledge-to-Consequence Architecture](KNOWLEDGE_TO_CONSEQUENCE_ARCHITECTURE.md) — durable decision lifecycle, authorization, execution, outcome evaluation, and verified-feedback retrieval.

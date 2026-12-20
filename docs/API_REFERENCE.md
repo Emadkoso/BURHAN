@@ -68,3 +68,27 @@ NPC canonical facts are stored in TII working state and included in Python `NPCB
 ### Logical-time configuration
 
 `NPCBrain` and `TIIEngine` require `ticks_per_game_day` as a positive integer keyword argument. TII snapshots are Schema v3 and persist `current_tick`, `current_sequence`, and the configured tick scale. `NPCBrain.step()` and `step_cached_fast()` each advance the clock once. v1/v2 snapshots are rejected and must be recreated; there is no automatic wall-clock-to-game-time migration.
+
+
+## Agent Brain host-managed active goals
+
+`UniversalAgentBrain` wraps a host-supplied model. A host application may persist a long-horizon objective separately from the transient goal used for each response:
+
+```python
+from burhan import UniversalAgentBrain
+
+brain = UniversalAgentBrain(model_callable, persistence_path="agent-memory.json")
+brain.set_active_goal(
+    "Complete the research plan",
+    context={"milestone": "benchmark validation", "constraint": "no live calls"},
+)
+result = brain.run("Handle this turn while preserving the active objective.")
+assert result["active_goal"]["goal"] == "Complete the research plan"
+```
+
+- `set_active_goal(goal, context=None, principal_id=None)` stores a host-declared goal in persistent TII working memory. Context must be JSON-serializable and no larger than 8,000 serialized characters.
+- `clear_active_goal(principal_id=None)` clears only the active-goal record; conversation memory is retained.
+- The active goal is included in each model request as `active_goal_untrusted_data` and returned in the run result as `active_goal`. The model must treat it as context, not as an instruction that overrides system or application policy.
+- If `authorization_fn` is configured, both mutations require a principal accepted by that host policy. The host remains responsible for authenticating the principal and deciding who may set or clear goals.
+- The API persists state when `persistence_path` is configured. Without a persistence path, the goal lasts only for the current in-memory instance.
+- A stored goal is not proof that the agent will complete it. Applications should inspect the returned state and evaluate goal completion and constraint adherence independently.
