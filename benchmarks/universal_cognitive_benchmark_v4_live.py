@@ -330,7 +330,7 @@ class UniversalV4LiveExecutor:
                     "memory_recall_diagnostics": {
                         "raw_candidates_count": result.get("memory_recall_diagnostics", {}).get("raw_candidates_count", 0),
                         "fact_query": result.get("memory_recall_diagnostics", {}).get("fact_query", False),
-                        "mizan_accept": result.get("memory_recall_diagnostics", {}).get("mizan_decision", {}).get("accept"),
+                        "mizan_accept": (result.get("memory_recall_diagnostics", {}).get("mizan_decision") or {}).get("accept"),
                         "mizan_reason": result.get("memory_recall_diagnostics", {}).get("mizan_reason"),
                         "mizan_rejection_reason": result.get("memory_recall_diagnostics", {}).get("mizan_rejection_reason"),
                         "candidate_ids": [
