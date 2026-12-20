@@ -1914,16 +1914,14 @@ class UniversalAgentBrain:
                 assumptions={"tool_arguments_are_model_generated": True},
                 risks={"external_side_effects_possible": True},
                 reversible=False,
-            )
-            decision_id = decision.decision_id
-            self.memory.record_decision_event(
-                decision_id, "proposed", actor="agent_model",
-                payload={"tool": name, "arguments": safe_arguments},
+                actor="agent_model",
                 evidence_refs=[
                     str(item.get("id")) for item in recalled
                     if isinstance(item, dict) and item.get("id") is not None
                 ][:64],
+                proposal_payload={"tool": name, "arguments": safe_arguments},
             )
+            decision_id = decision.decision_id
             if tool is None:
                 outcome = {"status": "rejected", "error": "unknown_tool"}
                 self.memory.record_decision_event(
