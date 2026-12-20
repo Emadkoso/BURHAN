@@ -50,30 +50,46 @@ class TemporalKnowledgeLedger:
         self.memory = memory
 
     def _events(self, entity: str, slot: str,
-                known_at: Optional[float] = None) -> List[Dict[str, Any]]:
+                known_at: Optional[float] = None,
+                known_sequence: Optional[int] = None) -> List[Dict[str, Any]]:
         cutoff = _finite_time(known_at, "known_at") if known_at is not None else float("inf")
+        if known_sequence is not None and (
+            isinstance(known_sequence, bool) or not isinstance(known_sequence, int)
+            or known_sequence < 0
+        ):
+            raise ValueError("known_sequence must be a non-negative integer")
         key = _key(entity, slot)
         return [
             dict(event) for event in self.memory.fact_ledger
             if event.get("fact_key") == key
             and isinstance(event.get("recorded_at"), (int, float))
             and float(event["recorded_at"]) <= cutoff
+            and (
+                known_sequence is None
+                or int(event.get("recorded_sequence", 0)) <= known_sequence
+            )
             and event.get("event_type") in {"assertion", "correction"}
         ]
 
     def history(self, entity: str, slot: str, *,
-                known_at: Optional[float] = None) -> List[Dict[str, Any]]:
-        events = self._events(entity, slot, known_at)
+                known_at: Optional[float] = None,
+                known_sequence: Optional[int] = None) -> List[Dict[str, Any]]:
+        events = self._events(entity, slot, known_at, known_sequence)
         return sorted(events, key=lambda item: (
             float(item.get("valid_from", item.get("recorded_at", 0.0))),
-            float(item.get("recorded_at", 0.0)), str(item.get("event_id", "")),
+            float(item.get("recorded_at", 0.0)),
+            int(item.get("recorded_sequence", 0)),
+            str(item.get("event_id", "")),
         ))
 
     def query(self, entity: str, slot: str, *,
               as_of: Optional[float] = None,
-              known_at: Optional[float] = None) -> Dict[str, Any]:
+              known_at: Optional[float] = None,
+              known_sequence: Optional[int] = None) -> Dict[str, Any]:
         valid_time = _finite_time(as_of, "as_of") if as_of is not None else time.time()
-        events = self.history(entity, slot, known_at=known_at)
+        events = self.history(
+            entity, slot, known_at=known_at, known_sequence=known_sequence
+        )
         superseded_by: Dict[str, Dict[str, Any]] = {}
         for event in events:
             previous_id = event.get("supersedes_event_id")
@@ -96,7 +112,7 @@ class TemporalKnowledgeLedger:
         if len(applicable) > 1:
             return {
                 "status": "conflict", "entity": entity, "slot": slot,
-                "facts": applicable, "as_of": valid_time, "known_at": known_at,
+                "facts": applicable, "as_of": valid_time, "known_at": known_at, "known_sequence": known_sequence,
             }
         if not applicable:
             return {
@@ -123,7 +139,7 @@ class TemporalKnowledgeLedger:
         return {
             "status": "found", "entity": entity, "slot": slot,
             "fact": dict(selected), "history": superseded_history,
-            "as_of": valid_time, "known_at": known_at,
+            "as_of": valid_time, "known_at": known_at, "known_sequence": known_sequence,
         }
 
     def current(self, entity: str, slot: str) -> Optional[Dict[str, Any]]:
