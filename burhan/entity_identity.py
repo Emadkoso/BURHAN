@@ -114,22 +114,27 @@ class EntityIdentityLedger:
             payload, ensure_ascii=False, sort_keys=True,
             separators=(",", ":"), allow_nan=False,
         ).encode("utf-8")).hexdigest()
+        normalized_entities = []
+        local_ids = set()
+        for entity in entities:
+            if not isinstance(entity, Mapping):
+                raise ValueError("frame entity must be an object")
+            local_id = _text(entity.get("entity_id"), "entity.entity_id", 128)
+            if local_id in local_ids:
+                raise ValueError("frame entity IDs must be unique")
+            local_ids.add(local_id)
+            label = _text(entity.get("label"), "entity.label", 512)
+            entity_type = _text(entity.get("entity_type", "unknown"), "entity_type", 128)
+            normalized_entities.append((local_id, label, entity_type))
         new_mention_count = sum(
-            1 for entity in entities
-            if isinstance(entity, Mapping)
-            and self._mention_id(frame_id, _text(entity.get("entity_id"), "entity.entity_id", 128))
-            not in self.state["mentions"]
+            1 for local_id, _, _ in normalized_entities
+            if self._mention_id(frame_id, local_id) not in self.state["mentions"]
         )
         if len(self.state["mentions"]) + new_mention_count > self.memory.memory_limit:
             raise RuntimeError("canonical identity mention capacity reached")
         mention_ids = []
         all_mentions_existing = True
-        for entity in entities:
-            if not isinstance(entity, Mapping):
-                raise ValueError("frame entity must be an object")
-            local_id = _text(entity.get("entity_id"), "entity.entity_id", 128)
-            label = _text(entity.get("label"), "entity.label", 512)
-            entity_type = _text(entity.get("entity_type", "unknown"), "entity_type", 128)
+        for local_id, label, entity_type in normalized_entities:
             mention_id = self._mention_id(frame_id, local_id)
             mention = {
                 "mention_id": mention_id, "frame_id": frame_id,
