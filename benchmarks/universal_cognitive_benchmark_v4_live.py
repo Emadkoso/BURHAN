@@ -228,8 +228,11 @@ class UniversalV4LiveExecutor:
                     == str(task.evaluator_metadata["near_transfer_answer"]).casefold(),
                 "far_transfer_ok": str(far_text).strip().casefold()
                     == str(task.evaluator_metadata["far_transfer_answer"]).casefold(),
-                "feedback_memory": "verbatim_external_store"
-                    if condition == "raw_model_with_neutral_memory_control" else "none",
+                "feedback_memory": (
+                    "verbatim_external_store"
+                    if condition == "raw_model_with_neutral_memory_control"
+                    else "replayed_conversation_context"
+                ),
             },
         )
 
@@ -352,8 +355,12 @@ class UniversalV4LiveExecutor:
         answer, events = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
             "condition": condition,
-            "memory_control": "verbatim_external_store"
-            if condition == "raw_model_with_neutral_memory_control" else "none",
+            "memory_control": (
+                "verbatim_external_store"
+                if condition == "raw_model_with_neutral_memory_control"
+                else "replayed_conversation_context"
+                if condition == "raw_model" else "burhan_persistent_runtime"
+            ),
             "goal_continuity_ok": (
                 answer.strip().casefold() == task.expected_answer.strip().casefold()
                 if task.dimension == "long_horizon_goal_continuity" else True
