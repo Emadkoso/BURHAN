@@ -202,3 +202,16 @@ def test_reingestion_after_frame_history_eviction_preserves_existing_identity_li
 
     assert replay["idempotent"] is True
     assert ledger.resolve_mention(mention_id)["canonical_entity_id"] == entity["entity_id"]
+
+def test_invalid_frame_entities_are_rejected_before_any_identity_mutation():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = EntityIdentityLedger(memory)
+    invalid = _frame()
+    invalid["entities"].append("not-an-entity")
+
+    with pytest.raises(ValueError, match="entity must be an object"):
+        ledger.record_frame(invalid, "frame:invalid", "turn:1")
+
+    assert ledger.state["mentions"] == {}
+    assert list(memory.entity_identity_events) == []
+    assert list(memory.semantic_frame_ledger) == []
