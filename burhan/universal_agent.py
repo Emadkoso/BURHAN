@@ -492,11 +492,14 @@ class UniversalAgentBrain:
             "synthetic": "synthetic", "موثوق": "trusted",
             "موثوقة": "trusted", "trusted": "trusted",
             "علامة": "marker", "علامه": "marker", "marker": "marker",
+            "pet": "pet_entity", "cat": "pet_entity",
+            "name": "name_slot", "named": "name_slot",
         }
         stopwords = {
             "a", "an", "and", "are", "after", "did", "do", "does", "for",
             "from", "have", "i", "in", "is", "it", "me", "my", "of", "on",
             "please", "the", "this", "to", "was", "what", "when", "where",
+            "regarding", "can", "tell",
             "which", "who", "with", "you", "your", "التالي", "هذا", "هذه",
             "من", "في", "ما", "ماذا", "هل", "عن", "الى", "إلى", "على",
             "هو", "هي", "انا", "أنا", "لي", "كان", "كانت",
