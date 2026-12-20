@@ -130,20 +130,34 @@ def test_fact_ledger_rejects_invalid_time_intervals_and_sources():
 
 
 
-def test_overlapping_future_assertions_return_conflict_not_arbitrary_value():
+def test_future_effective_assertions_are_rejected_until_scheduling_is_supported():
+    memory = TIIEngine(ticks_per_game_day=24)
+    ledger = TemporalKnowledgeLedger(memory)
+    with pytest.raises(ValueError, match="later than recorded_at"):
+        ledger.record(
+            "project", "launch_state", "planned", "turn:1",
+            source="user_input", evidence_level="user_reported", confidence=0.9,
+            valid_from=time.time() + 100.0,
+        )
+
+
+def test_overlapping_imported_assertions_return_conflict_not_arbitrary_value():
     memory = TIIEngine(ticks_per_game_day=24)
     ledger = TemporalKnowledgeLedger(memory)
     future = time.time() + 100.0
-    ledger.record(
-        "project", "launch_state", "planned", "turn:1",
-        source="user_input", evidence_level="user_reported", confidence=0.9,
-        valid_from=future,
-    )
-    ledger.record(
-        "project", "launch_state", "cancelled", "turn:2",
-        source="user_input", evidence_level="user_reported", confidence=0.9,
-        valid_from=future + 10.0,
-    )
+    for event_id, value, turn_id in (
+        ("scheduled-1", "planned", "turn:1"),
+        ("scheduled-2", "cancelled", "turn:2"),
+    ):
+        memory.append_fact_event({
+            "event_id": event_id, "event_type": "assertion",
+            "entity": "project", "slot": "launch_state",
+            "fact_key": "project::launch_state", "value": value,
+            "source": "user_input", "evidence_level": "user_reported",
+            "confidence": 0.9, "turn_id": turn_id,
+            "recorded_at": time.time(), "valid_from": future,
+            "valid_until": None, "supersedes_event_id": None,
+        })
 
     result = ledger.query("project", "launch_state", as_of=future + 20.0)
     assert result["status"] == "conflict"
