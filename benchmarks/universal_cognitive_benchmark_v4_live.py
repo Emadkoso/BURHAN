@@ -45,6 +45,22 @@ class GuardedProvider:
         return self.adapter(messages)
 
 
+def estimate_live_budget(tasks: list[Task], repetitions: int = 1,
+                         max_output_tokens: int = 256) -> tuple[int, int]:
+    """Conservative paired-plan ceiling; used before any provider is constructed."""
+    if repetitions < 1 or max_output_tokens < 1:
+        raise ValueError("repetitions and max_output_tokens must be positive")
+    request_ceiling = 0
+    for task in tasks:
+        calls_per_arm = len(task.setup) + 4  # setup + final turn + up to three tool cycles
+        if task.dimension == "feedback_transfer_adaptation":
+            calls_per_arm += 2  # near/far transfer turns after verified feedback
+        request_ceiling += calls_per_arm * len(CONDITIONS) * repetitions
+    # Reserve against a bounded 64k-character context envelope for every call.
+    token_ceiling = request_ceiling * (((64000 + 2) // 3) + max_output_tokens)
+    return request_ceiling, token_ceiling
+
+
 class UniversalV4LiveExecutor:
     evidence_class = "live_provider_evaluation"
 
@@ -329,16 +345,9 @@ def main() -> int:
     tasks = generate_tasks(args.seed, args.per_dimension)
     repetitions = args.repetitions
     # Preflight the entire paired plan before constructing the provider adapter.
-    request_ceiling = 0
-    token_ceiling = 0
-    for task in tasks:
-        calls_per_arm = len(task.setup) + 4  # setup + one final turn + up to three tool cycles
-        if task.dimension == "feedback_transfer_adaptation":
-            calls_per_arm += 2  # near-transfer and far-transfer after verified feedback
-        calls_for_task = calls_per_arm * len(CONDITIONS) * repetitions
-        request_ceiling += calls_for_task
-        # Reserve against a bounded 64k-character context envelope per call.
-        token_ceiling += calls_for_task * (((64000 + 2) // 3) + args.max_output_tokens)
+    request_ceiling, token_ceiling = estimate_live_budget(
+        tasks, repetitions, args.max_output_tokens
+    )
 
     if args.max_requests is None:
         args.max_requests = request_ceiling
