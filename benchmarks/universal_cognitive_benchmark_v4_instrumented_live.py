@@ -19,6 +19,17 @@ from benchmarks.universal_cognitive_benchmark_v4_live import (
 from benchmarks.universal_v4_telemetry import ProviderTelemetry
 
 
+def select_tasks_by_dimension(tasks, dimensions=None):
+    """Return all tasks or a deterministic dimension-limited pilot subset."""
+    if dimensions is None:
+        return list(tasks)
+    selected = set(dimensions)
+    chosen = [task for task in tasks if task.dimension in selected]
+    if not chosen:
+        raise ValueError("dimension selection produced no tasks")
+    return chosen
+
+
 class TrialTelemetryExecutor:
     """Attach per-trial provider-call records to the shared scorer's result row."""
 
@@ -86,12 +97,12 @@ def main() -> int:
     if args.per_dimension < 1 or args.repetitions < 1 or args.max_output_tokens < 1:
         parser.error("per-dimension, repetitions, and max-output-tokens must be positive")
 
-    tasks = generate_tasks(args.seed, args.per_dimension)
-    if args.dimensions:
-        selected = set(args.dimensions)
-        tasks = [task for task in tasks if task.dimension in selected]
-    if not tasks:
-        parser.error("dimension selection produced no tasks; no provider calls")
+    try:
+        tasks = select_tasks_by_dimension(
+            generate_tasks(args.seed, args.per_dimension), args.dimensions
+        )
+    except ValueError as exc:
+        parser.error(f"{exc}; no provider calls")
     request_ceiling, token_ceiling = estimate_live_budget(
         tasks, args.repetitions, args.max_output_tokens
     )
