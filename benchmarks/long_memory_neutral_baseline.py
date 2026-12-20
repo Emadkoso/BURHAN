@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-from typing import Any
+from typing import Any, Optional
 
 from burhan.fact_lifecycle import FactLifecycleManager
 from burhan.tii import TIIEngine
@@ -38,7 +38,7 @@ class NeutralTextMemory:
     def add(self, text: str) -> None:
         self.entries.append(str(text))
 
-    def retrieve(self, query: str) -> str | None:
+    def retrieve(self, query: str) -> Optional[str]:
         query_tokens = tokens(query)
         ranked = []
         for index, entry in enumerate(self.entries):
