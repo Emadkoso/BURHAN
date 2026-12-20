@@ -52,6 +52,10 @@ def test_same_label_is_only_a_candidate_and_never_auto_links():
                         evidence_refs=["user-confirmation:1"])
     ledger.link_mention(second["mention_ids"][0], entity["entity_id"], actor="host",
                         evidence_refs=["user-confirmation:2"])
+    repeated = ledger.link_mention(
+        second["mention_ids"][0], entity["entity_id"], actor="host"
+    )
+    assert repeated["status"] == "already_linked"
     assert ledger.resolve_mention(second["mention_ids"][0])["canonical_entity_id"] == entity["entity_id"]
 
 
