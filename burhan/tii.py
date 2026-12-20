@@ -718,6 +718,10 @@ class TIIEngine:
         )
         if any(key not in data for key in required):
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
+        if schema_version >= 4 and any(
+            key not in data for key in ("fact_ledger", "fact_ledger_dropped")
+        ):
+            raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         if any(
             isinstance(data[key], bool) or not isinstance(data[key], int)
             for key in ("current_tick", "current_sequence")
