@@ -118,6 +118,7 @@ class TemporalKnowledgeLedger:
             return {
                 "status": "unknown", "entity": entity, "slot": slot,
                 "fact": None, "as_of": valid_time, "known_at": known_at,
+                "known_sequence": known_sequence,
             }
         selected = applicable[0]
         superseded_history = []
