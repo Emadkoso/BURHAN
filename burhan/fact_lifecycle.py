@@ -93,11 +93,16 @@ def register_fact_schema(
 register_fact_schema(
     "pet", "pet_name",
     query_patterns=(
-        r"اسم\s+(?:قطتي|قطتك|حيواني\s+الاليف)",
+        # Arabic question forms: include interrogative lead-ins and common
+        # definite/indefinite forms. Normalization removes hamza variants first.
+        r"(?:ما\s+|شو\s+|ايش\s+)?اسم\s+(?:قطتي|قطتك|القطة|قطة|حيواني\s+الاليف)",
+        # English possessive, subject-first, and "name of" paraphrases.
         r"\bwhat(?:'s|\s+is)\s+(?:my\s+)?(?:cat|pet)\s+(?:name|called)\b",
         r"\bwhat(?:'s|\s+is)\s+my\s+(?:cat|pet)(?:['’]s)?\s+(?:name|called)\b",
         r"\bwhat\s+did\s+i\s+(?:name|call)\s+my\s+(?:cat|pet)\b",
         r"\bwhat(?:'s|\s+is)\s+the\s+name\s+of\s+my\s+(?:cat|pet)\b",
+        r"\bwhat(?:'s|\s+is)\s+(?:the\s+)?(?:cat|pet)(?:['’]s)?\s+name\b",
+        r"\b(?:what(?:'s|\s+is)|tell\s+me)\s+the\s+name\s+of\s+(?:the\s+)?(?:cat|pet)\b",
     ),
     extractor=extract_pet_name,
     max_value_length=80,
