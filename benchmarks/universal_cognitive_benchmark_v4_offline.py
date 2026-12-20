@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from benchmarks.universal_cognitive_benchmark_v4 import (
+from universal_cognitive_benchmark_v4 import (
     CONDITIONS, Execution, generate_tasks, run_suite,
 )
 
