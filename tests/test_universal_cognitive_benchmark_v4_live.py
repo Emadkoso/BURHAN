@@ -532,6 +532,14 @@ def test_sentence_wrapped_conflict_answer_uses_strict_value_match_but_reports_ex
     assert result["answer_match_method"] == "strict_extracted_value_no_stale"
 
 
+def test_exact_conflict_answer_reports_normalized_exact_true():
+    task = next(item for item in generate_tasks(seed=46, per_dimension=1)
+                if item.dimension == "fact_revision_conflict_handling")
+    result = score_execution(task, Execution(answer=task.expected_answer))
+    assert result["answer_match"] is True
+    assert result["normalized_exact_match"] is True
+
+
 def test_conflict_answer_rejects_any_superseded_value_even_when_current_value_is_present():
     task = next(item for item in generate_tasks(seed=45, per_dimension=1)
                 if item.dimension == "fact_revision_conflict_handling")
