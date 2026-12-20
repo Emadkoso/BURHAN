@@ -258,6 +258,25 @@ class TIIEngine:
         self.working_memory["goal"] = str(goal)
         self.working_memory["context"] = dict(context or {})
 
+    def append_fact_event(self, event: Dict[str, Any]) -> Dict[str, Any]:
+        """Append an idempotent, durable fact event outside episode working state."""
+        if not isinstance(event, dict):
+            raise TypeError("fact event must be a dictionary")
+        event_id = event.get("event_id")
+        if not isinstance(event_id, str) or not event_id.strip():
+            raise ValueError("fact event requires a non-empty event_id")
+        for existing in self.fact_ledger:
+            if existing.get("event_id") == event_id:
+                if existing != event:
+                    raise ValueError("fact event ID collision")
+                return dict(existing)
+        if len(self.fact_ledger) >= self.memory_limit:
+            self.fact_ledger.popleft()
+            self.fact_ledger_dropped += 1
+        stored = dict(event)
+        self.fact_ledger.append(stored)
+        return dict(stored)
+
     def observe(
         self,
         entity_id: str,
