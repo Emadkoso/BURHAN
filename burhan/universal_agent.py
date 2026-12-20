@@ -58,6 +58,14 @@ class ModelResponseError(ValueError):
         self.error_type = error_type
 
 
+class ProviderRateLimitError(RuntimeError):
+    """Transient HTTP 429 carrying Retry-After metadata to an outer bounded retry policy."""
+    def __init__(self, message: str, headers: Any = None) -> None:
+        super().__init__(message)
+        self.status_code = 429
+        self.headers = dict(headers or {})
+
+
 class OpenAICompatibleChatAdapter:
     """Standard-library adapter for OpenAI-compatible chat-completions APIs."""
 
@@ -164,8 +172,10 @@ class OpenAICompatibleChatAdapter:
                         self._rate_limit_error = message
                         raise RuntimeError(message)
                     if attempt >= self.max_retries:
-                        self._rate_limit_error = message
-                        raise RuntimeError(message)
+                        # Let an outer benchmark/runtime retry policy decide whether
+                        # this transient throttle is recoverable. Preserve Retry-After
+                        # instead of caching it as a permanent adapter failure.
+                        raise ProviderRateLimitError(message, exc.headers)
                     retry_after = exc.headers.get("Retry-After") if exc.headers else None
                     try:
                         delay = float(retry_after) if retry_after is not None else 30.0
