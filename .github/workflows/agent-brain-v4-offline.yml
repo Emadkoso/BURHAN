@@ -6,12 +6,15 @@ on:
     branches:
       - main
       - agent-brain-v4-offline-runtime
+      - research/universal-cognitive-benchmark-v4
     paths:
       - "benchmarks/agent_brain_v4_*.py"
-      - "burhan/universal_agent.py"
       - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
       - "benchmarks/agent_brain_v4_spec.json"
+      - "benchmarks/UNIVERSAL_COGNITIVE_BENCHMARK_V4.md"
+      - "benchmarks/universal_cognitive_benchmark_v4_spec.json"
       - "tests/test_agent_brain_v4_*.py"
+      - "tests/test_universal_cognitive_benchmark_v4_spec.py"
       - ".github/workflows/agent-brain-v4-offline.yml"
 
   workflow_dispatch:
@@ -41,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           git diff --name-only "$BASE_SHA...$HEAD_SHA" > changed-files.txt
-          if grep -Eq '^(benchmarks/agent_brain_v4_.*|benchmarks/AGENT_BRAIN_V4_PROTOCOL\.md$|burhan/universal_agent\.py$|tests/test_agent_brain_v4_.*\.py$|\.github/workflows/agent-brain-v4-offline\.yml$)' changed-files.txt; then
+          if grep -Eq '^(benchmarks/agent_brain_v4_.*|benchmarks/AGENT_BRAIN_V4_PROTOCOL\.md$|benchmarks/UNIVERSAL_COGNITIVE_BENCHMARK_V4\.md$|benchmarks/universal_cognitive_benchmark_v4_spec\.json$|burhan/universal_agent\.py$|tests/test_agent_brain_v4_.*\.py$|tests/test_universal_cognitive_benchmark_v4_spec\.py$|\.github/workflows/agent-brain-v4-offline\.yml$)' changed-files.txt; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -64,6 +67,10 @@ jobs:
       - name: Run V4 specification and scoring tests
         run: |
           python -m pytest -q tests/test_agent_brain_v4_spec.py tests/test_agent_brain_v4_core.py tests/test_agent_brain_v4_live.py
+      - name: Validate Universal Cognitive Benchmark V4 protocol spec
+        run: |
+          python -m pytest -q tests/test_universal_cognitive_benchmark_v4_spec.py
+          python -m json.tool benchmarks/universal_cognitive_benchmark_v4_spec.json >/dev/null
       - name: Smoke-test prompt export without provider credentials
         run: |
           python benchmarks/agent_brain_v4_offline.py --seed 20261218 --export-prompts /tmp/v4-prompts.jsonl
