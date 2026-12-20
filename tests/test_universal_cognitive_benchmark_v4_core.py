@@ -17,7 +17,11 @@ class FixtureExecutor:
         return Execution(
             answer=task.expected_answer,
             tool_events=task.required_tool_events,
-            metadata={"condition": condition, "fixture": True},
+            metadata={
+                "condition": condition, "fixture": True,
+                "feedback_verified": True, "near_transfer_ok": True,
+                "far_transfer_ok": True, "goal_continuity_ok": True,
+            },
         )
 
 def test_universal_task_catalog_has_eight_dimensions_and_200_families():
