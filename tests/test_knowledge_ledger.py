@@ -80,7 +80,9 @@ def test_fact_ledger_is_bounded_and_reports_evicted_events():
     assert len(memory.fact_ledger) == 2
     assert memory.fact_ledger_dropped == 1
     assert manager.current("a", "value") is None
-    assert manager.current("c", "value")["value"] == "three"
+    current = manager.current("c", "value")
+    assert current["value"] == "three"
+    assert current["history_may_be_truncated"] is True
 
 
 def test_fact_ledger_persists_through_tii_snapshot_round_trip(tmp_path):
