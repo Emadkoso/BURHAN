@@ -638,7 +638,16 @@ class TIIEngine:
         affected_parties: Optional[List[str]] = None,
         predicted_outcomes: Optional[Dict[str, Any]] = None,
         revision_links: Optional[List[str]] = None,
+        evidence_refs: Optional[List[str]] = None,
+        actor: str = "decision_engine",
+        proposal_payload: Optional[Dict[str, Any]] = None,
     ) -> Decision:
+        if affected_parties is not None and not isinstance(affected_parties, (list, tuple)):
+            raise TypeError("affected_parties must be a list or tuple")
+        if revision_links is not None and not isinstance(revision_links, (list, tuple)):
+            raise TypeError("revision_links must be a list or tuple")
+        if predicted_outcomes is not None and not isinstance(predicted_outcomes, dict):
+            raise TypeError("predicted_outcomes must be an object")
         parties = list(affected_parties or [])
         links = list(revision_links or [])
         if len(parties) > 64 or any(
@@ -680,6 +689,15 @@ class TIIEngine:
         )
         self.decisions[decision.decision_id] = decision
         self._enforce_limits()
+        proposal = {"goal": goal, "chosen_option": chosen_option}
+        if proposal_payload is not None:
+            if not isinstance(proposal_payload, dict):
+                raise TypeError("proposal_payload must be an object")
+            proposal.update(proposal_payload)
+        self.record_decision_event(
+            decision.decision_id, "proposed", actor=actor,
+            payload=proposal, evidence_refs=evidence_refs,
+        )
         return decision
 
     def record_decision_event(
