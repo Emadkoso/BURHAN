@@ -403,3 +403,34 @@ def test_creation_and_update_sequences_are_distinct_and_persisted():
     restored = TIIEngine.from_dict(json.loads(json.dumps(engine.to_dict())))
     assert restored.procedural_memory["routine"]["created_sequence"] == created_sequence
     assert restored.procedural_memory["routine"]["updated_sequence"] == procedure["updated_sequence"]
+
+
+
+def test_schema_v3_snapshot_migrates_with_empty_durable_fact_ledger():
+    engine = TIIEngine(ticks_per_game_day=24)
+    snapshot = engine.to_dict()
+    snapshot["schema_version"] = 3
+    snapshot.pop("fact_ledger", None)
+    snapshot.pop("fact_ledger_dropped", None)
+
+    restored = TIIEngine.from_dict(snapshot)
+    assert restored.fact_ledger == []
+    assert restored.fact_ledger_dropped == 0
+
+
+def test_fact_ledger_events_are_validated_and_idempotent():
+    engine = TIIEngine(ticks_per_game_day=24)
+    event = {
+        "event_id": "event-1", "event_type": "assertion",
+        "entity": "project", "slot": "name", "fact_key": "project::name",
+        "value": "BURHAN", "source": "user_input",
+        "evidence_level": "user_reported", "confidence": 0.9,
+        "turn_id": "turn:1", "recorded_at": 100.0, "valid_from": 100.0,
+        "valid_until": None, "supersedes_event_id": None,
+    }
+    assert engine.append_fact_event(event) == event
+    assert engine.append_fact_event(event) == event
+    assert len(engine.fact_ledger) == 1
+    invalid = dict(event, event_id="event-2", confidence=float("nan"))
+    with pytest.raises(ValueError):
+        engine.append_fact_event(invalid)
