@@ -1,7 +1,7 @@
 {
   "benchmark": "BURHAN Universal Cognitive Benchmark",
-  "version": "4.2-review",
-  "status": "protocol_draft_not_implemented_or_live_qualified",
+  "version": "4.3-development",
+  "status": "development_runner_implemented_partially_audited_not_live_qualified",
   "scenario_design": {
     "initial_target_independent_families": 200,
     "initial_target_per_dimension": 25,
