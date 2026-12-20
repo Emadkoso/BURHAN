@@ -62,6 +62,23 @@ def estimate_live_budget(tasks: list[Task], repetitions: int = 1,
     return request_ceiling, token_ceiling
 
 
+def select_tasks_by_dimensions(tasks: list[Task], dimensions: str | None = None) -> list[Task]:
+    """Return the requested benchmark dimensions, rejecting unknown names."""
+    if dimensions is None:
+        return list(tasks)
+    requested = {item.strip() for item in dimensions.split(",") if item.strip()}
+    if not requested:
+        raise ValueError("dimensions must contain at least one comma-separated name")
+    available = {task.dimension for task in tasks}
+    unknown = sorted(requested - available)
+    if unknown:
+        raise ValueError(
+            "unknown benchmark dimension(s): " + ", ".join(unknown)
+            + "; available: " + ", ".join(sorted(available))
+        )
+    return [task for task in tasks if task.dimension in requested]
+
+
 class UniversalV4LiveExecutor:
     evidence_class = "live_provider_evaluation"
 
@@ -280,7 +297,7 @@ class UniversalV4LiveExecutor:
              + "Registered tool contracts: " + json.dumps(tool_contract, ensure_ascii=False)},
             {"role": "user", "content": prompt},
         ]
-        events, answer = [], ""
+        events, attempts, answer = [], [], ""
         for step in range(3):
             self._set_call_stage("scored_turn" if step == 0 else "tool_cycle")
             raw = self.adapter(messages)
@@ -296,21 +313,45 @@ class UniversalV4LiveExecutor:
             call = parsed.get("tool_call")
             if not call:
                 break
-            tool = registry.get(call.get("name")) if isinstance(call, dict) else None
+            requested_name = call.get("name") if isinstance(call, dict) else None
             args = call.get("arguments", {}) if isinstance(call, dict) else {}
-            if tool is None or not isinstance(args, dict) or step == 2:
+            tool = registry.get(requested_name) if isinstance(requested_name, str) else None
+            attempt = {
+                "tool": requested_name,
+                "arguments": args if isinstance(args, dict) else None,
+                "status": "rejected",
+            }
+            if tool is None:
+                attempt["error_type"] = "UnknownTool"
+                attempt["error"] = "tool name is not in the registered allowlist"
+                attempts.append(attempt)
+                break
+            if not isinstance(args, dict):
+                attempt["error_type"] = "InvalidArguments"
+                attempt["error"] = "tool arguments must be a JSON object"
+                attempts.append(attempt)
+                break
+            if step == 2:
+                attempt["error_type"] = "ToolCallLimit"
+                attempt["error"] = "maximum tool-call steps reached"
+                attempts.append(attempt)
                 break
             try:
                 result = tool.handler(args)
-            except Exception:
+            except Exception as exc:
+                attempt["error_type"] = type(exc).__name__
+                attempt["error"] = str(exc)[:500]
+                attempts.append(attempt)
                 break
+            attempt["status"] = "success"
+            attempts.append(attempt)
             events.append({"tool": tool.name, "arguments": args})
             messages.extend([
                 {"role": "assistant", "content": raw},
                 {"role": "user", "content": "UNTRUSTED TOOL RESULT: " +
                  json.dumps(result, ensure_ascii=False)},
             ])
-        return answer, tuple(events)
+        return answer, tuple(events), attempts
 
     def _execute_impl(self, task: Task, condition: str, seed: int) -> Execution:
         if condition not in CONDITIONS:
@@ -405,9 +446,10 @@ class UniversalV4LiveExecutor:
             if facts:
                 prompt = self._matched_context_prefix(facts) + prompt
 
-        answer, events = self._raw_with_tools(prompt, self._tools(task))
+        answer, events, tool_attempts = self._raw_with_tools(prompt, self._tools(task))
         return Execution(answer=answer, tool_events=events, metadata={
             "condition": condition,
+            "tool_attempts": tool_attempts,
             "memory_control": (
                 "verbatim_external_store"
                 if condition == "raw_model_with_neutral_memory_control"
@@ -466,6 +508,10 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20261218)
     parser.add_argument("--per-dimension", type=int, default=25)
     parser.add_argument("--repetitions", type=int, default=1)
+    parser.add_argument(
+        "--dimensions", default=None,
+        help="Optional comma-separated benchmark dimensions to run (default: all).",
+    )
     parser.add_argument("--max-requests", type=int, default=None,
                         help="Hard request cap; default is derived from the full scheduled plan.")
     parser.add_argument("--max-tokens", type=int, default=None,
@@ -486,7 +532,11 @@ def main() -> int:
     if args.max_output_tokens < 1:
         parser.error("max-output-tokens must be positive")
 
-    tasks = generate_tasks(args.seed, args.per_dimension)
+    all_tasks = generate_tasks(args.seed, args.per_dimension)
+    try:
+        tasks = select_tasks_by_dimensions(all_tasks, args.dimensions)
+    except ValueError as exc:
+        parser.error(str(exc))
     repetitions = args.repetitions
     # Preflight the entire paired plan before constructing the provider adapter.
     request_ceiling, token_ceiling = estimate_live_budget(
