@@ -143,3 +143,47 @@ Live calls are unauthorized by default. Never request, print, or commit API keys
 - [ ] Test scorer edge cases, isolation, missing data, retry symmetry, and critical failures.
 - [ ] Produce a complete offline report with every expected row.
 - [ ] Estimate live cost and obtain explicit authorization before provider calls.
+
+
+## Shared-core implementation status (development)
+
+The executable shared core is `benchmarks/universal_cognitive_benchmark_v4.py`. Offline response-file evaluation and the guarded Live provider adapter both call its task catalog, condition scheduler, scorer, and report builder.
+
+### Offline prompt export
+
+```bash
+python benchmarks/universal_cognitive_benchmark_v4_offline.py \
+  --seed 20261218 \
+  --per-dimension 25 \
+  --export-prompts /tmp/universal-v4-prompts.jsonl
+```
+
+Offline scoring accepts a JSONL response file with `task_id`, `condition`, `answer`, and optional `tool_events` fields:
+
+```bash
+python benchmarks/universal_cognitive_benchmark_v4_offline.py \
+  --seed 20261218 \
+  --per-dimension 25 \
+  --responses responses.jsonl \
+  --output universal-v4-offline-report.json
+```
+
+### Live provider execution
+
+Live execution is deliberately disabled unless the operator explicitly confirms it. Configure `OPENAI_API_KEY`, `OPENAI_MODEL`, and optionally `OPENAI_BASE_URL`, then run:
+
+```bash
+python benchmarks/universal_cognitive_benchmark_v4_live.py \
+  --confirm-live-run \
+  --per-dimension 25 \
+  --repetitions 1 \
+  --max-requests 600 \
+  --max-tokens 400000 \
+  --max-output-tokens 256
+```
+
+The Live adapter enforces request and conservative token-reservation ceilings before each provider call. The token reservation is an estimate, not a billing meter. Provider usage and costs must be reconciled from provider-reported usage where available.
+
+### Interpretation boundary
+
+Passing offline tests validates the shared experiment plumbing and adapter contracts only. It does not validate model cognition. The current Live adapter is a development integration; tool orchestration, persistence semantics, neutral-control fairness, and dimension-specific task validity require further audits before confirmatory research. The 200 generated tasks are development fixtures, not a sealed holdout set. No live provider experiment is implied by running the offline workflow.
