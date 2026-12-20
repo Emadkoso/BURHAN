@@ -152,15 +152,15 @@ class UniversalV4LiveExecutor:
                 },
             )
 
-        # Both non-BURHAN arms see the same initial examples and evaluator event.
+        # Both non-BURHAN arms receive identical setup and evaluator feedback.
         for setup in task.setup:
             self.adapter([{"role": "user", "content": setup}])
+        feedback_event = "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False)
+        self.adapter([{"role": "user", "content": feedback_event}])
         near_prefix = ""
         far_prefix = ""
         if condition == "raw_model_with_neutral_memory_control":
-            self.neutral_memory[task.task_id] = tuple(task.setup) + (
-                "HOST-VERIFIED FEEDBACK: " + json.dumps(feedback, ensure_ascii=False),
-            )
+            self.neutral_memory[task.task_id] = tuple(task.setup) + (feedback_event,)
             facts = self.neutral_memory[task.task_id]
             near_prefix = "External neutral memory (verbatim):\n" + "\n".join(facts) + "\n\n"
             far_prefix = near_prefix
