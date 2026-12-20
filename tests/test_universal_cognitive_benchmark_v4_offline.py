@@ -22,5 +22,8 @@ def test_offline_export_uses_three_conditions_and_hides_answer_key(tmp_path):
     assert "feedback_event" in feedback["protocol"]
     assert "near_transfer_prompt" in feedback["protocol"]
     assert "far_transfer_prompt" in feedback["protocol"]
+    assert "BLUE" not in feedback["protocol"]["near_transfer_prompt"].upper()
+    assert "BLUE" not in feedback["protocol"]["far_transfer_prompt"].upper()
+    assert feedback["protocol"]["feedback_event"]["recommended_action"] == "BLUE"
     goal = next(row for row in rows if row["dimension"] == "long_horizon_goal_continuity")
     assert len(goal["setup"]) >= 4
