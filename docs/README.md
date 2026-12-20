@@ -19,6 +19,8 @@
 
 ## Core references
 - [Architecture](ARCHITECTURE.md) — system layers and NPC Brain / Universal Agent Brain boundaries.
+- [Architecture Audit](ARCHITECTURE_AUDIT_2026-12-20.md) — source-level findings, fixes, and remaining structural work.
+- [Temporal Knowledge Ledger](TEMPORAL_KNOWLEDGE_LEDGER.md) — bitemporal fact events, correction history, and persistence contract.
 - [API Reference](API_REFERENCE.md) — public API contracts.
 - [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, and persistence.
 - [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
