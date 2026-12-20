@@ -1190,7 +1190,9 @@ class TIIEngine:
                         not isinstance(mention, dict)
                         or mention.get("mention_id") != mention_id
                         or not all(isinstance(mention.get(key), str) and mention[key].strip()
-                                   for key in ("frame_id", "turn_id", "local_entity_id", "label", "entity_type"))
+                                   for key in ("frame_id", "turn_id", "local_entity_id", "label", "entity_type", "frame_digest"))
+                        or len(mention["frame_digest"]) != 64
+                        or any(char not in "0123456789abcdef" for char in mention["frame_digest"])
                     ):
                         raise ValueError
                     linked = mention.get("canonical_entity_id")
