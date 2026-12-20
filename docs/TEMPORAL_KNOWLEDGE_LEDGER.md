@@ -12,7 +12,8 @@ BURHAN's canonical typed facts need to survive episode resets and distinguish tw
 ## API
 
 ```python
-from burhan import TIIEngine, FactLifecycleManager, TemporalKnowledgeLedger
+from burhan import TIIEngine, TemporalKnowledgeLedger
+from burhan.fact_lifecycle import FactLifecycleManager
 
 memory = TIIEngine(ticks_per_game_day=86400)
 facts = FactLifecycleManager(memory)
