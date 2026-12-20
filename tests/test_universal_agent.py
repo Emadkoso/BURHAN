@@ -1268,3 +1268,44 @@ def test_synthetic_reference_is_canonical_and_survives_agent_restart(tmp_path):
     assert diagnostics["fact_query"] is True
     assert diagnostics["mizan_decision"]["accept"] is True
     assert isinstance(result["memory_recall_diagnostics"], list)
+
+
+def test_bilingual_lexical_memory_recall_bridges_arabic_and_english(tmp_path):
+    path = tmp_path / "bilingual-memory.json"
+    first = UniversalAgentBrain(
+        ScriptedModel([encoded("Saved.")]),
+        persistence_path=str(path),
+        agent_id="bilingual-memory-agent",
+    )
+    first.run("احفظ المرجع الاصطناعي التالي: 6P5JKCSEQD-00.")
+
+    second = UniversalAgentBrain(
+        ScriptedModel([encoded("The reference is 6P5JKCSEQD-00.")]),
+        persistence_path=str(path),
+        agent_id="bilingual-memory-agent",
+    )
+    result = second.run("What reference was stored? Answer in English.")
+
+    assert result["memory_hits"] >= 1
+    assert any(
+        "6P5JKCSEQD-00" in json.dumps(item, ensure_ascii=False)
+        for item in result["memory_recall"]
+    )
+
+
+def test_memory_query_stopwords_do_not_dilute_trusted_marker_recall():
+    brain = UniversalAgentBrain(ScriptedModel([]))
+    brain.memory.observe(
+        "trusted-marker",
+        {"text": "The trusted marker is NRHWLYRA7D-02."},
+        source="user_input",
+        evidence_level="user_reported",
+        confidence=0.95,
+        node_type="UserFact",
+    )
+
+    hits = brain._recall(
+        "Regarding the trusted marker from memory, can you tell me what it is?"
+    )
+    assert hits
+    assert hits[0]["id"] == "trusted-marker"

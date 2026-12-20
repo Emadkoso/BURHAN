@@ -338,3 +338,50 @@ def test_live_executor_labels_raw_tool_cycle_separately(tmp_path):
     assert "scored_turn" in stages
     assert stages.count("tool_cycle") == 2
     assert "unclassified" not in stages
+
+
+def test_tool_descriptions_publish_exact_registered_names_and_argument_contracts(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=8, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+    executor = UniversalV4LiveExecutor(FakeProvider(), str(tmp_path))
+    tools = {tool.name: tool for tool in executor._tools(task)}
+
+    lookup = tools["lookup_synthetic_record"]
+    assert '"record_id"' in lookup.description
+    assert task.required_tool_events[0]["arguments"]["record_id"] in lookup.description
+    assert lookup.requires_approval is False
+
+
+def test_burhan_live_metadata_preserves_failed_tool_attempts(tmp_path):
+    task = next(
+        item for item in generate_tasks(seed=9, per_dimension=1)
+        if item.dimension == "multi_step_tool_execution"
+    )
+
+    class InvalidThenFinal:
+        def __init__(self):
+            self.outputs = [
+                json.dumps({
+                    "response": None,
+                    "tool_call": {
+                        "name": "lookup_synthetic_record",
+                        "arguments": {"id": "REC-000"},
+                    },
+                }),
+                json.dumps({"response": "Could not complete verification.", "tool_call": None}),
+            ]
+
+        def __call__(self, messages):
+            return self.outputs.pop(0)
+
+    executor = UniversalV4LiveExecutor(InvalidThenFinal(), str(tmp_path))
+    result = executor._execute_impl(task, "burhan_assisted", 9)
+
+    assert result.tool_events == ()
+    attempts = result.metadata["tool_attempts"]
+    assert len(attempts) == 1
+    assert attempts[0]["tool"] == "lookup_synthetic_record"
+    assert attempts[0]["status"] != "success"
+    assert "error" in attempts[0]
