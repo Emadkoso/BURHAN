@@ -139,7 +139,7 @@ class PortableMemorySDK:
     @staticmethod
     def _normalize_identifier(value: str) -> str:
         """Match FactLifecycleManager's canonical entity/slot key normalization."""
-        return re.sub(r"[^\\w]+", "_", value.strip().lower(), flags=re.UNICODE).strip("_")
+        return re.sub(r"[^\w]+", "_", value.strip().lower(), flags=re.UNICODE).strip("_")
 
     @classmethod
     def _normalize_entity_slot(cls, entity: str, slot: str) -> tuple[str, str]:
