@@ -55,6 +55,8 @@ def _patch_determinism(stack: ExitStack) -> None:
     stack.enter_context(patch("burhan.portable_memory.uuid.uuid4", side_effect=next_uuid))
     stack.enter_context(patch.object(socket.socket, "connect", _deny_network))
     stack.enter_context(patch.object(socket.socket, "connect_ex", _deny_network))
+    stack.enter_context(patch("socket.create_connection", _deny_network))
+    stack.enter_context(patch("socket.getaddrinfo", _deny_network))
     stack.enter_context(patch("urllib.request.urlopen", _deny_network))
 
 
@@ -112,9 +114,10 @@ def _sdk(model: FakeModel, case: Dict[str, Any], path: Path) -> PortableMemorySD
 
 def _store(sdk: PortableMemorySDK, case: Dict[str, Any]) -> None:
     for index, fact in enumerate(case["facts"]):
+        is_revision = case["category"] in ("correction", "sequential_correction")
         sdk.remember(case["entity"], case["slot"], fact["value"],
                      source="user_saved_memory", confidence=fact["confidence"],
-                     evidence_level="user_reported", update=index > 0)
+                     evidence_level="user_reported", update=(index > 0 and is_revision))
 
 
 def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
