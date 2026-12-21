@@ -122,10 +122,12 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
     path = root / (case["case_id"] + ".json")
     sdk = _sdk(model, case, path)
     _store(sdk, case)
+    # Exercise persistence for every scenario: destroy the writer and reload
+    # a fresh SDK instance before asking/evaluating the scenario.
+    del sdk
+    sdk = _sdk(model, case, path)
     category = case["category"]
     if category in ("correction", "sequential_correction"):
-        del sdk
-        sdk = _sdk(model, case, path)
         recalled = sdk.recall(case["entity"], case["slot"], include_history=True)
         active = recalled["facts"][0] if recalled["facts"] else {}
         actual = {"value": active.get("value"),
@@ -266,8 +268,7 @@ def _run_once() -> Dict[str, Any]:
         "seed": SEED, "generated_cases": len(cases), "cases_per_category": PER_CATEGORY,
         "systems": list(SYSTEMS), "summary": summary, "failures": failures,
         "hallucination_control": hallucination,
-        "reload_cases_checked": sum(1 for r in raw_results["burhan_full"]
-                                    if r["category"] in ("correction", "sequential_correction")),
+        "reload_cases_checked": len(raw_results["burhan_full"]),
         "limitations": [
             "FakeModel is deterministic; it cannot establish behavior of real foundation models.",
             "This is an offline component-level comparison, not a live cross-model benchmark.",
