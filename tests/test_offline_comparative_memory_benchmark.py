@@ -22,6 +22,7 @@ def test_benchmark_reports_each_system_and_category_and_is_byte_stable():
     assert report["cases_per_category"] == PER_CATEGORY
     assert report["systems"] == list(SYSTEMS)
     assert report["byte_for_byte_repeatability"] is True
+    assert report["reload_cases_checked"] == 50
     for system in SYSTEMS:
         assert set(report["summary"][system]) == set(CATEGORIES)
         for category in CATEGORIES:
