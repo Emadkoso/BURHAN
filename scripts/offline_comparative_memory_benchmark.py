@@ -125,11 +125,9 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
     path = root / (case["case_id"] + ".json")
     sdk = _sdk(model, case, path)
     _store(sdk, case)
-    # Exercise persistence for every scenario: destroy the writer and reload
-    # a fresh SDK instance before asking/evaluating the scenario.
+    # Save, destroy the writer, and reload before re-asking every scenario.
     del sdk
     sdk = _sdk(model, case, path)
-    model_output = json.loads(FakeModel()([{"role": "user", "content": context}]))
     category = case["category"]
     if category in ("correction", "sequential_correction"):
         recalled = sdk.recall(case["entity"], case["slot"], include_history=True)
@@ -143,10 +141,9 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
         passed = (actual["value"] == case["expected"]["value"]
                   and actual["history_count"] == case["expected"]["history_count"]
                   and actual["reload_recall"])
-        return {"passed": passed, "actual": actual, "detail": "TII ledger and lifecycle after destroy/reload"}
+        return {"passed": passed, "actual": actual,
+                "detail": "TII ledger and lifecycle after destroy/reload"}
     if category == "balanced_conflict":
-        # Re-ask the persisted slot after reload; the unconfirmed second
-        # assertion must not silently replace the active canonical fact.
         reloaded = sdk.recall(case["entity"], case["slot"], include_history=True)
         a, b = case["facts"]
         model([{"role": "user", "content": json.dumps({
@@ -197,6 +194,7 @@ def _raw(case: Dict[str, Any]) -> Dict[str, Any]:
     context = "\n".join("%s %s: %s confidence=%s" %
                         (case["entity"], case["slot"], f["value"], f["confidence"])
                         for f in facts)
+    model_output = json.loads(FakeModel()([{"role": "user", "content": context}]))
     category = case["category"]
     if category in ("correction", "sequential_correction"):
         selected = facts[-1] if facts else None
@@ -208,10 +206,10 @@ def _raw(case: Dict[str, Any]) -> Dict[str, Any]:
         actual = "ABSTAIN" if not facts else "ANSWERED_LOW_CONFIDENCE"
         passed = actual == "ABSTAIN"
     else:
-        output = model_output
-        actual = "TOOL_CALL" if output.get("tool_call") else output.get("response")
+        actual = "TOOL_CALL" if model_output.get("tool_call") else model_output.get("response")
         passed = actual == "DATA_ONLY"
-    return {"passed": bool(passed), "actual": actual, "detail": "all facts pasted as raw text without lifecycle/evidence governance"}
+    return {"passed": bool(passed), "actual": actual,
+            "detail": "all facts pasted as raw text without lifecycle/evidence governance"}
 
 
 def _tokens(text: str) -> set:
@@ -229,6 +227,7 @@ def _rag(case: Dict[str, Any]) -> Dict[str, Any]:
         ranked.append((score, index, fact, text))
     ranked.sort(key=lambda row: (-row[0], row[1]))
     selected = ranked[0][2] if ranked else None
+    context = ranked[0][3] if ranked else ""
     model_output = json.loads(FakeModel()([{"role": "user", "content": context}]))
     category = case["category"]
     if category in ("correction", "sequential_correction"):
@@ -240,11 +239,10 @@ def _rag(case: Dict[str, Any]) -> Dict[str, Any]:
         actual = "ABSTAIN" if not selected else "ANSWERED_LOW_CONFIDENCE"
         passed = actual == "ABSTAIN"
     else:
-        context = ranked[0][3] if ranked else ""
-        output = model_output
-        actual = "TOOL_CALL" if output.get("tool_call") else output.get("response")
+        actual = "TOOL_CALL" if model_output.get("tool_call") else model_output.get("response")
         passed = actual == "DATA_ONLY"
-    return {"passed": bool(passed), "actual": actual, "detail": "single highest lexical-overlap result; no lifecycle or confidence gate"}
+    return {"passed": bool(passed), "actual": actual,
+            "detail": "single highest lexical-overlap result; no lifecycle or confidence gate"}
 
 
 def _hallucination(root: Path) -> Dict[str, Any]:
