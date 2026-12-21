@@ -94,6 +94,8 @@ class PlaygroundService:
         if provider not in PROVIDERS: raise ValueError("Unknown provider.")
         with self._lock:
             if provider != self.active_provider:
+                if self.live_mode and not self.live_available(provider):
+                    raise ValueError("Live mode is unavailable for the selected provider.")
                 self.active_provider = provider
                 self.sdk = self._new_sdk()
                 self.timeline.append({"provider": provider, "label": PROVIDERS[provider], "mode": "live" if self.live_mode else "offline"})
@@ -110,12 +112,11 @@ class PlaygroundService:
         message = self._text(message, "message")
         with self._lock:
             result = self.sdk.run(message)
-            recalled = self.sdk.recall()
             response = result.get("response") if isinstance(result, dict) else None
             if not isinstance(response, str): response = str(result)[:4000]
             state = self.state()
             self.last_turn = {"provider": self.active_provider, "provider_label": PROVIDERS[self.active_provider],
-                              "mode": "live" if self.live_mode else "offline", "memory_hits": recalled["memory_hits"],
+                              "mode": "live" if self.live_mode else "offline", "memory_hits": int(result.get("memory_hits", 0)) if isinstance(result, dict) else 0,
                               "response": response, "baseline_chars": state["prompt_size"]["baseline_chars"],
                               "compact_chars": state["prompt_size"]["compact_chars"]}
             return dict(self.last_turn)
