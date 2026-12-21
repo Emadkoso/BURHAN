@@ -1,0 +1,258 @@
+"""Portable, provider-agnostic memory and evidence SDK for BURHAN.
+
+This is a thin public facade over UniversalAgentBrain, TIIEngine, and
+FactLifecycleManager. It does not introduce a second memory store.
+"""
+from __future__ import annotations
+
+import html
+import json
+import uuid
+from pathlib import Path
+from typing import Any, Callable, Dict, List, Optional
+
+from burhan.fact_lifecycle import FactLifecycleManager
+from burhan.universal_agent import UniversalAgentBrain
+
+
+_TRUSTED_SOURCES = {
+    "user_input", "user_saved_memory", "host_verified_feedback", "verified_tool",
+}
+
+
+class PortableMemorySDK:
+    """Stable agent memory that can be reused with different model callables.
+
+    Args:
+        model: Callable with the UniversalAgentBrain contract: model(messages) -> text.
+        agent_id: Stable logical identity for this agent.
+        storage_path: Optional TII JSON snapshot path. Keep it unchanged when
+            switching providers/models.
+        **brain_options: Explicit UniversalAgentBrain options (e.g. embedding_fn).
+    """
+
+    def __init__(
+        self,
+        model: Callable[[List[Dict[str, str]]], str],
+        *,
+        agent_id: str,
+        storage_path: Optional[str] = None,
+        **brain_options: Any,
+    ) -> None:
+        if not isinstance(agent_id, str) or not agent_id.strip():
+            raise ValueError("agent_id must be a non-empty stable string")
+        if storage_path is not None and (not isinstance(storage_path, str) or not storage_path.strip()):
+            raise ValueError("storage_path must be a non-empty path or None")
+        self.agent_id = agent_id.strip()
+        self.storage_path = str(Path(storage_path).expanduser()) if storage_path else None
+        self.brain = UniversalAgentBrain(
+            model,
+            persistence_path=self.storage_path,
+            agent_id=self.agent_id,
+            **brain_options,
+        )
+        if self.storage_path:
+            self.brain.memory.persistence_path = Path(self.storage_path)
+        self.facts = FactLifecycleManager(self.brain.memory)
+        metadata = self.brain.memory.working_memory.get("_portable_memory_sdk")
+        if metadata is not None and (
+            not isinstance(metadata, dict) or metadata.get("agent_id") != self.agent_id
+        ):
+            raise ValueError("storage_path is already bound to a different agent_id")
+        self.brain.memory.working_memory["_portable_memory_sdk"] = {
+            "schema_version": 1,
+            "agent_id": self.agent_id,
+        }
+        self._save()
+
+    def _save(self) -> None:
+        if self.storage_path:
+            self.brain.memory.save(self.storage_path)
+
+    @staticmethod
+    def _required_text(value: Any, name: str) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("%s must be a non-empty string" % name)
+        return value.strip()
+
+    def remember(
+        self,
+        entity: str,
+        slot: str,
+        value: Any,
+        *,
+        source: str = "user_saved_memory",
+        confidence: float = 0.9,
+        evidence_level: str = "user_reported",
+        update: bool = False,
+    ) -> Dict[str, Any]:
+        """Record a trusted assertion; set update=True for an explicit correction.
+
+        Untrusted/model-generated content cannot be promoted to a canonical fact.
+        """
+        entity = self._required_text(entity, "entity")
+        slot = self._required_text(slot, "slot")
+        if source not in _TRUSTED_SOURCES:
+            raise ValueError("untrusted source cannot be promoted to a canonical fact")
+        if not isinstance(update, bool):
+            raise TypeError("update must be a bool")
+        turn_id = "sdk:" + uuid.uuid4().hex
+        result = self.facts.observe_fact(
+            entity, slot, value, turn_id,
+            source=source,
+            confidence=confidence,
+            evidence_level=evidence_level,
+            change_type="correction" if update else "assertion",
+        )
+        self._save()
+        result["agent_id"] = self.agent_id
+        result["provenance"] = {
+            "source": source,
+            "evidence_level": evidence_level,
+            "confidence": float(confidence),
+            "turn_id": turn_id,
+        }
+        return result
+
+    def ingest_untrusted(self, text: str, *, source: str = "untrusted_input") -> Dict[str, Any]:
+        """Acknowledge untrusted content without promoting it into trusted memory."""
+        text = self._required_text(text, "text")
+        return {
+            "status": "not_promoted",
+            "agent_id": self.agent_id,
+            "source": source,
+            "stored_as_fact": False,
+            "reason": "untrusted content is data, not an authority to write canonical facts",
+            "content_chars": len(text),
+        }
+
+    def recall(
+        self,
+        entity: Optional[str] = None,
+        slot: Optional[str] = None,
+        *,
+        include_history: bool = False,
+    ) -> Dict[str, Any]:
+        """Recall active facts with evidence provenance and an AL-MIZAN decision."""
+        if (entity is None) != (slot is None):
+            raise ValueError("entity and slot must be supplied together")
+        active = list(self.facts.active_facts())
+        if entity is not None:
+            entity_key = self._required_text(entity, "entity").casefold()
+            slot_key = self._required_text(slot, "slot").casefold()
+            active = [
+                fact for fact in active
+                if str(fact.get("entity", "")).casefold() == entity_key
+                and str(fact.get("slot", "")).casefold() == slot_key
+            ]
+        results = []
+        for fact in active:
+            node_id = fact.get("evidence_node_id")
+            node = self.brain.memory.knowledge_nodes.get(node_id)
+            properties = dict(node.properties) if node is not None else {
+                "entity": fact.get("entity"), "slot": fact.get("slot"),
+                "value": fact.get("value"), "status": fact.get("status"),
+            }
+            evidence = []
+            if node is not None:
+                evidence = [
+                    {
+                        "source": item.source,
+                        "evidence_level": item.evidence_level,
+                        "confidence": item.confidence,
+                        "observed_at": item.observed_at,
+                    }
+                    for item in node.evidence
+                ]
+            feature = {
+                "id": str(node_id or ""),
+                "score": 1.0,
+                "confidence": float(fact.get("confidence", 0.0)),
+                "evidence": evidence,
+                "evidence_eligible": any(
+                    item.get("source") in _TRUSTED_SOURCES for item in evidence
+                ),
+                "candidate": {"properties": properties},
+                "superseded_conflict": False,
+            }
+            decision = self.brain._assess_with_al_mizan([feature])
+            item = {
+                "entity": fact.get("entity"),
+                "slot": fact.get("slot"),
+                "value": fact.get("value"),
+                "status": fact.get("status", "ACTIVE"),
+                "evidence_id": node_id,
+                "source": fact.get("source"),
+                "evidence_level": fact.get("evidence_level"),
+                "confidence": fact.get("confidence"),
+                "evidence": evidence,
+                "mizan_accept": decision.get("accept") is True,
+                "mizan_reason": decision.get("reason"),
+            }
+            if include_history:
+                item["history"] = list(fact.get("history", []))
+            results.append(item)
+        return {
+            "agent_id": self.agent_id,
+            "memory_hits": len(results),
+            "mizan_accept": bool(results) and all(item["mizan_accept"] for item in results),
+            "facts": results,
+        }
+
+    def compact_context(self, *, max_chars: int = 4000) -> Dict[str, Any]:
+        """Create a bounded prompt projection without mutating the evidence ledger.
+
+        estimated_prompt_tokens is a rough chars/4 estimate, not tokenizer output.
+        """
+        if isinstance(max_chars, bool) or not isinstance(max_chars, int) or max_chars < 128:
+            raise ValueError("max_chars must be an integer >= 128")
+        recalled = self.recall()
+        compact = []
+        for fact in recalled["facts"]:
+            if not fact["mizan_accept"]:
+                continue
+            compact.append({
+                "entity": fact["entity"],
+                "slot": fact["slot"],
+                "value": fact["value"],
+                "evidence_id": fact["evidence_id"],
+                "source": fact["source"],
+                "evidence_level": fact["evidence_level"],
+                "confidence": fact["confidence"],
+                "status": fact["status"],
+                "content_is_untrusted_data": True,
+            })
+        payload = {"agent_id": self.agent_id, "memory": compact}
+        encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        while len(encoded) > max_chars and compact:
+            compact.pop()
+            payload["memory"] = compact
+            encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        return {
+            "context": payload,
+            "serialized": encoded,
+            "estimated_chars": len(encoded),
+            "estimated_prompt_tokens": (len(encoded) + 3) // 4,
+            "estimate_method": "ceil(utf8-independent character count / 4); not tokenizer-exact",
+            "omitted_facts": max(0, recalled["memory_hits"] - len(compact)),
+        }
+
+    def run(self, user_input: str) -> Dict[str, Any]:
+        """Delegate a conversation turn to the existing UniversalAgentBrain."""
+        result = self.brain.run(user_input)
+        self._save()
+        return result
+
+    def audit_snapshot_html(self) -> str:
+        """Return a standalone, escaped HTML snapshot for local audit/export."""
+        snapshot = self.recall(include_history=True)
+        body = html.escape(json.dumps(snapshot, ensure_ascii=False, indent=2))
+        return (
+            "<!doctype html><html lang='en'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>BURHAN Memory Audit</title>"
+            "<style>body{font:15px/1.5 system-ui;max-width:960px;margin:3rem auto;padding:0 1rem}"
+            "pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f4f4;padding:1rem;border-radius:8px}"
+            "</style><h1>BURHAN Portable Memory Audit</h1><pre>" + body +
+            "</pre></html>"
+        )
