@@ -114,8 +114,5 @@ No live API key is required for these local checks.
 
 
 ## Launch the BURHAN AI Cross-Model Memory Playground
-
-```bash
-python -m scripts.burhan_ai_playground
-```
-Open the printed `http://127.0.0.1:8080` URL (or forward port 8080 in Codespaces). Offline mode is the default; live mode reads credentials only from server environment variables.
+`python -m scripts.burhan_ai_playground` launches at `http://127.0.0.1:8080`; use `--port` to change the port.
+Offline mode is default; live credentials are read only from server environment variables.

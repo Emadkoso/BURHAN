@@ -85,9 +85,10 @@ class PlaygroundService:
         return bool(os.environ.get("GEMINI_API_KEY" if provider == "provider_a" else "OPENROUTER_API_KEY"))
     @staticmethod
     def contains_credential_fields(obj):
-        forbidden = {"api_key", "apikey", "key", "authorization", "token", "secret"}
+        forbidden = ("key", "token", "authorization", "secret")
         if isinstance(obj, dict):
-            return any(str(k).casefold() in forbidden or PlaygroundService.contains_credential_fields(v) for k, v in obj.items())
+            return any(any(term in str(k).casefold().replace("_", "").replace("-", "") for term in forbidden)
+                       or PlaygroundService.contains_credential_fields(v) for k, v in obj.items())
         if isinstance(obj, list): return any(PlaygroundService.contains_credential_fields(v) for v in obj)
         return False
     def switch(self, provider):
