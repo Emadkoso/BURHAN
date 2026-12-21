@@ -662,10 +662,23 @@ class UniversalAgentBrain:
                             canonical_fact_evidence_node_ids.add(historical_id)
 
                 if canonical_slot_target is not None:
-                    if (entity, slot) != canonical_slot_target:
+                    # The public SDK historically accepted the concise
+                    # archive/code spelling while the registered schema uses
+                    # archive/archive_code. Treat that one documented field
+                    # alias as the same typed slot; do not broaden matching
+                    # to other archive fields or weaken evidence checks.
+                    slot_aliases = {
+                        ("archive", "archive_code"): {("archive", "code")},
+                    }
+                    accepted_slot_keys = {
+                        canonical_slot_target,
+                        *slot_aliases.get(canonical_slot_target, set()),
+                    }
+                    if (entity, slot) not in accepted_slot_keys:
                         continue
-                    # A canonical slot match is an exact typed-key match, not
-                    # a fuzzy score. It still must pass AL-MIZAN provenance checks.
+                    # A canonical slot match is an exact typed-key match (or
+                    # its explicit compatibility alias), not a fuzzy score.
+                    # It still must pass AL-MIZAN provenance checks.
                     score = 1.0
                     if diagnostics is not None:
                         diagnostics.append({
