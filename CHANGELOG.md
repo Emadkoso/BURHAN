@@ -1,5 +1,11 @@
 ## [Unreleased]
 
+### Research — Knowledge Accountability v0.1
+
+- Add an isolated typed KAE prototype with explicit source admission, epistemic statuses, dependency certificates, scope checks, revision history, and selective invalidation.
+- Add deterministic offline contamination/recovery benchmark arms for KAE, a minimal JTMS-like baseline, and a minimal ATMS-like baseline; no production retrieval behavior is changed.
+- Add regression tests for hypothesis non-escalation, proof-checker gating, scope boundaries, dependency invalidation, and selective recovery.
+
 - Add TII schema v6 canonical entity identity registry and persistent semantic-frame ledger; preserve frame-local mentions, require explicit host-approved links/merges, support audited splits, and reject implicit identity assignment from lexical or embedding similarity.
 - Integrate Agent Brain frame ingestion and authorized host APIs for entity registration, mention linking, candidate review, merge, split, and resolution; bound all registries and retain schema v3-v5 migration compatibility.
 
