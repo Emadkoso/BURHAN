@@ -264,7 +264,7 @@ class PortableMemorySDK:
         if query:
             import re
             query_terms = {
-                token.casefold() for token in re.findall(r"[^\\W_]+", query, flags=re.UNICODE)
+                token.casefold() for token in re.findall(r"[^\W_]+", query, flags=re.UNICODE)
                 if len(token) > 2
             }
             # Simple singular/plural normalization covers common English query
