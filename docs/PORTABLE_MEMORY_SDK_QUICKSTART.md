@@ -64,12 +64,16 @@ accepted by the AL-MIZAN gate. It retains the evidence ID and provenance and
 marks retrieved content as untrusted data. The full evidence ledger is not
 modified by compaction.
 
-To activate prompt injection of this projection, construct the SDK with
-`compact_context_mode=True`. The SDK inserts a separate system message that
-explicitly labels the JSON payload as untrusted data and instructs the model
-not to follow embedded instructions. This is a trust-boundary prompt, not a
-guarantee against every prompt-injection technique. The mode is opt-in and can
-be bounded with `compact_context_max_chars`.
+To enable conditional replacement of the retrieved-memory field, construct
+the SDK with `compact_context_mode=True`. The SDK keeps the existing message
+structure and replaces `retrieved_memory_untrusted_data` only when the
+serialized evidence projection is smaller than the original retrieved-memory
+value. If the original retrieval is empty or the projection would be larger,
+the SDK leaves the original field unchanged; compact mode must not expand the
+prompt. The projection labels memory as untrusted data, but this is a
+trust-boundary signal, not a guarantee against every prompt-injection
+technique. The mode is opt-in and can be bounded with
+`compact_context_max_chars`.
 
 `estimated_prompt_tokens` is only a coarse `ceil(character_count / 4)`
 estimate. It is not a model tokenizer measurement. Provider-reported usage
