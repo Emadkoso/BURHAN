@@ -46,6 +46,14 @@ def test_attestation_is_not_formal_proof_and_proof_requires_checker():
         scope={"math"}, proof_checker=lambda _: True,
     )
     assert checked.status == EpistemicStatus.PROVED
+    def broken_checker(_):
+        raise RuntimeError("proof service unavailable")
+
+    failed_checker = kae.admit_source(
+        "p3", "theorem", source_id="proof:checked", source_type="formal_proof",
+        scope={"math"}, proof_checker=broken_checker,
+    )
+    assert failed_checker.status == EpistemicStatus.UNKNOWN
 
 
 def test_scope_cannot_expand_beyond_dependencies():
