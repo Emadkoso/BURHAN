@@ -1,5 +1,14 @@
+import io
 import json
-from scripts.burhan_ai_playground import ChatService, GeminiChatModel
+import urllib.error
+
+import pytest
+
+from scripts.burhan_ai_playground import (
+    ChatService,
+    GeminiChatModel,
+    GeminiRequestError,
+)
 
 
 class FakeResponse:
@@ -83,3 +92,66 @@ def test_gemini_requires_server_environment_key(monkeypatch):
         assert "GEMINI_API_KEY" in str(exc)
     else:
         raise AssertionError("Expected missing server key to be rejected")
+
+
+def _invoke_gemini_with_exception(monkeypatch, error):
+    monkeypatch.setenv("GEMINI_API_KEY", "diagnostic-test-secret")
+
+    def fail_urlopen(request, timeout):
+        raise error
+
+    monkeypatch.setattr("scripts.burhan_ai_playground.urllib.request.urlopen", fail_urlopen)
+    model = GeminiChatModel([])
+    messages = [
+        {"role": "system", "content": "Be helpful."},
+        {"role": "user", "content": json.dumps({"current_input": "hello"})},
+    ]
+    with pytest.raises(GeminiRequestError) as caught:
+        model(messages)
+    return caught.value
+
+
+@pytest.mark.parametrize(
+    ("status", "provider_message", "expected_public"),
+    [
+        (400, "Invalid request payload", "Gemini service returned an error."),
+        (403, "API key is not authorized", "Gemini rejected the API key"),
+        (429, "Quota exceeded", "Gemini request limit or quota reached."),
+    ],
+)
+def test_gemini_http_errors_are_sanitized_and_diagnostic(
+    monkeypatch, status, provider_message, expected_public
+):
+    body = json.dumps({"error": {"message": provider_message}}).encode("utf-8")
+    error = urllib.error.HTTPError(
+        "https://generativelanguage.googleapis.com/test",
+        status,
+        "provider error",
+        {},
+        io.BytesIO(body),
+    )
+
+    caught = _invoke_gemini_with_exception(monkeypatch, error)
+
+    assert expected_public in caught.public_message
+    assert "HTTP %s" % status in caught.diagnostic
+    assert provider_message in caught.diagnostic
+    assert "diagnostic-test-secret" not in caught.diagnostic
+    assert len(caught.diagnostic) <= 560
+
+
+def test_gemini_url_error_reports_sanitized_dns_category(monkeypatch):
+    caught = _invoke_gemini_with_exception(
+        monkeypatch, urllib.error.URLError("Name or service not known")
+    )
+
+    assert "Could not reach Gemini" in caught.public_message
+    assert "DNS" in caught.diagnostic
+    assert "Name or service not known" not in caught.diagnostic
+
+
+def test_gemini_timeout_has_specific_diagnostic(monkeypatch):
+    caught = _invoke_gemini_with_exception(monkeypatch, TimeoutError("timed out"))
+
+    assert "Could not reach Gemini" in caught.public_message
+    assert "timed out" in caught.diagnostic
