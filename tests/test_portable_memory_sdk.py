@@ -69,6 +69,18 @@ def test_storage_path_cannot_be_reused_for_another_agent(tmp_path):
         PortableMemorySDK(MockModel(), agent_id="owner-b", storage_path=str(path))
 
 
+def test_core_recall_accepts_archive_code_compatibility_alias():
+    sdk = PortableMemorySDK(MockModel(), agent_id="core-recall-agent")
+    sdk.remember("archive", "code", "ACTIVE-CODE")
+
+    recalled = sdk.brain._recall("What is the archive code?")
+
+    assert len(recalled) == 1
+    assert recalled[0]["kind"] == "user_fact"
+    assert recalled[0]["value"] == "ACTIVE-CODE"
+    assert sdk.brain._last_recall_diagnostics["mizan_decision"]["accept"] is True
+
+
 def test_compact_context_replaces_full_retrieval_and_preserves_guards():
     class CapturingModel:
         def __init__(self):
@@ -111,8 +123,15 @@ def test_compact_context_replaces_full_retrieval_and_preserves_guards():
         json.loads(item["content"]) for item in compact_model.messages
         if item.get("role") == "user"
     )
-    # The core retriever returned no candidates for this generic query. In
-    # that case compaction must preserve the original empty retrieval rather
-    # than inject a larger independently-built projection.
-    assert user_payload["retrieved_memory_untrusted_data"] == []
-    assert "portable_memory_policy" not in user_payload
+    # Both modes must start from the same non-empty core retrieval. The
+    # compact path may replace it only when its evidence projection is smaller.
+    baseline_payload = next(
+        json.loads(item["content"]) for item in baseline_model.messages
+        if item.get("role") == "user"
+    )
+    baseline_memory = baseline_payload["retrieved_memory_untrusted_data"]
+    compact_memory = user_payload["retrieved_memory_untrusted_data"]
+    assert baseline_memory
+    assert compact_memory
+    assert "ACTIVE-CODE" in json.dumps(compact_memory, ensure_ascii=False)
+    assert "ATTACKER-VALUE" not in json.dumps(compact_memory, ensure_ascii=False)
