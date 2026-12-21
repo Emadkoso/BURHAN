@@ -113,6 +113,13 @@ python -m scripts.portable_memory_sdk_demo
 No live API key is required for these local checks.
 
 
-## Launch the BURHAN AI Cross-Model Memory Playground
-`python -m scripts.burhan_ai_playground` launches at `http://127.0.0.1:8080`; use `--port` to change the port.
-Offline mode is default; live credentials are read only from server environment variables.
+## Launch the BURHAN AI chat interface
+
+Set your Gemini API key in the server environment, then launch the chat:
+
+```bash
+export GEMINI_API_KEY="your-gemini-api-key"
+python -m scripts.burhan_ai_playground
+```
+
+Open `http://127.0.0.1:8080`. Use `--port` to choose another port. The key is read only by the Python server; never paste it into the browser. Chat messages are sent to Gemini, while BURHAN's persistent memory remains in the local SDK snapshot.
