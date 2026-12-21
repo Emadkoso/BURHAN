@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -261,7 +262,6 @@ class PortableMemorySDK:
         recalled = self.recall(include_history=True)
         query_terms = set()
         if query:
-            import re
             query_terms = {
                 token.casefold() for token in re.findall(r"[^\W_]+", query, flags=re.UNICODE)
                 if len(token) > 2 and token.casefold() not in {
