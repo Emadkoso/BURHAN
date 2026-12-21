@@ -113,3 +113,19 @@ def test_contamination_benchmark_contracts():
     assert row["recovery"]["tms"] is True
     assert row["recovery"]["atms_conditional"] is True
     assert row["kae_history_preserved"] is True
+
+def test_missing_or_failing_source_verifier_fails_closed():
+    no_verifier = KnowledgeAccountabilityEngine()
+    rejected = no_verifier.admit_source(
+        "x", "purported observation", source_id="sensor:any",
+        source_type="direct_observation", scope={"test"},
+    )
+    assert rejected.status == EpistemicStatus.HYPOTHESIZED
+    failing_verifier = KnowledgeAccountabilityEngine(
+        source_verifier=lambda *_: (_ for _ in ()).throw(RuntimeError("verifier unavailable"))
+    )
+    rejected = failing_verifier.admit_source(
+        "y", "purported observation", source_id="sensor:any",
+        source_type="direct_observation", scope={"test"},
+    )
+    assert rejected.status == EpistemicStatus.HYPOTHESIZED
