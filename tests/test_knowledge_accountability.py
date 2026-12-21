@@ -6,11 +6,18 @@ from burhan.knowledge_accountability import (
 )
 
 
+def trusted_engine():
+    trusted_ids = {"sensor:s1", "sensor:s2", "trusted:w1", "proof:checked"}
+    return KnowledgeAccountabilityEngine(
+        source_verifier=lambda source_id, source_type, claim_id: source_id in trusted_ids
+    )
+
+
 def test_model_output_cannot_be_promoted_by_derivation_or_repetition():
-    kae = KnowledgeAccountabilityEngine()
+    kae = trusted_engine()
     root = kae.admit_source(
         "h", "unverified claim", source_id="m1", source_type="model_output",
-        source_valid=False, scope={"test"},
+        scope={"test"},
     )
     assert root.status == EpistemicStatus.HYPOTHESIZED
     for index in range(5):
@@ -23,29 +30,29 @@ def test_model_output_cannot_be_promoted_by_derivation_or_repetition():
 
 
 def test_attestation_is_not_formal_proof_and_proof_requires_checker():
-    kae = KnowledgeAccountabilityEngine()
+    kae = trusted_engine()
     attested = kae.admit_source(
-        "a", "witness statement", source_id="w1", source_type="testimony",
-        source_valid=True, scope={"case"},
+        "a", "witness statement", source_id="trusted:w1", source_type="testimony",
+        scope={"case"},
     )
     assert attested.status == EpistemicStatus.ATTESTED
     no_checker = kae.admit_source(
-        "p", "theorem", source_id="proof1", source_type="formal_proof",
-        source_valid=True, scope={"math"},
+        "p", "theorem", source_id="proof:unchecked", source_type="formal_proof",
+        scope={"math"},
     )
     assert no_checker.status == EpistemicStatus.UNKNOWN
     checked = kae.admit_source(
-        "p2", "theorem", source_id="proof2", source_type="formal_proof",
-        source_valid=True, scope={"math"}, proof_checker=lambda _: True,
+        "p2", "theorem", source_id="proof:checked", source_type="formal_proof",
+        scope={"math"}, proof_checker=lambda _: True,
     )
     assert checked.status == EpistemicStatus.PROVED
 
 
 def test_scope_cannot_expand_beyond_dependencies():
-    kae = KnowledgeAccountabilityEngine()
+    kae = trusted_engine()
     kae.admit_source(
-        "lab", "lab-only observation", source_id="s1",
-        source_type="direct_observation", source_valid=True, scope={"lab"},
+        "lab", "lab-only observation", source_id="sensor:s1",
+        source_type="direct_observation", scope={"lab"},
     )
     result = kae.derive(
         "global", "global claim", ["lab"],
@@ -56,16 +63,16 @@ def test_scope_cannot_expand_beyond_dependencies():
 
 
 def test_invalidation_cascades_but_preserves_unrelated_claims_and_history():
-    kae = KnowledgeAccountabilityEngine()
+    kae = trusted_engine()
     kae.admit_source(
         "root", "root", source_id="s1", source_type="direct_observation",
-        source_valid=True, scope={"x"},
+        scope={"x"},
     )
     kae.derive("child", "child", ["root"], justification_kind="logical_rule", scope={"x"})
     kae.derive("leaf", "leaf", ["child"], justification_kind="logical_rule", scope={"x"})
     kae.admit_source(
-        "other", "other", source_id="s2", source_type="direct_observation",
-        source_valid=True, scope={"x"},
+        "other", "other", source_id="sensor:s2", source_type="direct_observation",
+        scope={"x"},
     )
     kae.derive("other-child", "other child", ["other"], justification_kind="logical_rule", scope={"x"})
     invalidated = kae.invalidate("root")
