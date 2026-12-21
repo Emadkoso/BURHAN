@@ -23,7 +23,11 @@ TASKS = 50
 
 
 def run_case(case_id: int, depth: int) -> dict:
-    kae = KnowledgeAccountabilityEngine()
+    trusted_prefixes = ("sensor:", "verified-sensor:")
+    kae = KnowledgeAccountabilityEngine(
+        source_verifier=lambda source_id, source_type, claim_id:
+            source_id.startswith(trusted_prefixes)
+    )
     tms = TruthMaintenanceSystem()
     atms = AssumptionBasedTMS()
 
@@ -38,7 +42,7 @@ def run_case(case_id: int, depth: int) -> dict:
     # Contaminated premise: the source is explicitly unauthenticated model output.
     kae.admit_source(
         bad_root, "contaminated premise", source_id="model:%03d" % case_id,
-        source_type="model_output", source_valid=False, scope=scope,
+        source_type="model_output", scope=scope,
     )
     tms.assert_assumption(bad_root)
     atms.assume(bad_root)
@@ -58,7 +62,7 @@ def run_case(case_id: int, depth: int) -> dict:
     kae.admit_source(
         independent, "independent observation",
         source_id="sensor:%03d" % case_id,
-        source_type="direct_observation", source_valid=True, scope=scope,
+        source_type="direct_observation", scope=scope,
     )
     kae.derive(
         independent_leaf, "independent supported result", [independent],
@@ -95,7 +99,7 @@ def run_case(case_id: int, depth: int) -> dict:
     kae.admit_source(
         clean_root, "clean replacement premise",
         source_id="verified-sensor:%03d" % case_id,
-        source_type="direct_observation", source_valid=True, scope=scope,
+        source_type="direct_observation", scope=scope,
     )
     tms.assert_assumption(clean_root)
     atms.assume(clean_root)
