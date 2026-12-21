@@ -30,8 +30,12 @@ from burhan import PortableMemorySDK
 sdk = PortableMemorySDK(model_callable, agent_id="support-agent", storage_path="./support-agent.json")
 sdk.remember("customer", "plan", "Standard")
 fact = sdk.recall("customer", "plan")
+print(fact["facts"][0]["value"])
 context = sdk.compact_context(max_chars=3000)
-result = sdk.run("What plan did I choose?")
+print(context["serialized"])
+sdk2 = PortableMemorySDK(other_model_callable, agent_id="support-agent", storage_path="./support-agent.json")
+recalled = sdk2.recall("customer", "plan")
+print(recalled["facts"][0]["value"])
 ```
 
 Keep `agent_id` and `storage_path` stable when changing the model callable.
