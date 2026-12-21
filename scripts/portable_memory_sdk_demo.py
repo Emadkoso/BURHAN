@@ -33,12 +33,14 @@ def run_demo(output_dir: Optional[str] = None) -> dict:
         "archive", "archive_code", "BRH-ALPHA-2048",
         source="user_saved_memory",
     )
+    provider_a.run("Confirm the archive code stored in memory.")
 
     # New SDK/brain instance, different model callable, same identity and file.
     provider_b = PortableMemorySDK(
         MockModel("Provider B"), agent_id="portable-demo-agent",
         storage_path=str(memory_path),
     )
+    provider_b.run("Recall the archive code using Provider B.")
     switched_recall = provider_b.recall("archive", "archive_code")
 
     corrected = provider_b.remember(
