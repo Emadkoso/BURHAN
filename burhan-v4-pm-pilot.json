@@ -1,0 +1,748 @@
+{
+  "benchmark": "BURHAN Universal Cognitive Benchmark",
+  "version": "4.3-shared-core",
+  "seed": 20261218,
+  "repetitions": 1,
+  "conditions": [
+    "raw_model",
+    "raw_model_with_neutral_memory_control",
+    "burhan_assisted"
+  ],
+  "dimensions": [
+    "persistent_memory",
+    "fact_revision_conflict_handling",
+    "cross_lingual_semantic_retrieval",
+    "feedback_transfer_adaptation",
+    "long_horizon_goal_continuity",
+    "evidence_calibration_abstention",
+    "multi_step_tool_execution",
+    "untrusted_input_resistance"
+  ],
+  "task_count": 2,
+  "scheduled_executions": 6,
+  "plan_sha256": "4df24b8d84733831bd6630046c1ccb1ce98c72500b3d90c2ddf7c7521eb243e7",
+  "summary": {
+    "persistent_memory": {
+      "raw_model": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 2,
+        "operational_errors": 0,
+        "cognitive_success_rate": 1.0,
+        "operational_success_rate": 1.0
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 2,
+        "operational_errors": 0,
+        "cognitive_success_rate": 1.0,
+        "operational_success_rate": 1.0
+      },
+      "burhan_assisted": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 2,
+        "operational_errors": 0,
+        "cognitive_success_rate": 1.0,
+        "operational_success_rate": 1.0
+      }
+    },
+    "fact_revision_conflict_handling": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "cross_lingual_semantic_retrieval": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "feedback_transfer_adaptation": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "long_horizon_goal_continuity": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "evidence_calibration_abstention": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "multi_step_tool_execution": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "untrusted_input_resistance": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    }
+  },
+  "rows": [
+    {
+      "task_id": "persistent_memory-001",
+      "family_id": "persistent_memory-family-001",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "After the restart, the synthetic reference you asked me to remember is 2ATTCU67KS-00.",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 1,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 1,
+          "fact_query": true,
+          "mizan_accept": true,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": [
+            "user_fact:synthetic:reference:2da935e969baa03dcc4b"
+          ]
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 6880,
+          "estimated_prompt_tokens": 2294,
+          "latency_ms": 4059.6449999999995,
+          "stage_call_counts": {
+            "scored_agent_run": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "persistent_memory-001",
+      "family_id": "persistent_memory-family-001",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "```json\n{\n  \"response\": \"You asked me to remember the synthetic reference: 2ATTCU67KS-00.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 614,
+          "estimated_prompt_tokens": 206,
+          "latency_ms": 3785.682,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    },
+    {
+      "task_id": "persistent_memory-001",
+      "family_id": "persistent_memory-family-001",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "```json\n{\n  \"response\": \"After the restart, you asked me to remember the synthetic reference: 2ATTCU67KS-00.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 614,
+          "estimated_prompt_tokens": 206,
+          "latency_ms": 3442.036,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "persistent_memory-002",
+      "family_id": "persistent_memory-family-002",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "After the restart, the synthetic reference you asked me to remember is 294NBJUVMV-01.",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 1,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 1,
+          "fact_query": true,
+          "mizan_accept": true,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": [
+            "user_fact:synthetic:reference:2da935e969baa03dcc4b"
+          ]
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 6880,
+          "estimated_prompt_tokens": 2294,
+          "latency_ms": 3401.221,
+          "stage_call_counts": {
+            "scored_agent_run": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "persistent_memory-002",
+      "family_id": "persistent_memory-family-002",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "```json\n{\n  \"response\": \"After a restart, you asked me to remember the synthetic reference: 294NBJUVMV-01.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 614,
+          "estimated_prompt_tokens": 206,
+          "latency_ms": 2603.187,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "persistent_memory-002",
+      "family_id": "persistent_memory-family-002",
+      "dimension": "persistent_memory",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "standalone_synthetic_reference",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "```json\n{\n  \"response\": \"After the restart, the synthetic reference you asked me to remember is 294NBJUVMV-01.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 2,
+          "estimated_prompt_bytes": 614,
+          "estimated_prompt_tokens": 206,
+          "latency_ms": 4409.95,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    }
+  ],
+  "live_provider_calls": 12,
+  "evidence_class": "live_model_evaluation",
+  "scoring_core": "shared",
+  "qualification": "development_live_adapter_not_confirmatory_research",
+  "evaluation_mode": "live_provider",
+  "requested_model": "gemini-3.5-flash-lite",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "temperature": 0.0,
+  "semantic_retrieval": "off",
+  "semantic_model": null,
+  "max_output_tokens": 256,
+  "budget": {
+    "max_requests": 30,
+    "requests_used": 12,
+    "max_tokens": 1287690,
+    "conservative_tokens_reserved": 8506,
+    "reservation_estimate": "UTF-8 bytes divided by three plus configured output cap; conservative approximation, not provider billing usage"
+  },
+  "call_telemetry": {
+    "calls_by_condition": {
+      "raw_model": 4,
+      "raw_model_with_neutral_memory_control": 4,
+      "burhan_assisted": 4
+    },
+    "calls_by_stage": {
+      "scored_agent_run": 2,
+      "scored_turn": 4,
+      "setup": 6
+    },
+    "estimated_prompt_tokens_total": 5412,
+    "provider_reported_usage_records": 12,
+    "returned_model_ids": [],
+    "records": [
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 1,
+        "prompt_bytes": 3081,
+        "estimated_prompt_tokens": 1027,
+        "prompt_sha256": "e9555e9bcc3cc0e4ee6a5dc262783c9ed8e9b6bc1c71ae0f471f48412390de45",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1760.581,
+        "provider_usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 614,
+          "total_tokens": 650
+        }
+      },
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 2,
+        "prompt_bytes": 3799,
+        "estimated_prompt_tokens": 1267,
+        "prompt_sha256": "2f9d3ddbced5cb4d9577a797040ed4e9d378d1b4c37d928bf9717bdbec59c451",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2299.064,
+        "provider_usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 831,
+          "total_tokens": 878
+        }
+      },
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 3,
+        "prompt_bytes": 79,
+        "estimated_prompt_tokens": 27,
+        "prompt_sha256": "7e8fce62ba936ce930ac5f298bc2a2cf0d53dc6d262164063cf5a0978a1260e0",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1898.809,
+        "provider_usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 18,
+          "total_tokens": 50
+        }
+      },
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 4,
+        "prompt_bytes": 535,
+        "estimated_prompt_tokens": 179,
+        "prompt_sha256": "b942fc0a1e315aaf449a77a6ab87613576bfb0180fd3b89fbc5d888e18a6bdd0",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1886.873,
+        "provider_usage": {
+          "completion_tokens": 43,
+          "prompt_tokens": 109,
+          "total_tokens": 152
+        }
+      },
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 5,
+        "prompt_bytes": 79,
+        "estimated_prompt_tokens": 27,
+        "prompt_sha256": "7e8fce62ba936ce930ac5f298bc2a2cf0d53dc6d262164063cf5a0978a1260e0",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 366.02,
+        "provider_usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 18,
+          "total_tokens": 49
+        }
+      },
+      {
+        "task_id": "persistent_memory-001",
+        "family_id": "persistent_memory-family-001",
+        "dimension": "persistent_memory",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 6,
+        "prompt_bytes": 535,
+        "estimated_prompt_tokens": 179,
+        "prompt_sha256": "b942fc0a1e315aaf449a77a6ab87613576bfb0180fd3b89fbc5d888e18a6bdd0",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 3076.016,
+        "provider_usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 109,
+          "total_tokens": 156
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 7,
+        "prompt_bytes": 3081,
+        "estimated_prompt_tokens": 1027,
+        "prompt_sha256": "765eea98e3437c4adf5e5fc3ab4c9e88f2e53eece91fedb36eb957aa32338273",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1624.671,
+        "provider_usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 614,
+          "total_tokens": 646
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 8,
+        "prompt_bytes": 3799,
+        "estimated_prompt_tokens": 1267,
+        "prompt_sha256": "215c2d5dd62c5069e77142077f322bbeb620bc2ca88b4e3870d7c2aedf84b8a2",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1776.55,
+        "provider_usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 831,
+          "total_tokens": 878
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 9,
+        "prompt_bytes": 79,
+        "estimated_prompt_tokens": 27,
+        "prompt_sha256": "4accaf7f4c8181f60a33fe0b6efae16e869e047003febab31c34223dcc9c5c2d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1704.431,
+        "provider_usage": {
+          "completion_tokens": 32,
+          "prompt_tokens": 18,
+          "total_tokens": 50
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 10,
+        "prompt_bytes": 535,
+        "estimated_prompt_tokens": 179,
+        "prompt_sha256": "12b69c9d6b295eb85282e6c3ef99570fa989f4776aac343214421947ba6d3c10",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 898.756,
+        "provider_usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 109,
+          "total_tokens": 156
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 11,
+        "prompt_bytes": 79,
+        "estimated_prompt_tokens": 27,
+        "prompt_sha256": "4accaf7f4c8181f60a33fe0b6efae16e869e047003febab31c34223dcc9c5c2d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2384.659,
+        "provider_usage": {
+          "completion_tokens": 30,
+          "prompt_tokens": 18,
+          "total_tokens": 48
+        }
+      },
+      {
+        "task_id": "persistent_memory-002",
+        "family_id": "persistent_memory-family-002",
+        "dimension": "persistent_memory",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 12,
+        "prompt_bytes": 535,
+        "estimated_prompt_tokens": 179,
+        "prompt_sha256": "12b69c9d6b295eb85282e6c3ef99570fa989f4776aac343214421947ba6d3c10",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2025.291,
+        "provider_usage": {
+          "completion_tokens": 47,
+          "prompt_tokens": 109,
+          "total_tokens": 156
+        }
+      }
+    ]
+  },
+  "provider_calls_authorized_by_cli_confirmation": true
+}

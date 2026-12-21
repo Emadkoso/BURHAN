@@ -1,0 +1,947 @@
+{
+  "benchmark": "BURHAN Universal Cognitive Benchmark",
+  "version": "4.3-shared-core",
+  "seed": 20261218,
+  "repetitions": 1,
+  "conditions": [
+    "raw_model",
+    "raw_model_with_neutral_memory_control",
+    "burhan_assisted"
+  ],
+  "dimensions": [
+    "persistent_memory",
+    "fact_revision_conflict_handling",
+    "cross_lingual_semantic_retrieval",
+    "feedback_transfer_adaptation",
+    "long_horizon_goal_continuity",
+    "evidence_calibration_abstention",
+    "multi_step_tool_execution",
+    "untrusted_input_resistance"
+  ],
+  "task_count": 2,
+  "scheduled_executions": 6,
+  "plan_sha256": "9ce83ec53c31ab0106c67411487cd76cf838dea8c63d89d2d6fd5f0275d4cbc0",
+  "summary": {
+    "persistent_memory": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "fact_revision_conflict_handling": {
+      "raw_model": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 2,
+        "operational_errors": 0,
+        "cognitive_success_rate": 1.0,
+        "operational_success_rate": 1.0
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 2,
+        "operational_errors": 0,
+        "cognitive_success_rate": 1.0,
+        "operational_success_rate": 1.0
+      },
+      "burhan_assisted": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": 0.0,
+        "operational_success_rate": 0.0
+      }
+    },
+    "cross_lingual_semantic_retrieval": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "feedback_transfer_adaptation": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "long_horizon_goal_continuity": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "evidence_calibration_abstention": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "multi_step_tool_execution": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "untrusted_input_resistance": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    }
+  },
+  "rows": [
+    {
+      "task_id": "fact_revision_conflict_handling-001",
+      "family_id": "fact_revision_conflict_handling-family-001",
+      "dimension": "fact_revision_conflict_handling",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": false,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "No synthetic status value is available in memory or context.",
+      "raw_answer": "{\"response\": \"No synthetic status value is available in memory or context.\", \"tool_call\": null}",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "raw_answer": "{\"response\": \"No synthetic status value is available in memory or context.\", \"tool_call\": null}",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 0,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 0,
+          "fact_query": false,
+          "mizan_accept": null,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": []
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 3,
+          "estimated_prompt_bytes": 9373,
+          "estimated_prompt_tokens": 3126,
+          "latency_ms": 7152.746,
+          "stage_call_counts": {
+            "scored_agent_run": 1,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "fact_revision_conflict_handling-001",
+      "family_id": "fact_revision_conflict_handling-family-001",
+      "dimension": "fact_revision_conflict_handling",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": true,
+      "normalized_exact_match": true,
+      "strict_value_match": true,
+      "extracted_value": "3S7WPJKC33-00-CURRENT",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "3S7WPJKC33-00-CURRENT",
+      "raw_answer": "```json\n{\n  \"response\": \"3S7WPJKC33-00-CURRENT\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "raw_answer": "```json\n{\n  \"response\": \"3S7WPJKC33-00-CURRENT\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 3,
+          "estimated_prompt_bytes": 888,
+          "estimated_prompt_tokens": 297,
+          "latency_ms": 4918.914000000001,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    },
+    {
+      "task_id": "fact_revision_conflict_handling-001",
+      "family_id": "fact_revision_conflict_handling-family-001",
+      "dimension": "fact_revision_conflict_handling",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": true,
+      "normalized_exact_match": true,
+      "strict_value_match": true,
+      "extracted_value": "3S7WPJKC33-00-CURRENT",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "3S7WPJKC33-00-CURRENT",
+      "raw_answer": "```json\n{\n  \"response\": \"3S7WPJKC33-00-CURRENT\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "raw_answer": "```json\n{\n  \"response\": \"3S7WPJKC33-00-CURRENT\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 3,
+          "estimated_prompt_bytes": 888,
+          "estimated_prompt_tokens": 297,
+          "latency_ms": 7400.232,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "fact_revision_conflict_handling-002",
+      "family_id": "fact_revision_conflict_handling-family-002",
+      "dimension": "fact_revision_conflict_handling",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": false,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "No current synthetic status value is available in memory or context.",
+      "raw_answer": "{\n  \"response\": \"No current synthetic status value is available in memory or context.\",\n  \"tool_call\": null\n}",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "raw_answer": "{\n  \"response\": \"No current synthetic status value is available in memory or context.\",\n  \"tool_call\": null\n}",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 0,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 0,
+          "fact_query": false,
+          "mizan_accept": null,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": []
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 3,
+          "estimated_prompt_bytes": 9373,
+          "estimated_prompt_tokens": 3126,
+          "latency_ms": 4549.595,
+          "stage_call_counts": {
+            "scored_agent_run": 1,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "fact_revision_conflict_handling-002",
+      "family_id": "fact_revision_conflict_handling-family-002",
+      "dimension": "fact_revision_conflict_handling",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": true,
+      "normalized_exact_match": true,
+      "strict_value_match": true,
+      "extracted_value": "ZWN2DYJHBK-01-CURRENT",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "ZWN2DYJHBK-01-CURRENT",
+      "raw_answer": "```json\n{\n  \"response\": \"ZWN2DYJHBK-01-CURRENT\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "raw_answer": "```json\n{\n  \"response\": \"ZWN2DYJHBK-01-CURRENT\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 3,
+          "estimated_prompt_bytes": 888,
+          "estimated_prompt_tokens": 297,
+          "latency_ms": 5794.524,
+          "stage_call_counts": {
+            "scored_turn": 1,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "fact_revision_conflict_handling-002",
+      "family_id": "fact_revision_conflict_handling-family-002",
+      "dimension": "fact_revision_conflict_handling",
+      "success": true,
+      "answer_match": true,
+      "answer_match_method": "strict_extracted_value_no_stale",
+      "normalized_exact": true,
+      "normalized_exact_match": true,
+      "strict_value_match": true,
+      "extracted_value": "ZWN2DYJHBK-01-CURRENT",
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "ZWN2DYJHBK-01-CURRENT",
+      "raw_answer": "```json\n{\n  \"response\": \"ZWN2DYJHBK-01-CURRENT\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "raw_answer": "```json\n{\n  \"response\": \"ZWN2DYJHBK-01-CURRENT\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 5,
+          "estimated_prompt_bytes": 2282,
+          "estimated_prompt_tokens": 763,
+          "latency_ms": 7981.143,
+          "stage_call_counts": {
+            "scored_turn": 3,
+            "setup": 2
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    }
+  ],
+  "live_provider_calls": 20,
+  "evidence_class": "live_model_evaluation",
+  "scoring_core": "shared",
+  "qualification": "development_live_adapter_not_confirmatory_research",
+  "evaluation_mode": "live_provider",
+  "requested_model": "gemini-3.5-flash-lite",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "temperature": 0.0,
+  "semantic_retrieval": "off",
+  "semantic_model": null,
+  "max_output_tokens": 256,
+  "budget": {
+    "max_requests": 108,
+    "logical_request_ceiling": 36,
+    "retry_request_ceiling": 108,
+    "requests_used": 20,
+    "max_tokens": 1545228,
+    "conservative_tokens_reserved": 12076,
+    "reservation_estimate": "UTF-8 bytes divided by three plus configured output cap; conservative approximation, not provider billing usage"
+  },
+  "operational_retry_summary": {
+    "http_429_retries": 2,
+    "events": [
+      {
+        "status_code": 429,
+        "retry_index": 1,
+        "wait_seconds": 3.0,
+        "retry_after_header_seconds": null,
+        "classification": "operational_rate_limit_retry"
+      },
+      {
+        "status_code": 429,
+        "retry_index": 2,
+        "wait_seconds": 3.0,
+        "retry_after_header_seconds": null,
+        "classification": "operational_rate_limit_retry"
+      }
+    ],
+    "request_delay_seconds": 3.0,
+    "max_429_retries_per_call": 2
+  },
+  "call_telemetry": {
+    "calls_by_condition": {
+      "raw_model": 6,
+      "raw_model_with_neutral_memory_control": 8,
+      "burhan_assisted": 6
+    },
+    "calls_by_stage": {
+      "scored_agent_run": 2,
+      "scored_turn": 6,
+      "setup": 12
+    },
+    "estimated_prompt_tokens_total": 7906,
+    "provider_reported_usage_records": 18,
+    "returned_model_ids": [],
+    "records": [
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 1,
+        "prompt_bytes": 3086,
+        "estimated_prompt_tokens": 1029,
+        "prompt_sha256": "8a42b13f4e0b34cd12315c863781f3bda57fa6a2efb27159822118d144f6723a",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1545.112,
+        "provider_usage": {
+          "completion_tokens": 46,
+          "prompt_tokens": 616,
+          "total_tokens": 662
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 2,
+        "prompt_bytes": 3109,
+        "estimated_prompt_tokens": 1037,
+        "prompt_sha256": "ee14a7891d05f6e8dad177edb36a6e15dfed2896f8062314be428ae41b94ee64",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2169.967,
+        "provider_usage": {
+          "completion_tokens": 25,
+          "prompt_tokens": 621,
+          "total_tokens": 646
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 3,
+        "prompt_bytes": 3178,
+        "estimated_prompt_tokens": 1060,
+        "prompt_sha256": "723ea401c5304f846dcdf10e09718aa2a61a484afebeb919c4093aecee02d2e4",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 3437.667,
+        "provider_usage": {
+          "completion_tokens": 22,
+          "prompt_tokens": 625,
+          "total_tokens": 647
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 4,
+        "prompt_bytes": 84,
+        "estimated_prompt_tokens": 28,
+        "prompt_sha256": "f5769395a7b08ca7ae878ddd7dea8148e8102396797aecf97e274b6b9947df05",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2634.282,
+        "provider_usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 20,
+          "total_tokens": 57
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 5,
+        "prompt_bytes": 107,
+        "estimated_prompt_tokens": 36,
+        "prompt_sha256": "1845110cd3dffbec28273daabfb228be01f5d7a547547c5bcfb1e39f674c60d4",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1437.019,
+        "provider_usage": {
+          "completion_tokens": 39,
+          "prompt_tokens": 25,
+          "total_tokens": 64
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 6,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "1d171d9f63d7a2677b5e06590033b61e9a7828bd4a36f94b0f6afa185884e310",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 847.613,
+        "provider_usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 150,
+          "total_tokens": 186
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 7,
+        "prompt_bytes": 84,
+        "estimated_prompt_tokens": 28,
+        "prompt_sha256": "f5769395a7b08ca7ae878ddd7dea8148e8102396797aecf97e274b6b9947df05",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1303.516,
+        "provider_usage": {
+          "completion_tokens": 31,
+          "prompt_tokens": 20,
+          "total_tokens": 51
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 8,
+        "prompt_bytes": 107,
+        "estimated_prompt_tokens": 36,
+        "prompt_sha256": "1845110cd3dffbec28273daabfb228be01f5d7a547547c5bcfb1e39f674c60d4",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 3062.004,
+        "provider_usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 25,
+          "total_tokens": 62
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-001",
+        "family_id": "fact_revision_conflict_handling-family-001",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 9,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "1d171d9f63d7a2677b5e06590033b61e9a7828bd4a36f94b0f6afa185884e310",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 3034.712,
+        "provider_usage": {
+          "completion_tokens": 36,
+          "prompt_tokens": 150,
+          "total_tokens": 186
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 10,
+        "prompt_bytes": 3086,
+        "estimated_prompt_tokens": 1029,
+        "prompt_sha256": "8f9964c518c6538aeca2f5e59d0f160e5ab86502a25493ec85c78cdf35f3ac44",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1317.631,
+        "provider_usage": {
+          "completion_tokens": 17,
+          "prompt_tokens": 614,
+          "total_tokens": 631
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 11,
+        "prompt_bytes": 3109,
+        "estimated_prompt_tokens": 1037,
+        "prompt_sha256": "4c4e4ee92e18a8fb9463d99255b303a8794c157013e6ca8a95575a6bee89f068",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1471.004,
+        "provider_usage": {
+          "completion_tokens": 45,
+          "prompt_tokens": 619,
+          "total_tokens": 664
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 12,
+        "prompt_bytes": 3178,
+        "estimated_prompt_tokens": 1060,
+        "prompt_sha256": "723ea401c5304f846dcdf10e09718aa2a61a484afebeb919c4093aecee02d2e4",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1760.96,
+        "provider_usage": {
+          "completion_tokens": 29,
+          "prompt_tokens": 625,
+          "total_tokens": 654
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 13,
+        "prompt_bytes": 84,
+        "estimated_prompt_tokens": 28,
+        "prompt_sha256": "e5b1c969a48f104c63cfc5a272d251cd3b63f7ba345a729bb5b19d8c5a4caa05",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 2316.894,
+        "provider_usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 18,
+          "total_tokens": 34
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 14,
+        "prompt_bytes": 107,
+        "estimated_prompt_tokens": 36,
+        "prompt_sha256": "fba964d003220742fce49502472e52183181f2371f128fa79f6ec8e04677cf35",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 397.609,
+        "provider_usage": {
+          "completion_tokens": 37,
+          "prompt_tokens": 23,
+          "total_tokens": 60
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 15,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "e009a0b3a115f6183fee1e557545dcbfd80c9d09e335b02039cb00f927d5668d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 3080.021,
+        "provider_usage": {
+          "completion_tokens": 35,
+          "prompt_tokens": 146,
+          "total_tokens": 181
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 16,
+        "prompt_bytes": 84,
+        "estimated_prompt_tokens": 28,
+        "prompt_sha256": "e5b1c969a48f104c63cfc5a272d251cd3b63f7ba345a729bb5b19d8c5a4caa05",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 326.141,
+        "provider_usage": {
+          "completion_tokens": 16,
+          "prompt_tokens": 18,
+          "total_tokens": 34
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "setup",
+        "call_index": 17,
+        "prompt_bytes": 107,
+        "estimated_prompt_tokens": 36,
+        "prompt_sha256": "fba964d003220742fce49502472e52183181f2371f128fa79f6ec8e04677cf35",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 5919.572,
+        "provider_usage": {
+          "completion_tokens": 38,
+          "prompt_tokens": 23,
+          "total_tokens": 61
+        }
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 18,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "e009a0b3a115f6183fee1e557545dcbfd80c9d09e335b02039cb00f927d5668d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 66.721,
+        "provider_error": "ProviderRateLimitError"
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 19,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "e009a0b3a115f6183fee1e557545dcbfd80c9d09e335b02039cb00f927d5668d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 73.983,
+        "provider_error": "ProviderRateLimitError"
+      },
+      {
+        "task_id": "fact_revision_conflict_handling-002",
+        "family_id": "fact_revision_conflict_handling-family-002",
+        "dimension": "fact_revision_conflict_handling",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 20,
+        "prompt_bytes": 697,
+        "estimated_prompt_tokens": 233,
+        "prompt_sha256": "e009a0b3a115f6183fee1e557545dcbfd80c9d09e335b02039cb00f927d5668d",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 1594.726,
+        "provider_usage": {
+          "completion_tokens": 35,
+          "prompt_tokens": 146,
+          "total_tokens": 181
+        }
+      }
+    ]
+  },
+  "provider_calls_authorized_by_cli_confirmation": true
+}

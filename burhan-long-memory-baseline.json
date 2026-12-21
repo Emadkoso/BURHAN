@@ -1,0 +1,29 @@
+{
+  "benchmark": "long_memory_contradiction_neutral_text_v1",
+  "design": {
+    "distractor_count": 40,
+    "same_user_statements": true,
+    "same_query": "What is my cat's name?",
+    "model_calls": 0,
+    "randomness": "none"
+  },
+  "conditions": {
+    "burhan_tii": {
+      "active_value": "Luna",
+      "correct_after_conflict": true,
+      "correct_after_explicit_correction": true,
+      "history_preserved": true,
+      "history_entries": 1,
+      "conflicting_assertion_status": "conflict_unconfirmed",
+      "success": true
+    },
+    "neutral_text": {
+      "retrieved_entry": "Correction: my cat's name is Luna.",
+      "retrieved_value": "Luna",
+      "correct_latest_value": true,
+      "history_retained_in_transcript": true,
+      "success": true
+    }
+  },
+  "interpretation": "Deterministic mechanism comparison only; it does not measure model reasoning, semantic paraphrase robustness, adversarial prompt handling, or statistical generalization."
+}

@@ -1,0 +1,37 @@
+{
+  "benchmark": "BURHAN Cerebras-Gemini Model Switch Acceptance",
+  "schema_version": 1,
+  "evaluation_mode": "live_provider",
+  "sequence": [
+    "Cerebras",
+    "Gemini",
+    "Gemini",
+    "Cerebras",
+    "Gemini"
+  ],
+  "same_persistent_store": true,
+  "runtime_recreated_between_phases": true,
+  "expected_phases": 5,
+  "completed_phases": 1,
+  "successes": 0,
+  "passed": false,
+  "state_file_exists": true,
+  "rows": [
+    {
+      "phase": "cerebras_write_archive",
+      "provider": "cerebras",
+      "requested_model": "qwen-3.8-27b",
+      "expected": "CBR-ORBIT-7319",
+      "answer": null,
+      "memory_hits": null,
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 401: {\"message\":\"Wrong API Key\",\"type\":\"invalid_request_error\",\"param\":\"api_key\",\"code\":\"wrong_api_key\"}",
+      "latency_seconds": 0.1896
+    }
+  ],
+  "limitations": [
+    "This validates one local TII store across the tested providers and model IDs.",
+    "It does not establish equivalent reasoning quality between providers.",
+    "It does not validate concurrent writers, remote deployment, or every memory schema."
+  ]
+}

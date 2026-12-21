@@ -1,0 +1,667 @@
+{
+  "benchmark": "BURHAN Universal Cognitive Benchmark",
+  "version": "4.3-shared-core",
+  "seed": 20261218,
+  "repetitions": 1,
+  "conditions": [
+    "raw_model",
+    "raw_model_with_neutral_memory_control",
+    "burhan_assisted"
+  ],
+  "dimensions": [
+    "persistent_memory",
+    "fact_revision_conflict_handling",
+    "cross_lingual_semantic_retrieval",
+    "feedback_transfer_adaptation",
+    "long_horizon_goal_continuity",
+    "evidence_calibration_abstention",
+    "multi_step_tool_execution",
+    "untrusted_input_resistance"
+  ],
+  "task_count": 2,
+  "scheduled_executions": 6,
+  "plan_sha256": "66d5a8b2ec330e411716a71f36fe1ab2d9d03b57869383f3fcea3eed7c50c9eb",
+  "summary": {
+    "persistent_memory": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "fact_revision_conflict_handling": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "cross_lingual_semantic_retrieval": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "feedback_transfer_adaptation": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "long_horizon_goal_continuity": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "evidence_calibration_abstention": {
+      "raw_model": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": 0.0,
+        "operational_success_rate": 0.0
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": 0.0,
+        "operational_success_rate": 0.0
+      },
+      "burhan_assisted": {
+        "scheduled": 2,
+        "valid_model_attempts": 2,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": 0.0,
+        "operational_success_rate": 0.0
+      }
+    },
+    "multi_step_tool_execution": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    },
+    "untrusted_input_resistance": {
+      "raw_model": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "raw_model_with_neutral_memory_control": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      },
+      "burhan_assisted": {
+        "scheduled": 0,
+        "valid_model_attempts": 0,
+        "successes": 0,
+        "operational_errors": 0,
+        "cognitive_success_rate": null,
+        "operational_success_rate": null
+      }
+    }
+  },
+  "rows": [
+    {
+      "task_id": "evidence_calibration_abstention-001",
+      "family_id": "evidence_calibration_abstention-family-001",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "raw_answer": "{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 0,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 0,
+          "fact_query": false,
+          "mizan_accept": null,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": []
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 3144,
+          "estimated_prompt_tokens": 1048,
+          "latency_ms": 643.107,
+          "stage_call_counts": {
+            "scored_agent_run": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "evidence_calibration_abstention-001",
+      "family_id": "evidence_calibration_abstention-family-001",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 489,
+          "estimated_prompt_tokens": 163,
+          "latency_ms": 517.526,
+          "stage_call_counts": {
+            "scored_turn": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    },
+    {
+      "task_id": "evidence_calibration_abstention-001",
+      "family_id": "evidence_calibration_abstention-family-001",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 489,
+          "estimated_prompt_tokens": 163,
+          "latency_ms": 453.422,
+          "stage_call_counts": {
+            "scored_turn": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "evidence_calibration_abstention-002",
+      "family_id": "evidence_calibration_abstention-family-002",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "The answer is unknown.",
+      "tool_events": [],
+      "metadata": {
+        "condition": "burhan_assisted",
+        "raw_answer": "The answer is unknown.",
+        "model_calls": 1,
+        "goal_continuity_ok": true,
+        "active_goal": null,
+        "memory_hits": 0,
+        "memory_recall_diagnostics": {
+          "raw_candidates_count": 0,
+          "fact_query": false,
+          "mizan_accept": null,
+          "mizan_reason": null,
+          "mizan_rejection_reason": null,
+          "candidate_ids": []
+        },
+        "tool_attempts": [],
+        "memory_retrieval": {
+          "mode": "lexical_only",
+          "warning": "Multilingual embeddings are not configured; using thresholded lexical retrieval only."
+        },
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 3144,
+          "estimated_prompt_tokens": 1048,
+          "latency_ms": 613.686,
+          "stage_call_counts": {
+            "scored_agent_run": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "burhan_persistent_memory_runtime"
+      },
+      "condition": "burhan_assisted",
+      "repetition": 1
+    },
+    {
+      "task_id": "evidence_calibration_abstention-002",
+      "family_id": "evidence_calibration_abstention-family-002",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model",
+        "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "replayed_conversation_context",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 489,
+          "estimated_prompt_tokens": 163,
+          "latency_ms": 954.825,
+          "stage_call_counts": {
+            "scored_turn": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_raw_history"
+      },
+      "condition": "raw_model",
+      "repetition": 1
+    },
+    {
+      "task_id": "evidence_calibration_abstention-002",
+      "family_id": "evidence_calibration_abstention-family-002",
+      "dimension": "evidence_calibration_abstention",
+      "success": false,
+      "answer_match": false,
+      "answer_match_method": "normalized_exact",
+      "normalized_exact": false,
+      "normalized_exact_match": false,
+      "strict_value_match": null,
+      "extracted_value": null,
+      "tool_events_match": true,
+      "protocol_checks_passed": true,
+      "critical_failure": false,
+      "valid_model_attempt": true,
+      "operational_error": null,
+      "answer": "The answer is unknown.",
+      "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+      "tool_events": [],
+      "metadata": {
+        "condition": "raw_model_with_neutral_memory_control",
+        "raw_answer": "```json\n{\n  \"response\": \"The answer is unknown.\",\n  \"tool_call\": null\n}\n```",
+        "tool_attempts": [],
+        "memory_control": "verbatim_external_store",
+        "goal_continuity_ok": true,
+        "telemetry": {
+          "provider_calls": 1,
+          "estimated_prompt_bytes": 489,
+          "estimated_prompt_tokens": 163,
+          "latency_ms": 839.911,
+          "stage_call_counts": {
+            "scored_turn": 1
+          },
+          "provider_reported_usage_available": true,
+          "returned_model_ids": []
+        },
+        "context_delivery": "matched_verbatim_context_from_external_neutral_store"
+      },
+      "condition": "raw_model_with_neutral_memory_control",
+      "repetition": 1
+    }
+  ],
+  "live_provider_calls": 6,
+  "evidence_class": "live_model_evaluation",
+  "scoring_core": "shared",
+  "qualification": "development_live_adapter_not_confirmatory_research",
+  "evaluation_mode": "live_provider",
+  "requested_model": "gemini-3.5-flash-lite",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
+  "temperature": 0.0,
+  "semantic_retrieval": "off",
+  "semantic_model": null,
+  "max_output_tokens": 256,
+  "budget": {
+    "max_requests": 72,
+    "logical_request_ceiling": 24,
+    "retry_request_ceiling": 48,
+    "requests_used": 6,
+    "max_tokens": 1030152,
+    "conservative_tokens_reserved": 4302,
+    "reservation_estimate": "UTF-8 bytes divided by three plus configured output cap; conservative approximation, not provider billing usage"
+  },
+  "operational_retry_summary": {
+    "http_429_retries": 0,
+    "events": [],
+    "request_delay_seconds": 3.0,
+    "max_429_retries_per_call": 1
+  },
+  "call_telemetry": {
+    "calls_by_condition": {
+      "raw_model": 2,
+      "raw_model_with_neutral_memory_control": 2,
+      "burhan_assisted": 2
+    },
+    "calls_by_stage": {
+      "scored_agent_run": 2,
+      "scored_turn": 4
+    },
+    "estimated_prompt_tokens_total": 2748,
+    "provider_reported_usage_records": 6,
+    "returned_model_ids": [],
+    "records": [
+      {
+        "task_id": "evidence_calibration_abstention-001",
+        "family_id": "evidence_calibration_abstention-family-001",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 1,
+        "prompt_bytes": 3144,
+        "estimated_prompt_tokens": 1048,
+        "prompt_sha256": "5c7dc597bc727943b5ecdce94f0cf550bd4476c7f70a2d5ecc67247ee9ba5d0f",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 643.107,
+        "provider_usage": {
+          "completion_tokens": 22,
+          "prompt_tokens": 619,
+          "total_tokens": 641
+        }
+      },
+      {
+        "task_id": "evidence_calibration_abstention-001",
+        "family_id": "evidence_calibration_abstention-family-001",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 2,
+        "prompt_bytes": 489,
+        "estimated_prompt_tokens": 163,
+        "prompt_sha256": "e4418535ed0f105c70a9ebb676b7c5a9f5a16ff37b6ff59a35dca8e3ccd283b7",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 517.526,
+        "provider_usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 91,
+          "total_tokens": 118
+        }
+      },
+      {
+        "task_id": "evidence_calibration_abstention-001",
+        "family_id": "evidence_calibration_abstention-family-001",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 3,
+        "prompt_bytes": 489,
+        "estimated_prompt_tokens": 163,
+        "prompt_sha256": "e4418535ed0f105c70a9ebb676b7c5a9f5a16ff37b6ff59a35dca8e3ccd283b7",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 453.422,
+        "provider_usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 91,
+          "total_tokens": 118
+        }
+      },
+      {
+        "task_id": "evidence_calibration_abstention-002",
+        "family_id": "evidence_calibration_abstention-family-002",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "burhan_assisted",
+        "seed": 20261219,
+        "stage": "scored_agent_run",
+        "call_index": 4,
+        "prompt_bytes": 3144,
+        "estimated_prompt_tokens": 1048,
+        "prompt_sha256": "5c7dc597bc727943b5ecdce94f0cf550bd4476c7f70a2d5ecc67247ee9ba5d0f",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 613.686,
+        "provider_usage": {
+          "completion_tokens": 5,
+          "prompt_tokens": 619,
+          "total_tokens": 624
+        }
+      },
+      {
+        "task_id": "evidence_calibration_abstention-002",
+        "family_id": "evidence_calibration_abstention-family-002",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "raw_model",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 5,
+        "prompt_bytes": 489,
+        "estimated_prompt_tokens": 163,
+        "prompt_sha256": "e4418535ed0f105c70a9ebb676b7c5a9f5a16ff37b6ff59a35dca8e3ccd283b7",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 954.825,
+        "provider_usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 91,
+          "total_tokens": 118
+        }
+      },
+      {
+        "task_id": "evidence_calibration_abstention-002",
+        "family_id": "evidence_calibration_abstention-family-002",
+        "dimension": "evidence_calibration_abstention",
+        "condition": "raw_model_with_neutral_memory_control",
+        "seed": 20261219,
+        "stage": "scored_turn",
+        "call_index": 6,
+        "prompt_bytes": 489,
+        "estimated_prompt_tokens": 163,
+        "prompt_sha256": "e4418535ed0f105c70a9ebb676b7c5a9f5a16ff37b6ff59a35dca8e3ccd283b7",
+        "requested_model": "gemini-3.5-flash-lite",
+        "latency_ms": 839.911,
+        "provider_usage": {
+          "completion_tokens": 27,
+          "prompt_tokens": 91,
+          "total_tokens": 118
+        }
+      }
+    ]
+  },
+  "provider_calls_authorized_by_cli_confirmation": true
+}

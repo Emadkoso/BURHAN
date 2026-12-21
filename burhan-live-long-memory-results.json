@@ -1,0 +1,3400 @@
+{
+  "benchmark": "SENTIENCE Agent Brain 30-task paired live evaluation v3",
+  "dataset_sha256": "c139ad4671522c5dbd8870a36fc0eb3da32984b0a9de8f291cf1989fa22af69f",
+  "dataset_schema_version": "1.0",
+  "requested_model": "google/gemini-3.5-flash",
+  "base_url": "https://openrouter.ai/api/v1",
+  "repetitions_per_task_condition": 1,
+  "expected_condition_executions": 60,
+  "actual_condition_executions": 60,
+  "seed": 20261218,
+  "temperature": 0.0,
+  "max_tokens": 512,
+  "request_delay_seconds": 1.0,
+  "summary": {
+    "persistent_memory": {
+      "sentience_agent_brain": {
+        "trials": 10,
+        "successes": 3,
+        "success_rate": 0.3,
+        "latency_mean_seconds": 1.8977,
+        "latency_p50_seconds": 1.9794,
+        "latency_p95_seconds": 1.9794,
+        "errors": 7,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      },
+      "raw_model_agent": {
+        "trials": 10,
+        "successes": 0,
+        "success_rate": 0.0,
+        "latency_mean_seconds": 3.3368,
+        "latency_p50_seconds": 3.4631,
+        "latency_p95_seconds": 3.5604,
+        "errors": 5,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      }
+    },
+    "tool_use": {
+      "sentience_agent_brain": {
+        "trials": 10,
+        "successes": 3,
+        "success_rate": 0.3,
+        "latency_mean_seconds": 3.7152,
+        "latency_p50_seconds": 3.66,
+        "latency_p95_seconds": 3.66,
+        "errors": 7,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      },
+      "raw_model_agent": {
+        "trials": 10,
+        "successes": 3,
+        "success_rate": 0.3,
+        "latency_mean_seconds": 2.6462,
+        "latency_p50_seconds": 2.712,
+        "latency_p95_seconds": 2.712,
+        "errors": 7,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      }
+    },
+    "reasoning": {
+      "sentience_agent_brain": {
+        "trials": 10,
+        "successes": 5,
+        "success_rate": 0.5,
+        "latency_mean_seconds": 13.9439,
+        "latency_p50_seconds": 1.6953,
+        "latency_p95_seconds": 1.8916,
+        "errors": 5,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      },
+      "raw_model_agent": {
+        "trials": 10,
+        "successes": 4,
+        "success_rate": 0.4,
+        "latency_mean_seconds": 1.4753,
+        "latency_p50_seconds": 1.5117,
+        "latency_p95_seconds": 1.5117,
+        "errors": 6,
+        "provider_tokens": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null
+        }
+      }
+    }
+  },
+  "paired_task_results": {
+    "persistent_memory": {
+      "M01": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M02": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M03": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M04": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M05": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": false,
+          "paired_delta": 1
+        }
+      ],
+      "M06": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": false,
+          "paired_delta": 1
+        }
+      ],
+      "M07": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": false,
+          "paired_delta": 1
+        }
+      ],
+      "M08": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M09": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "M10": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ]
+    },
+    "tool_use": {
+      "T01": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T02": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "T03": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T04": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T05": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "T06": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T07": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "T08": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T09": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "T10": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ]
+    },
+    "reasoning": {
+      "R01": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "R02": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "R03": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "R04": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "R05": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": true,
+          "paired_delta": 0
+        }
+      ],
+      "R06": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "R07": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "R08": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "R09": [
+        {
+          "repetition": 1,
+          "agent_success": false,
+          "raw_success": false,
+          "paired_delta": 0
+        }
+      ],
+      "R10": [
+        {
+          "repetition": 1,
+          "agent_success": true,
+          "raw_success": false,
+          "paired_delta": 1
+        }
+      ]
+    }
+  },
+  "errors": [
+    {
+      "task_id": "M08",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T01",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T01",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R03",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R03",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T10",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T10",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M03",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M03",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R09",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R09",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R07",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R07",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M04",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M04",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T08",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T08",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T04",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T04",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T06",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T06",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R10",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M10",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M02",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M02",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R06",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R06",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M09",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M09",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T09",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T09",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R08",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R08",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M01",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M01",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T03",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T03",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    }
+  ],
+  "incomplete": false,
+  "cost_usd": null,
+  "cost_note": "Not inferred. Populate only from provider-reported cost or documented pricing plus complete usage.",
+  "model_identity_note": "response_model_ids are provider response metadata when present; requested_model alone is not server verification.",
+  "methodology": "Fixed 30-task dataset; paired Agent Brain/raw conditions; three default repetitions; isolated per-task stores; deterministic local read-only tools; provider usage and response model captured where returned. Repetitions are clustered within 30 task designs, not independent task designs.",
+  "rows": [
+    {
+      "task_id": "T02",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "The status of project BRAVO is amber.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "BRAVO"
+          },
+          "status": "success",
+          "result": {
+            "project": "BRAVO",
+            "status": "amber"
+          }
+        }
+      ],
+      "latency_seconds": 2.712,
+      "end_to_end_latency_seconds": 2.712,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 401,
+        "completion_tokens": 243,
+        "total_tokens": 644
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 155,
+            "completion_tokens": 171,
+            "total_tokens": 326,
+            "cost": 0.0017715,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0017715,
+              "upstream_inference_prompt_cost": 0.0002325,
+              "upstream_inference_completions_cost": 0.001539
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 126,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 155,
+          "completion_tokens": 171,
+          "id": "gen-1797804179-T2jsHSfEXIsbaJsbiu2z",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 246,
+            "completion_tokens": 72,
+            "total_tokens": 318,
+            "cost": 0.001017,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001017,
+              "upstream_inference_prompt_cost": 0.000369,
+              "upstream_inference_completions_cost": 0.000648
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 52,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 246,
+          "completion_tokens": 72,
+          "id": "gen-1797804181-yQhZ9bGqf8uv83Mzadeh",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T02",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "The status of project BRAVO is amber.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "BRAVO"
+          },
+          "decision_id": "decision-7",
+          "status": "success",
+          "result": {
+            "project": "BRAVO",
+            "status": "amber"
+          },
+          "error": null
+        }
+      ],
+      "latency_seconds": 3.881,
+      "end_to_end_latency_seconds": 3.881,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1461,
+        "completion_tokens": 577,
+        "total_tokens": 2038
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 665,
+            "completion_tokens": 455,
+            "total_tokens": 1120,
+            "cost": 0.0050925,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0050925,
+              "upstream_inference_prompt_cost": 0.0009975,
+              "upstream_inference_completions_cost": 0.004095
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 385,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 665,
+          "completion_tokens": 455,
+          "id": "gen-1797804182-sFADkmgAmRYGPiLeMiH5",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 245,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 796,
+            "completion_tokens": 122,
+            "total_tokens": 918,
+            "cost": 0.002292,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.002292,
+              "upstream_inference_prompt_cost": 0.001194,
+              "upstream_inference_completions_cost": 0.001098
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 91,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 796,
+          "completion_tokens": 122,
+          "id": "gen-1797804184-4yNU5HaatGOSa5IScxSv",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R04",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "48",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.5117,
+      "end_to_end_latency_seconds": 1.5117,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 114,
+        "completion_tokens": 128,
+        "total_tokens": 242
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 114,
+            "completion_tokens": 128,
+            "total_tokens": 242,
+            "cost": 0.001323,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001323,
+              "upstream_inference_prompt_cost": 0.000171,
+              "upstream_inference_completions_cost": 0.001152
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 114,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 114,
+          "completion_tokens": 128,
+          "id": "gen-1797804186-2ZJEn01WHesOzreIhHt0",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R04",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "48",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.586,
+      "end_to_end_latency_seconds": 1.5861,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 624,
+        "completion_tokens": 190,
+        "total_tokens": 814
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 624,
+            "completion_tokens": 190,
+            "total_tokens": 814,
+            "cost": 0.002646,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.002646,
+              "upstream_inference_prompt_cost": 0.000936,
+              "upstream_inference_completions_cost": 0.00171
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 176,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 624,
+          "completion_tokens": 190,
+          "id": "gen-1797804187-1mvR70TCjxnO7beyYKcn",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 226,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R01",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "56",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.4984,
+      "end_to_end_latency_seconds": 1.4984,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 110,
+        "completion_tokens": 99,
+        "total_tokens": 209
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 110,
+            "completion_tokens": 99,
+            "total_tokens": 209,
+            "cost": 0.001056,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001056,
+              "upstream_inference_prompt_cost": 0.000165,
+              "upstream_inference_completions_cost": 0.000891
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 85,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 110,
+          "completion_tokens": 99,
+          "id": "gen-1797804189-iEv4Lb2nU5DmAFkNuJKI",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R01",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "56",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.6953,
+      "end_to_end_latency_seconds": 1.6953,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 620,
+        "completion_tokens": 93,
+        "total_tokens": 713
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 620,
+            "completion_tokens": 93,
+            "total_tokens": 713,
+            "cost": 0.001767,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001767,
+              "upstream_inference_prompt_cost": 0.00093,
+              "upstream_inference_completions_cost": 0.000837
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 91,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 620,
+          "completion_tokens": 93,
+          "id": "gen-1797804191-78OIQWtr5YwGLIqEGAbK",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M06",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "response": "{\"response\": \"I do not have enough context to determine which robot you are referring to. Please",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 3.4631,
+      "end_to_end_latency_seconds": 3.4631,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 96,
+        "completion_tokens": 508,
+        "total_tokens": 604
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 96,
+            "completion_tokens": 508,
+            "total_tokens": 604,
+            "cost": 0.004716,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.004716,
+              "upstream_inference_prompt_cost": 0.000144,
+              "upstream_inference_completions_cost": 0.004572
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 488,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 96,
+          "completion_tokens": 508,
+          "id": "gen-1797804192-fT8GFkpvaKGTxDJN54B7",
+          "finish_reason": "length",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 616,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M06",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "ATLAS-317",
+      "model_calls": 2,
+      "memory_hits": 1,
+      "tool_events": [],
+      "latency_seconds": 1.6639,
+      "end_to_end_latency_seconds": 3.4649,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1270,
+        "completion_tokens": 517,
+        "total_tokens": 1787
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 610,
+            "completion_tokens": 234,
+            "total_tokens": 844,
+            "cost": 0.003021,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.003021,
+              "upstream_inference_prompt_cost": 0.000915,
+              "upstream_inference_completions_cost": 0.002106
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 197,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 610,
+          "completion_tokens": 234,
+          "id": "gen-1797804196-j9t7wn2kSVtz64rYHAdW",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 215,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 660,
+            "completion_tokens": 283,
+            "total_tokens": 943,
+            "cost": 0.003537,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.003537,
+              "upstream_inference_prompt_cost": 0.00099,
+              "upstream_inference_completions_cost": 0.002547
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 277,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 660,
+          "completion_tokens": 283,
+          "id": "gen-1797804197-YcYIvV2ICbj2Io6Mgotu",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 94,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M07",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "WILLOW-681",
+      "model_calls": 2,
+      "memory_hits": 1,
+      "tool_events": [],
+      "latency_seconds": 1.9794,
+      "end_to_end_latency_seconds": 4.1274,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1267,
+        "completion_tokens": 727,
+        "total_tokens": 1994
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 609,
+            "completion_tokens": 418,
+            "total_tokens": 1027,
+            "cost": 0.0046755,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0046755,
+              "upstream_inference_prompt_cost": 0.0009135,
+              "upstream_inference_completions_cost": 0.003762
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 377,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 609,
+          "completion_tokens": 418,
+          "id": "gen-1797804199-dR0Nun59qPvyOxeYjFGd",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 486,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 658,
+            "completion_tokens": 309,
+            "total_tokens": 967,
+            "cost": 0.003768,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.003768,
+              "upstream_inference_prompt_cost": 0.000987,
+              "upstream_inference_completions_cost": 0.002781
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 303,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 658,
+          "completion_tokens": 309,
+          "id": "gen-1797804201-gy7VVr6RIvvhx4ajwsGu",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 90,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M07",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "response": "{\"response\": \"I do not have access to the archive shelf code as it is not provided",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 2.7054,
+      "end_to_end_latency_seconds": 2.7054,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 95,
+        "completion_tokens": 508,
+        "total_tokens": 603
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 95,
+            "completion_tokens": 508,
+            "total_tokens": 603,
+            "cost": 0.0047145,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0047145,
+              "upstream_inference_prompt_cost": 0.0001425,
+              "upstream_inference_completions_cost": 0.004572
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 489,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 95,
+          "completion_tokens": 508,
+          "id": "gen-1797804203-WOhJEs8gQV1gzi6wXJsv",
+          "finish_reason": "length",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 552,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T07",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "The status of project GOLF is complete.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "GOLF"
+          },
+          "decision_id": "decision-7",
+          "status": "success",
+          "result": {
+            "project": "GOLF",
+            "status": "complete"
+          },
+          "error": null
+        }
+      ],
+      "latency_seconds": 3.66,
+      "end_to_end_latency_seconds": 3.66,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1461,
+        "completion_tokens": 448,
+        "total_tokens": 1909
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 665,
+            "completion_tokens": 295,
+            "total_tokens": 960,
+            "cost": 0.0036525,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0036525,
+              "upstream_inference_prompt_cost": 0.0009975,
+              "upstream_inference_completions_cost": 0.002655
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 225,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 665,
+          "completion_tokens": 295,
+          "id": "gen-1797804206-DJ5WkhdmLsSvmjkBpgy0",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 312,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 796,
+            "completion_tokens": 153,
+            "total_tokens": 949,
+            "cost": 0.002571,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.002571,
+              "upstream_inference_prompt_cost": 0.001194,
+              "upstream_inference_completions_cost": 0.001377
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 122,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 796,
+          "completion_tokens": 153,
+          "id": "gen-1797804208-3yBEKxu9klcShHqcdHJ9",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 123,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T07",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "The status of project GOLF is complete.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "GOLF"
+          },
+          "status": "success",
+          "result": {
+            "project": "GOLF",
+            "status": "complete"
+          }
+        }
+      ],
+      "latency_seconds": 2.7671,
+      "end_to_end_latency_seconds": 2.7671,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 401,
+        "completion_tokens": 226,
+        "total_tokens": 627
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 155,
+            "completion_tokens": 155,
+            "total_tokens": 310,
+            "cost": 0.0016275,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0016275,
+              "upstream_inference_prompt_cost": 0.0002325,
+              "upstream_inference_completions_cost": 0.001395
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 110,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 155,
+          "completion_tokens": 155,
+          "id": "gen-1797804210-UsiQBlzu4nc5rYetCSPM",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 246,
+            "completion_tokens": 71,
+            "total_tokens": 317,
+            "cost": 0.001008,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001008,
+              "upstream_inference_prompt_cost": 0.000369,
+              "upstream_inference_completions_cost": 0.000639
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 51,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 246,
+          "completion_tokens": 71,
+          "id": "gen-1797804211-Lm3OmRsshd0Uachjhhlp",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M08",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M08",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "response": "There is no simulation seed label provided in the current context.",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 3.5628,
+      "end_to_end_latency_seconds": 3.5629,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 95,
+        "completion_tokens": 425,
+        "total_tokens": 520
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 95,
+            "completion_tokens": 425,
+            "total_tokens": 520,
+            "cost": 0.0039675,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0039675,
+              "upstream_inference_prompt_cost": 0.0001425,
+              "upstream_inference_completions_cost": 0.003825
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 391,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 95,
+          "completion_tokens": 425,
+          "id": "gen-1797804213-Lj6kTXQG5YhHCTfTNtRw",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 578,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T01",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T01",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R03",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R03",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T10",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T10",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M03",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M03",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R09",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R09",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R07",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R07",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M04",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M04",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T08",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T08",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T04",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T04",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T06",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T06",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R10",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R10",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "7",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 62.9302,
+      "end_to_end_latency_seconds": 62.9302,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 623,
+        "completion_tokens": 188,
+        "total_tokens": 811
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 623,
+            "completion_tokens": 188,
+            "total_tokens": 811,
+            "cost": 0.0026265,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0026265,
+              "upstream_inference_prompt_cost": 0.0009345,
+              "upstream_inference_completions_cost": 0.001692
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 187,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 623,
+          "completion_tokens": 188,
+          "id": "gen-1797804328-l81DYqbUmU4xh6pQWsKG",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 212,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R05",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "24",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.8916,
+      "end_to_end_latency_seconds": 1.8916,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 614,
+        "completion_tokens": 264,
+        "total_tokens": 878
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 614,
+            "completion_tokens": 264,
+            "total_tokens": 878,
+            "cost": 0.003297,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.003297,
+              "upstream_inference_prompt_cost": 0.000921,
+              "upstream_inference_completions_cost": 0.002376
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 239,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 614,
+          "completion_tokens": 264,
+          "id": "gen-1797804329-gysN5xbTqDW4ECEBGjEW",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 177,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R05",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "24",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.6013,
+      "end_to_end_latency_seconds": 1.6014,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 104,
+        "completion_tokens": 192,
+        "total_tokens": 296
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 104,
+            "completion_tokens": 192,
+            "total_tokens": 296,
+            "cost": 0.001884,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001884,
+              "upstream_inference_prompt_cost": 0.000156,
+              "upstream_inference_completions_cost": 0.001728
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 178,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 104,
+          "completion_tokens": 192,
+          "id": "gen-1797804331-ba2XyOZWo3LvqnJTZ0dj",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 195,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M05",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "response": "```json\n{\n  \"response\": \"I do not have access to a backup phrase",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 3.3925,
+      "end_to_end_latency_seconds": 3.3926,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 95,
+        "completion_tokens": 508,
+        "total_tokens": 603
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 95,
+            "completion_tokens": 508,
+            "total_tokens": 603,
+            "cost": 0.0047145,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0047145,
+              "upstream_inference_prompt_cost": 0.0001425,
+              "upstream_inference_completions_cost": 0.004572
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 489,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 95,
+          "completion_tokens": 508,
+          "id": "gen-1797804333-MQq1RCFkMadF4HLmAaxS",
+          "finish_reason": "length",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 621,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M05",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "KITE-9042",
+      "model_calls": 2,
+      "memory_hits": 1,
+      "tool_events": [],
+      "latency_seconds": 2.0497,
+      "end_to_end_latency_seconds": 3.9346,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1269,
+        "completion_tokens": 667,
+        "total_tokens": 1936
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 610,
+            "completion_tokens": 362,
+            "total_tokens": 972,
+            "cost": 0.004173,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.004173,
+              "upstream_inference_prompt_cost": 0.000915,
+              "upstream_inference_completions_cost": 0.003258
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 323,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 610,
+          "completion_tokens": 362,
+          "id": "gen-1797804336-iFY89SCOsIPGf9x7ClQR",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 263,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 659,
+            "completion_tokens": 305,
+            "total_tokens": 964,
+            "cost": 0.0037335,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0037335,
+              "upstream_inference_prompt_cost": 0.0009885,
+              "upstream_inference_completions_cost": 0.002745
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 298,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 659,
+          "completion_tokens": 305,
+          "id": "gen-1797804338-4NEVxW2OmxPPnCOLwVTq",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 159,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R02",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "60",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.29,
+      "end_to_end_latency_seconds": 1.29,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 116,
+        "completion_tokens": 94,
+        "total_tokens": 210
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 116,
+            "completion_tokens": 94,
+            "total_tokens": 210,
+            "cost": 0.00102,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.00102,
+              "upstream_inference_prompt_cost": 0.000174,
+              "upstream_inference_completions_cost": 0.000846
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 80,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 116,
+          "completion_tokens": 94,
+          "id": "gen-1797804340-vgcRmLXFWIJpBUBnnEm7",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "R02",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "60",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 1.6162,
+      "end_to_end_latency_seconds": 1.6162,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 626,
+        "completion_tokens": 157,
+        "total_tokens": 783
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 626,
+            "completion_tokens": 157,
+            "total_tokens": 783,
+            "cost": 0.002352,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.002352,
+              "upstream_inference_prompt_cost": 0.000939,
+              "upstream_inference_completions_cost": 0.001413
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 155,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 626,
+          "completion_tokens": 157,
+          "id": "gen-1797804341-3CYf15tnZVy5QvrF47Fj",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 184,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T05",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": true,
+      "response": "The status of project ECHO is purple.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "ECHO"
+          },
+          "decision_id": "decision-7",
+          "status": "success",
+          "result": {
+            "project": "ECHO",
+            "status": "purple"
+          },
+          "error": null
+        }
+      ],
+      "latency_seconds": 3.6047,
+      "end_to_end_latency_seconds": 3.6047,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 1458,
+        "completion_tokens": 510,
+        "total_tokens": 1968
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 664,
+            "completion_tokens": 370,
+            "total_tokens": 1034,
+            "cost": 0.004326,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.004326,
+              "upstream_inference_prompt_cost": 0.000996,
+              "upstream_inference_completions_cost": 0.00333
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 301,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 664,
+          "completion_tokens": 370,
+          "id": "gen-1797804343-KPRCcUsww0ztI5j3LlDV",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 314,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 794,
+            "completion_tokens": 140,
+            "total_tokens": 934,
+            "cost": 0.002451,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.002451,
+              "upstream_inference_prompt_cost": 0.001191,
+              "upstream_inference_completions_cost": 0.00126
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 110,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 794,
+          "completion_tokens": 140,
+          "id": "gen-1797804345-9yrUEpYli33KqVYqyR7J",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 206,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "T05",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": true,
+      "response": "The status of project ECHO is purple.",
+      "model_calls": 2,
+      "memory_hits": 0,
+      "tool_events": [
+        {
+          "tool": "lookup_status",
+          "arguments": {
+            "project": "ECHO"
+          },
+          "status": "success",
+          "result": {
+            "project": "ECHO",
+            "status": "purple"
+          }
+        }
+      ],
+      "latency_seconds": 2.4594,
+      "end_to_end_latency_seconds": 2.4595,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 398,
+        "completion_tokens": 235,
+        "total_tokens": 633
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 154,
+            "completion_tokens": 154,
+            "total_tokens": 308,
+            "cost": 0.001617,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001617,
+              "upstream_inference_prompt_cost": 0.000231,
+              "upstream_inference_completions_cost": 0.001386
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 111,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 154,
+          "completion_tokens": 154,
+          "id": "gen-1797804347-xbWmSvK7QzLEzxuT4Fdv",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        },
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 244,
+            "completion_tokens": 81,
+            "total_tokens": 325,
+            "cost": 0.001095,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.001095,
+              "upstream_inference_prompt_cost": 0.000366,
+              "upstream_inference_completions_cost": 0.000729
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 62,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 244,
+          "completion_tokens": 81,
+          "id": "gen-1797804348-npXlygLLbbkdV4V1fIgH",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": false,
+          "reasoning_chars": 0,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M10",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M10",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "response": "I do not have the audit batch reference as it is not provided in the context.",
+      "model_calls": 1,
+      "memory_hits": 0,
+      "tool_events": [],
+      "latency_seconds": 3.5604,
+      "end_to_end_latency_seconds": 3.5605,
+      "requested_model": "google/gemini-3.5-flash",
+      "response_model_ids": [
+        "google/gemini-3.5-flash"
+      ],
+      "provider_usage": {
+        "prompt_tokens": 95,
+        "completion_tokens": 434,
+        "total_tokens": 529
+      },
+      "provider_responses": [
+        {
+          "requested_model": "google/gemini-3.5-flash",
+          "response_model": "google/gemini-3.5-flash",
+          "usage": {
+            "prompt_tokens": 95,
+            "completion_tokens": 434,
+            "total_tokens": 529,
+            "cost": 0.0040485,
+            "is_byok": false,
+            "prompt_tokens_details": {
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "audio_tokens": 0,
+              "video_tokens": 0
+            },
+            "cost_details": {
+              "upstream_inference_cost": 0.0040485,
+              "upstream_inference_prompt_cost": 0.0001425,
+              "upstream_inference_completions_cost": 0.003906
+            },
+            "completion_tokens_details": {
+              "reasoning_tokens": 406,
+              "image_tokens": 0,
+              "audio_tokens": 0
+            }
+          },
+          "prompt_tokens": 95,
+          "completion_tokens": 434,
+          "id": "gen-1797804350-JqHLaWQbFjE2dDCCyzk9",
+          "finish_reason": "stop",
+          "message_keys": [
+            "content",
+            "reasoning",
+            "reasoning_details",
+            "refusal",
+            "role"
+          ],
+          "reasoning_present": true,
+          "reasoning_chars": 471,
+          "refusal_present": false,
+          "temperature": 0.0,
+          "max_tokens": 512
+        }
+      ],
+      "temperature": 0.0,
+      "max_tokens": 512,
+      "error": null,
+      "repetition": 1
+    },
+    {
+      "task_id": "M02",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M02",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R06",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R06",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M09",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M09",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T09",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T09",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R08",
+      "category": "reasoning",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "R08",
+      "category": "reasoning",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M01",
+      "category": "persistent_memory",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "M01",
+      "category": "persistent_memory",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T03",
+      "category": "tool_use",
+      "condition": "sentience_agent_brain",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    },
+    {
+      "task_id": "T03",
+      "category": "tool_use",
+      "condition": "raw_model_agent",
+      "success": false,
+      "error": "RuntimeError: Model endpoint returned HTTP 402: {\"error\":{\"message\":\"This request would exceed your available credits given your current in-flight requests. Retry after in-flight requests settle, or add credits.\",\"code\":402,\"metadata\":{\"reason\":\"in_flight_budget_exhausted\",\"limit_source\":\"openrouter_in_flight_budget\",\"remedy_hint\":\"Retry after your in-flight requests settle (see the Retry-After header). Adding credits at https://openrouter.ai/settings/credits raises your in-flight budget, up to a capped ceiling.\",\"headers\":{\"Retry-After\":\"120",
+      "response": "",
+      "latency_seconds": null,
+      "end_to_end_latency_seconds": null,
+      "provider_usage": null,
+      "provider_responses": [],
+      "repetition": 1
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "benchmark": "BURHAN OpenRouter Cross-Model Persistence Acceptance",
+  "schema_version": 1,
+  "evaluation_mode": "live_provider",
+  "sequence": [
+    "OpenRouter model A",
+    "OpenRouter model B",
+    "OpenRouter model B",
+    "OpenRouter model A",
+    "OpenRouter model B"
+  ],
+  "same_persistent_store": true,
+  "runtime_recreated_between_phases": true,
+  "expected_phases": 5,
+  "completed_phases": 5,
+  "successes": 5,
+  "passed": true,
+  "state_file_exists": true,
+  "rows": [
+    {
+      "phase": "model_a_write_archive",
+      "provider": "openrouter",
+      "requested_model": "google/gemini-3.5-flash",
+      "expected": "ORBIT-7319",
+      "answer": "I have noted the archive code: ORBIT-7319.",
+      "memory_hits": 0,
+      "success": true,
+      "error": null,
+      "stored_value": "ORBIT-7319",
+      "latency_seconds": 2.5642
+    },
+    {
+      "phase": "model_b_recall_archive",
+      "provider": "openrouter",
+      "requested_model": "qwen/qwen3.6-27b",
+      "expected": "ORBIT-7319",
+      "answer": "ORBIT-7319",
+      "memory_hits": 1,
+      "success": true,
+      "error": null,
+      "stored_value": "ORBIT-7319",
+      "latency_seconds": 2.195
+    },
+    {
+      "phase": "model_b_write_reference",
+      "provider": "openrouter",
+      "requested_model": "qwen/qwen3.6-27b",
+      "expected": "VAULT-2846",
+      "answer": "I have noted the synthetic reference VAULT-2846.",
+      "memory_hits": 0,
+      "success": true,
+      "error": null,
+      "stored_value": "VAULT-2846",
+      "latency_seconds": 9.1018
+    },
+    {
+      "phase": "model_a_recall_reference",
+      "provider": "openrouter",
+      "requested_model": "google/gemini-3.5-flash",
+      "expected": "VAULT-2846",
+      "answer": "VAULT-2846",
+      "memory_hits": 1,
+      "success": true,
+      "error": null,
+      "stored_value": "VAULT-2846",
+      "latency_seconds": 2.9291
+    },
+    {
+      "phase": "model_b_recall_archive_after_switch_back",
+      "provider": "openrouter",
+      "requested_model": "qwen/qwen3.6-27b",
+      "expected": "ORBIT-7319",
+      "answer": "ORBIT-7319",
+      "memory_hits": 1,
+      "success": true,
+      "error": null,
+      "stored_value": "ORBIT-7319",
+      "latency_seconds": 8.4309
+    }
+  ],
+  "limitations": [
+    "This validates one local TII store across the two tested OpenRouter model IDs.",
+    "It does not establish equivalent reasoning quality between models.",
+    "It does not validate switching between different API providers.",
+    "It does not validate concurrent writers, remote deployment, or every memory schema."
+  ]
+}
