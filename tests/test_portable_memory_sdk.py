@@ -112,8 +112,9 @@ def test_compact_context_replaces_full_retrieval_and_preserves_guards():
 
     baseline_chars = sum(len(item.get("content", "")) for item in baseline_model.messages)
     compact_chars = sum(len(item.get("content", "")) for item in compact_model.messages)
-    assert compact_chars <= baseline_chars, (
-        "compact mode must never expand the prompt; baseline_chars=%d compact_chars=%d "
+    assert compact_chars < baseline_chars, (
+        "compact mode must strictly reduce prompt size; "
+        "baseline_chars=%d compact_chars=%d "
         "baseline_messages=%r compact_messages=%r"
         % (baseline_chars, compact_chars, baseline_model.messages, compact_model.messages)
     )
