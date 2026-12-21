@@ -18,6 +18,15 @@ DATA_DIR = Path(os.environ.get("BURHAN_PLAYGROUND_DATA_DIR", ".burhan-ai-playgro
 GEMINI_MODEL = os.environ.get("BURHAN_GEMINI_MODEL", "gemini-2.5-flash")
 
 
+class GeminiRequestError(RuntimeError):
+    """Provider failure with separate safe UI text and server-side diagnostics."""
+
+    def __init__(self, public_message: str, diagnostic: str):
+        super().__init__(public_message)
+        self.public_message = public_message
+        self.diagnostic = diagnostic
+
+
 class GeminiChatModel:
     """Gemini adapter. API credentials are read only from the server environment."""
 
@@ -85,14 +94,52 @@ class GeminiChatModel:
             with urllib.request.urlopen(request, timeout=60) as response:
                 result = json.loads(response.read(2_000_000).decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            # Do not expose provider response bodies, which may contain sensitive data.
+            provider_message = ""
+            try:
+                error_data = json.loads(exc.read(16_384).decode("utf-8"))
+                provider_message = str(error_data.get("error", {}).get("message", ""))
+            except (UnicodeDecodeError, ValueError, AttributeError):
+                provider_message = ""
+            provider_message = provider_message.replace(api_key, "[REDACTED]")[:500]
+            diagnostic = "Gemini HTTP %s%s" % (
+                exc.code,
+                (": " + provider_message) if provider_message else "",
+            )
             if exc.code in (401, 403):
-                raise RuntimeError("Gemini rejected the API key or access permissions.") from exc
-            if exc.code == 429:
-                raise RuntimeError("Gemini request limit or quota reached. Try again later.") from exc
-            raise RuntimeError("Gemini service returned an error. Try again later.") from exc
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-            raise RuntimeError("Could not reach Gemini. Check the server connection and try again.") from exc
+                public_message = "Gemini rejected the API key or access permissions."
+            elif exc.code == 429:
+                public_message = "Gemini request limit or quota reached. Try again later."
+            else:
+                public_message = "Gemini service returned an error. Try again later."
+            raise GeminiRequestError(public_message, diagnostic) from exc
+        except urllib.error.URLError as exc:
+            reason = exc.reason
+            reason_type = type(reason).__name__
+            reason_text = str(reason).casefold()
+            if isinstance(reason, TimeoutError) or "timeout" in reason_type.casefold():
+                category = "timeout"
+            elif "ssl" in reason_type.casefold() or "certificate" in reason_text or "tls" in reason_text:
+                category = "TLS"
+            elif "gaierror" in reason_type.casefold() or "name or service not known" in reason_text:
+                category = "DNS"
+            elif any(token in reason_type.casefold() for token in ("connectionrefused", "connectionreset", "brokenpipe")):
+                category = "connection"
+            else:
+                category = "network"
+            raise GeminiRequestError(
+                "Could not reach Gemini. Check the server connection and try again.",
+                "Gemini %s error (reason type: %s)" % (category, reason_type),
+            ) from exc
+        except TimeoutError as exc:
+            raise GeminiRequestError(
+                "Could not reach Gemini. Check the server connection and try again.",
+                "Gemini request timed out (TimeoutError).",
+            ) from exc
+        except ValueError as exc:
+            raise GeminiRequestError(
+                "Gemini returned an invalid response. Please try again.",
+                "Gemini response parsing error (ValueError).",
+            ) from exc
 
         answer = "".join(
             part.get("text", "")
@@ -261,6 +308,9 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.send_json(200, result)
         except (ValueError, TypeError, json.JSONDecodeError) as exc:
             self.send_json(400, {"error": str(exc)})
+        except GeminiRequestError as exc:
+            print("BURHAN Gemini diagnostic: " + exc.diagnostic, flush=True)
+            self.send_json(503, {"error": exc.public_message})
         except RuntimeError as exc:
             self.send_json(503, {"error": str(exc)})
         except Exception:
