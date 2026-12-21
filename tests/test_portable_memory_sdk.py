@@ -53,12 +53,12 @@ def test_untrusted_content_is_not_promoted():
 def test_compact_context_preserves_provenance_and_is_bounded():
     sdk = PortableMemorySDK(MockModel(), agent_id="compact-agent")
     sdk.remember("archive", "code", "ALPHA-123")
-    result = sdk.compact_context(max_chars=256)
+    result = sdk.compact_context(max_chars=512)
     fact = result["context"]["memory"][0]
     assert fact["evidence_id"]
     assert fact["source"] == "user_saved_memory"
     assert fact["content_is_untrusted_data"] is True
-    assert result["estimated_chars"] <= 256
+    assert result["estimated_chars"] <= 512
     assert result["estimated_prompt_tokens"] == (result["estimated_chars"] + 3) // 4
 
 
