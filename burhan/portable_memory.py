@@ -137,11 +137,18 @@ class PortableMemorySDK:
         return value.strip()
 
     @staticmethod
-    def _normalize_entity_slot(entity: str, slot: str) -> tuple[str, str]:
-        """Normalize the documented archive/code alias to its canonical schema slot."""
-        if entity.casefold() == "archive" and slot.casefold() == "code":
-            return entity, "archive_code"
-        return entity, slot
+    def _normalize_identifier(value: str) -> str:
+        """Match FactLifecycleManager's canonical entity/slot key normalization."""
+        return re.sub(r"[^\\w]+", "_", value.strip().lower(), flags=re.UNICODE).strip("_")
+
+    @classmethod
+    def _normalize_entity_slot(cls, entity: str, slot: str) -> tuple[str, str]:
+        """Normalize identifiers exactly as the canonical fact ledger does."""
+        entity_key = cls._normalize_identifier(entity)
+        slot_key = cls._normalize_identifier(slot)
+        if entity_key == "archive" and slot_key == "code":
+            slot_key = "archive_code"
+        return entity_key, slot_key
 
     def remember(
         self,
@@ -207,9 +214,10 @@ class PortableMemorySDK:
             raise ValueError("entity and slot must be supplied together")
         active = list(self.facts.active_facts())
         if entity is not None:
-            entity_key = self._required_text(entity, "entity").casefold()
-            slot_key = self._required_text(slot, "slot").casefold()
-            entity_key, slot_key = self._normalize_entity_slot(entity_key, slot_key)
+            entity_key, slot_key = self._normalize_entity_slot(
+                self._required_text(entity, "entity"),
+                self._required_text(slot, "slot"),
+            )
             active = [
                 fact for fact in active
                 if str(fact.get("entity", "")).casefold() == entity_key
