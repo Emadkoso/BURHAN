@@ -136,3 +136,28 @@ def test_compact_context_replaces_full_retrieval_and_preserves_guards():
     assert compact_memory
     assert "ACTIVE-CODE" in json.dumps(compact_memory, ensure_ascii=False)
     assert "ATTACKER-VALUE" not in json.dumps(compact_memory, ensure_ascii=False)
+
+
+
+def test_hyphenated_identifiers_recall_and_revision_survive_reload(tmp_path):
+    path = tmp_path / "hyphenated-memory.json"
+    first = PortableMemorySDK(MockModel(), agent_id="hyphen-agent", storage_path=str(path))
+    assert first.remember("site-1", "operating-mode", "active")["status"] == "recorded"
+
+    # A fresh SDK instance simulates a separate Python process loading the snapshot.
+    second = PortableMemorySDK(MockModel(), agent_id="hyphen-agent", storage_path=str(path))
+    recalled = second.recall("site-1", "operating-mode", include_history=True)
+    assert recalled["memory_hits"] == 1
+    assert recalled["facts"][0]["entity"] == "site_1"
+    assert recalled["facts"][0]["slot"] == "operating_mode"
+    assert recalled["facts"][0]["value"] == "active"
+
+    assert second.remember(
+        "site-1", "operating-mode", "maintenance", update=True
+    )["status"] == "recorded"
+    third = PortableMemorySDK(MockModel(), agent_id="hyphen-agent", storage_path=str(path))
+    corrected = third.recall("site-1", "operating-mode", include_history=True)
+    assert corrected["memory_hits"] == 1
+    assert corrected["facts"][0]["value"] == "maintenance"
+    assert corrected["facts"][0]["history"][0]["value"] == "active"
+    assert third.recall("site_1", "operating_mode")["facts"][0]["value"] == "maintenance"
