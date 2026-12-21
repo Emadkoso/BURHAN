@@ -45,6 +45,9 @@ under another identity.
 ## Fact lifecycle and trust
 
 - A first trusted assertion becomes ACTIVE.
+- The registered archive-code field is `archive / archive_code`; the
+  compatibility spelling `archive / code` is accepted by core recall as the
+  same typed field.
 - A conflicting assertion is returned as `conflict_unconfirmed`; it does not
   silently replace the current value.
 - Pass `update=True` only for an explicit correction. The prior value remains
