@@ -67,6 +67,15 @@ jobs:
           }
       - name: Run Agent Brain focused test suite
         run: make test-agent
+      - name: Run deterministic KAE contamination and recovery benchmark (offline)
+        run: python -m scripts.run_knowledge_accountability_benchmark --output results/kae-contamination-recovery-v0.1.json
+      - name: Upload KAE contamination and recovery evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: kae-contamination-recovery-v0.1-${{ github.sha }}
+          path: results/kae-contamination-recovery-v0.1.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Run BurhanGate regression tests when present
         if: ${{ hashFiles('tests/test_gate.py') != '' }}
         run: python -m pytest -q tests/test_gate.py
