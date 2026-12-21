@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Optional
 import tempfile
 
 from burhan.portable_memory import PortableMemorySDK
@@ -19,7 +20,7 @@ class MockModel:
         })
 
 
-def run_demo(output_dir: str | None = None) -> dict:
+def run_demo(output_dir: Optional[str] = None) -> dict:
     root = Path(output_dir) if output_dir else Path(tempfile.mkdtemp(prefix="burhan-sdk-demo-"))
     root.mkdir(parents=True, exist_ok=True)
     memory_path = root / "agent-memory.json"
