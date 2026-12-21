@@ -207,8 +207,19 @@ class PortableMemorySDK:
             raise ValueError("entity and slot must be supplied together")
         active = list(self.facts.active_facts())
         if entity is not None:
-            entity_key = self._required_text(entity, "entity").casefold()
-            slot_key = self._required_text(slot, "slot").casefold()
+            # Match FactLifecycleManager's canonical key normalization:
+            # whitespace and punctuation are stored as underscores. This matters
+            # for natural-language Arabic/English entity and slot names.
+            entity_key = re.sub(
+                r"[^\\w]+", "_",
+                self._required_text(entity, "entity").strip().lower(),
+                flags=re.UNICODE,
+            ).strip("_")
+            slot_key = re.sub(
+                r"[^\\w]+", "_",
+                self._required_text(slot, "slot").strip().lower(),
+                flags=re.UNICODE,
+            ).strip("_")
             entity_key, slot_key = self._normalize_entity_slot(entity_key, slot_key)
             active = [
                 fact for fact in active
