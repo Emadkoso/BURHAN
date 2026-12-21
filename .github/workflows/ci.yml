@@ -65,6 +65,10 @@ jobs:
             echo "Every pull request must update CHANGELOG.md."
             exit 1
           }
+      - name: Run KAE evidence argumentation kernel contract tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/test_kae_evidence_kernel.py
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run BurhanGate regression tests when present

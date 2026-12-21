@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add an isolated research prototype for the KAE Evidence–Argumentation Kernel: source/content verification separation, root-source lineage, multiple justification paths, four-valued support/refutation states, evidence-backed undercuts, scope-aware evaluation, and a hash-chained event ledger. Keep the prototype outside production retrieval; full recursive Dung argumentation, trusted identity verification, temporal validity, durable concurrent storage, and independent comparative evaluation remain future work.
+
 - Add the provider-agnostic BURHAN Portable Memory & Evidence SDK facade over the existing UniversalAgentBrain and FactLifecycleManager, with stable agent identity, persistent snapshots, provenance-aware recall, explicit fact revision, bounded compact context, an offline provider-switching demo, focused tests, and a quickstart. This is an initial SDK facade; broad prompt-injection resistance and full repository integration remain unclaimed.
 
 
