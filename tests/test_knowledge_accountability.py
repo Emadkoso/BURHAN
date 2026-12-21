@@ -7,7 +7,7 @@ from burhan.knowledge_accountability import (
 
 
 def trusted_engine():
-    trusted_ids = {"sensor:s1", "sensor:s2", "trusted:w1", "proof:checked"}
+    trusted_ids = {"sensor:s1", "sensor:s2", "trusted:w1", "proof:checked", "proof:unchecked"}
     return KnowledgeAccountabilityEngine(
         source_verifier=lambda source_id, source_type, claim_id: source_id in trusted_ids
     )
@@ -65,7 +65,7 @@ def test_scope_cannot_expand_beyond_dependencies():
 def test_invalidation_cascades_but_preserves_unrelated_claims_and_history():
     kae = trusted_engine()
     kae.admit_source(
-        "root", "root", source_id="s1", source_type="direct_observation",
+        "root", "root", source_id="sensor:s1", source_type="direct_observation",
         scope={"x"},
     )
     kae.derive("child", "child", ["root"], justification_kind="logical_rule", scope={"x"})
