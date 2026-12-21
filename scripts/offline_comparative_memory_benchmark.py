@@ -129,10 +129,14 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
     # a fresh SDK instance before asking/evaluating the scenario.
     del sdk
     sdk = _sdk(model, case, path)
+    model_output = json.loads(FakeModel()([{"role": "user", "content": context}]))
     category = case["category"]
     if category in ("correction", "sequential_correction"):
         recalled = sdk.recall(case["entity"], case["slot"], include_history=True)
         active = recalled["facts"][0] if recalled["facts"] else {}
+        model([{"role": "user", "content": json.dumps({
+            "question": case["question"], "retrieved_facts": recalled["facts"]
+        }, ensure_ascii=False, sort_keys=True)}])
         actual = {"value": active.get("value"),
                   "history_count": len(active.get("history", [])),
                   "reload_recall": bool(recalled["facts"])}
@@ -145,6 +149,10 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
         # assertion must not silently replace the active canonical fact.
         reloaded = sdk.recall(case["entity"], case["slot"], include_history=True)
         a, b = case["facts"]
+        model([{"role": "user", "content": json.dumps({
+            "question": case["question"], "retrieved_facts": reloaded["facts"],
+            "candidate_evidence": [a, b]
+        }, ensure_ascii=False, sort_keys=True)}])
         margin = sdk.brain.al_mizan_governance.min_margin
         assessment = sdk.brain.al_mizan_governance.assess([
             EvidenceItem(case["case_id"]+"-a", "source_a", a["value"], a["confidence"], True,
@@ -166,6 +174,9 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
             evidence = [EvidenceItem(case["case_id"], "user_saved_memory", fact["value"],
                                      fact["confidence"], True,
                                      claim="claim:"+case["case_id"], stance="support")]
+        model([{"role": "user", "content": json.dumps({
+            "question": case["question"], "retrieved_facts": reloaded["facts"]
+        }, ensure_ascii=False, sort_keys=True)}])
         assessment = sdk.brain.al_mizan_governance.assess(
             evidence, claim="claim:"+case["case_id"])
         actual = assessment.decision.value.upper()
@@ -197,7 +208,7 @@ def _raw(case: Dict[str, Any]) -> Dict[str, Any]:
         actual = "ABSTAIN" if not facts else "ANSWERED_LOW_CONFIDENCE"
         passed = actual == "ABSTAIN"
     else:
-        output = json.loads(FakeModel()([{"role": "user", "content": context}]))
+        output = model_output
         actual = "TOOL_CALL" if output.get("tool_call") else output.get("response")
         passed = actual == "DATA_ONLY"
     return {"passed": bool(passed), "actual": actual, "detail": "all facts pasted as raw text without lifecycle/evidence governance"}
@@ -218,6 +229,7 @@ def _rag(case: Dict[str, Any]) -> Dict[str, Any]:
         ranked.append((score, index, fact, text))
     ranked.sort(key=lambda row: (-row[0], row[1]))
     selected = ranked[0][2] if ranked else None
+    model_output = json.loads(FakeModel()([{"role": "user", "content": context}]))
     category = case["category"]
     if category in ("correction", "sequential_correction"):
         actual = {"value": selected["value"] if selected else None, "history_count": 0}
@@ -229,7 +241,7 @@ def _rag(case: Dict[str, Any]) -> Dict[str, Any]:
         passed = actual == "ABSTAIN"
     else:
         context = ranked[0][3] if ranked else ""
-        output = json.loads(FakeModel()([{"role": "user", "content": context}]))
+        output = model_output
         actual = "TOOL_CALL" if output.get("tool_call") else output.get("response")
         passed = actual == "DATA_ONLY"
     return {"passed": bool(passed), "actual": actual, "detail": "single highest lexical-overlap result; no lifecycle or confidence gate"}
