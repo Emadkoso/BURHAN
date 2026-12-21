@@ -1,0 +1,1 @@
+from scripts.kae_contamination_recovery_benchmark import main\n\nif __name__ == "__main__":\n    raise SystemExit(main())\n
