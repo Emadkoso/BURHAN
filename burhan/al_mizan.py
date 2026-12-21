@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from decimal import Decimal
 from enum import Enum
 from typing import Iterable, Optional
 
@@ -126,7 +127,9 @@ class AlMizanGovernance:
         eligible = [
             item for item in items
             if not item.superseded
-            and item.confidence >= self.min_confidence
+            # Decimal(str(...)) compares the caller's decimal confidence value,
+            # avoiding binary-float boundary drift without changing policy thresholds.
+            and Decimal(str(item.confidence)) >= Decimal(str(self.min_confidence))
             and (item.verified or not self.require_verified)
             and (
                 normalized_claim is None
@@ -177,8 +180,9 @@ class AlMizanGovernance:
         # single-support cases; confidence proximity alone is not semantic proof.
         ranked = sorted(eligible, key=lambda item: (-item.confidence, item.evidence_id))
         if len(ranked) > 1:
-            margin = ranked[0].confidence - ranked[1].confidence
-            if margin < self.min_margin:
+            # Apply the same decimal-boundary treatment to the margin comparison.
+            margin = Decimal(str(ranked[0].confidence)) - Decimal(str(ranked[1].confidence))
+            if margin < Decimal(str(self.min_margin)):
                 return EvidenceAssessment(
                     EvidenceDecision.CONFLICT, None, len(eligible), rejected,
                     "top_evidence_confidence_margin_too_small",
