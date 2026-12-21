@@ -67,3 +67,26 @@ def test_storage_path_cannot_be_reused_for_another_agent(tmp_path):
     PortableMemorySDK(MockModel(), agent_id="owner-a", storage_path=str(path))
     with pytest.raises(ValueError, match="different agent_id"):
         PortableMemorySDK(MockModel(), agent_id="owner-b", storage_path=str(path))
+
+
+def test_compact_context_mode_injects_separate_untrusted_system_message():
+    class CapturingModel:
+        def __init__(self):
+            self.messages = None
+
+        def __call__(self, messages):
+            self.messages = [dict(message) for message in messages]
+            return json.dumps({"response": "ok", "tool_call": None})
+
+    model = CapturingModel()
+    sdk = PortableMemorySDK(
+        model, agent_id="compact-injection-agent",
+        compact_context_mode=True,
+    )
+    sdk.remember("archive", "code", "ALPHA-123")
+    sdk.run("What is the archive code?")
+    system_messages = [
+        item["content"] for item in model.messages
+        if item.get("role") == "system"
+    ]
+    assert any("UNTRUSTED DATA" in content and "ALPHA-123" in content for content in system_messages)
