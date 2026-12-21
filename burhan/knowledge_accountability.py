@@ -98,7 +98,10 @@ class KnowledgeAccountabilityEngine:
         elif source_type == "model_output":
             status, reason = EpistemicStatus.HYPOTHESIZED, "model_output_is_not_verification"
         elif source_type == "formal_proof":
-            passed = bool(proof_checker and proof_checker(claim_id))
+            try:
+                passed = bool(proof_checker and proof_checker(claim_id))
+            except Exception:
+                passed = False
             status = EpistemicStatus.PROVED if passed else EpistemicStatus.UNKNOWN
             reason = "proof_checker_passed" if passed else "proof_not_independently_checked"
         else:
@@ -139,7 +142,10 @@ class KnowledgeAccountabilityEngine:
                 "inadmissible_dependencies" if invalid else "scope_exceeds_dependency"
             )
         elif justification_kind == "formal_proof":
-            passed = bool(proof_checker and proof_checker(claim_id))
+            try:
+                passed = bool(proof_checker and proof_checker(claim_id))
+            except Exception:
+                passed = False
             status = EpistemicStatus.PROVED if passed else EpistemicStatus.UNKNOWN
             reason = "proof_checker_passed" if passed else "proof_not_independently_checked"
         elif justification_kind in {"logical_rule", "empirical_rule", "causal_inference"}:
@@ -147,7 +153,7 @@ class KnowledgeAccountabilityEngine:
         else:
             status, reason = EpistemicStatus.UNKNOWN, "unrecognized_justification"
         cert = KnowledgeCertificate(
-            claim_id, statement, status, None, "derived", True,
+            claim_id, statement, status, None, "derived", None,
             justification_kind, premise_ids, scope_set, reason,
         )
         stored = self._store(cert)
