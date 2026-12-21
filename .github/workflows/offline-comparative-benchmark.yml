@@ -1,0 +1,58 @@
+name: Offline Comparative Memory Benchmark
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - benchmark/offline-comparative-memory-seed-20261221
+    paths:
+      - "scripts/offline_comparative_memory_benchmark.py"
+      - "tests/test_offline_comparative_memory_benchmark.py"
+      - ".github/workflows/offline-comparative-benchmark.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: offline-comparative-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  benchmark:
+    name: Deterministic offline benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out benchmark branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install minimal test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+
+      - name: Run benchmark regression tests
+        run: python -m pytest -q tests/test_offline_comparative_memory_benchmark.py
+
+      - name: Generate benchmark reports
+        run: |
+          python -m scripts.offline_comparative_memory_benchmark \
+            --json-out offline-comparative-benchmark.json \
+            --markdown-out offline-comparative-benchmark.md
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-offline-comparative-benchmark
+          path: |
+            offline-comparative-benchmark.json
+            offline-comparative-benchmark.md
+          if-no-files-found: warn
+          retention-days: 14
