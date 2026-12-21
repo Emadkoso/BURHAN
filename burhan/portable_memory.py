@@ -284,7 +284,7 @@ class PortableMemorySDK:
                 str(fact.get("value", "")),
             )).casefold()
             searchable_terms = set(re.findall(
-                r"[^\\W_]+", searchable, flags=re.UNICODE
+                r"[^\W_]+", searchable, flags=re.UNICODE
             ))
             # Match whole normalized terms, not substrings: "code" must not
             # match "zipcode". Underscores and hyphens delimit identifiers.
