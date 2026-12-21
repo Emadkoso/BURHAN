@@ -53,6 +53,7 @@ class KnowledgeAccountabilityEngine:
     dependents: Dict[str, Set[str]] = field(default_factory=dict)
     history: Dict[str, List[KnowledgeCertificate]] = field(default_factory=dict)
     operations: int = 0
+    source_verifier: Optional[Callable[[str, str, str], bool]] = None
 
     def _store(self, cert: KnowledgeCertificate) -> KnowledgeCertificate:
         previous = self.certificates.get(cert.claim_id)
@@ -72,7 +73,6 @@ class KnowledgeAccountabilityEngine:
         *,
         source_id: str,
         source_type: str,
-        source_valid: bool,
         scope: Iterable[str],
         proof_checker: Optional[Callable[[str], bool]] = None,
     ) -> KnowledgeCertificate:
@@ -82,6 +82,13 @@ class KnowledgeAccountabilityEngine:
         scope_set = frozenset(scope)
         if not scope_set:
             raise ValueError("scope must be explicit and non-empty")
+        try:
+            source_valid = bool(
+                self.source_verifier
+                and self.source_verifier(source_id, source_type, claim_id)
+            )
+        except Exception:
+            source_valid = False
         if not source_valid:
             status, reason = EpistemicStatus.HYPOTHESIZED, "source_not_authenticated"
         elif source_type == "direct_observation":
