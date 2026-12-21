@@ -1,6 +1,6 @@
 # Clean-environment smoke test
 
-Run this only from a fresh checkout of the candidate release branch or tag. Do not run against a developer environment with editable installs.
+Run this from a fresh checkout of the candidate release branch. Do not run against a developer environment with editable installs. The automated verifier builds a wheel, installs it into a new virtual environment, and checks memory persistence across separate Python processes.
 
 ```bash
 set -euo pipefail
