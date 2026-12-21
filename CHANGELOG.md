@@ -1,5 +1,8 @@
 ## [Unreleased]
 
+- Add the provider-agnostic BURHAN Portable Memory & Evidence SDK facade over the existing UniversalAgentBrain and FactLifecycleManager, with stable agent identity, persistent snapshots, provenance-aware recall, explicit fact revision, bounded compact context, an offline provider-switching demo, focused tests, and a quickstart. This is an initial SDK facade; broad prompt-injection resistance and full repository integration remain unclaimed.
+
+
 - Add TII schema v6 canonical entity identity registry and persistent semantic-frame ledger; preserve frame-local mentions, require explicit host-approved links/merges, support audited splits, and reject implicit identity assignment from lexical or embedding similarity.
 - Integrate Agent Brain frame ingestion and authorized host APIs for entity registration, mention linking, candidate review, merge, split, and resolution; bound all registries and retain schema v3-v5 migration compatibility.
 
