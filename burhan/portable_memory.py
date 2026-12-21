@@ -283,7 +283,12 @@ class PortableMemorySDK:
                 str(fact.get("entity", "")), str(fact.get("slot", "")),
                 str(fact.get("value", "")),
             )).casefold()
-            if query_terms and not all(term in searchable for term in query_terms):
+            searchable_terms = set(re.findall(
+                r"[^\\W_]+", searchable, flags=re.UNICODE
+            ))
+            # Match whole normalized terms, not substrings: "code" must not
+            # match "zipcode". Underscores and hyphens delimit identifiers.
+            if query_terms and not query_terms.issubset(searchable_terms):
                 continue
             superseded = [
                 item.get("value") for item in fact.get("history", [])
