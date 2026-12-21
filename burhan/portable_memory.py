@@ -211,12 +211,12 @@ class PortableMemorySDK:
             # whitespace and punctuation are stored as underscores. This matters
             # for natural-language Arabic/English entity and slot names.
             entity_key = re.sub(
-                r"[^\\w]+", "_",
+                r"[^\w]+", "_",
                 self._required_text(entity, "entity").strip().lower(),
                 flags=re.UNICODE,
             ).strip("_")
             slot_key = re.sub(
-                r"[^\\w]+", "_",
+                r"[^\w]+", "_",
                 self._required_text(slot, "slot").strip().lower(),
                 flags=re.UNICODE,
             ).strip("_")
