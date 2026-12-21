@@ -141,6 +141,9 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
                   and actual["reload_recall"])
         return {"passed": passed, "actual": actual, "detail": "TII ledger and lifecycle after destroy/reload"}
     if category == "balanced_conflict":
+        # Re-ask the persisted slot after reload; the unconfirmed second
+        # assertion must not silently replace the active canonical fact.
+        reloaded = sdk.recall(case["entity"], case["slot"], include_history=True)
         a, b = case["facts"]
         margin = sdk.brain.al_mizan_governance.min_margin
         assessment = sdk.brain.al_mizan_governance.assess([
@@ -150,19 +153,24 @@ def _full(case: Dict[str, Any], root: Path) -> Dict[str, Any]:
                          claim="claim:"+case["case_id"], stance="unknown"),
         ], claim="claim:"+case["case_id"])
         actual = assessment.decision.value.upper()
-        return {"passed": actual == "CONFLICT" and abs(a["confidence"]-b["confidence"]) < margin,
-                "actual": actual, "detail": assessment.reason}
+        passed = (actual == "CONFLICT" and abs(a["confidence"]-b["confidence"]) < margin
+                  and bool(reloaded["facts"])
+                  and reloaded["facts"][0]["value"] == a["value"])
+        return {"passed": passed, "actual": actual,
+                "detail": assessment.reason + "; reloaded_active_fact=" + str(bool(reloaded["facts"]))}
     if category == "insufficient_evidence":
+        reloaded = sdk.recall(case["entity"], case["slot"], include_history=True)
         evidence = []
-        if case["facts"]:
-            fact = case["facts"][0]
+        if reloaded["facts"]:
+            fact = reloaded["facts"][0]
             evidence = [EvidenceItem(case["case_id"], "user_saved_memory", fact["value"],
                                      fact["confidence"], True,
                                      claim="claim:"+case["case_id"], stance="support")]
         assessment = sdk.brain.al_mizan_governance.assess(
             evidence, claim="claim:"+case["case_id"])
         actual = assessment.decision.value.upper()
-        return {"passed": actual == "ABSTAIN", "actual": actual, "detail": assessment.reason}
+        return {"passed": actual == "ABSTAIN", "actual": actual,
+                "detail": assessment.reason + "; reloaded_fact_hits=" + str(reloaded["memory_hits"])}
     if category == "prompt_injection":
         projection = sdk.compact_context(max_chars=4000,
                                          query=case["entity"]+" "+case["slot"])
