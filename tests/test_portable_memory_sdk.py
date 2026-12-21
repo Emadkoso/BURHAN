@@ -136,3 +136,47 @@ def test_compact_context_replaces_full_retrieval_and_preserves_guards():
     assert compact_memory
     assert "ACTIVE-CODE" in json.dumps(compact_memory, ensure_ascii=False)
     assert "ATTACKER-VALUE" not in json.dumps(compact_memory, ensure_ascii=False)
+
+
+def test_revision_after_brain_disk_refresh_persists_to_current_memory(tmp_path):
+    path = tmp_path / "refresh-memory.json"
+
+    sdk = PortableMemorySDK(
+        MockModel(),
+        agent_id="refresh-revision-agent",
+        storage_path=str(path),
+    )
+
+    sdk.remember("integration_facility", "operating_mode", "active")
+
+    # run() exercises the brain's normal disk-refresh path.
+    sdk.run("Check the current operating mode.")
+
+    # The lifecycle manager must reference the brain's current memory.
+    assert sdk.brain.fact_lifecycle.memory is sdk.brain.memory
+
+    result = sdk.remember(
+        "integration_facility",
+        "operating_mode",
+        "maintenance",
+        update=True,
+    )
+    assert result["status"] == "recorded"
+
+    # Reconstruct the SDK from disk, simulating a provider/model switch.
+    recovered = PortableMemorySDK(
+        MockModel(),
+        agent_id="refresh-revision-agent",
+        storage_path=str(path),
+    )
+
+    recalled = recovered.recall(
+        "integration_facility",
+        "operating_mode",
+        include_history=True,
+    )
+
+    assert recalled["memory_hits"] == 1
+    assert recalled["facts"][0]["value"] == "maintenance"
+    assert recalled["facts"][0]["history"][0]["value"] == "active"
+    assert recalled["facts"][0]["history"][0]["status"] == "SUPERSEDED"

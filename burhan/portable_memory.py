@@ -114,7 +114,6 @@ class PortableMemorySDK:
         )
         if self.storage_path:
             self.brain.memory.persistence_path = Path(self.storage_path)
-        self.facts = FactLifecycleManager(self.brain.memory)
         metadata = self.brain.memory.working_memory.get("_portable_memory_sdk")
         if metadata is not None and (
             not isinstance(metadata, dict) or metadata.get("agent_id") != self.agent_id
@@ -166,7 +165,7 @@ class PortableMemorySDK:
         if not isinstance(update, bool):
             raise TypeError("update must be a bool")
         turn_id = "sdk:" + uuid.uuid4().hex
-        result = self.facts.observe_fact(
+        result = self.brain.fact_lifecycle.observe_fact(
             entity, slot, value, turn_id,
             source=source,
             confidence=confidence,
@@ -205,7 +204,7 @@ class PortableMemorySDK:
         """Recall active facts with evidence provenance and an AL-MIZAN decision."""
         if (entity is None) != (slot is None):
             raise ValueError("entity and slot must be supplied together")
-        active = list(self.facts.active_facts())
+        active = list(self.brain.fact_lifecycle.active_facts())
         if entity is not None:
             entity_key = self._required_text(entity, "entity").casefold()
             slot_key = self._required_text(slot, "slot").casefold()
