@@ -21,6 +21,7 @@ from burhan.navigator import Navigator, PlanResult
 from burhan.prediction import PredictionEngine
 from burhan.registry import ToolRegistry
 from burhan.universal_agent import AgentTool, OpenAICompatibleChatAdapter, UniversalAgentBrain
+from burhan.portable_memory import PortableMemorySDK
 from burhan.semantic_understanding import (
     CrossLingualSemanticBridge, SemanticContextResolver, SemanticEntity,
     SemanticFrame, SemanticIntent, SemanticRelation,
@@ -52,7 +53,7 @@ __all__ = [
     "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
-    "AgentBrain", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
+    "AgentBrain", "PortableMemorySDK", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
     "CovenantAuditEvent", "SQLiteAuditStore", "UniversalEmbodiedAdapter",
     "EmbodiedObservation", "EmbodiedDecision", "EmbodiedFeedback",
     "AlMizanGovernance", "EvidenceAssessment", "EvidenceDecision", "EvidenceItem",
