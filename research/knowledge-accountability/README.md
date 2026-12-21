@@ -58,7 +58,7 @@ clean recovery, operation counts, and KAE history preservation.
 
 ```bash
 python -m pytest -q tests/test_knowledge_accountability.py
-python scripts/run_knowledge_accountability_benchmark.py
+python -m scripts.run_knowledge_accountability_benchmark
 ```
 
 The benchmark is offline, deterministic (default seed 60601), standard-library
