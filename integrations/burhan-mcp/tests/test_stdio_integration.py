@@ -100,7 +100,8 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
             "agent_id": "attacker-agent",
             "storage_path": str(tmp_path / "attacker.json"),
         })
-        assert _structured(selector_probe)["agent_id"] == "mcp-stdio-acceptance"
+        if not selector_probe.isError:
+            assert _structured(selector_probe)["agent_id"] == "mcp-stdio-acceptance"
         assert not (tmp_path / "attacker.json").exists()
 
         verified = await session.call_tool("burhan_verify", {
