@@ -27,14 +27,14 @@ def build_app():
     os.environ.setdefault("BURHAN_STORAGE_PATH", "/data/memory.json")
     os.environ["BURHAN_MCP_ALLOW_WRITES"] = "true"
 
-    server = create_server()
     public_host = "burhan-remote-mcp-production.up.railway.app"
     transport_security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=[public_host, f"{public_host}:*"],
         allowed_origins=[f"https://{public_host}"],
     )
-    app = server.streamable_http_app(transport_security=transport_security)
+    server = create_server(transport_security=transport_security)
+    app = server.streamable_http_app()
     app.routes.append(Route("/health", health, methods=["GET"]))
     return app
 
