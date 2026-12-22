@@ -76,6 +76,18 @@ agent IDs and storage paths when isolation between agents or users is required.
 Do not point multiple concurrent server processes at the same storage file:
 concurrency safety is not claimed by this adapter.
 
+## Compaction compatibility safeguard
+
+The current SDK's optional query-term heuristic removes a trailing `s` from
+every token ending in that letter. This can turn `status` into `statu` and
+incorrectly exclude an otherwise accepted fact. To keep MCP compaction
+fail-safe without changing the BURHAN kernel, this adapter currently does not
+pass the query hint into the SDK compactor. It requests the complete
+AL-MIZAN-accepted projection instead. The SDK's `max_chars` bound remains
+active; if the complete projection does not fit, the operation raises rather
+than silently dropping facts. Query filtering can be re-enabled here after a
+separately approved SDK fix and regression coverage.
+
 ## Scope and limitations
 
 - This adapter exposes selected PortableMemorySDK operations, not every BURHAN
