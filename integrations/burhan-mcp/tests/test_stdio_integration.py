@@ -72,13 +72,13 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
             assert forbidden.isdisjoint(set(tool.inputSchema.get("properties", {})))
 
         saved = await session.call_tool("burhan_remember", {
-            "entity": "project-orbit", "slot": "status", "value": "active",
+            "entity": "project_orbit", "slot": "status", "value": "active",
         })
         assert not saved.isError, _structured(saved)
         assert _structured(saved)["status"] == "recorded"
 
         recalled = await session.call_tool("burhan_recall", {
-            "entity": "project-orbit", "slot": "status",
+            "entity": "project_orbit", "slot": "status",
         })
         recalled_data = _structured(recalled)
         assert recalled_data["facts"] and recalled_data["facts"][0]["value"] == "active", {
@@ -86,12 +86,12 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         }
 
         corrected = await session.call_tool("burhan_correct", {
-            "entity": "project-orbit", "slot": "status", "value": "maintenance",
+            "entity": "project_orbit", "slot": "status", "value": "maintenance",
         })
         assert not corrected.isError, _structured(corrected)
 
         history = await session.call_tool("burhan_get_history", {
-            "entity": "project-orbit", "slot": "status",
+            "entity": "project_orbit", "slot": "status",
         })
         history_data = _structured(history)
         assert history_data["facts"][0]["value"] == "maintenance"
@@ -103,7 +103,7 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         # Extra arguments attempting to change process policy or storage are rejected.
         # Extra selectors are not in the MCP schema and cannot redirect the process.
         selector_probe = await session.call_tool("burhan_recall", {
-            "entity": "project-orbit", "slot": "status",
+            "entity": "project_orbit", "slot": "status",
             "agent_id": "attacker-agent",
             "storage_path": str(tmp_path / "attacker.json"),
         })
@@ -112,7 +112,7 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         assert not (tmp_path / "attacker.json").exists()
 
         verified = await session.call_tool("burhan_verify", {
-            "entity": "project-orbit", "slot": "status",
+            "entity": "project_orbit", "slot": "status",
         })
         verified_data = _structured(verified)
         assert verified_data["facts"][0]["mizan_accept"] is True
@@ -123,7 +123,7 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
     context, session_context, session = await _connect(tmp_path, allow_writes=True)
     try:
         after_restart = await session.call_tool("burhan_recall", {
-            "entity": "project-orbit", "slot": "status",
+            "entity": "project_orbit", "slot": "status",
         })
         assert _structured(after_restart)["facts"][0]["value"] == "maintenance"
         assert _structured(after_restart)["agent_id"] == "mcp-stdio-acceptance"
