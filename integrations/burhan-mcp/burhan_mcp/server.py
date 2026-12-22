@@ -75,9 +75,9 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
         return memory.history(entity, slot)
 
     @server.tool()
-    def burhan_verify(entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
+    def burhan_assess(entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
         """Return BURHAN's AL-MIZAN assessment and evidence metadata for stored facts."""
-        return memory.verify(entity, slot)
+        return memory.assess(entity, slot)
 
     @server.tool()
     def burhan_ingest_untrusted(text: str, source: str = "mcp_untrusted_input") -> Dict[str, Any]:
