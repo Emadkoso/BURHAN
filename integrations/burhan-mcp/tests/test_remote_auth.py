@@ -1,4 +1,6 @@
 import os
+os.environ.setdefault("REMOTE_MCP_BEARER_TOKEN", "t" * 40)
+
 import pytest
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
