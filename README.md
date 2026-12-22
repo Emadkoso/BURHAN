@@ -80,6 +80,10 @@ The repository contains executable implementations, automated tests, integration
 
 For protocols, exact metrics, configurations, and run artifacts, consult the linked research and evaluation records rather than relying on summary claims.
 
+## Repository map
+
+The repository separates the primary `burhan/` package, engine bridges, external integrations, benchmarks, evaluation suites, research, retained results, and documentation. See the [Repository Map](docs/REPOSITORY_MAP.md) for directory ownership and cleanup boundaries.
+
 ## Install
 
 Requires Python 3.9+. Install the current source directly from GitHub:
