@@ -39,7 +39,11 @@ async def _close(context, session_context):
 
 def _structured(result):
     if result.structuredContent is not None:
-        return result.structuredContent
+        value = result.structuredContent
+        # FastMCP's generated object schema may wrap a dict return in "result".
+        while isinstance(value, dict) and set(value) == {"result"}:
+            value = value["result"]
+        return value
     text_parts = [item.text for item in result.content if getattr(item, "text", None)]
     if text_parts:
         try:
