@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import secrets
 
+from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -44,14 +45,23 @@ def build_app():
     os.environ.setdefault("BURHAN_MCP_ALLOW_WRITES", "false")
 
     public_host = "burhan-remote-mcp-production.up.railway.app"
+    # Explicit browser origin; preflight must run outside bearer authentication.
+    origins = [f"https://{public_host}", "https://web.postman.co"]
     transport_security = TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
         allowed_hosts=[public_host, f"{public_host}:*"],
-        allowed_origins=[f"https://{public_host}"],
+        allowed_origins=origins,
     )
     server = create_server(transport_security=transport_security)
     app = server.streamable_http_app()
     app.add_middleware(BearerAuthMiddleware, token=token)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "Mcp-Session-Id", "MCP-Protocol-Version", "Last-Event-ID"],
+        expose_headers=["Mcp-Session-Id", "MCP-Protocol-Version", "WWW-Authenticate"],
+    )
     app.routes.append(Route("/health", health, methods=["GET"]))
     return app
 
