@@ -18,6 +18,7 @@
 - [Evaluator Guide](EVALUATOR_GUIDE.md) — local evaluation and evidence boundaries.
 
 ## Core references
+- [Repository Map](REPOSITORY_MAP.md) — directory ownership, canonical entry points, and safe cleanup boundaries.
 - [Architecture](ARCHITECTURE.md) — system layers and NPC Brain / Universal Agent Brain boundaries.
 - [Architecture Audit](ARCHITECTURE_AUDIT_2026-12-20.md) — source-level findings, fixes, and remaining structural work.
 - [Temporal Knowledge Ledger](TEMPORAL_KNOWLEDGE_LEDGER.md) — bitemporal fact events, correction history, and persistence contract.
