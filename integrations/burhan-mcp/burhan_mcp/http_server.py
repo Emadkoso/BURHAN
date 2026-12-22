@@ -7,6 +7,8 @@ import os
 from typing import Any
 
 import uvicorn
+from mcp.server.transport_security import TransportSecuritySettings
+from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
@@ -63,10 +65,10 @@ def create_http_app(*, token: str | None = None, allow_writes: bool | None = Non
         allow_writes = _env_flag("BURHAN_MCP_ALLOW_WRITES")
     token = (token if token is not None else _bearer_token()).strip()
 
-    if allow_writes and not token:
+    if not token:
         raise RuntimeError(
             "REMOTE_MCP_BEARER_TOKEN (or BURHAN_MCP_BEARER_TOKEN) is required "
-            "when BURHAN_MCP_ALLOW_WRITES is enabled"
+            "for the remote HTTP service"
         )
 
     server = create_server()
@@ -74,12 +76,25 @@ def create_http_app(*, token: str | None = None, allow_writes: bool | None = Non
     server.settings.port = int(os.environ.get("PORT", "8080"))
     # Stateless mode avoids retaining per-client MCP sessions in a public service.
     server.settings.stateless_http = True
+    public_host = "burhan-remote-mcp-production.up.railway.app"
+    origins = [f"https://{public_host}", "https://web.postman.co"]
+    server.settings.transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[public_host, f"{public_host}:*", "localhost", "localhost:*", "127.0.0.1", "127.0.0.1:*", "testserver"],
+        allowed_origins=origins + ["http://localhost", "http://127.0.0.1"],
+    )
 
     app = server.streamable_http_app()
     app.router.routes.append(Route("/health", _health, methods=["GET"]))
 
-    if token:
-        app.add_middleware(BearerTokenMiddleware, token=token)
+    app.add_middleware(BearerTokenMiddleware, token=token)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=origins,
+        allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "Mcp-Session-Id", "MCP-Protocol-Version", "Last-Event-ID"],
+        expose_headers=["Mcp-Session-Id", "MCP-Protocol-Version", "WWW-Authenticate"],
+    )
 
     return app
 
