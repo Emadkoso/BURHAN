@@ -1,46 +1,40 @@
-# BURHAN Universal Agent Brain — Development Preview
+# BURHAN Universal Agent Brain
 
-**Persistent cognitive middleware for model-driven agents.**
+**Provider-neutral cognitive middleware for model-driven agents.**
 
-Universal Agent Brain wraps a chat model supplied by the host application; it does not contain, train, or replace that model. It adds:
+Universal Agent Brain adds a structured cognitive runtime around a model supplied by the host application. It brings persistent memory, contextual retrieval, bounded tool orchestration, approval workflows, and auditable execution records into one integration layer.
 
-- TII-backed persistent memory and local snapshot persistence.
-- Retrieval of relevant prior knowledge and episodes.
-- A bounded tool-use loop with input, response, argument, and result limits.
-- Lexical retrieval by default, with optional embedding-assisted ranking through a host-configured embedding callback.
-- Expiring approval requests bound to a tool version.
-- Explicit tool allowlists and human approval requests by default.
-- Auditable records of tool outcomes and agent turns.
-- An OpenAI-compatible HTTP adapter without a provider SDK dependency.
+## Core capabilities
 
-## Important distinction
+- **Persistent memory:** TII-backed memory with local snapshot persistence.
+- **Contextual retrieval:** retrieve relevant prior knowledge and episodes for an agent turn.
+- **Bounded orchestration:** controlled tool-use loop with explicit input, response, argument, and result limits.
+- **Flexible retrieval:** lexical retrieval by default, with optional embedding-assisted ranking through a host-configured callback.
+- **Approval workflows:** expiring approval requests bound to tool versions.
+- **Tool governance:** explicit tool allowlists and approval requests.
+- **Auditability:** records of tool outcomes and agent turns.
+- **Provider integration:** OpenAI-compatible HTTP adapter without a provider SDK dependency.
 
-Agent Brain is middleware, not a foundation model. It does not establish general intelligence, objective truth, or a guaranteed improvement in the host model's reasoning or task success.
+## Architecture
 
-A capability-uplift claim requires a preregistered, held-out paired evaluation using the same base model, tasks, provider conditions, and repetitions, with failures, latency, token/cost overhead, and uncertainty reported. Offline scripted tests validate runtime contracts; they are not live-model evaluations.
+Agent Brain is middleware, not a foundation model. The host application supplies model inference and retains control of credentials, identity, authorization, tool handlers, and external side effects.
+
+This separation lets teams organize memory and orchestration independently from the model provider while keeping application policy and execution authority in the host.
 
 ## Quick start
 
-See [Universal Agent Brain integration guide](docs/UNIVERSAL_AGENT_BRAIN.md) for installation, model adapter setup, tool registration, approval handling, persistence, and limitations.
+See the [Universal Agent Brain integration guide](docs/UNIVERSAL_AGENT_BRAIN.md) for installation, model adapter setup, tool registration, approval handling, persistence, and runtime configuration.
 
-## Current status
+## Runtime and evaluation
 
-- The Agent Brain runtime is present on `main` as part of BURHAN.
-- It remains a development-preview component, not a separately released Agent product or production-certified service.
-- The existing Python distribution is the BURHAN package; an independent Agent distribution is not published.
-- The host application supplies the model, credentials, tool handlers, identity, authorization, and external side-effect controls.
+The BURHAN main branch includes the Agent Brain runtime and its integration tests. The maintained evaluation suite includes offline runtime and contract tests, a deterministic 1,000-task scripted suite, verified-feedback transfer workflows using a controlled test harness, and live-provider benchmark tooling for configured evaluation environments.
 
-## Evidence and limitations
+For exact test configurations, provider runs, and measured outcomes, see the repository evaluation reports and CI records.
 
-- Main CI baseline documented for commit `58472eb84d92f772373a1c30055d22475f56ab60`: eight executable jobs passed; live GPT acceptance was skipped. A skipped live-provider job is not a pass.
-- The CI suite includes offline runtime tests, a deterministic 1,000-task scripted suite, and a verified-feedback transfer benchmark using a scripted test double. These do not prove autonomous learning or live-LLM reasoning uplift.
-- Live paired benchmark tooling is present, but broad held-out live-model capability improvement is not established by the cited main CI.
-- Lexical retrieval is the default. Embedding-assisted ranking is optional and requires a configured provider/callback; no embedding model is bundled or hosted by BURHAN.
-- Local persistence and file locking do not provide distributed transactions or distributed locks.
-- Storage namespacing does not authenticate users or authorize tenant access. The host must enforce both.
-- Tool allowlists and approval workflows do not make unsafe handlers safe. The host owns handler design, identity, authorization, approval UI, credentials, and external side effects.
-- Interrupted external side effects may be indeterminate; exactly-once execution is not guaranteed for arbitrary tools.
+## Integration responsibilities
+
+The host application provides the model, credentials, tool handlers, identity, authorization, approval interface, and controls for external side effects. Agent Brain supplies the memory, retrieval, orchestration, persistence, and audit components around that host environment.
 
 ## Product direction
 
-The intended capability is a provider-neutral cognitive middleware layer: memory, retrieval, evidence-aware context, bounded planning/tool orchestration, feedback capture, and evaluation. Production readiness requires appropriate live-provider evaluation, security and tenant-isolation testing, operational budgets, deployment integration, and an explicit support model.
+Universal Agent Brain is designed as a provider-neutral cognitive middleware layer combining memory, retrieval, evidence-aware context, bounded planning and tool orchestration, feedback capture, and evaluation. It gives application developers a structured foundation for building agents whose memory and tool workflows can be inspected, integrated, and improved.
