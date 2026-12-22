@@ -40,7 +40,8 @@ jobs:
         run: |
           python -m pip show burhan
           python -m pip show burhan-mcp
-          burhan-mcp --help || test "$?" -eq 2
+          command -v burhan-mcp
+          python -c "from burhan_mcp.server import create_server; print('MCP server import: OK')"
 
       - name: Run service and real stdio subprocess acceptance tests
         working-directory: integrations/burhan-mcp
