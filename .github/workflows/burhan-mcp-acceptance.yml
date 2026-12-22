@@ -1,6 +1,9 @@
 name: BURHAN MCP acceptance
 
 on:
+  push:
+    branches:
+      - "feat/burhan-mcp-memory-server"
   pull_request:
     paths:
       - "burhan/**"
