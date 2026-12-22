@@ -12,11 +12,11 @@ The owner-provided Unity 2021.3.45f1 screenshot reports 15/15 goals, 15/15 keys,
 
 ## Current source entry points
 
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Native/SentienceAdapterInterop.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Integration/SentienceExecutionContract.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Runtime/Unity/SentienceExistingNpcBridge.cs`
-- `sentience/bridges/unity/portable_build_check/Program.cs`
-- `sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/`
+- `burhan/bridges/unity/SentienceCognitiveAI/Runtime/Native/SentienceAdapterInterop.cs`
+- `burhan/bridges/unity/SentienceCognitiveAI/Runtime/Integration/SentienceExecutionContract.cs`
+- `burhan/bridges/unity/SentienceCognitiveAI/Runtime/Unity/SentienceExistingNpcBridge.cs`
+- `burhan/bridges/unity/portable_build_check/Program.cs`
+- `burhan/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/`
 
 ## Integration boundary
 
@@ -45,15 +45,15 @@ The sample component implements both `ISentienceObservationSource` and `ISentien
 ## Portable checks (not Unity tests)
 
 ```sh
-dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+dotnet build burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
   --framework netstandard2.1
 
 dotnet run \
-  --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+  --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
   --framework net11.0
 
 env -u LD_LIBRARY_PATH dotnet run --no-build \
-  --project sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
+  --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj \
   --framework net11.0 -- --verify-native-fallback
 ```
 
@@ -81,4 +81,4 @@ Do not describe the integration as production-qualified until the checklist is c
 
 ## Existing NPC NavMesh sample
 
-The Package Manager sample is documented in `sentience/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/README.md`. It requires a baked NavMesh, a `NavMeshAgent`, a goal Transform, aligned grid coordinates, and obstacle/hazard layer masks. Exclude the NPC's own collider and walkable floor from those masks. The sample's physics mapping and movement policy are illustrative; replace them with game-owned perception and action validation for a real project.
+The Package Manager sample is documented in `burhan/bridges/unity/SentienceCognitiveAI/Samples~/ExistingNpcNavMesh/README.md`. It requires a baked NavMesh, a `NavMeshAgent`, a goal Transform, aligned grid coordinates, and obstacle/hazard layer masks. Exclude the NPC's own collider and walkable floor from those masks. The sample's physics mapping and movement policy are illustrative; replace them with game-owned perception and action validation for a real project.
