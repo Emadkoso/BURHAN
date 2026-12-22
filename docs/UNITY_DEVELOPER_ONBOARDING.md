@@ -9,7 +9,7 @@
 1. Clone the BURHAN repository.
 2. In Unity Hub, add `examples/unity/SentienceDemo/`.
 3. Use Unity 2021.3.45f1 or a compatible Unity 2021.3 LTS editor.
-4. Let Unity resolve the local UPM dependency declared in `Packages/manifest.json`: `file:../../../../sentience/bridges/unity/SentienceCognitiveAI`.
+4. Let Unity resolve the local UPM dependency declared in `Packages/manifest.json`: `file:../../../../burhan/bridges/unity/SentienceCognitiveAI`.
 5. Open `Assets/Scenes/SentienceDemo.unity`.
 6. Run the project's Edit Mode tests from **Window → General → Test Runner → EditMode** and retain the XML/log output.
 
