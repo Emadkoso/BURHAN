@@ -34,11 +34,11 @@ the bridge logs a warning and leaves the existing NPC in control.
 Build the GDExtension with a matching Godot 4.3+ `godot-cpp` checkout:
 
 ```sh
-cmake -S sentience/community/godot/SentienceGDExtension \
-  -B sentience/community/godot/SentienceGDExtension/build \
+cmake -S burhan/community/godot/SentienceGDExtension \
+  -B burhan/community/godot/SentienceGDExtension/build \
   -DGODOT_CPP_PATH=/path/to/godot-cpp \
   -DCMAKE_BUILD_TYPE=Release
-cmake --build sentience/community/godot/SentienceGDExtension/build --config Release
+cmake --build burhan/community/godot/SentienceGDExtension/build --config Release
 ```
 
 The same command works on Linux, Windows (Visual Studio) and macOS; the
@@ -52,13 +52,13 @@ The build writes the extension library into `SentienceDemo/addons/sentience_ai/b
 The adapter exposes the native SENTIENCE decision lifecycle to the existing NPC bridge while leaving movement and game-state authority with the host game.
 
 ## Setup Instructions (Godot 4.3 or Newer)
-1. Open **Godot 4.3+** → **Import** → select `sentience/community/godot/SentienceDemo/project.godot`.
+1. Open **Godot 4.3+** → **Import** → select `burhan/community/godot/SentienceDemo/project.godot`.
 2. Build the GDExtension using the command above; CMake places the native library in the demo addon's `bin` directory.
 3. Confirm the `sentience_native.gdextension` manifest is present in `addons/sentience_ai/`.
 4. Press **F5** (Run Project) to launch `scenes/SentienceDemo.tscn`.
 5. Headless verification command (locally):
    ```bash
-   godot4 --headless --path sentience/community/godot/SentienceDemo --quit
+   godot4 --headless --path burhan/community/godot/SentienceDemo --quit
    ```
 
 ## Verified Runtime Execution (Godot 4.8)
