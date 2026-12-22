@@ -7,7 +7,7 @@
 ## ABI v1
 
 The additive Universal NPC Adapter ABI is declared in
-`sentience/core/native/include/sentience_c_api.h`. ABI version macros are
+`burhan/core/native/include/sentience_c_api.h`. ABI version macros are
 `SENTIENCE_ADAPTER_ABI_MAJOR` and `SENTIENCE_ADAPTER_ABI_MINOR`. Existing
 `sentience_brain_*` declarations remain present.
 
@@ -56,7 +56,7 @@ but engine-level pending tracking and teardown draining are not yet proven.
 
 ## Current tested evidence
 
-`sentience/core/native/tests/adapter_consumer.c` is a C consumer of the public interface. It
+`burhan/core/native/tests/adapter_consumer.c` is a C consumer of the public interface. It
 tests multiple decision IDs, supersession, cancellation followed by actual
 completion, out-of-order feedback, duplicates, unknown IDs, save/load, old C
 API compatibility, independent handles, and repeated native lifecycle.
