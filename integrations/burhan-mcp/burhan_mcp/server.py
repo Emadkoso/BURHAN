@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from mcp.server.fastmcp import FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 
 from burhan import PortableMemorySDK
 from burhan_mcp.service import MemoryService
@@ -45,9 +46,13 @@ def build_service() -> MemoryService:
     return MemoryService(sdk, allow_writes=allow_writes)
 
 
-def create_server(service: Optional[MemoryService] = None) -> FastMCP:
+def create_server(
+    service: Optional[MemoryService] = None,
+    *,
+    transport_security: Optional[TransportSecuritySettings] = None,
+) -> FastMCP:
     memory = service or build_service()
-    server = FastMCP("BURHAN Memory")
+    server = FastMCP("BURHAN Memory", transport_security=transport_security)
 
     @server.tool()
     def burhan_recall(entity: Optional[str] = None, slot: Optional[str] = None,
