@@ -47,7 +47,7 @@ stdout is reserved for the MCP protocol.
 | burhan_remember | Save a user-supplied or user-confirmed fact |
 | burhan_correct | Correct a fact while preserving revision history |
 | burhan_get_history | Read the current fact and its history |
-| burhan_verify | Return the stored fact's AL-MIZAN assessment and evidence metadata |
+| burhan_assess | Return BURHAN's AL-MIZAN assessment and evidence metadata for stored facts |
 | burhan_ingest_untrusted | Classify text as untrusted; does not promote or persist a fact |
 | burhan_compact_context | Produce a bounded projection of accepted facts |
 | burhan_audit | Return a standalone HTML audit snapshot |
@@ -76,17 +76,41 @@ agent IDs and storage paths when isolation between agents or users is required.
 Do not point multiple concurrent server processes at the same storage file:
 concurrency safety is not claimed by this adapter.
 
-## Compaction compatibility safeguard
+## Compaction compatibility safeguard — Issue #254
 
-The current SDK's optional query-term heuristic removes a trailing `s` from
-every token ending in that letter. This can turn `status` into `statu` and
-incorrectly exclude an otherwise accepted fact. To keep MCP compaction
-fail-safe without changing the BURHAN kernel, this adapter currently does not
-pass the query hint into the SDK compactor. It requests the complete
-AL-MIZAN-accepted projection instead. The SDK's `max_chars` bound remains
-active; if the complete projection does not fit, the operation raises rather
-than silently dropping facts. Query filtering can be re-enabled here after a
-separately approved SDK fix and regression coverage.
+The SDK defect tracked in [Issue #254](https://github.com/Emadkoso/BURHAN/issues/254)
+also affects applications that call `PortableMemorySDK.compact_context()`
+directly. Its optional query-term heuristic can remove a trailing `s` from
+tokens ending in that letter. For example, `status` can become `statu`.
+Consequently, a fact that is present in memory and accepted by AL-MIZAN may be
+excluded from the compacted result when the caller supplies a query such as
+`"project status"`. This is a retrieval/compaction omission, not evidence that
+the fact is absent or rejected by AL-MIZAN.
+
+**Direct SDK users are exposed to this behavior when using query-filtered
+compaction.** Until the SDK issue is fixed in an explicitly approved core
+change, callers should not treat a query-filtered compacted result as proof
+that no matching accepted fact exists.
+
+### MCP adapter workaround and limits
+
+To avoid triggering the defective query heuristic, this adapter deliberately
+calls the SDK compactor with `query=None`, even when the MCP caller supplies a
+query. It requests the complete AL-MIZAN-accepted projection instead. This is
+a workaround only; it does not fix the SDK implementation, and the MCP
+`burhan_compact_context` tool currently does **not** provide query-specific
+filtering.
+
+The SDK's `max_chars` bound remains active. If the complete accepted
+projection does not fit, the operation raises an explicit overflow error
+instead of silently truncating or dropping facts. Therefore, a large memory
+may produce an error even when a smaller query-specific subset could have
+fit. The workaround can also return accepted facts unrelated to the supplied
+query. Do not interpret either behavior as a selective retrieval guarantee.
+
+Issue #254 remains open. Query filtering must not be re-enabled until a
+separately approved SDK fix has regression coverage for terms such as
+`status` and genuine plurals, and its behavior has been validated.
 
 ## Selective retrieval proposal (not implemented)
 
@@ -122,7 +146,7 @@ It does not change the BURHAN kernel or the current fail-closed behavior.
 - burhan_correct calls PortableMemorySDK.remember(..., update=True). In the SDK,
   this reaches FactLifecycleManager.observe_fact(..., change_type="correction")
   and persists the resulting state.
-- burhan_verify calls PortableMemorySDK.recall(..., include_history=True). The
+- burhan_assess calls PortableMemorySDK.recall(..., include_history=True). The
   SDK constructs evidence features for each active fact and calls
   UniversalAgentBrain._assess_with_al_mizan([feature]); that method evaluates
   evidence eligibility, trusted-source confidence, retrieval margin, and the
