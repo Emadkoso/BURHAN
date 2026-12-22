@@ -60,7 +60,7 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         tools = {tool.name: tool for tool in listed.tools}
         expected = {
             "burhan_recall", "burhan_remember", "burhan_correct",
-            "burhan_get_history", "burhan_verify", "burhan_ingest_untrusted",
+            "burhan_get_history", "burhan_assess", "burhan_ingest_untrusted",
             "burhan_compact_context", "burhan_audit",
         }
         assert expected.issubset(tools)
@@ -130,12 +130,12 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
             for item in history_data["facts"][0]["history"]
         )
 
-        verified = await session.call_tool("burhan_verify", {
+        assessed = await session.call_tool("burhan_assess", {
             "entity": "project_orbit", "slot": "status",
         })
-        verified_data = _structured(verified)
-        assert verified_data["facts"][0]["mizan_accept"] is True
-        assert verified_data["agent_id"] == "mcp-stdio-acceptance"
+        assessed_data = _structured(assessed)
+        assert assessed_data["facts"][0]["mizan_accept"] is True
+        assert assessed_data["agent_id"] == "mcp-stdio-acceptance"
     finally:
         await _close(context, session_context)
 
