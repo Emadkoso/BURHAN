@@ -50,3 +50,27 @@ def test_app_refuses_missing_or_short_token(monkeypatch):
     monkeypatch.setenv("REMOTE_MCP_BEARER_TOKEN", "short")
     with pytest.raises(RuntimeError, match="at least 32"):
         remote.build_app()
+
+
+def test_browser_preflight_and_auth(monkeypatch):
+    from burhan_mcp.remote import build_app
+    monkeypatch.setenv("REMOTE_MCP_BEARER_TOKEN", "t" * 40)
+    monkeypatch.setenv("BURHAN_MCP_ALLOW_WRITES", "false")
+    host = "burhan-remote-mcp-production.up.railway.app"
+    origin = "https://web.postman.co"
+    with TestClient(build_app(), base_url=f"https://{host}") as client:
+        response = client.options("/mcp/", headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        })
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin
+        response = client.post("/mcp/", headers={"Origin": origin})
+        assert response.status_code == 401
+        assert response.headers["access-control-allow-origin"] == origin
+        response = client.options("/mcp/", headers={
+            "Origin": "https://untrusted.example",
+            "Access-Control-Request-Method": "POST",
+        })
+        assert response.status_code == 400
