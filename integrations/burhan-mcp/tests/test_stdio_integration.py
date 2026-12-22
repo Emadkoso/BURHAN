@@ -80,7 +80,10 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         recalled = await session.call_tool("burhan_recall", {
             "entity": "project-orbit", "slot": "status",
         })
-        assert _structured(recalled)["facts"][0]["value"] == "active"
+        recalled_data = _structured(recalled)
+        assert recalled_data["facts"] and recalled_data["facts"][0]["value"] == "active", {
+            "saved": _structured(saved), "recalled": recalled_data,
+        }
 
         corrected = await session.call_tool("burhan_correct", {
             "entity": "project-orbit", "slot": "status", "value": "maintenance",
