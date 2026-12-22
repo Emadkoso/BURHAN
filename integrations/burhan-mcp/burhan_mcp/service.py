@@ -85,7 +85,17 @@ class MemoryService:
         return self.sdk.ingest_untrusted(text, source=source)
 
     def compact_context(self, query: Optional[str] = None, max_chars: int = 4000) -> Dict[str, Any]:
-        return self.sdk.compact_context(max_chars=max_chars, query=query)
+        """Return a safe bounded projection without SDK query-term filtering.
+
+        The current SDK compactor singularizes every token ending in 's'. This
+        incorrectly turns ordinary terms such as 'status' into 'statu' and can
+        silently omit an AL-MIZAN-accepted fact. Until the SDK's tokenizer is
+        corrected in a separately approved core change, the MCP adapter omits
+        the query hint and asks the SDK to project all accepted facts. The SDK
+        still enforces max_chars and raises rather than silently truncating.
+        'query' remains accepted for MCP API compatibility.
+        """
+        return self.sdk.compact_context(max_chars=max_chars, query=None)
 
     def audit_html(self) -> Dict[str, str]:
         return {"content_type": "text/html", "html": self.sdk.audit_snapshot_html()}
