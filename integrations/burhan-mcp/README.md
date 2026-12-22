@@ -54,8 +54,16 @@ stdout is reserved for the MCP protocol.
 
 ## Write policy and trust boundary
 
-Writes are disabled by default. Enabling writes is a host-operator decision,
-not proof that every model-generated tool call is trustworthy.
+Writes are disabled by default. The process-start environment variable
+BURHAN_MCP_ALLOW_WRITES is read once when the server starts; it is not an MCP
+tool argument and cannot be changed by a model through this server.
+
+Important boundary: when the host operator starts the server with writes enabled,
+a connected model may request burhan_remember or burhan_correct. The adapter
+cannot determine whether that request reflects explicit user confirmation.
+The MCP host must enforce its own user-approval policy for write tool calls.
+This adapter does not claim that an enabled model caller is technically unable
+to write.
 
 Only call burhan_remember or burhan_correct for information explicitly
 provided or confirmed by the user. Do not promote model guesses, retrieved web
@@ -74,8 +82,18 @@ concurrency safety is not claimed by this adapter.
   subsystem or every Python class.
 - It does not expose UniversalAgentBrain.run() and does not send prompts to an
   LLM. The host model requests MCP tools; the host executes the tool call.
-- burhan_verify reports BURHAN's implemented AL-MIZAN assessment. It is not
-  independent source authentication or a guarantee of objective truth.
+- burhan_correct calls PortableMemorySDK.remember(..., update=True). In the SDK,
+  this reaches FactLifecycleManager.observe_fact(..., change_type="correction")
+  and persists the resulting state.
+- burhan_verify calls PortableMemorySDK.recall(..., include_history=True). The
+  SDK constructs evidence features for each active fact and calls
+  UniversalAgentBrain._assess_with_al_mizan([feature]); that method evaluates
+  evidence eligibility, trusted-source confidence, retrieval margin, and the
+  configured AlMizanGovernance policy. This is BURHAN's implemented assessment,
+  not independent source authentication or a guarantee of objective truth.
+- The model-facing tool schemas do not accept agent_id, storage_path, or
+  allow_writes. Those are selected by the process host before server startup.
+  The connected model can still invoke write tools if the host has enabled them.
 - burhan_ingest_untrusted acknowledges and classifies input but does not store
   its raw text as a canonical fact.
 - The server is local stdio only in this first version. Remote HTTP transport,
@@ -89,5 +107,7 @@ From this directory, with BURHAN 2.0.0 installed:
     python -m pip install -e ".[dev]"
     python -m pytest -q
 
-Tests use temporary local storage and a no-network model stub. They do not call
-paid APIs.
+The CI workflow first installs BURHAN from the repository root, then installs
+this adapter into the same clean environment. Tests use temporary local storage,
+a no-network model stub, and a separate OS process connected through MCP stdio.
+They do not call paid APIs.
