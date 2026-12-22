@@ -4,7 +4,7 @@ from burhan import PortableMemorySDK
 from burhan_mcp.service import MemoryService
 
 
-def make_service(tmp_path, allow_writes=True):
+def make_service(tmp_path, allow_writes=False):
     sdk = PortableMemorySDK(
         lambda messages: '{"response":"offline","tool_call":null}',
         agent_id="mcp-test-agent",
@@ -21,7 +21,7 @@ def test_writes_are_disabled_by_default(tmp_path):
 
 
 def test_remember_recall_and_history(tmp_path):
-    service = make_service(tmp_path)
+    service = make_service(tmp_path, allow_writes=True)
     saved = service.remember("project", "status", "active")
     assert saved["status"] == "recorded"
 
@@ -47,7 +47,7 @@ def test_untrusted_input_is_not_promoted(tmp_path):
 
 
 def test_verify_compact_and_audit(tmp_path):
-    service = make_service(tmp_path)
+    service = make_service(tmp_path, allow_writes=True)
     service.remember("project", "status", "active")
 
     verified = service.verify("project", "status")
