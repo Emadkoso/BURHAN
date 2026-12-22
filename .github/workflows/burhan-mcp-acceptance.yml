@@ -1,0 +1,47 @@
+name: BURHAN MCP acceptance
+
+on:
+  pull_request:
+    paths:
+      - "burhan/**"
+      - "pyproject.toml"
+      - "integrations/burhan-mcp/**"
+      - ".github/workflows/burhan-mcp-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean-install-and-stdio-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out PR
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Upgrade build tooling
+        run: python -m pip install --upgrade pip build
+
+      - name: Install BURHAN from clean checkout
+        run: python -m pip install .
+
+      - name: Install MCP adapter and test dependencies
+        working-directory: integrations/burhan-mcp
+        run: python -m pip install ".[dev]"
+
+      - name: Verify installed distributions
+        run: |
+          python -m pip show burhan
+          python -m pip show burhan-mcp
+          burhan-mcp --help || test "$?" -eq 2
+
+      - name: Run service and real stdio subprocess acceptance tests
+        working-directory: integrations/burhan-mcp
+        run: python -m pytest -vv -ra
