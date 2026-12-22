@@ -130,9 +130,10 @@ See [Unity Developer Onboarding](docs/UNITY_DEVELOPER_ONBOARDING.md), [Godot Exi
 
 ## Evidence and research library
 
-- [Grand Challenge protocol and evaluation](challenge/)
-- [CIM research](research/cim/)
-- [Benchmarks and evaluation records](benchmarks/)
+- [Head-to-head evaluation protocol](docs/HEAD_TO_HEAD_PROTOCOL.md)
+- [CIM research and reproducible experiments](research/cim/)
+- [Benchmark protocols and evaluation code](benchmarks/)
+- [Retained benchmark report and artifacts](results/REPORT.md)
 - [Project status and architecture documentation](docs/)
 - [Release history](release/)
 
