@@ -15,7 +15,7 @@
 | Path | Responsibility |
 |---|---|
 | `burhan/` | Primary Python package, cognitive components, native core sources, and engine/community bridges. |
-| `runtime_vendor/` | Vendored BURHAN runtime modules used by the repository's runtime packaging path; keep distinct from the primary package unless packaging ownership is explicitly reconciled. |
+| `runtime_vendor/` | Vendored BURHAN package files; their packaging and import relationship to the primary package must be verified before any consolidation. |
 | `api/` | API-facing definitions and integration surfaces. |
 | `apps/` | Application-level examples and agent experiences. |
 | `integrations/` | External integration adapters, including the local BURHAN MCP server. |
