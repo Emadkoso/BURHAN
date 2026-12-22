@@ -88,6 +88,31 @@ active; if the complete projection does not fit, the operation raises rather
 than silently dropping facts. Query filtering can be re-enabled here after a
 separately approved SDK fix and regression coverage.
 
+## Selective retrieval proposal (not implemented)
+
+The current adapter intentionally fails closed when the complete accepted
+projection exceeds `max_chars`. It does not truncate the evidence set or
+silently select an arbitrary subset. A safer next step is a two-stage,
+query-scoped retrieval path:
+
+1. Parse the current request into explicit entity/slot constraints where
+   possible; use exact identifiers rather than destructive stemming.
+2. Retrieve candidates through the SDK's existing `recall(entity, slot)`
+   interface when those constraints are known. For broader requests, retrieve
+   candidates and rank by whole-token/semantic relevance without modifying the
+   evidence ledger.
+3. Apply the existing AL-MIZAN acceptance result before prompt inclusion.
+   Keep provenance/evidence identifiers and current-vs-superseded state.
+4. Pack accepted candidates in descending relevance under a reserved character
+   budget. Return the selected facts plus explicit `included_count`,
+   `excluded_count`, and `truncated_by_budget` metadata.
+5. If no relevant accepted fact fits, return an explicit empty/overflow status;
+   never imply that omitted facts do not exist.
+
+This is a proposal only. It needs its own tests for relevance, ties, revision
+history, multilingual queries, and budget boundaries before implementation.
+It does not change the BURHAN kernel or the current fail-closed behavior.
+
 ## Scope and limitations
 
 - This adapter exposes selected PortableMemorySDK operations, not every BURHAN
