@@ -17,6 +17,8 @@ def test_writes_are_disabled_by_default(tmp_path):
     service = make_service(tmp_path, allow_writes=False)
     with pytest.raises(PermissionError):
         service.remember("project", "status", "active")
+    with pytest.raises(PermissionError):
+        service.correct("project", "status", "maintenance")
     assert service.recall()["memory_hits"] == 0
 
 
@@ -54,9 +56,12 @@ def test_verify_compact_and_audit(tmp_path):
     assert verified["memory_hits"] == 1
     assert verified["facts"][0]["mizan_accept"] is True
 
+    # Regression: the SDK's current plural heuristic turns 'status' into
+    # 'statu'. MCP deliberately requests the complete accepted projection.
     compact = service.compact_context("project status")
     assert compact["estimated_chars"] > 0
     assert "active" in compact["serialized"], {"verified": verified, "compact": compact}
+    assert compact["omitted_facts"] == 0
 
     audit = service.audit_html()
     assert audit["content_type"] == "text/html"
