@@ -48,19 +48,19 @@ def test_untrusted_input_is_not_promoted(tmp_path):
     assert service.recall()["memory_hits"] == 0
 
 
-def test_verify_compact_and_audit(tmp_path):
+def test_assess_compact_and_audit(tmp_path):
     service = make_service(tmp_path, allow_writes=True)
     service.remember("project", "status", "active")
 
-    verified = service.verify("project", "status")
-    assert verified["memory_hits"] == 1
-    assert verified["facts"][0]["mizan_accept"] is True
+    assessed = service.assess("project", "status")
+    assert assessed["memory_hits"] == 1
+    assert assessed["facts"][0]["mizan_accept"] is True
 
     # Regression: SDK query normalization turns "status" into "statu".
     # MCP avoids the unsafe query hint until the core fix is separately approved.
     compact = service.compact_context("project status")
     assert compact["estimated_chars"] > 0
-    assert '"value":"active"' in compact["serialized"], {"verified": verified, "compact": compact}
+    assert '"value":"active"' in compact["serialized"], {"assessed": assessed, "compact": compact}
     assert compact["omitted_facts"] == 0
 
     audit = service.audit_html()
