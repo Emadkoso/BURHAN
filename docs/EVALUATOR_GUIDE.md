@@ -1,4 +1,4 @@
-# SENTIENCE Evaluator Guide
+# BURHAN Evaluator Guide
 
 **Purpose:** a short, local, reproducible technical evaluation of the Python SDK and native C++17 core. This is an evaluation artifact, not a production certification or a commercial license.
 
@@ -15,7 +15,7 @@ From the repository root:
 
 ```sh
 python -m pip install -e .
-python -m sentience.evaluator_demo
+python -m burhan.evaluator_demo
 ```
 
 Or build the packaged evaluation bundle:
@@ -36,7 +36,7 @@ The demo asserts these outcomes at runtime and exits non-zero if a check fails. 
 
 ## Native library
 
-The bundle includes `libsentience_core.so` built by `make -C sentience/core/native`. Its presence proves that the build command produced a library on the build host; it does not prove Unity/Godot runtime compatibility or provenance of any pre-existing bundled binary. The evaluation build compiles from the checked-out C++ sources.
+The bundle includes `libsentience_core.so` built by `make -C burhan/core/native`. Its presence proves that the build command produced a library on the build host; it does not prove Unity/Godot runtime compatibility or provenance of any pre-existing bundled binary. The evaluation build compiles from the checked-out C++ sources.
 
 ## Evidence boundaries
 
