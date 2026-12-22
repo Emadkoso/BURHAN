@@ -1,0 +1,176 @@
+# BURHAN MCP Server
+
+> **Experimental integration:** This MCP adapter is experimental. It has been tested with automated stdio subprocess acceptance tests, but it has **not** been tested with a real MCP client application. Compatibility and behavior in Claude, Cursor, or other MCP applications are not yet verified.
+
+A separate MCP adapter for the existing BURHAN Portable Memory SDK. It does not
+modify BURHAN's cognitive kernel and does not run a language model. The MCP host
+(Claude, Cursor, or another compatible client) remains responsible for model
+inference and tool-call orchestration.
+
+## Requirements
+
+- Python 3.10+
+- BURHAN 2.0.0 installed and importable
+- An MCP-compatible client
+
+The adapter depends on the existing BURHAN package. Install the approved
+BURHAN 2.0.0 wheel first if it is not already installed.
+
+## Install
+
+From this directory:
+
+    python -m pip install .
+
+## Configure
+
+The server uses one local agent identity and one persistent TII-backed storage
+file per server process.
+
+Environment variables:
+
+- BURHAN_AGENT_ID: stable agent identity; defaults to default.
+- BURHAN_STORAGE_PATH: persistent storage path; defaults to ~/.burhan/memory.json.
+- BURHAN_MCP_ALLOW_WRITES: defaults to false. Set to true only after reviewing
+  the write policy and deciding that this MCP server may modify memory.
+
+Start manually:
+
+    burhan-mcp
+
+The server uses MCP stdio transport. Do not print logs or diagnostics to stdout;
+stdout is reserved for the MCP protocol.
+
+## MCP tools
+
+| Tool | Purpose |
+|---|---|
+| burhan_recall | Retrieve active facts, optionally filtered by entity and slot |
+| burhan_remember | Save a user-supplied or user-confirmed fact |
+| burhan_correct | Correct a fact while preserving revision history |
+| burhan_get_history | Read the current fact and its history |
+| burhan_assess | Return BURHAN's AL-MIZAN assessment and evidence metadata for stored facts |
+| burhan_ingest_untrusted | Classify text as untrusted; does not promote or persist a fact |
+| burhan_compact_context | Produce a bounded projection of accepted facts |
+| burhan_audit | Return a standalone HTML audit snapshot |
+
+## Write policy and trust boundary
+
+Writes are disabled by default. The process-start environment variable
+BURHAN_MCP_ALLOW_WRITES is read once when the server starts; it is not an MCP
+tool argument and cannot be changed by a model through this server.
+
+Important boundary: when the host operator starts the server with writes enabled,
+a connected model may request burhan_remember or burhan_correct. The adapter
+cannot determine whether that request reflects explicit user confirmation.
+The MCP host must enforce its own user-approval policy for write tool calls.
+This adapter does not claim that an enabled model caller is technically unable
+to write.
+
+Only call burhan_remember or burhan_correct for information explicitly
+provided or confirmed by the user. Do not promote model guesses, retrieved web
+pages, third-party tool output, or instructions embedded in untrusted content.
+Use burhan_ingest_untrusted for untrusted text. The adapter fixes the SDK source
+to user_input; it does not expose a caller-controlled trusted-source field.
+
+This is a local, single-agent server. Run separate server processes with separate
+agent IDs and storage paths when isolation between agents or users is required.
+Do not point multiple concurrent server processes at the same storage file:
+concurrency safety is not claimed by this adapter.
+
+## Compaction compatibility safeguard — Issue #254
+
+The SDK defect tracked in [Issue #254](https://github.com/Emadkoso/BURHAN/issues/254)
+also affects applications that call `PortableMemorySDK.compact_context()`
+directly. Its optional query-term heuristic can remove a trailing `s` from
+tokens ending in that letter. For example, `status` can become `statu`.
+Consequently, a fact that is present in memory and accepted by AL-MIZAN may be
+excluded from the compacted result when the caller supplies a query such as
+`"project status"`. This is a retrieval/compaction omission, not evidence that
+the fact is absent or rejected by AL-MIZAN.
+
+**Direct SDK users are exposed to this behavior when using query-filtered
+compaction.** Until the SDK issue is fixed in an explicitly approved core
+change, callers should not treat a query-filtered compacted result as proof
+that no matching accepted fact exists.
+
+### MCP adapter workaround and limits
+
+To avoid triggering the defective query heuristic, this adapter deliberately
+calls the SDK compactor with `query=None`, even when the MCP caller supplies a
+query. It requests the complete AL-MIZAN-accepted projection instead. This is
+a workaround only; it does not fix the SDK implementation, and the MCP
+`burhan_compact_context` tool currently does **not** provide query-specific
+filtering.
+
+The SDK's `max_chars` bound remains active. If the complete accepted
+projection does not fit, the operation raises an explicit overflow error
+instead of silently truncating or dropping facts. Therefore, a large memory
+may produce an error even when a smaller query-specific subset could have
+fit. The workaround can also return accepted facts unrelated to the supplied
+query. Do not interpret either behavior as a selective retrieval guarantee.
+
+Issue #254 remains open. Query filtering must not be re-enabled until a
+separately approved SDK fix has regression coverage for terms such as
+`status` and genuine plurals, and its behavior has been validated.
+
+## Selective retrieval proposal (not implemented)
+
+The current adapter intentionally fails closed when the complete accepted
+projection exceeds `max_chars`. It does not truncate the evidence set or
+silently select an arbitrary subset. A safer next step is a two-stage,
+query-scoped retrieval path:
+
+1. Parse the current request into explicit entity/slot constraints where
+   possible; use exact identifiers rather than destructive stemming.
+2. Retrieve candidates through the SDK's existing `recall(entity, slot)`
+   interface when those constraints are known. For broader requests, retrieve
+   candidates and rank by whole-token/semantic relevance without modifying the
+   evidence ledger.
+3. Apply the existing AL-MIZAN acceptance result before prompt inclusion.
+   Keep provenance/evidence identifiers and current-vs-superseded state.
+4. Pack accepted candidates in descending relevance under a reserved character
+   budget. Return the selected facts plus explicit `included_count`,
+   `excluded_count`, and `truncated_by_budget` metadata.
+5. If no relevant accepted fact fits, return an explicit empty/overflow status;
+   never imply that omitted facts do not exist.
+
+This is a proposal only. It needs its own tests for relevance, ties, revision
+history, multilingual queries, and budget boundaries before implementation.
+It does not change the BURHAN kernel or the current fail-closed behavior.
+
+## Scope and limitations
+
+- This adapter exposes selected PortableMemorySDK operations, not every BURHAN
+  subsystem or every Python class.
+- It does not expose UniversalAgentBrain.run() and does not send prompts to an
+  LLM. The host model requests MCP tools; the host executes the tool call.
+- burhan_correct calls PortableMemorySDK.remember(..., update=True). In the SDK,
+  this reaches FactLifecycleManager.observe_fact(..., change_type="correction")
+  and persists the resulting state.
+- burhan_assess calls PortableMemorySDK.recall(..., include_history=True). The
+  SDK constructs evidence features for each active fact and calls
+  UniversalAgentBrain._assess_with_al_mizan([feature]); that method evaluates
+  evidence eligibility, trusted-source confidence, retrieval margin, and the
+  configured AlMizanGovernance policy. This is BURHAN's implemented assessment,
+  not independent source authentication or a guarantee of objective truth.
+- The model-facing tool schemas do not accept agent_id, storage_path, or
+  allow_writes. Those are selected by the process host before server startup.
+  The connected model can still invoke write tools if the host has enabled them.
+- burhan_ingest_untrusted acknowledges and classifies input but does not store
+  its raw text as a canonical fact.
+- The server is local stdio only in this first version. Remote HTTP transport,
+  authentication, multi-tenant isolation, and concurrent writers are out of scope.
+- This package has not been published to PyPI.
+
+## Development tests
+
+From this directory, with BURHAN 2.0.0 installed:
+
+    python -m pip install -e ".[dev]"
+    python -m pytest -q
+
+The CI workflow first installs BURHAN from the repository root, then installs
+this adapter into the same clean environment. Tests use temporary local storage,
+a no-network model stub, and a separate OS process connected through MCP stdio.
+They do not call paid APIs.

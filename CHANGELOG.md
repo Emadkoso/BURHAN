@@ -594,3 +594,11 @@
 - Extend decision records with lifecycle and authorization projections, affected-party identifiers, predicted outcomes, and revision links.
 - Add exact structured-property retrieval as a ranking signal while preserving provenance and AL-MIZAN gates.
 - Route the verified-feedback transfer probe through the production host-verifier API and add restart-transfer regression coverage.
+
+## Unreleased — Experimental BURHAN Memory MCP adapter
+
+- Add an isolated, stdio-based MCP server adapter under `integrations/burhan-mcp/` for the Portable Memory SDK, including recall, remember, correction, history, assessment, untrusted ingestion, context compaction, and audit tools.
+- Keep writes disabled by default and require the host operator to enable them explicitly; document that the MCP host is responsible for user approval of write operations.
+- Add clean-install and separate-process stdio acceptance coverage for tool discovery, memory lifecycle, persistence across restart, and disabled-write behavior.
+- Mark the integration as experimental: it has not yet been tested with a real MCP client application. The automated stdio tests validate the protocol subprocess path, not application-level compatibility.
+- Retain the adapter-only compaction safeguard for Issue #254; the underlying SDK compaction defect remains open and is not fixed by this integration.
