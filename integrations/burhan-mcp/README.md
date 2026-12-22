@@ -1,5 +1,7 @@
 # BURHAN MCP Server
 
+> **Experimental integration:** This MCP adapter is experimental. It has been tested with automated stdio subprocess acceptance tests, but it has **not** been tested with a real MCP client application. Compatibility and behavior in Claude, Cursor, or other MCP applications are not yet verified.
+
 A separate MCP adapter for the existing BURHAN Portable Memory SDK. It does not
 modify BURHAN's cognitive kernel and does not run a language model. The MCP host
 (Claude, Cursor, or another compatible client) remains responsible for model
