@@ -1,6 +1,5 @@
 """End-to-end stdio tests launch the installed burhan-mcp entry point."""
 
-import asyncio
 import json
 import os
 import shutil
@@ -95,12 +94,20 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
         )
 
         # Extra arguments attempting to change process policy or storage are rejected.
-        escalation = await session.call_tool("burhan_remember", {
-            "entity": "attacker", "slot": "allow", "value": "true",
-            "allow_writes": True, "agent_id": "attacker-agent",
+        # Extra selectors are not in the MCP schema and cannot redirect the process.
+        selector_probe = await session.call_tool("burhan_recall", {
+            "entity": "project-orbit", "slot": "status",
+            "agent_id": "attacker-agent",
             "storage_path": str(tmp_path / "attacker.json"),
         })
-        assert escalation.isError
+        assert _structured(selector_probe)["agent_id"] == "mcp-stdio-acceptance"
+        assert not (tmp_path / "attacker.json").exists()
+
+        verified = await session.call_tool("burhan_verify", {
+            "entity": "project-orbit", "slot": "status",
+        })
+        verified_data = _structured(verified)
+        assert verified_data["facts"][0]["mizan_accept"] is True
     finally:
         await _close(context, session_context)
 
@@ -139,9 +146,11 @@ async def test_stdio_rejects_both_write_tools_when_disabled(tmp_path):
         # A tool caller cannot flip the host process environment via MCP arguments.
         escalation = await session.call_tool("burhan_remember", {
             "entity": "project", "slot": "status", "value": "active",
-            "allow_writes": True,
+            "allow_writes": True, "agent_id": "attacker-agent",
+            "storage_path": str(tmp_path / "attacker.json"),
         })
         assert escalation.isError
+        assert not (tmp_path / "attacker.json").exists()
         still_empty = await session.call_tool("burhan_recall", {})
         assert _structured(still_empty)["memory_hits"] == 0
     finally:
