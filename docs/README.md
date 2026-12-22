@@ -44,6 +44,16 @@
 - [Universal NPC Adapter](UNIVERSAL_NPC_ADAPTER.md) and [Universal NPC Integration](UNIVERSAL_NPC_INTEGRATION.md) — adapter-specific contracts.
 - [Engine integration guides](community/README.md) — Godot integration and Unreal source material.
 
+## Historical records and audit trail
+
+- [Historical changelog](CHANGELOG.md) — retained release-era notes; the root [CHANGELOG](../CHANGELOG.md) is the canonical current history.
+- [Pull Request Backlog Archive](PR_BACKLOG_ARCHIVE.md) — historical dispositions and recovery references for deferred or closed work.
+- [Repository Audit Report](../AUDIT_REPORT.md) — retained audit findings.
+- [Experiment Log](../EXPERIMENT_LOG.md) — recorded research and engineering experiment notes.
+- [IP and Cleanup Audit](../IP_AUDIT_CLEANUP.md) — historical rights and repository-cleanup findings.
+
+These records are historical snapshots. Verify current source, pull-request, CI, and licensing state before treating an entry as current.
+
 ## Documentation conventions
 - The root README is the public overview and entry point.
 - This index routes readers to detailed references; it does not redefine their technical contracts.
