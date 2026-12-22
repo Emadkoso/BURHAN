@@ -39,6 +39,7 @@
 - [Root changelog](../CHANGELOG.md) — canonical change history.
 
 ## Quickstarts and community material
+- [Knowledge-to-Consequence Architecture](KNOWLEDGE_TO_CONSEQUENCE_ARCHITECTURE.md) — durable decision lifecycle, authorization, execution, outcome evaluation, and verified-feedback retrieval.
 - [Five-line bilingual quickstart](quickstart.md) — compact starter example.
 - [Universal NPC Adapter](UNIVERSAL_NPC_ADAPTER.md) and [Universal NPC Integration](UNIVERSAL_NPC_INTEGRATION.md) — adapter-specific contracts.
 - [Engine integration guides](community/README.md) — Godot integration and Unreal source material.
@@ -62,4 +63,3 @@ BURHAN follows an **open-source + paid-services** direction. The root project an
 ابدأ من [حالة مشروع BURHAN والأدلة](PROJECT_STATUS.md)، ثم راجع [المعمارية](ARCHITECTURE.md) و[مرجع الواجهة](API_REFERENCE.md). الاسم الحالي هو BURHAN، وقد تبقى أسماء SENTIENCE القديمة في المسارات والحزم والواجهات البرمجية لأسباب توافقية. نموذج العمل المقصود هو المصدر المفتوح مع خدمات هندسية مدفوعة، مع بقاء مراجعة التراخيص والحقوق غير مكتملة. وجود التكامل أو نجاح CI لا يعني اعتماد كل منصة إنتاجياً.
 
 
-- [Knowledge-to-Consequence Architecture](KNOWLEDGE_TO_CONSEQUENCE_ARCHITECTURE.md) — durable decision lifecycle, authorization, execution, outcome evaluation, and verified-feedback retrieval.
