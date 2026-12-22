@@ -12,7 +12,7 @@ The Python package quickstart is documented in [Python Quickstart](PYTHON_QUICKS
 
 1. Open `examples/unity/SentienceDemo/` in Unity Hub.
 2. Use Unity 2021.3.45f1 or a compatible Unity 2021.3 LTS editor.
-3. Allow the local UPM dependency to resolve from `sentience/bridges/unity/SentienceCognitiveAI/`.
+3. Allow the local UPM dependency to resolve from `burhan/bridges/unity/SentienceCognitiveAI/`.
 4. Open `Assets/Scenes/SentienceDemo.unity`.
 5. Run the Edit Mode tests through **Window → General → Test Runner**.
 6. Press **Play** and inspect the Console for initialization, native-library loading, and runtime errors.
@@ -23,7 +23,7 @@ The Python package quickstart is documented in [Python Quickstart](PYTHON_QUICKS
 To compile-check the portable C# core and native ABI bindings without Unity:
 
 ```sh
-dotnet build sentience/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj
+dotnet build burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj
 ```
 
 The portable harness can exercise the managed/native ABI and fallback checks. It does **not** compile the full Unity MonoBehaviour integration, open Unity Editor, execute Play Mode, or validate an exported player.
