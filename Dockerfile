@@ -11,7 +11,8 @@ COPY . /app
 
 RUN python -m pip install --no-cache-dir --upgrade pip \
     && python -m pip install --no-cache-dir . \
-    && python -m pip install --no-cache-dir ./integrations/burhan-mcp "uvicorn>=0.27,<1"
+    && python -m pip install --no-cache-dir "mcp>=1.2.0,<2.0.0" "uvicorn>=0.27,<1" \
+    && python -m pip install --no-cache-dir --no-deps ./integrations/burhan-mcp
 
 EXPOSE 8080
 CMD ["sh", "-c", "uvicorn burhan_mcp.remote:app --host 0.0.0.0 --port ${PORT:-8080}"]
