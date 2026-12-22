@@ -64,7 +64,7 @@ API compatibility, independent handles, and repeated native lifecycle.
 Run:
 
 ```sh
-make -C sentience/core/native test test-asan
+make -C burhan/core/native test test-asan
 ```
 
 This does not test Unity runtime behavior, asynchronous game callbacks, or safe
