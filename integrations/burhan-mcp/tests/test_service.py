@@ -56,7 +56,7 @@ def test_verify_compact_and_audit(tmp_path):
 
     compact = service.compact_context("project status")
     assert compact["estimated_chars"] > 0
-    assert "active" in compact["serialized"], compact
+    assert "active" in compact["serialized"], {"verified": verified, "compact": compact}
 
     audit = service.audit_html()
     assert audit["content_type"] == "text/html"
