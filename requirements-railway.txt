@@ -1,0 +1,3 @@
+-e .
+mcp>=1.30.0,<2.0.0
+uvicorn[standard]>=0.27.0
