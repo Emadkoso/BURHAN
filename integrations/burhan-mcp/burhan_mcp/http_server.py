@@ -48,15 +48,25 @@ def _env_flag(name: str, default: bool = False) -> bool:
     return value.strip().casefold() in {"1", "true", "yes", "on"}
 
 
+def _bearer_token() -> str:
+    # Preserve the existing Railway secret name; accept the newer explicit name too.
+    return (
+        os.environ.get("REMOTE_MCP_BEARER_TOKEN")
+        or os.environ.get("BURHAN_MCP_BEARER_TOKEN")
+        or ""
+    ).strip()
+
+
 def create_http_app(*, token: str | None = None, allow_writes: bool | None = None) -> Any:
     """Create the Streamable HTTP ASGI app and enforce remote write protection."""
     if allow_writes is None:
         allow_writes = _env_flag("BURHAN_MCP_ALLOW_WRITES")
-    token = (token if token is not None else os.environ.get("BURHAN_MCP_BEARER_TOKEN", "")).strip()
+    token = (token if token is not None else _bearer_token()).strip()
 
     if allow_writes and not token:
         raise RuntimeError(
-            "BURHAN_MCP_BEARER_TOKEN is required when BURHAN_MCP_ALLOW_WRITES is enabled"
+            "REMOTE_MCP_BEARER_TOKEN (or BURHAN_MCP_BEARER_TOKEN) is required "
+            "when BURHAN_MCP_ALLOW_WRITES is enabled"
         )
 
     server = create_server()
