@@ -73,7 +73,7 @@ def test_railway_host_and_browser_preflight(tmp_path, monkeypatch):
             "Origin": "https://untrusted.example",
             "Accept": "application/json, text/event-stream",
         })
-        assert untrusted.status_code == 421
+        assert untrusted.status_code == 403
 
 
 def test_remote_requires_token_even_without_writes(monkeypatch):
