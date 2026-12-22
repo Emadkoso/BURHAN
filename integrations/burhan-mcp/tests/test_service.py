@@ -56,13 +56,30 @@ def test_verify_compact_and_audit(tmp_path):
     assert verified["memory_hits"] == 1
     assert verified["facts"][0]["mizan_accept"] is True
 
-    # Regression: the SDK's current plural heuristic turns 'status' into
-    # 'statu'. MCP deliberately requests the complete accepted projection.
+    # Regression: SDK query normalization turns "status" into "statu".
+    # MCP avoids the unsafe query hint until the core fix is separately approved.
     compact = service.compact_context("project status")
     assert compact["estimated_chars"] > 0
-    assert "active" in compact["serialized"], {"verified": verified, "compact": compact}
+    assert '"value":"active"' in compact["serialized"], {"verified": verified, "compact": compact}
     assert compact["omitted_facts"] == 0
 
     audit = service.audit_html()
     assert audit["content_type"] == "text/html"
     assert "BURHAN Portable Memory Audit" in audit["html"]
+
+
+def test_compaction_over_max_chars_fails_closed_without_silent_omission(tmp_path):
+    service = make_service(tmp_path, allow_writes=True)
+    for index in range(4):
+        result = service.remember(
+            f"project_{index}",
+            "description",
+            ("evidence-bearing value %d " % index) + ("x" * 120),
+        )
+        assert result["status"] == "recorded"
+
+    # The compacted representation cannot fit in 128 characters. The adapter
+    # must preserve the SDK's explicit overflow failure rather than silently
+    # truncating or dropping accepted facts.
+    with pytest.raises(ValueError, match="exceeds max_chars"):
+        service.compact_context(max_chars=128)
