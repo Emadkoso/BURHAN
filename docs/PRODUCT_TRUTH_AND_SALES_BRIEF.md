@@ -1,71 +1,85 @@
-# BURHAN — Product Truth, Positioning, and Adoption Brief
+# BURHAN — Product Positioning and Adoption Brief
 
-**Document date:** 2026-12-18  
-**Product identity:** BURHAN (formerly SENTIENCE; legacy source/package identifiers may remain).  
-**Authority:** For exact validation details, consult [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), [Known Limitations](KNOWN_LIMITATIONS.md), [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md), and [Rights Audit](RIGHTS_AUDIT.md).
+**Product identity:** BURHAN — cognitive infrastructure for intelligent applications.
 
-## 1. One-sentence definition
+## 1. Product definition
 
-**BURHAN is a local-first cognitive runtime for game NPCs and structured agents, combining decision/memory components with evidence-aware state and inspectable records.** It is not a standalone foundation model.
+**BURHAN is a local-first cognitive runtime for game NPCs and structured agents, combining decision, memory, evidence-aware state, and inspectable records.**
 
-## 2. Two distinct runtime paths
+It provides software components that help developers represent what an intelligent system observes, remembers, believes, evaluates, decides, and learns from feedback. The host application retains authority over its policies and external action execution.
+
+## 2. Two complementary runtime paths
 
 ### NPC Brain
 
-A local decision runtime for game NPCs. It processes structured observations and returns proposed decisions with inspectable state/evidence metadata. The core decision path does not require a hosted LLM.
+A local decision runtime for game NPCs. It processes structured observations and returns proposed decisions with inspectable state and evidence metadata.
 
-**Developer value:** a controllable decision layer that can be integrated with a game's existing NPC controller.
-
-**Boundary:** the game remains responsible for movement, physics, animation, combat, permissions, and final action execution. A proposed or accepted action is not proof that an in-game action completed.
+**Developer value**
+- A local decision layer that does not require a hosted LLM in the per-frame decision loop.
+- Structured observation input and decision output.
+- Decision identifiers and feedback lifecycle at the adapter boundary.
+- A bridge architecture designed to connect with existing NPC controllers.
+- Explicit separation between decision proposals and game-side action execution.
 
 ### Universal Agent Brain
 
-Provider-neutral middleware around a model callable supplied by the host application. It adds structured persistent memory, retrieval, bounded tool orchestration, approval requests, persistence snapshots, and audit records.
+Provider-neutral middleware around a model supplied by the host application.
 
-**Developer value:** structured runtime controls around a model the application already supplies.
+**Developer value**
+- TII-backed persistent memory and contextual retrieval.
+- Bounded tool orchestration and configurable controls.
+- Approval requests and tool allowlists.
+- Persistence snapshots and auditable agent/tool records.
+- Provider integration through a host-configured model callable and HTTP adapter.
 
-**Boundary:** it does not contain, train, or replace an LLM. The bounded live causal-memory pilot reported 20/20 across four predeclared arms, but this does not prove general reasoning uplift, autonomous source-authenticity discovery, or broad held-out task improvement. Keep it described as middleware, not a foundation model.
+Agent Brain organizes the runtime around a model; it is not itself a foundation model.
 
-## 3. Evidence-backed capability map
+## 3. The BURHAN capability map
 
-| Area | What can be said | What must not be claimed |
-|---|---|---|
-| NPC runtime | Local/offline decision path; deterministic behavior is a design goal tested in defined harnesses | Universal bitwise determinism across every OS/compiler/CPU |
-| Native core | C++17 core and C ABI with native consumer/lifecycle tests | All engine bridges are validated by native tests |
-| Python SDK | CI-tested on the recorded Python matrix | Every possible Python/platform combination |
-| Unity | Package, bridge, existing-NPC sample, portable C# tests; owner-provided Unity 2021.3.45f1 screenshot reports 15/15 goals, 15/15 keys, zero failures | All Unity versions/platforms, independent exported-player qualification, or universal performance guarantees |
-| Godot | GDExtension/GDScript bridge and owner-provided Godot 4 three-NPC demo screenshot | All Godot 4 minor versions/platforms or 3D support; documented typed bridge is 2D-oriented |
-| Unreal | Community/source material | A working, runtime-qualified Unreal integration |
-| Agent Brain | Offline runtime-contract tests and one bounded 20/20 live pilot | Proven general live-model reasoning uplift or autonomous truth verification |
-| AL-MIZAN | Configured evidence/provenance assessment and abstention behavior in implemented paths | Independent proof that a source or claim is objectively true |
-| Performance | Historical and demo measurements with specific workloads | Rendered game FPS, universal NPC capacity, or hardware-independent guarantees |
-| Commercial readiness | Open-source + paid-services direction selected | Operating paid-service business, complete rights clearance, production SLA, or paid proprietary release |
+| Area | Capabilities |
+|---|---|
+| NPC runtime | Local decision path, structured observations, decision lifecycle, feedback, and inspectable state |
+| Native core | C++17 core, C ABI, native consumer tests, and lifecycle checks |
+| Python SDK | Python package and automated CI coverage across the recorded supported-version matrix |
+| Unity | Unity package, runtime bridge, existing-NPC sample, portable C# tests, and owner-demonstrated Unity 2021.3.45f1 scenario |
+| Godot | GDExtension, GDScript bridge, and owner-demonstrated Godot 4 three-NPC scenario |
+| Agent Brain | Persistent memory, retrieval, bounded orchestration, approvals, persistence, audit records, and evaluation tooling |
+| AL-MIZAN | Evidence and provenance assessment with explicit support, contradiction, and uncertainty outcomes in implemented paths |
+| Research systems | QMS-METHQAL, CIM, Discovery Core, and reproducible research/benchmark workflows |
+| Robotics | Simulation-oriented software paths and integration interfaces |
+| MCP | Local stdio MCP server exposing selected memory and evidence operations |
 
-## 4. Unity and Godot demonstrations
+## 4. Demonstrated integrations
 
-The owner-provided Unity screenshot identifies Unity 2021.3.45f1 and displays a 15-NPC stress test reporting 15/15 goals, 15/15 keys, zero failures, and 0.28 ms total frame tick for 15 brains. This is evidence for that run, not an independent benchmark.
+### Unity
 
-The owner-provided Godot screenshot displays a running Godot 4 demo with three NPC status panels. This is evidence for that demo run. The documented bridge targets `Node2D` / `CharacterBody2D`; it does not establish a 3D adapter.
+The owner-provided Unity 2021.3.45f1 demonstration reports 15/15 NPC goals reached, 15/15 keys collected, zero failures, and 0.28 ms total frame tick for 15 brains in that recorded run. The repository also contains a Unity package, runtime bridge, sample adapter, portable C# tests, and snapshot DTO contract.
 
-Production qualification still requires clean installation/import, engine-native test logs, native extension/plugin loading and fallback, exported-player execution, lifecycle/error-path tests, and a declared OS/architecture/version matrix. See the engine guides and [Release Checklist](../release/RELEASE_CHECKLIST.md).
+### Godot
 
-## 5. Evidence and claim discipline
+The owner-provided Godot 4 demonstration shows a running scene with three NPC status panels. The repository includes a GDExtension and GDScript bridge, with a documented typed attachment path using Node2D / CharacterBody2D.
 
-- CI results apply only to the exact commit and jobs that ran; skipped jobs are not passes.
-- Owner-provided screenshots are labeled as such and are not independently reproduced evidence.
-- The reported Agent Brain 20/20 pilot tests trusted recall, empty-memory abstention, explicit correction/supersession, and rejection of provenance-tagged untrusted evidence. Its D arm exercises an existing gate; it does not prove autonomous source authenticity.
-- Historical benchmark scores retain their source revision, scenario set, seeds, hardware, and measurement method.
-- Portable C# tests are not Unity Editor, Play Mode, or exported-player tests.
-- A running Godot demo does not establish all engine versions, platforms, or 3D support.
+## 5. Engineering and research evidence
 
-## 6. Adoption and commercial posture
+BURHAN includes automated CI and regression workflows, Python distribution and installation checks, native C++ and C ABI lifecycle tests, Agent Brain runtime and evaluation suites, Truth Verifier synthetic conformance tests, CIM hidden-topology and negative-control research workflows, ground-robot and humanoid-oriented simulation suites, and retained benchmark protocols, reports, and artifacts.
 
-The adopted direction is open source + paid engineering services. Root project and Python package metadata declare MIT for project-owned material; the Unity package carries a separate proprietary notice whose relationship to root MIT and historical grants remains unresolved. Do not imply uniform licensing or exclusivity.
+For exact configurations, metrics, source revisions, and evaluation artifacts, see [Project Status](PROJECT_STATUS.md), [Compatibility Matrix](COMPATIBILITY_MATRIX.md), [Performance Report](PERFORMANCE_SCALABILITY_REPORT.md), and the [benchmark library](../benchmarks/).
 
-Possible future services include Unity/game integration, custom adapters, engineering/customization, maintenance/support, training, and technical consulting. These are service categories, not a statement that a staffed commercial operation, billing, contracts, or production SLA is already in place. File-level chain-of-title, historical distribution, native binary provenance, dependency/SBOM, and exact-deliverable review remain open. See [Rights Audit](RIGHTS_AUDIT.md) and [Commercial Technical Audit](COMMERCIAL_TECHNICAL_AUDIT.md).
+## 6. Product architecture
 
-## 7. Recommended public description
+1. **Memory as structured state** — retain information with temporal context and correction workflows.
+2. **Evidence as an explicit input** — represent support, contradiction, provenance, and uncertainty.
+3. **Decisions as inspectable outputs** — expose proposals and decision records to the host.
+4. **Execution under host authority** — keep game, application, or robotics environment control in the integrating system.
+5. **Feedback as a lifecycle** — record outcomes and use them in supported memory and evaluation workflows.
+6. **Reusable integration boundaries** — connect components through defined Python, native, C#, engine, and MCP interfaces.
 
-> BURHAN is a local-first cognitive runtime for game NPCs and structured agents. It provides memory, evidence-aware state, decision proposals, and inspectable records while leaving action execution and application policy with the host. Unity and Godot integration implementations and demo runs are available; production support is scoped to the exact engine/platform targets that have been qualified.
+## 7. Adoption model
 
-This description communicates the product without claiming unsupported universality, production certification, or global novelty.
+The project owner's adopted direction is **open source + paid engineering services**. Potential service categories include Unity/game integration, custom adapters, engineering and customization, maintenance, developer training, and technical consulting. Each engagement is defined by its specific project, engine, platform, deliverables, and acceptance criteria.
+
+Licensing terms remain component-specific. Review [Rights Audit](RIGHTS_AUDIT.md) and the applicable repository notices for redistribution and commercial-use decisions.
+
+## 8. Recommended public description
+
+> BURHAN is a local-first cognitive runtime for game NPCs and structured agents. It brings together persistent memory, evidence-aware state, inspectable decision proposals, bounded tool orchestration, and feedback workflows. With Python, C++17, C#, Unity, Godot, robotics-oriented simulation, and MCP integration paths, BURHAN gives developers a reusable foundation for building intelligent applications while keeping execution authority in the host system.
