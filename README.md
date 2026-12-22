@@ -155,6 +155,13 @@ brain = NPCBrain(ticks_per_game_day=86400, seed=0)
 
 See [API Reference](docs/API_REFERENCE.md), [Architecture](docs/ARCHITECTURE.md), and [Known Limitations](docs/KNOWN_LIMITATIONS.md).
 
+## MCP integration
+
+BURHAN includes an experimental local MCP server that exposes selected PortableMemorySDK memory and evidence operations to MCP-compatible host applications. It uses stdio; the host application remains responsible for model inference and tool-call approval.
+
+- **Setup and configuration:** [BURHAN MCP Server — installation, configuration, tools, and limitations](integrations/burhan-mcp/README.md)
+- **Status:** automated stdio subprocess acceptance tests pass; real-client compatibility (including Claude Desktop and Cursor) has not yet been verified.
+
 ## Unity and Godot integrations
 
 BURHAN includes implemented integration code and owner-demonstrated runtime samples for both engines:
