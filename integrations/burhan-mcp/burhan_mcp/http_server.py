@@ -1,0 +1,88 @@
+"""HTTP entrypoint for deploying BURHAN MCP with Streamable HTTP."""
+
+from __future__ import annotations
+
+import hmac
+import os
+from typing import Any
+
+import uvicorn
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from burhan_mcp.server import create_server
+
+
+class BearerTokenMiddleware:
+    """Protect MCP requests when a bearer token is configured."""
+
+    def __init__(self, app: Any, token: str) -> None:
+        self.app = app
+        self.expected = f"Bearer {token}".encode("utf-8")
+
+    async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
+        path = scope.get("path", "")
+        if scope.get("type") == "http" and (path == "/mcp" or path.startswith("/mcp/")):
+            headers = {key.lower(): value for key, value in scope.get("headers", [])}
+            supplied = headers.get(b"authorization", b"")
+            if not hmac.compare_digest(supplied, self.expected):
+                response = JSONResponse(
+                    {"error": "unauthorized"},
+                    status_code=401,
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+                await response(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+
+async def _health(_: Request) -> JSONResponse:
+    return JSONResponse({"status": "ok", "service": "burhan-remote-mcp"})
+
+
+def _env_flag(name: str, default: bool = False) -> bool:
+    value = os.environ.get(name)
+    if value is None:
+        return default
+    return value.strip().casefold() in {"1", "true", "yes", "on"}
+
+
+def create_http_app(*, token: str | None = None, allow_writes: bool | None = None) -> Any:
+    """Create the Streamable HTTP ASGI app and enforce remote write protection."""
+    if allow_writes is None:
+        allow_writes = _env_flag("BURHAN_MCP_ALLOW_WRITES")
+    token = (token if token is not None else os.environ.get("BURHAN_MCP_BEARER_TOKEN", "")).strip()
+
+    if allow_writes and not token:
+        raise RuntimeError(
+            "BURHAN_MCP_BEARER_TOKEN is required when BURHAN_MCP_ALLOW_WRITES is enabled"
+        )
+
+    server = create_server()
+    server.settings.host = "0.0.0.0"
+    server.settings.port = int(os.environ.get("PORT", "8080"))
+    # Stateless mode avoids retaining per-client MCP sessions in a public service.
+    server.settings.stateless_http = True
+
+    app = server.streamable_http_app()
+    app.router.routes.append(Route("/health", _health, methods=["GET"]))
+
+    if token:
+        app.add_middleware(BearerTokenMiddleware, token=token)
+
+    return app
+
+
+def main() -> None:
+    app = create_http_app()
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "8080")),
+        log_level=os.environ.get("LOG_LEVEL", "info").casefold(),
+    )
+
+
+if __name__ == "__main__":
+    main()
