@@ -12,6 +12,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from mcp.server.transport_security import TransportSecuritySettings
+
 from burhan_mcp.server import create_server
 
 
@@ -26,7 +28,13 @@ def build_app():
     os.environ["BURHAN_MCP_ALLOW_WRITES"] = "true"
 
     server = create_server()
-    app = server.streamable_http_app()
+    public_host = "burhan-remote-mcp-production.up.railway.app"
+    transport_security = TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=[public_host, f"{public_host}:*"],
+        allowed_origins=[f"https://{public_host}"],
+    )
+    app = server.streamable_http_app(transport_security=transport_security)
     app.routes.append(Route("/health", health, methods=["GET"]))
     return app
 
