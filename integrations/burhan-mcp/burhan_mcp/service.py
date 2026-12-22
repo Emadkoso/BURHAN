@@ -53,7 +53,7 @@ class MemoryService:
     def history(self, entity: str, slot: str) -> Dict[str, Any]:
         return self.sdk.recall(entity, slot, include_history=True)
 
-    def verify(self, entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
+    def assess(self, entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
         result = self.sdk.recall(entity=entity, slot=slot, include_history=True)
         return {
             "agent_id": result["agent_id"],
