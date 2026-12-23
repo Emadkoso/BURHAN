@@ -421,44 +421,105 @@ class KnowledgeAccountabilityKernel:
         return item.assumption_roots
 
     def assess_assurance(self, claim_id: str, *, scope: Optional[Iterable[str]] = None) -> Dict[str, object]:
-        """Assess independence dimensions separately from four-valued claim truth."""
+        """Assess issuer, evidence, and assumption independence independently.
+
+        Missing issuer identity is UNKNOWN, not independent. A known single
+        issuer is FALSE only when every relevant support item has a verified
+        issuer identity. Invalidated assumptions invalidate assurance only
+        when they are the sole remaining relevant support basis in this scope.
+        """
         requested = frozenset(scope) if scope is not None else None
+        if requested is not None and not requested:
+            raise ValueError("requested scope must be non-empty")
+
         result = self.evaluate()
         items = [
             item for item in self._evidence.values()
-            if item.claim_id == claim_id and item.polarity is Polarity.SUPPORT
+            if item.claim_id == claim_id
+            and item.polarity is Polarity.SUPPORT
             and item.evidence_id in result.active_evidence
             and (requested is None or self._covers(item.scope, requested))
         ]
+
         verified_entity_ids = [
             item.issuer_entity_id for item in items
             if item.issuer_entity_verified and item.issuer_entity_id is not None
         ]
-        signer_independence = (
-            len(set(verified_entity_ids)) >= 2
-            if len(items) >= 2 and verified_entity_ids else None
-        )
+        distinct_verified_entities = set(verified_entity_ids)
+        if len(items) < 2:
+            signer_independence = None
+        elif len(distinct_verified_entities) >= 2:
+            signer_independence = True
+        elif len(verified_entity_ids) == len(items):
+            signer_independence = False
+        else:
+            # At least one relevant signer has no trusted entity binding.
+            signer_independence = None
+
         evidence_independence = self.has_independent_supports(claim_id, scope=requested)
         roots = [self.assumption_roots_for(item.evidence_id) for item in items]
         if len(items) < 2 or any(value is None for value in roots):
             assumption_independence = "UNKNOWN"
         else:
-            overlap = any(bool(roots[i] & roots[j]) for i in range(len(roots)) for j in range(i + 1, len(roots)))
-            assumption_independence = "SHARED_ASSUMPTION" if overlap else "INDEPENDENT_WITHIN_MODEL"
-        invalidated = any(
-            (self.assumption_roots_for(item.evidence_id) or frozenset()) & self._invalidated_assumption_roots
-            for item in self._evidence.values() if item.claim_id == claim_id
+            overlap = any(
+                bool(roots[i] & roots[j])
+                for i in range(len(roots))
+                for j in range(i + 1, len(roots))
+            )
+            assumption_independence = (
+                "SHARED_ASSUMPTION" if overlap else "INDEPENDENT_WITHIN_MODEL"
+            )
+
+        def lineage_is_valid_except_for_assumption_invalidation(
+            evidence_id: str, visiting: Optional[Set[str]] = None,
+        ) -> bool:
+            """Distinguish assumption invalidation from revocation/bad evidence."""
+            seen = set() if visiting is None else visiting
+            if evidence_id in seen or evidence_id not in self._evidence:
+                return False
+            item = self._evidence[evidence_id]
+            if (
+                evidence_id in self._revoked_evidence
+                or item.source_id in self._revoked_sources
+                or not item.source_authenticated
+                or not item.content_verified
+            ):
+                return False
+            seen.add(evidence_id)
+            try:
+                return all(
+                    lineage_is_valid_except_for_assumption_invalidation(parent, seen)
+                    for parent in item.derived_from
+                )
+            finally:
+                seen.remove(evidence_id)
+
+        invalidated_support = any(
+            item.claim_id == claim_id
+            and item.polarity is Polarity.SUPPORT
+            and (requested is None or self._covers(item.scope, requested))
+            and lineage_is_valid_except_for_assumption_invalidation(item.evidence_id)
+            and bool(
+                (self.assumption_roots_for(item.evidence_id) or frozenset())
+                & self._invalidated_assumption_roots
+            )
+            for item in self._evidence.values()
         )
+        # If another admissible support basis survives, assess that surviving
+        # basis rather than allowing a stale invalidated path to poison it.
+        invalidated = not items and invalidated_support
+
         if invalidated:
             status = "INVALIDATED"
         elif signer_independence is None or assumption_independence == "UNKNOWN":
             status = "UNKNOWN"
         elif assumption_independence == "SHARED_ASSUMPTION":
             status = "CONDITIONALLY_VERIFIED"
-        elif signer_independence and evidence_independence:
+        elif signer_independence is True and evidence_independence:
             status = "VERIFIED"
         else:
             status = "UNKNOWN"
+
         return {
             "signer_independence": signer_independence,
             "evidence_independence": evidence_independence,
