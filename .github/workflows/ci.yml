@@ -230,6 +230,15 @@ jobs:
           path: cim-hidden-topology-results.json
           if-no-files-found: error
           retention-days: 30
+      - name: Run matched Agent, NPC and robotics cognitive-cycle benchmark
+        run: python benchmarks/shared_cognitive_cycle_cross_runtime.py --repeats 30 --output shared-cognitive-cycle-results.json
+      - name: Upload matched cognitive-cycle report
+        uses: actions/upload-artifact@v4
+        with:
+          name: shared-cognitive-cycle-${{ github.sha }}
+          path: shared-cognitive-cycle-results.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run deterministic embodied simulator tests
         run: python -m pytest tests/test_embodied_sim.py -v
       - name: Run continuous ground robot simulation tests
