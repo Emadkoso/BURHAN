@@ -66,6 +66,24 @@ class CognitiveCycleCoordinator:
             del events[:len(events) - self.MAX_EVENTS]
         return record
 
+    def journal_observation(
+        self, observation_id: str, payload: Any, *, source_id: str
+    ) -> dict:
+        """Journal a digest without asserting that the observation is evidence."""
+        if not isinstance(observation_id, str) or not observation_id.strip():
+            raise ValueError("observation_id must be non-empty")
+        if not isinstance(source_id, str) or not source_id.strip():
+            raise ValueError("source_id must be non-empty")
+        digest = self._digest(payload)
+        result = {
+            "observation_id": observation_id,
+            "payload_sha256": digest,
+            "source_id": source_id,
+            "epistemic_state": EpistemicState.UNKNOWN.value,
+        }
+        self._append("observation_received", result)
+        return result
+
     def observe(
         self, observation_id: str, payload: Any, *, source_id: str,
         claim_id: Optional[str] = None, source_authenticated: bool = False,
