@@ -2,7 +2,7 @@
 
 BURHAN was previously named SENTIENCE. Historical license notices, package identifiers, and source paths retain their original names where applicable.
 
-**Audit date:** 2026-12-18  
+**Audit date:** 2026-12-23  
 **Status:** INCOMPLETE — no commercial deliverable has been cleared for customer transfer.  
 **Adopted business model:** open source + paid services; no paid proprietary software release is authorized.
 
@@ -10,7 +10,7 @@ BURHAN was previously named SENTIENCE. Historical license notices, package ident
 
 The project owner selected an open-source + paid-services model on 2026-12-18. This decision supersedes earlier internal plans that described a fully proprietary, closed-source SDK as the target model.
 
-The repository-root LICENSE and Python package metadata declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. The root NOTICE now accurately identifies the Unity package as an unresolved component-level exception; it does not itself change any license grant. The Unity package has its own proprietary LICENSE/NOTICE, and its relationship to the root MIT grant, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved. The Unity package LICENSE previously referred to a nonexistent “project-wide proprietary policy” in the root LICENSE; this branch corrects that inaccurate cross-reference and explicitly records the conflict without changing the package's license grant. Do not claim the entire repository or Unity package is uniformly open source or exclusively proprietary until qualified review resolves the rights boundary. Third-party components, bundled binaries, assets, and separately noticed files retain their own terms.
+The repository-root LICENSE and Python package metadata declare MIT for project-owned material. MIT permits commercial use, modification, and redistribution subject to its terms; it does not provide exclusivity over MIT-covered code. At the reviewed baseline, root NOTICE pointed to the obsolete `sentience/` path. This remediation branch corrects the path and records the source files whose headers expressly state Apache-2.0; neither documentation change alters a license grant. The Unity package has its own proprietary LICENSE/NOTICE, and its relationship to the root MIT grant, historical Apache-2.0 grants, public source availability, and prior distributions remains unresolved. The Unity package LICENSE previously referred to a nonexistent “project-wide proprietary policy” in the root LICENSE; this branch corrects that inaccurate cross-reference and explicitly records the conflict without changing the package's license grant. Do not claim the entire repository or Unity package is uniformly open source or exclusively proprietary until qualified review resolves the rights boundary. Third-party components, bundled binaries, assets, and separately noticed files retain their own terms.
 
 Revenue is intended to come from integration, custom adapters, engineering/customization, maintenance/support, training, and consulting—not from restricting access to MIT-covered source.
 
@@ -27,18 +27,28 @@ These are distinct licensing signals. Do not assume the Unity package notice ove
 
 ## 3. Declared dependency inventory (not a complete SBOM)
 
-The current main-branch metadata declares these direct Python dependencies:
+The current repository metadata separates base dependencies from optional profiles and the MCP integration:
 
 | Scope | Declared packages |
 |---|---|
-| Runtime | `fastapi>=0.115,<1.0` |
-| Development | `pytest>=7.0`, `numpy>=1.24`, `scipy>=1.10`, `matplotlib>=3.7`, `httpx>=0.24` |
-| Optional semantic | `sentence-transformers>=2.6` |
-| Optional physics3d | `mujoco>=3.1` |
-| Optional head-to-head | `thespis-sdk==0.6.0` (Python >=3.12), `ghocentric-ghost-engine==1.12.0` |
-| Build | `hatchling>=1.18.0` |
+| Root Python base | No runtime dependencies in `pyproject.toml` (`dependencies = []`) |
+| Root web extra | `fastapi>=0.110`, `uvicorn[standard]>=0.27`, `httpx>=0.24` |
+| Root development extra | `pytest>=7.0`, `numpy>=1.24`, `scipy>=1.10`, `matplotlib>=3.7`, `httpx>=0.24` |
+| Root symbolic-benchmark extra | `numpy>=1.24,<2`, `scikit-learn>=1.3,<1.6`, `gplearn>=0.4.2` |
+| Root semantic / physics3d extras | `sentence-transformers>=2.6`; `mujoco>=3.1` |
+| Root head-to-head extra | `thespis-sdk==0.6.0` (Python >=3.12), `ghocentric-ghost-engine==1.12.0` |
+| Separate MCP package | `burhan>=2.0.0`, `mcp>=1.30.0,<2.0.0`, `uvicorn>=0.31.1`, `cryptography>=42.0` |
+| Build / test files | Root `hatchling>=1.18.0`; MCP package `hatchling>=1.25`; `requirements.txt` contains `fastapi>=0.115,<1.0`; `requirements-dev.txt` lists pytest, numpy, scipy, matplotlib and httpx |
 
-This is only a transcription of declared direct dependencies, not a resolved dependency graph, license scan, or SBOM. Transitive dependencies, platform-specific native components, and the licenses of optional packages still require automated resolution and review. The Unity package's `package.json` identifies Unity 2021.3 but does not itself provide a complete Unity dependency/license inventory.
+These are declared inputs, not a resolved dependency graph or license determination. The root package's base installation is distinct from optional extras, the requirements files, and the separately packaged MCP integration. Transitive dependencies, platform-specific native components, Unity/Godot engine dependencies, and licenses for each supported installation profile still require resolution and review.
+
+The repository contains `.github/workflows/commercial-sbom.yml`, which can generate SPDX JSON for the repository and Unity package on manual dispatch. Its presence does not prove a successful run or a reviewed SBOM; no successful run was verified in this pass.
+
+## 3A. File-level license-header findings
+
+A targeted repository code search identified eighteen source files whose headers expressly state Apache License 2.0: Godot addon and demo sources, plus two Unity demo scripts. The file list is recorded in the corrected root `NOTICE` on this remediation branch. The baseline tree did not contain a separate Apache-2.0 license text; `LICENSES/Apache-2.0.txt` has now been added on this branch to accompany those existing headers. This does not establish the legal identity or authority of the named licensor, the origin of every file, or any assignment of rights. It does not relicense other files.
+
+The Unity archive inventory `LICENSES/THIRD_PARTY.txt` is explicitly scoped to the generated Unity customer archive. It must not be treated as a repository-wide dependency or rights inventory.
 
 ## 4. Rights and provenance work still required
 
