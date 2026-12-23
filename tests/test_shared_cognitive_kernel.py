@@ -313,3 +313,17 @@ def test_periodic_full_audit_detects_mutation_of_non_tail_event():
     events[0]["payload"]["source_id"] = "rewritten-old-event"
     with pytest.raises(ValueError, match="integrity"):
         cycle.journal_observation("obs-3", {"value": 3}, source_id="sensor")
+
+
+def test_robot_uses_host_attested_evidence_but_never_authorizes_execution():
+    robot = UniversalEmbodiedAdapter("robot-host-attestation")
+    robot.observe(1, {"range_m": 1.4, "obstacle": "present"})
+    robot.evidence_kernel.record_evidence(
+        "host-verified-observation", "observation:1", "authenticated-host-sensor",
+        source_authenticated=True, content_verified=True,
+    )
+    robot.decide({"intent": "inspect"})
+    assessment = robot.latest_cognitive_assessment
+    assert assessment["epistemic_state"] == "SUPPORTED"
+    assert assessment["status"] == "advisory_ready"
+    assert assessment["execution_authorized"] is False
