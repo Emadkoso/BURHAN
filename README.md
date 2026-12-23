@@ -1,4 +1,4 @@
-# BURHAN — Evidence-Centered Cognitive Infrastructure
+# BURHAN — Evidence-Centered Cognitive Infrastructure (v2.0.0)
 
 **A model-independent cognitive architecture for applications that need persistent memory, structured beliefs, evidence-aware reasoning, inspectable decisions, and feedback-driven revision.**
 
