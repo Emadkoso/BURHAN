@@ -101,3 +101,8 @@ The root MIT license and nested proprietary package notice remain conflicting li
 
 Earlier audit records and workflow observations are historical. A CI success does not establish chain-of-title, dependency compliance, binary provenance, or legal clearance. Likewise, runner startup failures with no executed steps are not source-code test failures. Recheck the exact current workflow before making a fresh validation claim.
 
+## 10. Project owner and author declaration
+
+**Declared project owner and author:** Emad koso.
+
+The project owner identifies Emad koso as the author and owner of BURHAN project materials for which he claims ownership. The owner states that supporting authorship and ownership evidence can be provided when required. This records the owner's declaration; it is not an independent file-by-file chain-of-title verification and does not override third-party licenses, historical grants, or separate package terms.
