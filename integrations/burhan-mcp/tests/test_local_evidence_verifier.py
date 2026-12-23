@@ -31,11 +31,8 @@ def signed_case():
         "issued_at": "2026-12-23T10:00:00Z",
         "issuer_key_id": "local-test-key",
     }
-    to_sign = dict(manifest)
     manifest["signature"] = base64.b64encode(
-        private_key.sign(__import__("json").dumps(
-            to_sign, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-        ).encode("utf-8"))
+        private_key.sign(canonical_manifest_payload(manifest))
     ).decode("ascii")
     trusted = {"local-test-key": base64.b64encode(public_bytes).decode("ascii")}
     return manifest, evidence, trusted
