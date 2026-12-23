@@ -76,3 +76,9 @@ The Apache license text was absent from the baseline tree and has been added as 
 Do not transfer the Unity package, native binaries, or any bundle containing unresolved components as a cleared commercial deliverable. Keep existing license notices and Git history intact. No copyright ownership, assignment, relicensing, waiver, or retroactive withdrawal is asserted by this register.
 
 **This PR changes audit documentation and adds the text of a license already identified by source headers. It does not modify the core, binaries, historical commits, or `main`.**
+
+## 8. Project owner and author declaration
+
+**Declared project owner and author:** Emad koso.
+
+Emad koso declares that he is the author and owner of BURHAN project materials for which he claims ownership, and that supporting evidence can be provided when required for review. This is an owner declaration, not an independent verification of every file's chain of title. Existing third-party licenses, historical grants, and separately licensed components remain subject to their applicable terms.
