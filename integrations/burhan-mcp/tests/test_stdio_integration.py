@@ -64,6 +64,15 @@ async def test_stdio_lifecycle_and_restart(tmp_path):
             "burhan_compact_context", "burhan_audit",
         }
         assert expected.issubset(tools)
+        assert {
+            "burhan_kae_add_evidence", "burhan_kae_assess_claim",
+            "burhan_kae_verify_ledger",
+        }.issubset(tools)
+        # A remote model may submit evidence content, but it cannot invent
+        # derivation edges that alter source independence/provenance.
+        kae_properties = set(tools["burhan_kae_add_evidence"].inputSchema.get("properties", {}))
+        assert "derived_from" not in kae_properties
+        assert {"source_authenticated", "content_verified"}.isdisjoint(kae_properties)
 
         # Process identity, storage and write policy are host configuration,
         # never model-selectable tool arguments.
