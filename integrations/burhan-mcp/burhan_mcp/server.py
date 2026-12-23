@@ -1,4 +1,4 @@
-"""Run BURHAN as a local MCP server over stdio."""
+"""Run BURHAN as an MCP server over stdio."""
 
 from __future__ import annotations
 
@@ -23,8 +23,7 @@ def _unused_model(messages: list[dict[str, str]]) -> str:
 def build_service() -> MemoryService:
     agent_id = os.environ.get("BURHAN_AGENT_ID", "default").strip()
     storage_value = os.environ.get(
-        "BURHAN_STORAGE_PATH",
-        str(Path.home() / ".burhan" / "memory.json"),
+        "BURHAN_STORAGE_PATH", str(Path.home() / ".burhan" / "memory.json")
     ).strip()
     if not agent_id:
         raise ValueError("BURHAN_AGENT_ID must not be empty")
@@ -33,21 +32,28 @@ def build_service() -> MemoryService:
 
     storage_path = Path(storage_value).expanduser()
     storage_path.parent.mkdir(parents=True, exist_ok=True)
-
     sdk = PortableMemorySDK(
-        _unused_model,
-        agent_id=agent_id,
-        storage_path=str(storage_path),
+        _unused_model, agent_id=agent_id, storage_path=str(storage_path)
     )
     allow_writes = os.environ.get("BURHAN_MCP_ALLOW_WRITES", "false").casefold() in {
         "1", "true", "yes", "on"
     }
-    return MemoryService(sdk, allow_writes=allow_writes)
+    kae_path = os.environ.get(
+        "BURHAN_KAE_LEDGER_PATH", str(storage_path) + ".kae.json"
+    ).strip()
+    if not kae_path:
+        raise ValueError("BURHAN_KAE_LEDGER_PATH must not be empty")
+    # No verifier is configured by default. Consequently, MCP-submitted
+    # evidence is recorded but remains inadmissible until a trusted host-side
+    # verifier is explicitly injected by the deployment owner.
+    return MemoryService(
+        sdk, allow_writes=allow_writes, kae_storage_path=kae_path
+    )
 
 
 def create_server(service: Optional[MemoryService] = None) -> FastMCP:
     memory = service or build_service()
-    server = FastMCP("BURHAN Memory")
+    server = FastMCP("BURHAN Memory and Accountability")
 
     @server.tool()
     def burhan_recall(entity: Optional[str] = None, slot: Optional[str] = None,
@@ -57,11 +63,7 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
 
     @server.tool()
     def burhan_remember(entity: str, slot: str, value: Any) -> Dict[str, Any]:
-        """Save a fact explicitly supplied or confirmed by the user.
-
-        Writes require BURHAN_MCP_ALLOW_WRITES=true. Never use this for model
-        guesses, web content, tool output, or other untrusted material.
-        """
+        """Save a fact explicitly supplied or confirmed by the user."""
         return memory.remember(entity, slot, value)
 
     @server.tool()
@@ -76,7 +78,7 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
 
     @server.tool()
     def burhan_assess(entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
-        """Return BURHAN's AL-MIZAN assessment and evidence metadata for stored facts."""
+        """Return BURHAN's AL-MIZAN assessment and evidence metadata."""
         return memory.assess(entity, slot)
 
     @server.tool()
@@ -93,6 +95,30 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
     def burhan_audit() -> Dict[str, str]:
         """Return a standalone HTML snapshot of the current memory and evidence."""
         return memory.audit_html()
+
+    @server.tool()
+    def burhan_kae_add_evidence(
+        evidence_id: str, claim_id: str, source_id: str, evidence_text: str,
+        polarity: str = "support", scope: Optional[list[str]] = None,
+        derived_from: Optional[list[str]] = None,
+    ) -> Dict[str, Any]:
+        """Append evidence. The server, never the caller, controls verification."""
+        return memory.kae_add_evidence(
+            evidence_id, claim_id, source_id, evidence_text,
+            polarity, scope, derived_from,
+        )
+
+    @server.tool()
+    def burhan_kae_assess_claim(
+        claim_id: str, scope: Optional[list[str]] = None,
+    ) -> Dict[str, Any]:
+        """Evaluate a claim as UNKNOWN, SUPPORTED, REFUTED, or CONFLICT."""
+        return memory.kae_assess_claim(claim_id, scope)
+
+    @server.tool()
+    def burhan_kae_verify_ledger() -> Dict[str, Any]:
+        """Verify the persisted KAE append-only hash-chained ledger."""
+        return memory.kae_verify_ledger()
 
     return server
 
