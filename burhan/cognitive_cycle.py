@@ -64,7 +64,7 @@ class CognitiveCycleCoordinator:
     def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
         state = self._state()
         if not self.verify_cycle_journal():
-            raise ValueError("refusing to append to a corrupt cognitive cycle journal")
+            raise ValueError("cognitive cycle journal integrity check failed; refusing append")
         events = state["events"]
         previous_hash = events[-1]["event_hash"] if events else state["anchor_hash"]
         record = {
