@@ -44,6 +44,10 @@ These are declared inputs, not a resolved dependency graph or license determinat
 
 The repository contains `.github/workflows/commercial-sbom.yml`, which can generate SPDX JSON for the repository and Unity package on manual dispatch. Its presence does not prove a successful run or a reviewed SBOM; no successful run was verified in this pass.
 
+## 3B. Unity customer archive notice correction
+
+The Unity customer archive includes the SentienceDemo project, including two scripts with explicit Apache-2.0 headers. The archive assembly workflow now copies `LICENSES/Apache-2.0.txt` into `LICENSE/Apache-2.0.txt`, and `LICENSES/THIRD_PARTY.txt` lists those two example scripts and the included license text. This corrects a concrete notice-packaging gap in the previous archive workflow. The correction has not yet been verified against a freshly generated customer ZIP and its final manifest; do not treat the archive as released or cleared solely because the workflow source changed.
+
 ## 3A. File-level license-header findings
 
 A targeted repository code search identified eighteen source files whose headers expressly state Apache License 2.0: Godot addon and demo sources, plus two Unity demo scripts. The file list is recorded in the corrected root `NOTICE` on this remediation branch. The baseline tree did not contain a separate Apache-2.0 license text; `LICENSES/Apache-2.0.txt` has now been added on this branch to accompany those existing headers. This does not establish the legal identity or authority of the named licensor, the origin of every file, or any assignment of rights. It does not relicense other files.
