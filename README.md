@@ -92,6 +92,17 @@ Requires Python 3.9+. Install the current source directly from GitHub:
 python -m pip install "git+https://github.com/Emadkoso/BURHAN.git@main"
 ```
 
+## Standalone core distributions
+
+The repository includes a platform-specific standalone bundle workflow for
+Linux x86_64 and Windows x86_64. Each bundle combines the pure-Python wheel
+with the matching C++17 native NPC library and an installer that verifies
+native loading and the dependency-free quickstart.
+
+See [Standalone Core Bundles](release/standalone/README.md). The workflow
+produces downloadable CI artifacts; this does not mean a GitHub Release or
+commercially cleared customer package has been published. macOS is not included.
+
 ## Run the quickstart
 
 ```bash
