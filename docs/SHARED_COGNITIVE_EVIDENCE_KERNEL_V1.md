@@ -39,8 +39,8 @@ anchor sequence/hash when old events are compacted. Appends and restores verify
 the retained chain and reject tampered state. This detects local mutation but
 is not a signed external checkpoint.
 
-KAE's append-only event-chain JSON is stored in TII
-`working_memory["cognitive_evidence_kernel_v1"]`. The cycle event journal and
+KAE's append-only event-chain JSON is stored per domain/instance in
+`working_memory["cognitive_evidence_kernel_v1"][<domain>:<instance>]`. The cycle event journal and
 supported-memory projection are stored in
 `working_memory["cognitive_cycle_v1"]`. Both therefore travel with a TII
 snapshot/save and are restored by the coordinator after a TII reload.
