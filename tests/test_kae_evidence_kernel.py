@@ -285,3 +285,64 @@ def test_independence_is_claimed_only_in_a_shared_supported_scope():
     assert kernel.has_independent_supports("claim")
     assert kernel.has_independent_supports("claim", scope={"lab"})
     assert not kernel.has_independent_supports("claim", scope={"world"})
+
+
+
+def test_verified_issuer_independence_counts_entities_not_keys_or_sources():
+    kernel = KnowledgeAccountabilityKernel()
+    for evidence_id, source_id, entity_id in (
+        ("e1", "source-1", "org-A"),
+        ("e2", "source-2", "org-A"),
+        ("e3", "source-3", "org-B"),
+    ):
+        ev(
+            kernel, evidence_id, "entity-claim", source_id,
+            issuer_key_id=f"key-{evidence_id}",
+            issuer_entity_id=entity_id,
+            issuer_entity_verified=True,
+            assumption_roots={f"assumption-{evidence_id}"},
+        )
+    assurance = kernel.assess_assurance("entity-claim")
+    assert assurance["signer_independence"] is True
+    assert assurance["assurance_status"] == "VERIFIED"
+
+
+def test_same_verified_issuer_entity_is_not_independent_despite_distinct_keys():
+    kernel = KnowledgeAccountabilityKernel()
+    ev(kernel, "e1", "same-org", "source-1", issuer_key_id="key-1",
+       issuer_entity_id="org-A", issuer_entity_verified=True, assumption_roots={"root-1"})
+    ev(kernel, "e2", "same-org", "source-2", issuer_key_id="key-2",
+       issuer_entity_id="org-A", issuer_entity_verified=True, assumption_roots={"root-2"})
+    assurance = kernel.assess_assurance("same-org")
+    assert assurance["signer_independence"] is False
+    assert assurance["assurance_status"] == "UNKNOWN"
+
+
+def test_direct_kernel_evidence_without_verified_entity_identity_stays_unknown():
+    kernel = KnowledgeAccountabilityKernel()
+    ev(kernel, "e1", "direct-api", "source-1", issuer_key_id="key-1", assumption_roots={"root-1"})
+    ev(kernel, "e2", "direct-api", "source-2", issuer_key_id="key-2", assumption_roots={"root-2"})
+    assurance = kernel.assess_assurance("direct-api")
+    assert assurance["signer_independence"] is None
+    assert assurance["assurance_status"] == "UNKNOWN"
+
+
+def test_legacy_ledger_events_without_issuer_entity_fields_replay_as_unverified():
+    from hashlib import sha256
+
+    kernel = KnowledgeAccountabilityKernel()
+    ev(kernel, "legacy-e", "legacy-claim", "legacy-source", issuer_key_id="legacy-key")
+    data = json.loads(kernel.to_json())
+    payload = json.loads(data[0]["payload_json"])
+    payload.pop("issuer_entity_id", None)
+    payload.pop("issuer_entity_verified", None)
+    payload_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    previous = "0" * 64
+    event_hash = sha256(f"1\nevidence_added\n{payload_json}\n{previous}".encode()).hexdigest()
+    data[0]["payload_json"] = payload_json
+    data[0]["event_hash"] = event_hash
+    restored = KnowledgeAccountabilityKernel.from_json(json.dumps(data))
+    assert restored.verify_ledger()
+    item = restored.evidence["legacy-e"]
+    assert item.issuer_entity_id is None
+    assert item.issuer_entity_verified is False
