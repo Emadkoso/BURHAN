@@ -148,3 +148,29 @@ The commercial SBOM workflow was enabled for relevant pull requests and complete
 **Interpretation:** SPDX generation and JSON validation succeeded, but these outputs are not a resolved dependency/license inventory and do not clear any package for commercial distribution. They expose unresolved package and file licensing fields. Python optional dependency profiles, the separate MCP integration, Unity modules, native components, assets, and vendored runtime still require an installation-profile-aware inventory and manual review. Do not report SBOM/license clearance as complete.
 
 The Windows compiler-capture correction is now in the workflow on the current PR head, but its fresh native build/provenance run is still pending. Full file-level origin review, historical recipient review, Unity Editor/PlayMode and Windows Player acceptance, macOS support, and qualified legal review remain open.
+
+
+## 15. Fresh Windows compiler provenance and final Unity archive — workflow run 51409599446
+
+The corrected native workflow completed successfully on 2026-12-23 for both Linux and Windows x86_64, then assembled the Unity package and customer archive. The PR workflow run used source commit `2d7f4b40b9ce4980cf137a8c8f36caf978464f59` (the GitHub pull-request merge-test commit recorded in both provenance artifacts).
+
+**Linux native artifact**
+- SHA-256: `d8df79c892efd1b86403a305cec76e3c7ee1147132b47a9916d794434c9d13db`; compiler GCC 11.4.0; CMake 3.31.6.
+- C ABI consumer test: 1/1 passed; Python ctypes/native-core tests: 8/8 passed; Linux exported-symbol validation passed.
+- ELF build ID: `92447e60c7fee4f9c80dc730255ed8900510b472`.
+
+**Windows native artifact**
+- SHA-256: `50dee4a766274b1de1044a8a7b9cd73cebb4a5b325cc556b529f7f7296408806`; size 192,000 bytes.
+- Compiler: MSVC 19.44.35230.0; CMake 3.31.6; generator Visual Studio 17 2022.
+- The compiler version output was captured from the generated `CMakeCXXCompiler.cmake` metadata. The `cl.exe /Bv` invocation returns exit code 2 when called without a source file, but its output contains the complete MSVC version banner and component versions; the workflow validates that banner and records the exit code rather than treating it as missing metadata.
+- C ABI consumer test: 1/1 passed; Python ctypes/native-core tests: 8/8 passed.
+- The Windows DLL's SHA-256 exactly matches the SHA-256 recorded in its provenance artifact.
+
+**Unity customer archive**
+- Outer artifact SHA-256: `c3799a25b75e1eae3c2011e2d3a77a766c4d5edb73ddb4b001182699ee25be4e`.
+- Nested customer ZIP SHA-256: `9397da92f5f4165f8518f1509e441e193e8f596d6570256bf7edef42354bf764`.
+- `FILE_MANIFEST.txt`: 103 lines; `SHA256SUMS.txt`: 101 entries; independent verification after normalizing the archive's `./` path prefixes found zero checksum failures.
+- The archive includes `README_QUICKSTART.txt`, `LICENSE.txt`, `LICENSE/THIRD_PARTY.txt`, and `LICENSE/Apache-2.0.txt`.
+- The Linux library inside the archive matches the Linux provenance SHA-256 above; the Windows DLL inside the archive matches the Windows provenance SHA-256 above.
+
+**Scope limitation:** this verifies the CI-built binaries, provenance records, and packaged file checksums. It does not establish reproducible builds, Unity Editor/PlayMode acceptance, a Windows Player acceptance run, macOS support, a resolved license SBOM, complete file-level origin clearance, historical recipient clearance, or qualified legal clearance. The archive README explicitly states the unperformed Unity tests and unsupported macOS target. Commercial/legal readiness therefore remains AMBER/blocked.
