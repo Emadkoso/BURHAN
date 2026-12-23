@@ -33,7 +33,7 @@ The runner creates KAE ledgers at configurable event counts and reports:
 - restored event count;
 - post-restore ledger integrity.
 
-Default sizes are 10, 50, 100, and 250 events. Timing is diagnostic only:
+Default sizes are 10, 50, 100, 250, 500, and 1,000 events. The 250-event baseline in the initial CI run showed append time rising from 0.063 ms/event at 10 events to 0.991 ms/event at 250 events. This is an early signal of superlinear append cost, consistent with rebuilding indexes over the full event history on each append; it is a profiling observation, not a formal complexity proof. The next optimization must preserve event validation, replay parity, and fail-closed semantics. Timing is diagnostic only:
 there are no machine-dependent latency thresholds and no claims about production
 throughput. The current KAE append path rebuilds in-memory indexes, so this probe
 is intended to expose scaling behavior before any optimization is proposed.
