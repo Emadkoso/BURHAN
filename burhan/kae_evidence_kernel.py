@@ -135,6 +135,7 @@ class KnowledgeAccountabilityKernel:
         self._attacks: Dict[str, Tuple[str, str]] = {}
         self._withdrawn_attacks: Set[str] = set()
         self._invalidated_assumption_roots: Set[str] = set()
+        self._evaluation_cache: Optional[EvaluationResult] = None
 
     @staticmethod
     def evidence_argument_id(evidence_id: str) -> str:
@@ -175,6 +176,7 @@ class KnowledgeAccountabilityKernel:
         event = LedgerEvent(sequence, kind, payload_json, previous, event_hash)
         self._apply_event_to_indexes(event)
         self._events.append(event)
+        self._evaluation_cache = None
 
     def _apply_event_to_indexes(self, event: LedgerEvent) -> None:
         """Validate and apply one event against the current materialized indexes."""
@@ -287,6 +289,7 @@ class KnowledgeAccountabilityKernel:
 
     def _rebuild_indexes(self) -> None:
         """Rebuild indexes by replaying the complete ledger (restore/audit path)."""
+        self._evaluation_cache = None
         self._evidence = {}
         self._justifications = {}
         self._revoked_evidence = set()
@@ -651,8 +654,25 @@ class KnowledgeAccountabilityKernel:
         minimal = {term for term in unique if not any(other < term for other in unique)}
         return tuple(sorted(minimal, key=lambda x: (len(x), tuple(sorted(x)))))
 
+    @staticmethod
+    def _copy_evaluation_result(result: EvaluationResult) -> EvaluationResult:
+        """Return defensive mapping copies so callers cannot mutate the cache."""
+        return EvaluationResult(
+            states=dict(result.states),
+            accepted_justifications=result.accepted_justifications,
+            support_provenance=dict(result.support_provenance),
+            refutation_provenance=dict(result.refutation_provenance),
+            support_paths=dict(result.support_paths),
+            refutation_paths=dict(result.refutation_paths),
+            active_evidence=result.active_evidence,
+            active_attacks=result.active_attacks,
+            rounds=result.rounds,
+        )
+
     def evaluate(self) -> EvaluationResult:
-        """Recompute every claim from the immutable event history."""
+        """Return the cached ledger evaluation, recomputing only after a write."""
+        if self._evaluation_cache is not None:
+            return self._copy_evaluation_result(self._evaluation_cache)
         active_evidence: Dict[str, Evidence] = {}
         roots_cache: Dict[str, FrozenSet[str]] = {}
         visiting: Set[str] = set()
@@ -799,7 +819,7 @@ class KnowledgeAccountabilityKernel:
             claim: tuple(sorted(paths, key=lambda path: (tuple(sorted(path.root_sources)), tuple(sorted(path.scope)))))
             for (claim, polarity), paths in proof_paths.items() if polarity is Polarity.REFUTE
         }
-        return EvaluationResult(
+        result = EvaluationResult(
             states=states,
             accepted_justifications=frozenset(accepted_justifications),
             support_provenance=support_terms,
@@ -810,6 +830,8 @@ class KnowledgeAccountabilityKernel:
             active_attacks=frozenset(active_attacks),
             rounds=rounds,
         )
+        self._evaluation_cache = result
+        return self._copy_evaluation_result(result)
 
     def state(self, claim_id: str, *, scope: Optional[Iterable[str]] = None) -> EpistemicState:
         """Return aggregate state, or state restricted to a requested scope.
