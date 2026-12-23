@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add an offline independent-verification harness for KAE fail-closed states, conflict preservation, revocation, scope isolation, derived-evidence invalidation, serialization/restore parity, and ledger scalability profiling. CI retains the JSON report as an artifact; no model, network, credential, or paid API calls are made.
+
 - Complete the shared Agent/NPC/robot cognition-cycle bridge: add one TII-backed coordinator for observation journaling, KAE verification, advisory decision assessment, feedback, and supported-only memory projection. Persist KAE hash-chain events inside TII snapshots; automatically journal Agent Brain turns and embodied Observe/Decide/Feedback; preserve NPC evidence and memory across episode resets. Keep model outputs unverified by default and all execution authority host-owned. Add snapshot round-trip, reset-retention, conflict, and cross-runtime lifecycle tests.
 
 - Add a shared, instance-isolated KAE evidence service to UniversalAgentBrain, NPCBrain, and the robot-domain embodied adapter. Preserve UNKNOWN-by-default verification, four-valued conflict states, provenance, revocation, and ledger-integrity checks; keep model/tool authorization and robot execution host-owned. Add cross-runtime conformance tests.
