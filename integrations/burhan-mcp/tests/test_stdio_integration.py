@@ -274,3 +274,70 @@ async def test_stdio_signed_evidence_flows_into_kae_and_survives_restart(tmp_pat
         assert after_data["ledger_valid"] is True
     finally:
         await _close(context, session_context)
+
+
+@pytest.mark.asyncio
+async def test_stdio_manifest_v3_uses_host_trust_store_and_persists_entity_identity(tmp_path):
+    import base64
+    from hashlib import sha256
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from burhan_mcp.local_evidence_verifier import canonical_manifest_payload
+
+    isolated = tmp_path / "isolated"
+    isolated.mkdir(parents=True, exist_ok=True)
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    evidence = "The v3 integration record is signed by org-A."
+    manifest = {
+        "schema_version": 3, "manifest_id": "stdio-v3-evidence",
+        "claim_id": "stdio-v3-claim", "source_id": "stdio-v3-source",
+        "polarity": "support", "scope": ["test:stdio", "project:BURHAN"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z", "issuer_key_id": "stdio-key-A",
+        "issuer_entity_id": "org-A", "assumption_roots": ["assumption-v3-A"],
+    }
+    manifest["signature"] = base64.b64encode(private_key.sign(canonical_manifest_payload(manifest))).decode("ascii")
+    (isolated / "trusted-keys.json").write_text(json.dumps({
+        "schema_version": 2,
+        "issuers": {"org-A": {"status": "active"}},
+        "keys": {"stdio-key-A": {
+            "public_key": base64.b64encode(public_key).decode("ascii"),
+            "issuer_entity_id": "org-A", "allowed_source_ids": ["stdio-v3-source"],
+            "status": "active",
+        }},
+    }), encoding="utf-8")
+
+    context, session_context, session = await _connect(tmp_path, allow_writes=True)
+    try:
+        added = await session.call_tool("burhan_kae_add_signed_evidence", {
+            "manifest": manifest, "evidence_text": evidence,
+        })
+        added_data = _structured(added)
+        assert not added.isError, added_data
+        assert added_data["recorded"] is True
+        assert added_data["issuer_entity_id"] == "org-A"
+        assessed = await session.call_tool("burhan_kae_assess_claim", {
+            "claim_id": "stdio-v3-claim", "scope": ["test:stdio", "project:BURHAN"],
+        })
+        assessed_data = _structured(assessed)
+        assert assessed_data["evidence"][0]["issuer_entity_id"] == "org-A"
+        assert assessed_data["evidence"][0]["issuer_entity_verified"] is True
+    finally:
+        await _close(context, session_context)
+
+    context, session_context, session = await _connect(tmp_path, allow_writes=True)
+    try:
+        replayed = await session.call_tool("burhan_kae_assess_claim", {
+            "claim_id": "stdio-v3-claim", "scope": ["test:stdio", "project:BURHAN"],
+        })
+        replayed_data = _structured(replayed)
+        assert replayed_data["ledger_valid"] is True
+        assert replayed_data["evidence"][0]["issuer_entity_id"] == "org-A"
+        assert replayed_data["evidence"][0]["issuer_entity_verified"] is True
+    finally:
+        await _close(context, session_context)

@@ -191,3 +191,35 @@ def test_manifest_v3_rejects_revoked_issuer_or_key(signed_case, tmp_path):
         }},
     }), encoding="utf-8")
     assert verify_signed_manifest(manifest, evidence, load_trusted_public_keys(path)).reason == "issuer_or_key_revoked"
+
+
+def test_manifest_v3_rejects_key_revocation_and_unauthorized_source(signed_case, tmp_path):
+    from burhan_mcp.local_evidence_verifier import load_trusted_public_keys
+
+    _, evidence, _ = signed_case
+    private_key = Ed25519PrivateKey.generate()
+    public_bytes = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    manifest = {
+        "schema_version": 3, "manifest_id": "key-revocation-v3", "claim_id": "claim-key-revoked",
+        "source_id": "source-A", "polarity": "support", "scope": ["project:BURHAN"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z", "issuer_key_id": "key-A",
+        "issuer_entity_id": "org-A", "assumption_roots": ["root-A"],
+    }
+    manifest["signature"] = base64.b64encode(private_key.sign(canonical_manifest_payload(manifest))).decode("ascii")
+    def write_store(name, *, key_status="active", sources=None):
+        path = tmp_path / name
+        path.write_text(json.dumps({
+            "schema_version": 2, "issuers": {"org-A": {"status": "active"}},
+            "keys": {"key-A": {
+                "public_key": base64.b64encode(public_bytes).decode("ascii"),
+                "issuer_entity_id": "org-A", "allowed_source_ids": sources or ["source-A"],
+                "status": key_status,
+            }},
+        }), encoding="utf-8")
+        return load_trusted_public_keys(path)
+    assert verify_signed_manifest(manifest, evidence, write_store("revoked-key.json", key_status="revoked")).reason == "issuer_or_key_revoked"
+    assert verify_signed_manifest(manifest, evidence, write_store("wrong-source.json", sources=["source-B"])).reason == "source_not_authorized"

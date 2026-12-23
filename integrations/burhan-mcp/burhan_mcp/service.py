@@ -222,6 +222,7 @@ class MemoryService:
                 "claim_id": verification.claim_id,
                 "source_id": verification.source_id,
                 "issuer_key_id": verification.issuer_key_id,
+                "issuer_entity_id": verification.issuer_entity_id,
                 "schema_version": verification.schema_version,
                 "assumption_roots": list(verification.assumption_roots) if verification.assumption_roots is not None else None,
                 "assurance": self.kae.assess_assurance(verification.claim_id, scope=verification.scope),
@@ -261,8 +262,6 @@ class MemoryService:
                     "derived_from": list(item.derived_from),
                     "assumption_roots": sorted(item.assumption_roots) if item.assumption_roots is not None else None,
                     "issuer_key_id": item.issuer_key_id,
-                    "issuer_entity_id": item.issuer_entity_id,
-                    "issuer_entity_verified": item.issuer_entity_verified,
                     "issuer_entity_id": item.issuer_entity_id,
                     "issuer_entity_verified": item.issuer_entity_verified,
                 }
