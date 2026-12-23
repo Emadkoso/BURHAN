@@ -49,7 +49,7 @@ NPCBrain automatically journals each sanitized world observation and selected
 command, then records the previous command's outcome from the next host
 observation. These are explicitly unverified journal events, not authenticated
 world facts; the existing deterministic NPC safety/planning logic remains in
-control. NPCBrain preserves these keys across episode resets. The embodied
+control. NPCBrain preserves its namespaced cycle key and KAE ledger across episode resets. The embodied
 adapter accepts an optional host-supplied TII instance and stable instance ID,
 so the host can persist/reload the robot's KAE and cycle state through TII
 snapshots. The adapter still does not restore live actuator/decision state.
