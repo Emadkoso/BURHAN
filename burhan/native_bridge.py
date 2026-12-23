@@ -147,8 +147,15 @@ class SentienceBrainStats(ctypes.Structure):
 
 
 def _find_library() -> Optional[Path]:
-    root = Path(__file__).resolve().parent.parent
+    package_dir = Path(__file__).resolve().parent
+    root = package_dir.parent
     candidates = [
+        # Installed standalone bundles place the matching platform library
+        # beside this module under burhan/_native/.
+        package_dir / "_native" / "libsentience_core.so",
+        package_dir / "_native" / "libsentience_core.dylib",
+        package_dir / "_native" / "sentience_core.dll",
+        # Source-checkout development build locations.
         root / "burhan" / "core" / "native" / "build" / "libsentience_core.so",
         root / "burhan" / "core" / "native" / "build" / "libsentience_core.dylib",
         root / "burhan" / "core" / "native" / "build" / "sentience_core.dll",
