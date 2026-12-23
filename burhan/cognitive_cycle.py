@@ -217,14 +217,32 @@ class CognitiveCycleCoordinator:
         }
 
     def verify(self, claim_id: str) -> dict:
+        """Return the epistemic state and provenance for both polarities.
+
+        The flat provenance list includes distinct support and refutation
+        paths. Polarity-specific fields preserve which side each path supports.
+        """
         state = self.evidence_kernel.state(claim_id)
+        support_paths = [
+            sorted(path) for path in self.evidence_kernel.provenance(
+                claim_id, polarity=Polarity.SUPPORT
+            )
+        ]
+        refutation_paths = [
+            sorted(path) for path in self.evidence_kernel.provenance(
+                claim_id, polarity=Polarity.REFUTE
+            )
+        ]
+        combined_paths = sorted(
+            {tuple(path) for path in support_paths + refutation_paths}
+        )
         result = {
             "claim_id": claim_id,
             "state": state.value,
             "admissible": state is EpistemicState.SUPPORTED,
-            "provenance": [
-                sorted(path) for path in self.evidence_kernel.provenance(claim_id)
-            ],
+            "provenance": [list(path) for path in combined_paths],
+            "support_provenance": support_paths,
+            "refutation_provenance": refutation_paths,
         }
         self._append("verification", result)
         return result
