@@ -55,11 +55,12 @@ class ManifestVerification:
         }
 
 
-def _validate_manifest_shape(manifest: Mapping[str, Any]) -> None:
+def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: bool) -> None:
     if not isinstance(manifest, Mapping):
         raise ManifestVerificationError("manifest must be a JSON object")
     keys = set(manifest)
-    missing = (_REQUIRED_FIELDS | {"signature"}) - keys
+    required = _REQUIRED_FIELDS | ({"signature"} if require_signature else set())
+    missing = required - keys
     unknown = keys - _ALLOWED_FIELDS
     if missing:
         raise ManifestVerificationError("manifest is missing required fields")
@@ -67,10 +68,15 @@ def _validate_manifest_shape(manifest: Mapping[str, Any]) -> None:
         raise ManifestVerificationError("manifest contains unsupported fields")
     if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1:
         raise ManifestVerificationError("unsupported manifest schema_version")
-    for name in ("manifest_id", "claim_id", "source_id", "issued_at", "issuer_key_id", "signature"):
+    for name in ("manifest_id", "claim_id", "source_id", "issued_at", "issuer_key_id"):
         if not isinstance(manifest.get(name), str) or not manifest[name].strip():
             raise ManifestVerificationError(f"{name} must be a non-empty string")
-    if manifest.get("polarity") not in {"support", "refute"}:
+    if require_signature and (
+        not isinstance(manifest.get("signature"), str) or not manifest["signature"].strip()
+    ):
+        raise ManifestVerificationError("signature must be a non-empty string")
+    polarity = manifest.get("polarity")
+    if not isinstance(polarity, str) or polarity not in {"support", "refute"}:
         raise ManifestVerificationError("polarity must be 'support' or 'refute'")
     scope = manifest.get("scope")
     if (
@@ -85,8 +91,8 @@ def _validate_manifest_shape(manifest: Mapping[str, Any]) -> None:
 
 
 def canonical_manifest_payload(manifest: Mapping[str, Any]) -> bytes:
-    """Return the exact canonical bytes covered by the Ed25519 signature."""
-    _validate_manifest_shape(manifest)
+    """Return canonical UTF-8 bytes to be signed; signature may be omitted."""
+    _validate_manifest_shape(manifest, require_signature=False)
     payload = {key: manifest[key] for key in _REQUIRED_FIELDS}
     return json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
@@ -118,13 +124,15 @@ def verify_signed_manifest(
     The manifest cannot add or replace trusted keys. Any failure returns a
     negative result; callers must not pass its metadata to KAE as authenticated.
     """
-    _validate_manifest_shape(manifest)
+    _validate_manifest_shape(manifest, require_signature=True)
     if isinstance(evidence, str):
         evidence_bytes = evidence.encode("utf-8")
     elif isinstance(evidence, bytes):
         evidence_bytes = evidence
     else:
         raise ManifestVerificationError("evidence must be text or bytes")
+    if not isinstance(trusted_public_keys, Mapping):
+        raise ManifestVerificationError("trusted_public_keys must be host configuration")
 
     key_id = manifest["issuer_key_id"]
     common = {
