@@ -156,6 +156,37 @@ class MemoryService:
             manifest, evidence_text, self.trusted_public_keys,
         )
         with self._kae_lock:
+            if not verification.valid:
+                # Rejected submissions must not reserve a caller-chosen evidence ID.
+                # Otherwise an untrusted request could poison the ID before the
+                # legitimate signed evidence arrives.
+                return {
+                    "status": "rejected",
+                    "recorded": False,
+                    "evidence_id": verification.manifest_id,
+                    "claim_id": verification.claim_id,
+                    "source_id": verification.source_id,
+                    "issuer_key_id": verification.issuer_key_id,
+                    "polarity": verification.polarity,
+                    "evidence_sha256": verification.evidence_sha256,
+                    "signature_valid": verification.source_authenticated,
+                    "source_authenticated": verification.source_authenticated,
+                    "content_verified": verification.content_verified,
+                    "verification_reason": verification.reason,
+                    "claim_state": self.kae.state(
+                        verification.claim_id, scope=verification.scope
+                    ).value,
+                    "admissible_evidence": False,
+                    "raw_evidence_persisted": False,
+                    "trust_note": (
+                        "Rejected evidence is not appended to KAE and cannot reserve "
+                        "an evidence ID. A signature does not establish claim truth."
+                    ),
+                }
+            if self.kae_storage_path is None:
+                raise RuntimeError(
+                    "KAE persistence must be configured before signed evidence admission"
+                )
             before = self.kae.to_json()
             try:
                 self.kae.add_evidence(
@@ -176,6 +207,7 @@ class MemoryService:
             state = self.kae.state(verification.claim_id, scope=verification.scope)
             return {
                 "status": "recorded",
+                "recorded": True,
                 "evidence_id": verification.manifest_id,
                 "claim_id": verification.claim_id,
                 "source_id": verification.source_id,
@@ -205,7 +237,7 @@ class MemoryService:
             result = self.kae.evaluate()
             state = self.kae.state(claim_id, scope=scope)
             evidence = [
-            {
+                {
                 "evidence_id": item.evidence_id,
                 "source_id": item.source_id,
                 "polarity": item.polarity.value,
@@ -214,7 +246,7 @@ class MemoryService:
                 "active": item.evidence_id in result.active_evidence,
                 "scope": sorted(item.scope),
                 "derived_from": list(item.derived_from),
-            }
+                }
                 for item in self.kae.evidence.values() if item.claim_id == claim_id
             ]
             return {
