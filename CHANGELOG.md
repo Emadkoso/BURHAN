@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add a shared, instance-isolated KAE evidence service to UniversalAgentBrain, NPCBrain, and the robot-domain embodied adapter. Preserve UNKNOWN-by-default verification, four-valued conflict states, provenance, revocation, and ledger-integrity checks; keep model/tool authorization and robot execution host-owned. Add cross-runtime conformance tests.
+
 - Add a reproducible three-minute MCP/KAE challenge covering untrusted-input non-promotion, rejection of client-supplied trust metadata, and Ed25519-signed opposing evidence producing an explicit CONFLICT state. Add first-wave Show HN and social-post drafts, engineer outreach copy, a factual screen-recording plan, 30-day validation targets, and explicit multi-tenant launch gates. Documentation only; no public multi-user service is claimed.
 
 - Restore the authenticated Streamable HTTP transport for the BURHAN MCP adapter, expose a health endpoint for hosting-platform checks, declare the HTTP runtime dependencies and CLI entrypoint, and add focused HTTP authentication/health tests.
