@@ -120,13 +120,15 @@ def test_multiple_keys_bound_to_the_same_verified_entity_are_not_independent():
         signer="key-1", issuer_entity_id="org-A", issuer_entity_verified=True,
     )
     add(
-        kernel, "e2", "claim", "source-2", {"assumption-B"},
+        kernel, "e2", "claim", "source-2", {"assumption-A"},
         signer="key-2", issuer_entity_id="org-A", issuer_entity_verified=True,
     )
 
     assurance = kernel.assess_assurance("claim", scope={"project:BURHAN"})
     assert assurance["signer_independence"] is False
     assert assurance["evidence_independence"] is True
+    assert assurance["assumption_independence"] == "SHARED_ASSUMPTION"
+    # Shared assumptions cannot compensate for a known single issuer.
     assert assurance["assurance_status"] == "UNKNOWN"
 
 
