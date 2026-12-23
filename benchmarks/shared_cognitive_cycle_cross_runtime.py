@@ -8,7 +8,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import statistics
 import time
 from pathlib import Path
 from typing import Any, Dict, List
@@ -39,6 +38,14 @@ def _latest_decision_record(cycle: Any) -> Dict[str, Any]:
 def _memory_size(runtime: Any, domain: str) -> int:
     memory = runtime.memory if domain in ("agent", "robot") else runtime.tii
     return len(json.dumps(memory.to_dict(), sort_keys=True, separators=(",", ":")).encode("utf-8"))
+
+
+def _median(values: List[float]) -> float:
+    ordered = sorted(values)
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) / 2.0
 
 
 def _percentile95(values: List[float]) -> float:
@@ -162,7 +169,7 @@ def run_suite(repeats: int = 30) -> Dict[str, Any]:
             "cycles": repeats,
             "native_decisions_with_feedback": len(set(native_decision_ids) & feedback_ids),
             "latency_ms": {
-                "median": round(statistics.median(latencies_ms), 4),
+                "median": round(_median(latencies_ms), 4),
                 "p95": round(_percentile95(latencies_ms), 4),
                 "min": round(min(latencies_ms), 4),
                 "max": round(max(latencies_ms), 4),
