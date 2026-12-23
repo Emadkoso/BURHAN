@@ -6,6 +6,7 @@ from burhan import (
 )
 from burhan.kae_evidence_kernel import EpistemicState, Polarity
 from burhan.tii import TIIEngine
+from burhan.types import WorldObservation
 
 
 def _runtime_instances():
@@ -170,3 +171,95 @@ def test_agent_run_automatically_journals_turn_without_promoting_model_output():
     assert kinds == ["observation_received", "decision", "feedback"]
     assert agent.evidence_kernel.audit_summary()["event_count"] == 0
     assert agent.cognitive_cycle.audit()["cycle_event_count"] == 3
+
+
+def test_cycle_hash_chain_detects_mutation_and_refuses_future_append():
+    memory = TIIEngine(ticks_per_game_day=86400)
+    cycle = CognitiveCycleCoordinator(memory, "agent", "tamper-test")
+    cycle.journal_observation("obs-1", {"value": 1}, source_id="sensor")
+    assert cycle.verify_cycle_journal()
+    memory.working_memory[cycle.STORAGE_KEY]["events"][0]["payload"]["source_id"] = "forged"
+    assert not cycle.verify_cycle_journal()
+    with pytest.raises(ValueError, match="integrity"):
+        cycle.journal_observation("obs-2", {"value": 2}, source_id="sensor")
+    with pytest.raises(ValueError, match="integrity"):
+        CognitiveCycleCoordinator(memory, "agent", "tamper-test")
+
+
+def test_cycle_hash_chain_rollover_keeps_anchor_and_verifies():
+    cycle = CognitiveCycleCoordinator(
+        TIIEngine(ticks_per_game_day=86400), "agent", "bounded-journal"
+    )
+    cycle.MAX_EVENTS = 3
+    for index in range(5):
+        cycle.journal_observation(str(index), {"index": index}, source_id="sensor")
+    audit = cycle.audit()
+    assert audit["cycle_event_count"] == 3
+    assert audit["cycle_anchor_sequence"] == 2
+    assert audit["last_cycle_sequence"] == 5
+    assert audit["cycle_ledger_valid"] is True
+
+
+def test_supported_memory_is_rechecked_after_revocation_and_tampering():
+    cycle = CognitiveCycleCoordinator(
+        TIIEngine(ticks_per_game_day=86400), "agent", "memory-recheck"
+    )
+    cycle.evidence_kernel.record_evidence(
+        "verified", "claim", "trusted-source",
+        source_authenticated=True, content_verified=True,
+    )
+    assert cycle.remember_supported("claim", "fact", {"answer": 42})["status"] == "stored"
+    assert cycle.get_memory("fact")["value"] == {"answer": 42}
+    cycle.evidence_kernel.revoke_source("trusted-source", reason="source withdrawn")
+    assert cycle.get_memory("fact") is None
+
+    cycle.evidence_kernel.record_evidence(
+        "verified-again", "claim-2", "trusted-source-2",
+        source_authenticated=True, content_verified=True,
+    )
+    cycle.remember_supported("claim-2", "fact-2", {"answer": 99})
+    cycle._state()["memory"]["fact-2"]["value"]["answer"] = 100
+    assert cycle.get_memory("fact-2") is None
+
+
+def test_npc_step_automatically_journals_observation_decision_and_feedback():
+    npc = NPCBrain(ticks_per_game_day=86400)
+    first = WorldObservation(
+        step=1, position=(1, 1), energy=100.0, max_energy=100.0,
+        visible_cells=[],
+    )
+    npc.step(first)
+    first_events = npc.cognitive_cycle._state()["events"]
+    assert [event["event_type"] for event in first_events] == [
+        "observation_received", "decision"
+    ]
+    assert first_events[-1]["payload"]["epistemic_state"] == "UNKNOWN"
+    second = WorldObservation(
+        step=2, position=(1, 1), energy=99.0, max_energy=100.0,
+        visible_cells=[], last_action_event="moved",
+    )
+    npc.step(second)
+    events = npc.cognitive_cycle._state()["events"]
+    assert [event["event_type"] for event in events] == [
+        "observation_received", "decision", "feedback",
+        "observation_received", "decision",
+    ]
+    assert events[2]["payload"]["outcome"] == "moved"
+    assert npc.cognitive_cycle.audit()["cycle_ledger_valid"] is True
+
+
+def test_robot_can_reuse_host_persisted_tii_snapshot_and_expose_assessment():
+    memory = TIIEngine(ticks_per_game_day=86400)
+    robot = UniversalEmbodiedAdapter(
+        "ground_robot_sim", memory=memory, instance_id="robot-persistent-1"
+    )
+    robot.observe(1, {"position": [1, 2], "obstacle": "unknown"})
+    decision = robot.decide({"move": "north"})
+    assert robot.latest_cognitive_assessment["status"] == "blocked_unknown"
+    assert robot.latest_cognitive_assessment["execution_authorized"] is False
+    restored_memory = TIIEngine.from_dict(memory.to_dict())
+    restored_robot = UniversalEmbodiedAdapter(
+        "ground_robot_sim", memory=restored_memory, instance_id="robot-persistent-1"
+    )
+    assert restored_robot.cognitive_cycle.verify("observation:1")["state"] == "UNKNOWN"
+    assert restored_robot.evidence_kernel.verify_ledger()
