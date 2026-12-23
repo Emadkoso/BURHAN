@@ -100,12 +100,13 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
     def burhan_kae_add_evidence(
         evidence_id: str, claim_id: str, source_id: str, evidence_text: str,
         scope: list[str], polarity: str = "support",
-        derived_from: Optional[list[str]] = None,
     ) -> Dict[str, Any]:
-        """Append evidence. The server, never the caller, controls verification."""
+        """Append direct evidence. The server controls verification and lineage."""
+        # MCP clients cannot assert derivation relationships. Until a trusted
+        # host-side manifest verifier supplies lineage, every submitted item is
+        # treated as a direct source record (and remains UNKNOWN by default).
         return memory.kae_add_evidence(
-            evidence_id, claim_id, source_id, evidence_text,
-            scope, polarity, derived_from,
+            evidence_id, claim_id, source_id, evidence_text, scope, polarity,
         )
 
     @server.tool()
