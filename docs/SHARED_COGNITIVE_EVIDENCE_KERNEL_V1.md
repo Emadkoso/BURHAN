@@ -101,3 +101,27 @@ supported-memory revalidation, TII snapshot round-trip, automatic NPC
 Observe/Decide/Feedback, NPC reset retention and robot TII snapshot reuse. Passing them does not establish
 physical robot safety, cross-language parity, independent truth authentication
 or model reasoning uplift.
+
+
+## Matched cross-runtime evaluation
+
+The offline benchmark `benchmarks/shared_cognitive_cycle_cross_runtime.py`
+runs the same evidence task through Agent Brain, NPCBrain and
+UniversalEmbodiedAdapter. It first exercises each runtime's native entry point,
+then applies the same host-attested evidence lifecycle to the runtime's own
+claim identifier:
+
+1. Unverified observation must remain UNKNOWN and block advisory readiness.
+2. Explicitly host-attested evidence must produce SUPPORTED and an advisory-ready
+   assessment; execution authorization must remain false.
+3. A supported value may enter the TII projection and must be readable.
+4. An independently sourced authenticated contradiction must preserve CONFLICT
+   and make the projected value unavailable on read.
+5. Cycle-journal and KAE-ledger integrity checks must pass.
+
+The report records per-runtime median/P95 latency and serialized TII snapshot
+size before/after the run. CI runs 30 repetitions per runtime and uploads the
+JSON report as an artifact. These are local deterministic software measurements,
+not a claim about LLM reasoning accuracy, hardware safety, or production
+throughput. The verifier is a deterministic test fixture; it is not an
+independent third-party authentication service.
