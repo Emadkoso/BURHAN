@@ -104,7 +104,7 @@ def test_restoration_rebuilds_the_same_indexes_and_preserves_fail_closed_states(
 
 
 
-def test_evaluation_cache_is_invalidated_by_writes_and_is_defensively_copied():
+def test_evaluation_cache_is_reused_as_an_immutable_snapshot_and_invalidated_by_writes():
     kernel = KnowledgeAccountabilityKernel()
     kernel.add_evidence(
         "e1", "claim", "source",
@@ -112,10 +112,16 @@ def test_evaluation_cache_is_invalidated_by_writes_and_is_defensively_copied():
     )
 
     first = kernel.evaluate()
-    first.states.clear()
     second = kernel.evaluate()
+    assert first is second
     assert second.states["claim"] is EpistemicState.SUPPORTED
-    assert first.states is not second.states
+    try:
+        second.states["claim"] = EpistemicState.UNKNOWN
+        raise AssertionError("cached evaluation mappings must be immutable")
+    except TypeError:
+        pass
 
     kernel.revoke_source("source", reason="source withdrawn")
+    third = kernel.evaluate()
+    assert third is not first
     assert kernel.state("claim") is EpistemicState.UNKNOWN
