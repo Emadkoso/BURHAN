@@ -60,6 +60,8 @@ class Evidence:
     content_verified: bool
     scope: FrozenSet[str]
     derived_from: Tuple[str, ...]
+    assumption_roots: Optional[FrozenSet[str]] = None
+    issuer_key_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -130,6 +132,7 @@ class KnowledgeAccountabilityKernel:
         self._withdrawn_justifications: Set[str] = set()
         self._attacks: Dict[str, Tuple[str, str]] = {}
         self._withdrawn_attacks: Set[str] = set()
+        self._invalidated_assumption_roots: Set[str] = set()
 
     @staticmethod
     def evidence_argument_id(evidence_id: str) -> str:
@@ -172,6 +175,7 @@ class KnowledgeAccountabilityKernel:
         withdrawn_justifications: Set[str] = set()
         attacks: Dict[str, Tuple[str, str]] = {}
         withdrawn_attacks: Set[str] = set()
+        invalidated_assumption_roots: Set[str] = set()
 
         for expected, event in enumerate(self._events, start=1):
             if event.sequence != expected:
@@ -192,7 +196,14 @@ class KnowledgeAccountabilityKernel:
                     item_id, payload["claim_id"], payload["source_id"],
                     Polarity(payload["polarity"]), payload["source_authenticated"],
                     payload["content_verified"], frozenset(payload["scope"]), parents,
+                    (frozenset(payload["assumption_roots"]) if payload.get("assumption_roots") is not None else None),
+                    payload.get("issuer_key_id"),
                 )
+            elif event.kind == "assumption_root_invalidated":
+                root_id = payload.get("root_id")
+                if not isinstance(root_id, str) or not root_id.strip():
+                    raise LedgerIntegrityError("invalidated assumption root must be a non-empty string")
+                invalidated_assumption_roots.add(root_id)
             elif event.kind == "evidence_revoked":
                 item_id = payload["evidence_id"]
                 if item_id not in evidence:
@@ -247,6 +258,7 @@ class KnowledgeAccountabilityKernel:
         self._withdrawn_justifications = withdrawn_justifications
         self._attacks = attacks
         self._withdrawn_attacks = withdrawn_attacks
+        self._invalidated_assumption_roots = invalidated_assumption_roots
 
     def verify_ledger(self) -> bool:
         previous = _GENESIS
@@ -311,9 +323,18 @@ class KnowledgeAccountabilityKernel:
         content_verified: bool,
         scope: Iterable[str],
         derived_from: Iterable[str] = (),
+        assumption_roots: Optional[Iterable[str]] = None,
+        issuer_key_id: Optional[str] = None,
     ) -> None:
         scope_set = frozenset(scope)
         parents = tuple(derived_from)
+        assumption_set = None if assumption_roots is None else frozenset(assumption_roots)
+        if assumption_set is not None and (not assumption_set or any(not isinstance(x, str) or not x.strip() for x in assumption_set)):
+            raise ValueError("assumption_roots must be a non-empty set of non-empty strings")
+        if parents and assumption_set is not None:
+            raise ValueError("derived evidence inherits assumption_roots; caller cannot override lineage")
+        if issuer_key_id is not None and (not isinstance(issuer_key_id, str) or not issuer_key_id.strip()):
+            raise ValueError("issuer_key_id must be a non-empty string when supplied")
         if not evidence_id or not claim_id or not source_id:
             raise ValueError("evidence_id, claim_id, and source_id are required")
         if not scope_set:
@@ -330,7 +351,70 @@ class KnowledgeAccountabilityKernel:
             "source_authenticated": source_authenticated,
             "content_verified": content_verified, "scope": sorted(scope_set),
             "derived_from": list(parents),
+            "assumption_roots": sorted(assumption_set) if assumption_set is not None else None,
+            "issuer_key_id": issuer_key_id,
         })
+
+    def invalidate_assumption_root(self, root_id: str, *, reason: str) -> None:
+        """Append an invalidation event; evidence history is never deleted."""
+        if not isinstance(root_id, str) or not root_id.strip() or not reason:
+            raise ValueError("root_id and reason are required")
+        if root_id in self._invalidated_assumption_roots:
+            raise ValueError("assumption root already invalidated")
+        self._append("assumption_root_invalidated", {"root_id": root_id, "reason": reason})
+
+    def assumption_roots_for(self, evidence_id: str) -> Optional[FrozenSet[str]]:
+        """Return transitive assumption roots; any unknown ancestor yields UNKNOWN."""
+        if evidence_id not in self._evidence or evidence_id in self._revoked_evidence:
+            return None
+        item = self._evidence[evidence_id]
+        if item.derived_from:
+            inherited = [self.assumption_roots_for(parent) for parent in item.derived_from]
+            if any(roots is None for roots in inherited):
+                return None
+            combined = frozenset().union(*(roots for roots in inherited if roots is not None))
+            return combined or None
+        return item.assumption_roots
+
+    def assess_assurance(self, claim_id: str, *, scope: Optional[Iterable[str]] = None) -> Dict[str, object]:
+        """Assess independence dimensions separately from four-valued claim truth."""
+        requested = frozenset(scope) if scope is not None else None
+        result = self.evaluate()
+        items = [
+            item for item in self._evidence.values()
+            if item.claim_id == claim_id and item.polarity is Polarity.SUPPORT
+            and item.evidence_id in result.active_evidence
+            and (requested is None or self._covers(item.scope, requested))
+        ]
+        signer_ids = [item.issuer_key_id for item in items]
+        signer_independence = len(set(signer_ids)) >= 2 if len(items) >= 2 and all(signer_ids) else None
+        evidence_independence = self.has_independent_supports(claim_id, scope=requested)
+        roots = [self.assumption_roots_for(item.evidence_id) for item in items]
+        if len(items) < 2 or any(value is None for value in roots):
+            assumption_independence = "UNKNOWN"
+        else:
+            overlap = any(bool(roots[i] & roots[j]) for i in range(len(roots)) for j in range(i + 1, len(roots)))
+            assumption_independence = "SHARED_ASSUMPTION" if overlap else "INDEPENDENT_WITHIN_MODEL"
+        invalidated = any(
+            (self.assumption_roots_for(item.evidence_id) or frozenset()) & self._invalidated_assumption_roots
+            for item in self._evidence.values() if item.claim_id == claim_id
+        )
+        if invalidated:
+            status = "INVALIDATED"
+        elif signer_independence is None or assumption_independence == "UNKNOWN":
+            status = "UNKNOWN"
+        elif assumption_independence == "SHARED_ASSUMPTION":
+            status = "CONDITIONALLY_VERIFIED"
+        elif signer_independence and evidence_independence:
+            status = "VERIFIED"
+        else:
+            status = "UNKNOWN"
+        return {
+            "signer_independence": signer_independence,
+            "evidence_independence": evidence_independence,
+            "assumption_independence": assumption_independence,
+            "assurance_status": status,
+        }
 
     def revoke_evidence(self, evidence_id: str, *, reason: str) -> None:
         if evidence_id not in self._evidence:
@@ -453,6 +537,9 @@ class KnowledgeAccountabilityKernel:
             item = self._evidence[evidence_id]
             if (evidence_id in self._revoked_evidence or item.source_id in self._revoked_sources
                     or not item.source_authenticated or not item.content_verified):
+                return None
+            assumptions = self.assumption_roots_for(evidence_id)
+            if assumptions is not None and assumptions & self._invalidated_assumption_roots:
                 return None
             if evidence_id in visiting:
                 return None

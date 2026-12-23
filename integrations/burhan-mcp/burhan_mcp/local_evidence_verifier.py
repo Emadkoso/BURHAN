@@ -21,7 +21,8 @@ _REQUIRED_FIELDS = {
     "schema_version", "manifest_id", "claim_id", "source_id", "polarity",
     "scope", "evidence_sha256", "issued_at", "issuer_key_id",
 }
-_ALLOWED_FIELDS = _REQUIRED_FIELDS | {"signature"}
+_V2_FIELDS = _REQUIRED_FIELDS | {"assumption_roots"}
+_ALLOWED_FIELDS = _V2_FIELDS | {"signature"}
 
 
 class ManifestVerificationError(ValueError):
@@ -41,6 +42,8 @@ class ManifestVerification:
     evidence_sha256: str
     issuer_key_id: str
     reason: str
+    schema_version: int = 1
+    assumption_roots: tuple[str, ...] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -55,6 +58,8 @@ class ManifestVerification:
             "evidence_sha256": self.evidence_sha256,
             "issuer_key_id": self.issuer_key_id,
             "reason": self.reason,
+            "schema_version": self.schema_version,
+            "assumption_roots": list(self.assumption_roots) if self.assumption_roots is not None else None,
         }
 
 
@@ -62,15 +67,19 @@ def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: 
     if not isinstance(manifest, Mapping):
         raise ManifestVerificationError("manifest must be a JSON object")
     keys = set(manifest)
-    required = _REQUIRED_FIELDS | ({"signature"} if require_signature else set())
+    version = manifest.get("schema_version")
+    if type(version) is not int or version not in {1, 2}:
+        raise ManifestVerificationError("unsupported manifest schema_version")
+    version_fields = _REQUIRED_FIELDS if version == 1 else _V2_FIELDS
+    required = version_fields | ({"signature"} if require_signature else set())
     missing = required - keys
     unknown = keys - _ALLOWED_FIELDS
     if missing:
         raise ManifestVerificationError("manifest is missing required fields")
     if unknown:
         raise ManifestVerificationError("manifest contains unsupported fields")
-    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1:
-        raise ManifestVerificationError("unsupported manifest schema_version")
+    if version == 1 and "assumption_roots" in keys:
+        raise ManifestVerificationError("schema_version 1 does not support assumption_roots")
     for name in ("manifest_id", "claim_id", "source_id", "issued_at", "issuer_key_id"):
         if not isinstance(manifest.get(name), str) or not manifest[name].strip():
             raise ManifestVerificationError(f"{name} must be a non-empty string")
@@ -92,6 +101,12 @@ def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: 
         or len(set(scope)) != len(scope)
     ):
         raise ManifestVerificationError("scope must contain unique, non-empty strings")
+    if version == 2:
+        roots = manifest.get("assumption_roots")
+        if (not isinstance(roots, list) or not roots
+                or any(not isinstance(item, str) or not item.strip() for item in roots)
+                or len(set(roots)) != len(roots)):
+            raise ManifestVerificationError("assumption_roots must contain unique, non-empty strings")
     digest = manifest.get("evidence_sha256")
     if not isinstance(digest, str) or not _HEX_256.fullmatch(digest):
         raise ManifestVerificationError("evidence_sha256 must be a lowercase SHA-256 hex digest")
@@ -100,7 +115,8 @@ def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: 
 def canonical_manifest_payload(manifest: Mapping[str, Any]) -> bytes:
     """Return canonical UTF-8 bytes to be signed; signature may be omitted."""
     _validate_manifest_shape(manifest, require_signature=False)
-    payload = {key: manifest[key] for key in _REQUIRED_FIELDS}
+    fields = _REQUIRED_FIELDS if manifest["schema_version"] == 1 else _V2_FIELDS
+    payload = {key: manifest[key] for key in fields}
     return json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
     ).encode("utf-8")
@@ -170,6 +186,8 @@ def verify_signed_manifest(
         "scope": tuple(manifest["scope"]),
         "evidence_sha256": manifest["evidence_sha256"],
         "issuer_key_id": key_id,
+        "schema_version": manifest["schema_version"],
+        "assumption_roots": tuple(manifest["assumption_roots"]) if manifest["schema_version"] == 2 else None,
     }
     if key_id not in trusted_public_keys:
         return ManifestVerification(
