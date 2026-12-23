@@ -130,17 +130,22 @@ jobs:
           if (-not $generatorLine) { throw "CMake generator metadata is missing from CMakeCache.txt" }
           $compilerConfig = Get-ChildItem -Path "burhan/core/native/build/CMakeFiles" -Filter "CMakeCXXCompiler.cmake" -Recurse | Select-Object -First 1
           if (-not $compilerConfig) { throw "CMakeCXXCompiler.cmake was not generated" }
-          $compilerLine = Get-Content $compilerConfig.FullName | Where-Object { $_ -match '^set\(CMAKE_CXX_COMPILER "([^\"]+)"\)' } | Select-Object -First 1
+          $compilerLine = Get-Content $compilerConfig.FullName | Where-Object { $_ -match '^set\(CMAKE_CXX_COMPILER "(.+)"\)' } | Select-Object -First 1
           if (-not $compilerLine) { throw "CMAKE_CXX_COMPILER path was not found in $($compilerConfig.FullName)" }
-          $compilerMatch = [regex]::Match($compilerLine, '^set\(CMAKE_CXX_COMPILER "([^\"]+)"\)')
+          $compilerMatch = [regex]::Match($compilerLine, '^set\(CMAKE_CXX_COMPILER "(.+)"\)')
           $compilerPath = $compilerMatch.Groups[1].Value
           if (-not $compilerMatch.Success -or -not (Test-Path -LiteralPath $compilerPath)) { throw "Resolved MSVC compiler path is invalid: $compilerPath" }
           $generator = $generatorLine.Substring($generatorLine.IndexOf('=') + 1)
           "CMAKE_GENERATOR=$generator" | Set-Content native-provenance/compiler.txt
           "CMAKE_CXX_COMPILER=$compilerPath" | Add-Content native-provenance/compiler.txt
           "CMAKE_COMPILER_CONFIG=$($compilerConfig.FullName)" | Add-Content native-provenance/compiler.txt
-          & $compilerPath /Bv 2>&1 | Out-File native-provenance/compiler-details.txt
-          if (-not (Test-Path native-provenance/compiler-details.txt) -or (Get-Item native-provenance/compiler-details.txt).Length -eq 0) { throw "MSVC compiler version output was not captured" }
+          $compilerOutput = & $compilerPath /Bv 2>&1
+          $compilerExitCode = $LASTEXITCODE
+          $compilerOutput | Out-File native-provenance/compiler-details.txt
+          $versionEvidence = Select-String -Path native-provenance/compiler-details.txt -Pattern 'Microsoft.*C/C\+\+ Optimizing Compiler Version'
+          if (-not $versionEvidence) { throw "MSVC version banner was not found in cl.exe /Bv output (exit code $compilerExitCode)" }
+          "MSVC_BV_EXIT_CODE=$compilerExitCode" | Add-Content native-provenance/compiler.txt
+          $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with:
           name: burhan-core-provenance-${{ matrix.name }}
