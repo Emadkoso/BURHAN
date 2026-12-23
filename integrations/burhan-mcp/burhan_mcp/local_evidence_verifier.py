@@ -1,7 +1,9 @@
 """Local Ed25519 verification for BURHAN evidence manifests.
 
-This module verifies provenance statements; it does not decide whether a claim
-is true. Trust is anchored only in public keys configured by the local host.
+A valid result authenticates the configured issuer and verifies that the exact
+submitted evidence bytes match the digest signed in the manifest. It is not a
+truth oracle. In this v1 local trust-store format, issuer_key_id must equal
+source_id so a trusted key cannot authenticate an arbitrary claimed source.
 """
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ import binascii
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+from pathlib import Path
 import re
 from typing import Any, Mapping, Union
 
@@ -75,6 +78,10 @@ def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: 
         not isinstance(manifest.get("signature"), str) or not manifest["signature"].strip()
     ):
         raise ManifestVerificationError("signature must be a non-empty string")
+    if manifest["issuer_key_id"] != manifest["source_id"]:
+        raise ManifestVerificationError(
+            "issuer_key_id must equal source_id in local trust-store v1"
+        )
     polarity = manifest.get("polarity")
     if not isinstance(polarity, str) or polarity not in {"support", "refute"}:
         raise ManifestVerificationError("polarity must be 'support' or 'refute'")
@@ -99,6 +106,30 @@ def canonical_manifest_payload(manifest: Mapping[str, Any]) -> bytes:
     ).encode("utf-8")
 
 
+def load_trusted_public_keys(path: Union[str, Path]) -> dict[str, str]:
+    """Load a host-owned JSON map of source/key IDs to base64 Ed25519 public keys.
+
+    Missing trust-store files produce an empty trust set. Malformed files fail
+    closed instead of silently disabling or weakening trust policy.
+    """
+    trust_path = Path(path).expanduser()
+    if not trust_path.exists():
+        return {}
+    try:
+        data = json.loads(trust_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ManifestVerificationError("trusted public-key store is unreadable or invalid JSON") from exc
+    if not isinstance(data, dict) or any(
+        not isinstance(key, str) or not key.strip()
+        or not isinstance(value, str) or not value.strip()
+        for key, value in data.items()
+    ):
+        raise ManifestVerificationError("trusted public-key store must map source IDs to base64 strings")
+    for value in data.values():
+        _public_key_bytes(value)
+    return dict(data)
+
+
 def _public_key_bytes(value: Union[str, bytes]) -> bytes:
     if isinstance(value, bytes):
         raw = value
@@ -119,11 +150,7 @@ def verify_signed_manifest(
     evidence: Union[str, bytes],
     trusted_public_keys: Mapping[str, Union[str, bytes]],
 ) -> ManifestVerification:
-    """Verify issuer signature and evidence bytes against host-configured keys.
-
-    The manifest cannot add or replace trusted keys. Any failure returns a
-    negative result; callers must not pass its metadata to KAE as authenticated.
-    """
+    """Verify signature and evidence bytes against host-configured source keys."""
     _validate_manifest_shape(manifest, require_signature=True)
     if isinstance(evidence, str):
         evidence_bytes = evidence.encode("utf-8")
