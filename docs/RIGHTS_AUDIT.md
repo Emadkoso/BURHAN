@@ -106,3 +106,13 @@ Earlier audit records and workflow observations are historical. A CI success doe
 **Declared project owner and author:** Emad koso.
 
 The project owner identifies Emad koso as the author and owner of BURHAN project materials for which he claims ownership. The owner states that supporting authorship and ownership evidence can be provided when required. This records the owner's declaration; it is not an independent file-by-file chain-of-title verification and does not override third-party licenses, historical grants, or separate package terms.
+
+## 11. Runtime-vendor comparison — verified 2026-12-23
+
+The `runtime_vendor/burhan/` directory is actively loaded by `api/index.py`, which prepends `runtime_vendor/` to `sys.path` before importing the original UniversalAgentBrain runtime. A repository code search located this loader. It is therefore not safe to classify the subtree as unused or delete it as cleanup.
+
+A content comparison against the primary `burhan/` package found one byte-identical module (`agent_storage.py`, same blob SHA `5cb813a6d98703e07bc57b45a27ebd9df40bce86`), while `semantic_embeddings.py`, `tii.py`, `universal_agent.py`, and `__init__.py` differ. The differing files are distinct snapshots, not duplicates suitable for automatic deletion or overwrite. `tii.py` differs in fetched content length (33,967 vs. 63,782 characters) and `universal_agent.py` differs (63,051 vs. 117,707 characters).
+
+**Rights-audit consequence:** both code lineages require separate origin/history review until their relationship is established. The vendored copy must be traced to its first appearance and compared against the then-current primary package and any external upstream source. The API runtime's distribution/deployment history must also be inventoried. No file was deleted or synchronized as part of this audit.
+
+**Next action:** preserve the isolated runtime, identify its source commit and release lineage, then choose an explicit migration or long-term pinning policy. Add parity checks only for modules intended to remain identical; do not impose parity on intentionally version-pinned legacy modules.
