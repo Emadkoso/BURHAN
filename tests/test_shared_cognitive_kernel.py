@@ -263,3 +263,21 @@ def test_robot_can_reuse_host_persisted_tii_snapshot_and_expose_assessment():
     )
     assert restored_robot.cognitive_cycle.verify("observation:1")["state"] == "UNKNOWN"
     assert restored_robot.evidence_kernel.verify_ledger()
+
+
+def test_conflicting_claim_cannot_be_projected_into_tii_memory():
+    cycle = CognitiveCycleCoordinator(
+        TIIEngine(ticks_per_game_day=86400), "npc", "conflict-memory"
+    )
+    cycle.evidence_kernel.record_evidence(
+        "support", "door-open", "sensor-a",
+        source_authenticated=True, content_verified=True,
+    )
+    cycle.evidence_kernel.record_evidence(
+        "refute", "door-open", "sensor-b",
+        polarity=Polarity.REFUTE,
+        source_authenticated=True, content_verified=True,
+    )
+    assert cycle.verify("door-open")["state"] == "CONFLICT"
+    assert cycle.remember_supported("door-open", "door", "open")["status"] == "withheld"
+    assert cycle.get_memory("door") is None
