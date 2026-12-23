@@ -1,0 +1,151 @@
+name: BURHAN standalone core distributions
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "burhan/**"
+      - "pyproject.toml"
+      - "LICENSE"
+      - "LICENSES/**"
+      - "release/standalone/**"
+      - ".github/workflows/standalone-distribution.yml"
+  push:
+    branches: [main]
+    paths:
+      - "burhan/**"
+      - "pyproject.toml"
+      - "LICENSE"
+      - "LICENSES/**"
+      - "release/standalone/**"
+      - ".github/workflows/standalone-distribution.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-smoke-test:
+    name: standalone (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            library: libsentience_core.so
+          - name: windows-x86_64
+            os: windows-2022
+            library: sentience_core.dll
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Configure native core
+        run: cmake -S burhan/core/native -B build/native -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build native core
+        run: cmake --build build/native --config Release --parallel
+
+      - name: Run native C ABI consumer test
+        run: ctest --test-dir build/native -C Release --output-on-failure
+
+      - name: Build pure-Python wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build --wheel --outdir dist
+
+      - name: Assemble standalone bundle and verify checksums
+        shell: bash
+        env:
+          BUNDLE_NAME: BURHAN-2.0.0-${{ matrix.name }}
+          NATIVE_LIBRARY: ${{ matrix.library }}
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/$BUNDLE_NAME"
+          mkdir -p "$STAGE/native"
+          WHEEL_COUNT="$(find dist -maxdepth 1 -type f -name 'burhan-*.whl' | wc -l)"
+          test "$WHEEL_COUNT" -eq 1
+          cp dist/burhan-*.whl "$STAGE/"
+          cp "build/native/$NATIVE_LIBRARY" "$STAGE/native/"
+          cp release/standalone/install.py "$STAGE/install.py"
+          cp release/standalone/README.md "$STAGE/README.md"
+          cp LICENSE "$STAGE/LICENSE"
+          mkdir -p "$STAGE/LICENSES"
+          cp LICENSES/THIRD_PARTY.txt "$STAGE/LICENSES/THIRD_PARTY.txt"
+          cp LICENSES/Apache-2.0.txt "$STAGE/LICENSES/Apache-2.0.txt"
+          python - "$STAGE" <<'PY'
+          from pathlib import Path
+          import hashlib
+          import sys
+          root = Path(sys.argv[1])
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          (root / "FILE_MANIFEST.txt").write_text(
+              "".join(f"{p.relative_to(root).as_posix()}\n" for p in files),
+              encoding="utf-8",
+          )
+          lines = []
+          for path in files:
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              lines.append(f"{digest}  {path.relative_to(root).as_posix()}\n")
+          (root / "SHA256SUMS.txt").write_text("".join(lines), encoding="utf-8")
+          PY
+          python - "$STAGE" <<'PY'
+          from pathlib import Path
+          import hashlib
+          import sys
+          root = Path(sys.argv[1])
+          lines = (root / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
+          for line in lines:
+              expected, relative = line.split("  ", 1)
+              actual = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"Checksum mismatch: {relative}")
+          print(f"Verified {len(lines)} bundle files.")
+          PY
+          echo "BUNDLE_STAGE=$STAGE" >> "$GITHUB_ENV"
+
+      - name: Install bundle in a clean virtual environment and smoke-test it
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m venv "$RUNNER_TEMP/burhan-standalone-venv"
+          if [[ "$RUNNER_OS" == "Windows" ]]; then
+            VENV_PY="$RUNNER_TEMP/burhan-standalone-venv/Scripts/python.exe"
+          else
+            VENV_PY="$RUNNER_TEMP/burhan-standalone-venv/bin/python"
+          fi
+          "$VENV_PY" "$BUNDLE_STAGE/install.py" --bundle-dir "$BUNDLE_STAGE"
+          "$VENV_PY" -I -c "import burhan; assert burhan.is_native_available(); print('native load: PASS')"
+          "$VENV_PY" -I -c "from burhan.quickstart import run_demo; result=run_demo(); print(result); assert result.passed"
+
+      - name: Create ZIP distribution
+        shell: bash
+        run: |
+          python - "$BUNDLE_STAGE" "$RUNNER_TEMP" <<'PY'
+          from pathlib import Path
+          import sys
+          import zipfile
+          source = Path(sys.argv[1])
+          output = Path(sys.argv[2]) / (source.name + ".zip")
+          with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+              for path in sorted(p for p in source.rglob("*") if p.is_file()):
+                  archive.write(path, Path(source.name) / path.relative_to(source))
+          print(output)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BURHAN-2.0.0-${{ matrix.name }}
+          path: ${{ runner.temp }}/BURHAN-2.0.0-${{ matrix.name }}.zip
+          if-no-files-found: error
+          retention-days: 30
