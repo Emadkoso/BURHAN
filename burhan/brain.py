@@ -126,14 +126,15 @@ class NPCBrain:
         self.anti_stuck = AntiStuckMonitor()
         self.prediction.reset_episode()
         self.meta.reset_episode()
-        retained_keys = (
+        retained_keys = {
             FactLifecycleManager.STORAGE_KEY,
             "cognitive_evidence_kernel_v1",
-            CognitiveCycleCoordinator.STORAGE_KEY,
-        )
+        }
         retained_state = {
-            key: deepcopy(self.tii.working_memory[key])
-            for key in retained_keys if key in self.tii.working_memory
+            key: deepcopy(value)
+            for key, value in self.tii.working_memory.items()
+            if key in retained_keys
+            or key.startswith(CognitiveCycleCoordinator.STORAGE_KEY + ":")
         }
         self.tii.reset_episode()
         self.tii.working_memory.update(retained_state)
@@ -249,6 +250,7 @@ class NPCBrain:
                 detail="damage=" + str(obs.last_damage),
                 source_id="npc_world_feedback",
             )
+            self._pending_cognitive_decision_id = None
         self._active_cognitive_decision_id = decision_id
         cells = [
             {
