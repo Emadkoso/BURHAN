@@ -134,3 +134,17 @@ Linux build provenance: SHA-256 `d8df79c892efd1b86403a305cec76e3c7ee1147132b47a9
 The Windows provenance artifact initially lacked compiler-version data because the workflow relied on environment variables that were empty on the runner. Commit `1a6ea82bf5dadfa021df82572e4dd27a907fd4b2` corrects this by extracting the CMake generator/compiler path from `CMakeCache.txt` and capturing `cl.exe /Bv`; this correction is not yet validated by a subsequent run.
 
 The commercial SBOM workflow was not run; no SPDX output has been inspected. Full file-level origin and license review, historical distribution/recipient analysis, upstream-source verification, Unity Editor/PlayMode and Windows Player acceptance, macOS support, and qualified legal review remain open. Therefore this validation proves a successful CI build and a checksummed archive, not commercial/legal clearance.
+
+
+## 14. SPDX SBOM generation and inspection — workflow run 51407806794
+
+The commercial SBOM workflow was enabled for relevant pull requests and completed successfully on 2026-12-23 for head commit `e46e9421b25c1e2e6cc08bc29dfa60bc60ad76dd`. Artifact `sentience-sbom-c312ba8ee8a0fd19ca4882a092bab1e2cf64eda8` (artifact ID `17694966383`; archive SHA-256 `33e33b4dbd5114198da381adac7485a7dbc290c4f5447cff388b2a536a0589c3`) contains two SPDX-2.3 JSON files and a SHA256SUMS file.
+
+- Repository source SBOM: 74 packages, 29 files, 147 relationships; all 74 package entries have `NOASSERTION` for `licenseDeclared`, `licenseConcluded`, and `downloadLocation`. All 29 file entries have `NOASSERTION` for file license information and conclusion.
+- Unity package SBOM: 1 package, 1 file, 1 relationship; package declared/concluded license and download location are all `NOASSERTION`, as is the file license information.
+- Source SBOM SHA-256: `d1be61a8cc890ae92dc5ae1b0f18e133c5ebd880eaa2497cdbc5dabc055e1125` (142,180 bytes).
+- Unity SBOM SHA-256: `67f1cad1bccbf88885ff0373593e0f3aa922cf06fe771fb708b87757236e43d7` (1,270 bytes).
+
+**Interpretation:** SPDX generation and JSON validation succeeded, but these outputs are not a resolved dependency/license inventory and do not clear any package for commercial distribution. They expose unresolved package and file licensing fields. Python optional dependency profiles, the separate MCP integration, Unity modules, native components, assets, and vendored runtime still require an installation-profile-aware inventory and manual review. Do not report SBOM/license clearance as complete.
+
+The Windows compiler-capture correction is now in the workflow on the current PR head, but its fresh native build/provenance run is still pending. Full file-level origin review, historical recipient review, Unity Editor/PlayMode and Windows Player acceptance, macOS support, and qualified legal review remain open.
