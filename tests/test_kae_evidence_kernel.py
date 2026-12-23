@@ -320,8 +320,10 @@ def test_same_verified_issuer_entity_is_not_independent_despite_distinct_keys():
 
 def test_direct_kernel_evidence_without_verified_entity_identity_stays_unknown():
     kernel = KnowledgeAccountabilityKernel()
-    ev(kernel, "e1", "direct-api", "source-1", issuer_key_id="key-1", assumption_roots={"root-1"})
-    ev(kernel, "e2", "direct-api", "source-2", issuer_key_id="key-2", assumption_roots={"root-2"})
+    ev(kernel, "e1", "direct-api", "source-1", issuer_key_id="key-1",
+       issuer_entity_id="org-A", assumption_roots={"root-1"})
+    ev(kernel, "e2", "direct-api", "source-2", issuer_key_id="key-2",
+       issuer_entity_id="org-B", assumption_roots={"root-2"})
     assurance = kernel.assess_assurance("direct-api")
     assert assurance["signer_independence"] is None
     assert assurance["assurance_status"] == "UNKNOWN"
@@ -346,3 +348,14 @@ def test_legacy_ledger_events_without_issuer_entity_fields_replay_as_unverified(
     item = restored.evidence["legacy-e"]
     assert item.issuer_entity_id is None
     assert item.issuer_entity_verified is False
+
+
+def test_two_known_entities_remain_independent_even_if_another_item_has_no_verified_entity():
+    kernel = KnowledgeAccountabilityKernel()
+    ev(kernel, "e1", "mixed-identity", "source-1", issuer_entity_id="org-A",
+       issuer_entity_verified=True, assumption_roots={"root-1"})
+    ev(kernel, "e2", "mixed-identity", "source-2", issuer_entity_id="org-B",
+       issuer_entity_verified=True, assumption_roots={"root-2"})
+    ev(kernel, "e3", "mixed-identity", "source-3", issuer_entity_id="unverified-org",
+       issuer_entity_verified=False, assumption_roots={"root-3"})
+    assert kernel.assess_assurance("mixed-identity")["signer_independence"] is True

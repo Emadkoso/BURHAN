@@ -436,7 +436,7 @@ class KnowledgeAccountabilityKernel:
         ]
         signer_independence = (
             len(set(verified_entity_ids)) >= 2
-            if len(items) >= 2 and len(verified_entity_ids) == len(items) else None
+            if len(items) >= 2 and verified_entity_ids else None
         )
         evidence_independence = self.has_independent_supports(claim_id, scope=requested)
         roots = [self.assumption_roots_for(item.evidence_id) for item in items]
