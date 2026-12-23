@@ -48,7 +48,15 @@ def test_conflict_is_not_projected_to_shared_memory(sdk):
     sdk.record_host_attestation("refute", "claim-x", "source-b",
                                 source_authenticated=True, content_verified=True,
                                 polarity=Polarity.REFUTE)
-    assert sdk.verify("claim-x")["state"] == EpistemicState.CONFLICT.value
+    verification = sdk.verify("claim-x")
+    assert verification["state"] == EpistemicState.CONFLICT.value
+    assert verification["admissible"] is False
+    assert len(verification["support_provenance"]) == 1
+    assert len(verification["refutation_provenance"]) == 1
+    assert any("source-a" in path for path in verification["support_provenance"])
+    assert any("source-b" in path for path in verification["refutation_provenance"])
+    assert any("source-a" in path for path in verification["provenance"])
+    assert any("source-b" in path for path in verification["provenance"])
     assert sdk.remember_supported("claim-x", "unsafe", "value")["status"] == "withheld"
     assert sdk.get_memory("unsafe") is None
 
