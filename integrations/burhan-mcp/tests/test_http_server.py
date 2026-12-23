@@ -38,11 +38,12 @@ def test_mcp_endpoint_rejects_missing_or_invalid_bearer(monkeypatch):
 
 def test_mcp_endpoint_passes_valid_bearer_to_protocol_app(monkeypatch):
     app = _test_app(monkeypatch)
-    response = TestClient(app).get(
-        "/mcp",
-        headers={
-            "Authorization": "Bearer test-secret",
-            "Accept": "application/json, text/event-stream",
-        },
-    )
+    with TestClient(app) as client:
+        response = client.get(
+            "/mcp",
+            headers={
+                "Authorization": "Bearer test-secret",
+                "Accept": "application/json, text/event-stream",
+            },
+        )
     assert response.status_code != 401
