@@ -1,4 +1,6 @@
 ## [Unreleased]
+- Correct root NOTICE path and add the standard Apache-2.0 license text for files carrying explicit Apache headers; include that text in the Unity customer archive workflow and enumerate the two Apache-noticed demo scripts. Add a preliminary file-level rights register and record the active legacy runtime_vendor/burhan comparison; no historical grants or source files are removed or relicensed.
+
 
 - Replace KAE's per-append full-ledger index rebuild with validated one-event incremental index application; cache deterministic evaluations as immutable zero-copy read snapshots between writes; retain full replay for restoration/audit; add differential replay-parity and cache-invalidation tests plus append/restore/read-scaling benchmarks.
 
