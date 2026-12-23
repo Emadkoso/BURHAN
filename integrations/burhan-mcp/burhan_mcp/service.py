@@ -6,6 +6,7 @@ from hashlib import sha256
 import os
 from pathlib import Path
 import tempfile
+import threading
 from typing import Any, Dict, Mapping, Optional, Union
 
 from burhan import PortableMemorySDK
@@ -33,6 +34,7 @@ class MemoryService:
         self.allow_writes = bool(allow_writes)
         self.trusted_public_keys = dict(trusted_public_keys or {})
         self.kae_storage_path = Path(kae_storage_path).expanduser() if kae_storage_path else None
+        self._kae_lock = threading.RLock()
         self.kae = self._load_kae()
 
     def _load_kae(self) -> KnowledgeAccountabilityKernel:
@@ -57,6 +59,16 @@ class MemoryService:
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, path)
+            # Persist the directory entry as well as the file contents where supported.
+            try:
+                directory_fd = os.open(str(path.parent), os.O_RDONLY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
+            except OSError:
+                # Some platforms/filesystems do not support directory fsync.
+                pass
         except Exception:
             try:
                 os.unlink(temporary)
@@ -122,7 +134,7 @@ class MemoryService:
         return self.sdk.ingest_untrusted(text, source=source)
 
     def compact_context(self, query: Optional[str] = None, max_chars: int = 4000) -> Dict[str, Any]:
-        return self.sdk.compact_context(max_chars=max_chars, query=None)
+        return self.sdk.compact_context(max_chars=max_chars, query=query)
 
     def audit_html(self) -> Dict[str, str]:
         return {"content_type": "text/html", "html": self.sdk.audit_snapshot_html()}
@@ -130,7 +142,12 @@ class MemoryService:
     def kae_add_signed_evidence(
         self, manifest: Mapping[str, Any], evidence_text: str,
     ) -> Dict[str, Any]:
-        """Verify a signed manifest and append only its verified metadata to KAE."""
+        """Verify a signed manifest and append its metadata as one durable operation.
+
+        The in-process lock serializes KAE reads/writes. If persistence fails,
+        restore the in-memory kernel to its pre-call event history so callers
+        never observe an admission that was not durably recorded.
+        """
         self._require_writes()
         if not isinstance(evidence_text, str) or not evidence_text.strip():
             raise ValueError("evidence_text must be a non-empty string")
@@ -138,48 +155,56 @@ class MemoryService:
         verification = verify_signed_manifest(
             manifest, evidence_text, self.trusted_public_keys,
         )
-        polarity = Polarity(verification.polarity)
-        self.kae.add_evidence(
-            verification.manifest_id,
-            verification.claim_id,
-            verification.source_id,
-            polarity=polarity,
-            source_authenticated=verification.source_authenticated,
-            content_verified=verification.content_verified,
-            scope=verification.scope,
-        )
-        self._persist_kae()
-        state = self.kae.state(verification.claim_id, scope=verification.scope)
-        return {
-            "status": "recorded",
-            "evidence_id": verification.manifest_id,
-            "claim_id": verification.claim_id,
-            "source_id": verification.source_id,
-            "issuer_key_id": verification.issuer_key_id,
-            "polarity": verification.polarity,
-            "evidence_sha256": sha256(evidence_text.encode("utf-8")).hexdigest(),
-            "signature_valid": verification.source_authenticated,
-            "source_authenticated": verification.source_authenticated,
-            "content_verified": verification.content_verified,
-            "verification_reason": verification.reason,
-            "claim_state": state.value,
-            "admissible_evidence": verification.valid,
-            "raw_evidence_persisted": False,
-            "trust_note": (
-                "A valid signature authenticates the configured source and binds "
-                "the manifest to the submitted content digest; it does not prove "
-                "the claim is true."
-            ),
-        }
+        with self._kae_lock:
+            before = self.kae.to_json()
+            try:
+                self.kae.add_evidence(
+                    verification.manifest_id,
+                    verification.claim_id,
+                    verification.source_id,
+                    polarity=Polarity(verification.polarity),
+                    source_authenticated=verification.source_authenticated,
+                    content_verified=verification.content_verified,
+                    scope=verification.scope,
+                )
+                self._persist_kae()
+            except Exception:
+                # KAE is append-only; rebuild from the last durable snapshot.
+                self.kae = KnowledgeAccountabilityKernel.from_json(before)
+                raise
+
+            state = self.kae.state(verification.claim_id, scope=verification.scope)
+            return {
+                "status": "recorded",
+                "evidence_id": verification.manifest_id,
+                "claim_id": verification.claim_id,
+                "source_id": verification.source_id,
+                "issuer_key_id": verification.issuer_key_id,
+                "polarity": verification.polarity,
+                "evidence_sha256": verification.evidence_sha256,
+                "signature_valid": verification.source_authenticated,
+                "source_authenticated": verification.source_authenticated,
+                "content_verified": verification.content_verified,
+                "verification_reason": verification.reason,
+                "claim_state": state.value,
+                "admissible_evidence": verification.valid,
+                "raw_evidence_persisted": False,
+                "trust_note": (
+                    "A valid signature authenticates the configured source and binds "
+                    "the manifest to the submitted content digest; it does not prove "
+                    "the claim is true."
+                ),
+            }
 
     def kae_assess_claim(self, claim_id: str, scope: list[str]) -> Dict[str, Any]:
         if not claim_id:
             raise ValueError("claim_id is required")
         if not scope or any(not isinstance(item, str) or not item.strip() for item in scope):
             raise ValueError("scope must be a non-empty list of non-empty strings")
-        result = self.kae.evaluate()
-        state = self.kae.state(claim_id, scope=scope)
-        evidence = [
+        with self._kae_lock:
+            result = self.kae.evaluate()
+            state = self.kae.state(claim_id, scope=scope)
+            evidence = [
             {
                 "evidence_id": item.evidence_id,
                 "source_id": item.source_id,
@@ -190,34 +215,35 @@ class MemoryService:
                 "scope": sorted(item.scope),
                 "derived_from": list(item.derived_from),
             }
-            for item in self.kae.evidence.values() if item.claim_id == claim_id
-        ]
-        return {
-            "claim_id": claim_id,
-            "scope": list(scope),
-            "state": state.value,
-            "admissible": state is EpistemicState.SUPPORTED,
-            "refuted": state is EpistemicState.REFUTED,
-            "conflicted": state is EpistemicState.CONFLICT,
-            "has_independent_supports": self.kae.has_independent_supports(claim_id, scope=scope),
-            "support_provenance": [
-                sorted(path) for path in result.support_provenance.get(claim_id, ())
-            ],
-            "refutation_provenance": [
-                sorted(path) for path in result.refutation_provenance.get(claim_id, ())
-            ],
-            "evidence": evidence,
-            "ledger_valid": self.kae.verify_ledger(),
-            "scope_note": (
-                "CONFLICT is non-admissible. UNKNOWN means no admissible evidence "
-                "path was established for the requested scope."
-            ),
-        }
+                for item in self.kae.evidence.values() if item.claim_id == claim_id
+            ]
+            return {
+                "claim_id": claim_id,
+                "scope": list(scope),
+                "state": state.value,
+                "admissible": state is EpistemicState.SUPPORTED,
+                "refuted": state is EpistemicState.REFUTED,
+                "conflicted": state is EpistemicState.CONFLICT,
+                "has_independent_supports": self.kae.has_independent_supports(claim_id, scope=scope),
+                "support_provenance": [
+                    sorted(path) for path in result.support_provenance.get(claim_id, ())
+                ],
+                "refutation_provenance": [
+                    sorted(path) for path in result.refutation_provenance.get(claim_id, ())
+                ],
+                "evidence": evidence,
+                "ledger_valid": self.kae.verify_ledger(),
+                "scope_note": (
+                    "CONFLICT is non-admissible. UNKNOWN means no admissible evidence "
+                    "path was established for the requested scope."
+                ),
+            }
 
     def kae_verify_ledger(self) -> Dict[str, Any]:
-        return {
-            "valid": self.kae.verify_ledger(),
-            "event_count": len(self.kae.events),
-            "evidence_count": len(self.kae.evidence),
-            "storage_configured": self.kae_storage_path is not None,
-        }
+        with self._kae_lock:
+            return {
+                "valid": self.kae.verify_ledger(),
+                "event_count": len(self.kae.events),
+                "evidence_count": len(self.kae.evidence),
+                "storage_configured": self.kae_storage_path is not None,
+            }
