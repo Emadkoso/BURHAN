@@ -117,6 +117,9 @@ The diagnostic command reports the local Python runtime, optional native-core
 availability, and quickstart status. See the [Developer Platform Guide](docs/DEVELOPER_PLATFORM.md)
 for the supported integration surfaces, host responsibilities, and compatibility boundaries.
 
+For a single host-facing API across Agent Brain, NPC Brain, and embodied runtimes,
+see the [Cognitive Integration SDK](docs/COGNITIVE_INTEGRATION_SDK.md).
+
 ## Run the quickstart
 
 ```bash
