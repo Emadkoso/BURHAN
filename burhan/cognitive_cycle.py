@@ -27,10 +27,11 @@ class CognitiveCycleCoordinator:
         self.memory = memory
         self.domain = domain
         self.instance_id = instance_id
+        self.storage_key = self.STORAGE_KEY + ":" + domain + ":" + instance_id
         self.evidence_kernel = CognitiveEvidenceKernel(
             domain, instance_id=instance_id, memory=memory
         )
-        state = memory.working_memory.setdefault(self.STORAGE_KEY, {})
+        state = memory.working_memory.setdefault(self.storage_key, {})
         if not isinstance(state, dict):
             raise ValueError("corrupt cognitive cycle state")
         state.setdefault("schema_version", 2)
@@ -58,7 +59,7 @@ class CognitiveCycleCoordinator:
         return hashlib.sha256(encoded).hexdigest()
 
     def _state(self) -> dict:
-        return self.memory.working_memory[self.STORAGE_KEY]
+        return self.memory.working_memory[self.storage_key]
 
     def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
         state = self._state()
