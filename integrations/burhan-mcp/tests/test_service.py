@@ -261,3 +261,93 @@ def test_failed_persistence_rolls_back_in_memory_admission(tmp_path, monkeypatch
     assert service.kae_assess_claim(
         "claim-persist-failure", manifest["scope"]
     )["state"] == "UNKNOWN"
+
+
+def test_schema_v2_signed_evidence_persists_assumption_lineage(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Two sources rely on a shared model assumption."
+    manifest = {
+        "schema_version": 2,
+        "manifest_id": "v2-evidence",
+        "claim_id": "claim-v2",
+        "source_id": "source-v2",
+        "polarity": "support",
+        "scope": ["project:BURHAN"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z",
+        "issuer_key_id": "source-v2",
+        "assumption_roots": ["shared-assumption"],
+    }
+    manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(manifest))
+    ).decode("ascii")
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"source-v2": public_key_b64(private_key)},
+    )
+
+    result = service.kae_add_signed_evidence(manifest, evidence)
+    assert result["recorded"] is True
+    assert result["schema_version"] == 2
+    assert result["assumption_roots"] == ["shared-assumption"]
+
+    restarted = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"source-v2": public_key_b64(private_key)},
+    )
+    assessed = restarted.kae_assess_claim("claim-v2", ["project:BURHAN"])
+    assert assessed["evidence"][0]["assumption_roots"] == ["shared-assumption"]
+    assert assessed["assurance"]["assurance_status"] == "UNKNOWN"
+
+
+
+def test_manifest_v3_persists_verified_issuer_entity_and_rejects_new_admissions_after_revocation(tmp_path):
+    from burhan_mcp.local_evidence_verifier import load_trusted_public_keys
+
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Evidence from an independently identified organization."
+    public = public_key_b64(private_key)
+    active_path = tmp_path / "trust-active.json"
+    revoked_path = tmp_path / "trust-revoked.json"
+    active_data = {
+        "schema_version": 2,
+        "issuers": {"org-A": {"status": "active"}},
+        "keys": {"key-A": {
+            "public_key": public, "issuer_entity_id": "org-A",
+            "allowed_source_ids": ["source-A"], "status": "active",
+        }},
+    }
+    active_path.write_text(json.dumps(active_data), encoding="utf-8")
+    revoked_data = json.loads(json.dumps(active_data))
+    revoked_data["issuers"]["org-A"]["status"] = "revoked"
+    revoked_path.write_text(json.dumps(revoked_data), encoding="utf-8")
+
+    def manifest(manifest_id):
+        value = {
+            "schema_version": 3, "manifest_id": manifest_id, "claim_id": "claim-v3-service",
+            "source_id": "source-A", "polarity": "support", "scope": ["project:BURHAN"],
+            "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+            "issued_at": "2026-12-23T10:00:00Z", "issuer_key_id": "key-A",
+            "issuer_entity_id": "org-A", "assumption_roots": ["root-A"],
+        }
+        value["signature"] = base64.b64encode(private_key.sign(canonical_manifest_payload(value))).decode("ascii")
+        return value
+
+    accepted = make_service(
+        tmp_path / "durable", allow_writes=True,
+        trusted_keys=load_trusted_public_keys(active_path),
+    )
+    first = accepted.kae_add_signed_evidence(manifest("v3-admitted"), evidence)
+    assert first["recorded"] is True
+    assert accepted.kae_assess_claim("claim-v3-service", ["project:BURHAN"])["evidence"][0]["issuer_entity_id"] == "org-A"
+
+    revoked = make_service(
+        tmp_path / "durable", allow_writes=True,
+        trusted_keys=load_trusted_public_keys(revoked_path),
+    )
+    rejected = revoked.kae_add_signed_evidence(manifest("v3-after-revocation"), evidence)
+    assert rejected["recorded"] is False
+    assert rejected["verification_reason"] == "issuer_or_key_revoked"
+    # Admission-time trust is historical: revocation blocks new admissions but
+    # does not silently rewrite or erase an already admitted ledger event.
+    assert revoked.kae_assess_claim("claim-v3-service", ["project:BURHAN"])["state"] == "SUPPORTED"

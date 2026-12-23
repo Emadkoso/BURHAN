@@ -11,7 +11,7 @@ from typing import Any, Dict, Mapping, Optional, Union
 
 from burhan import PortableMemorySDK
 from burhan.kae_evidence_kernel import EpistemicState, KnowledgeAccountabilityKernel, Polarity
-from burhan_mcp.local_evidence_verifier import verify_signed_manifest
+from burhan_mcp.local_evidence_verifier import TrustedIssuerStore, verify_signed_manifest
 
 
 class MemoryService:
@@ -28,11 +28,11 @@ class MemoryService:
         *,
         allow_writes: bool = False,
         kae_storage_path: Optional[str] = None,
-        trusted_public_keys: Optional[Mapping[str, Union[str, bytes]]] = None,
+        trusted_public_keys: Optional[Union[Mapping[str, Union[str, bytes]], TrustedIssuerStore]] = None,
     ) -> None:
         self.sdk = sdk
         self.allow_writes = bool(allow_writes)
-        self.trusted_public_keys = dict(trusted_public_keys or {})
+        self.trusted_public_keys = trusted_public_keys or {}
         self.kae_storage_path = Path(kae_storage_path).expanduser() if kae_storage_path else None
         self._kae_lock = threading.RLock()
         self.kae = self._load_kae()
@@ -167,6 +167,9 @@ class MemoryService:
                     "claim_id": verification.claim_id,
                     "source_id": verification.source_id,
                     "issuer_key_id": verification.issuer_key_id,
+                    "issuer_entity_id": verification.issuer_entity_id,
+                    "schema_version": verification.schema_version,
+                    "assumption_roots": list(verification.assumption_roots) if verification.assumption_roots is not None else None,
                     "polarity": verification.polarity,
                     "evidence_sha256": verification.evidence_sha256,
                     "signature_valid": verification.source_authenticated,
@@ -197,6 +200,13 @@ class MemoryService:
                     source_authenticated=verification.source_authenticated,
                     content_verified=verification.content_verified,
                     scope=verification.scope,
+                    assumption_roots=verification.assumption_roots,
+                    issuer_key_id=verification.issuer_key_id,
+                    issuer_entity_id=verification.issuer_entity_id,
+                    issuer_entity_verified=(
+                        verification.valid and verification.schema_version == 3
+                        and verification.issuer_entity_id is not None
+                    ),
                 )
                 self._persist_kae()
             except Exception:
@@ -212,6 +222,10 @@ class MemoryService:
                 "claim_id": verification.claim_id,
                 "source_id": verification.source_id,
                 "issuer_key_id": verification.issuer_key_id,
+                "issuer_entity_id": verification.issuer_entity_id,
+                "schema_version": verification.schema_version,
+                "assumption_roots": list(verification.assumption_roots) if verification.assumption_roots is not None else None,
+                "assurance": self.kae.assess_assurance(verification.claim_id, scope=verification.scope),
                 "polarity": verification.polarity,
                 "evidence_sha256": verification.evidence_sha256,
                 "signature_valid": verification.source_authenticated,
@@ -246,6 +260,10 @@ class MemoryService:
                     "active": item.evidence_id in result.active_evidence,
                     "scope": sorted(item.scope),
                     "derived_from": list(item.derived_from),
+                    "assumption_roots": sorted(item.assumption_roots) if item.assumption_roots is not None else None,
+                    "issuer_key_id": item.issuer_key_id,
+                    "issuer_entity_id": item.issuer_entity_id,
+                    "issuer_entity_verified": item.issuer_entity_verified,
                 }
                 for item in self.kae.evidence.values() if item.claim_id == claim_id
             ]
@@ -257,6 +275,7 @@ class MemoryService:
                 "refuted": state is EpistemicState.REFUTED,
                 "conflicted": state is EpistemicState.CONFLICT,
                 "has_independent_supports": self.kae.has_independent_supports(claim_id, scope=scope),
+                "assurance": self.kae.assess_assurance(claim_id, scope=scope),
                 "support_provenance": [
                     sorted(path) for path in result.support_provenance.get(claim_id, ())
                 ],
@@ -270,6 +289,18 @@ class MemoryService:
                     "path was established for the requested scope."
                 ),
             }
+
+    def kae_invalidate_assumption_root(self, root_id: str, reason: str) -> Dict[str, Any]:
+        self._require_writes()
+        with self._kae_lock:
+            before = self.kae.to_json()
+            try:
+                self.kae.invalidate_assumption_root(root_id, reason=reason)
+                self._persist_kae()
+            except Exception:
+                self.kae = KnowledgeAccountabilityKernel.from_json(before)
+                raise
+            return {"root_id": root_id, "invalidated": True, "ledger_valid": self.kae.verify_ledger()}
 
     def kae_verify_ledger(self) -> Dict[str, Any]:
         with self._kae_lock:
