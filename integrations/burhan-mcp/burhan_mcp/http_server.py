@@ -43,12 +43,6 @@ async def _health(_: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "service": "burhan-remote-mcp"})
 
 
-def _env_flag(name: str, default: bool = False) -> bool:
-    value = os.environ.get(name)
-    if value is None:
-        return default
-    return value.strip().casefold() in {"1", "true", "yes", "on"}
-
 
 def _bearer_token() -> str:
     # Preserve the existing Railway secret name; accept the newer explicit name too.
@@ -59,10 +53,8 @@ def _bearer_token() -> str:
     ).strip()
 
 
-def create_http_app(*, token: str | None = None, allow_writes: bool | None = None) -> Any:
+def create_http_app(*, token: str | None = None) -> Any:
     """Create the Streamable HTTP ASGI app and enforce remote write protection."""
-    if allow_writes is None:
-        allow_writes = _env_flag("BURHAN_MCP_ALLOW_WRITES")
     token = (token if token is not None else _bearer_token()).strip()
 
     if not token:
