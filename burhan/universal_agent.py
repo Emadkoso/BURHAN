@@ -428,8 +428,8 @@ class UniversalAgentBrain:
             raise ValueError("ticks_per_game_day does not match persisted Agent Brain memory")
         # Keep the canonical fact manager attached to the brain and its memory.
         self.fact_lifecycle = FactLifecycleManager(self.memory)
-        self.evidence_kernel = CognitiveEvidenceKernel("agent", instance_id=self.agent_id, memory=self.memory)
         self.cognitive_cycle = CognitiveCycleCoordinator(self.memory, "agent", self.agent_id)
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self.entity_identity = EntityIdentityLedger(self.memory)
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
@@ -1289,8 +1289,8 @@ class UniversalAgentBrain:
         if self.persistence_path and self.persistence_path.exists():
             self.memory = TIIEngine.load(str(self.persistence_path))
             self.fact_lifecycle = FactLifecycleManager(self.memory)
-            self.evidence_kernel = CognitiveEvidenceKernel("agent", instance_id=self.agent_id, memory=self.memory)
             self.cognitive_cycle = CognitiveCycleCoordinator(self.memory, "agent", self.agent_id)
+            self.evidence_kernel = self.cognitive_cycle.evidence_kernel
             self.entity_identity = EntityIdentityLedger(self.memory)
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
