@@ -31,6 +31,7 @@ from burhan.self_model import ScenarioStats, SelfModel
 from burhan.tii import TIIEngine
 from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
 from burhan.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -81,7 +82,8 @@ class NPCBrain:
         self.meta = MetaMonitor()
         self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
         self.fact_lifecycle = FactLifecycleManager(self.tii)
-        self.evidence_kernel = CognitiveEvidenceKernel("npc")
+        self.cognitive_cycle = CognitiveCycleCoordinator(self.tii, "npc", "npc-default")
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
@@ -113,11 +115,21 @@ class NPCBrain:
         self.anti_stuck = AntiStuckMonitor()
         self.prediction.reset_episode()
         self.meta.reset_episode()
-        retained_facts = deepcopy(self.tii.working_memory.get(FactLifecycleManager.STORAGE_KEY))
+        retained_keys = (
+            FactLifecycleManager.STORAGE_KEY,
+            CognitiveEvidenceKernel.__name__,
+            "cognitive_evidence_kernel_v1",
+            CognitiveCycleCoordinator.STORAGE_KEY,
+        )
+        retained_state = {
+            key: deepcopy(self.tii.working_memory[key])
+            for key in retained_keys if key in self.tii.working_memory
+        }
         self.tii.reset_episode()
-        if retained_facts is not None:
-            self.tii.working_memory[FactLifecycleManager.STORAGE_KEY] = retained_facts
+        self.tii.working_memory.update(retained_state)
         self.fact_lifecycle = FactLifecycleManager(self.tii)
+        self.cognitive_cycle = CognitiveCycleCoordinator(self.tii, "npc", "npc-default")
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self._last_evidence_assessment = None
         self.demoted_goals.clear()
         self.last_energy = max_energy
