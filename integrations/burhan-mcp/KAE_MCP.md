@@ -14,7 +14,8 @@ MCP callers cannot set authentication flags, content-verification flags,
 lineage, or trusted public keys. The only input that can cause KAE to accept
 evidence is a manifest whose signature validates against a public key loaded
 from the host-controlled trust store and whose evidence digest matches the
-submitted evidence text.
+submitted evidence text. Invalid submissions are rejected before KAE changes;
+they cannot reserve a manifest ID and block a later valid submission.
 
 Set `BURHAN_KAE_TRUSTED_KEYS_PATH` to a JSON object mapping source IDs to
 base64 Ed25519 public keys. In this local v1 format, `source_id` must equal
@@ -22,7 +23,11 @@ base64 Ed25519 public keys. In this local v1 format, `source_id` must equal
 malformed file fails startup. Never store private keys in this file or in Git.
 
 The trust store and KAE ledger are separate host-controlled files. The default
-KAE path is `BURHAN_STORAGE_PATH` followed by `.kae.json`.
+KAE path is `BURHAN_STORAGE_PATH` followed by `.kae.json`. Signed evidence
+admission requires this durable ledger path to be configured. One server
+process at a time may write a given ledger file; an in-process lock serializes
+requests, and writes use a temporary file plus atomic replacement. A failed
+persistence attempt restores the in-memory KAE state.
 
 ## User-visible states
 
