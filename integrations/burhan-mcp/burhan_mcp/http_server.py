@@ -1,4 +1,4 @@
-""""HTTP entrypoint for deploying BURHAN MCP with Streamable HTTP."""
+"""HTTP entrypoint for deploying BURHAN MCP with Streamable HTTP."""
 
 from __future__ import annotations
 
