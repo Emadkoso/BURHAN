@@ -180,6 +180,7 @@ def test_cycle_hash_chain_detects_mutation_and_refuses_future_append():
     assert cycle.verify_cycle_journal()
     memory.working_memory[cycle.storage_key]["events"][0]["payload"]["source_id"] = "forged"
     assert not cycle.verify_cycle_journal()
+    assert cycle.get_memory("any-key") is None
     with pytest.raises(ValueError, match="integrity"):
         cycle.journal_observation("obs-2", {"value": 2}, source_id="sensor")
     with pytest.raises(ValueError, match="integrity"):
