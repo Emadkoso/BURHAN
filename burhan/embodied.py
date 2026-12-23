@@ -92,6 +92,7 @@ class UniversalEmbodiedAdapter:
         self._latest_observation: Optional[EmbodiedObservation] = None
         self._latest_decision: Optional[EmbodiedDecision] = None
         self._latest_feedback: Optional[EmbodiedFeedback] = None
+        self._latest_cycle_decision: Optional[dict] = None
 
     def observe(self, sequence: int, state: Mapping[str, Any]) -> EmbodiedObservation:
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
