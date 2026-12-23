@@ -82,3 +82,21 @@ Do not transfer the Unity package, native binaries, or any bundle containing unr
 **Declared project owner and author:** Emad koso.
 
 Emad koso declares that he is the author and owner of BURHAN project materials for which he claims ownership, and that supporting evidence can be provided when required for review. This is an owner declaration, not an independent verification of every file's chain of title. Existing third-party licenses, historical grants, and separately licensed components remain subject to their applicable terms.
+
+## 9. Runtime-vendor comparison — verified on 2026-12-23
+
+The `runtime_vendor/burhan/` subtree is not a disposable duplicate. The `api/index.py` implementation explicitly prepends `runtime_vendor/` to `sys.path` and imports `UniversalAgentBrain` and `burhan.agent_storage` from that isolated runtime. Repository code search found this active loader; no evidence was found that the subtree is unused.
+
+Content comparison against the primary `burhan/` package at the reviewed `main` baseline found:
+
+| File | Comparison | Consequence |
+|---|---|---|
+| `runtime_vendor/burhan/agent_storage.py` | Byte-identical to `burhan/agent_storage.py` (same Git blob SHA `5cb813a6d98703e07bc57b45a27ebd9df40bce86`). | A true duplicate at this path, but still imported by the API runtime. Removal requires changing and testing that runtime first. |
+| `runtime_vendor/burhan/semantic_embeddings.py` | Different content and blob from the primary package (3,177 vs. 3,310 characters in fetched UTF-8 contents). | Treat as a distinct version, not a duplicate. |
+| `runtime_vendor/burhan/tii.py` | Different content and blob (33,967 vs. 63,782 characters). | Vendored TII is a materially separate snapshot/version. |
+| `runtime_vendor/burhan/universal_agent.py` | Different content and blob (63,051 vs. 117,707 characters). | Vendored Agent Brain is a materially separate snapshot/version. |
+| `runtime_vendor/burhan/__init__.py` | Exports only the legacy TII/Agent Brain surface and differs from the primary package initializer. | Confirms the vendor subtree is an isolated compatibility/runtime package. |
+
+The `api/index.py` docstring and imports identify this as the original SENTIENCE UniversalAgentBrain runtime. This is a product/runtime boundary, not merely an unexplained copied folder. The current evidence does not establish the first source commit, authorship/rights basis, or synchronization history for every vendored file.
+
+**Disposition:** retain the subtree pending a file-by-file history/provenance review and a migration plan for `api/index.py`. Do not delete, overwrite, or synchronize these files wholesale. First decide whether the API must remain behaviorally pinned to the legacy runtime or be migrated to the current primary package; then add version pinning/parity tests appropriate to that decision.
