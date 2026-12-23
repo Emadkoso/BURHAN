@@ -267,6 +267,8 @@ class CognitiveCycleCoordinator:
         return {"status": "stored", "key": key, "claim_id": claim_id, "value_sha256": digest}
 
     def get_memory(self, key: str) -> Optional[dict]:
+        if not self.verify_cycle_journal():
+            return None
         value = self._state()["memory"].get(key)
         if not isinstance(value, dict):
             return None
