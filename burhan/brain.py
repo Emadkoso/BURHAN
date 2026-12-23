@@ -117,7 +117,6 @@ class NPCBrain:
         self.meta.reset_episode()
         retained_keys = (
             FactLifecycleManager.STORAGE_KEY,
-            CognitiveEvidenceKernel.__name__,
             "cognitive_evidence_kernel_v1",
             CognitiveCycleCoordinator.STORAGE_KEY,
         )
