@@ -238,14 +238,14 @@ class MemoryService:
             state = self.kae.state(claim_id, scope=scope)
             evidence = [
                 {
-                "evidence_id": item.evidence_id,
-                "source_id": item.source_id,
-                "polarity": item.polarity.value,
-                "source_authenticated": item.source_authenticated,
-                "content_verified": item.content_verified,
-                "active": item.evidence_id in result.active_evidence,
-                "scope": sorted(item.scope),
-                "derived_from": list(item.derived_from),
+                    "evidence_id": item.evidence_id,
+                    "source_id": item.source_id,
+                    "polarity": item.polarity.value,
+                    "source_authenticated": item.source_authenticated,
+                    "content_verified": item.content_verified,
+                    "active": item.evidence_id in result.active_evidence,
+                    "scope": sorted(item.scope),
+                    "derived_from": list(item.derived_from),
                 }
                 for item in self.kae.evidence.values() if item.claim_id == claim_id
             ]
