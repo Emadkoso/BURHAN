@@ -107,7 +107,7 @@ def _validate_manifest_shape(manifest: Mapping[str, Any], *, require_signature: 
         raise ManifestVerificationError("signature must be a non-empty base64 string")
     if version < 3 and manifest["issuer_key_id"] != manifest["source_id"]:
         raise ManifestVerificationError("issuer_key_id must equal source_id for legacy manifests")
-    if manifest.get("polarity") not in {"support", "refute"}:
+    if not isinstance(manifest.get("polarity"), str) or manifest["polarity"] not in {"support", "refute"}:
         raise ManifestVerificationError("polarity must be 'support' or 'refute'")
     scope = manifest.get("scope")
     if (not isinstance(scope, list) or not scope
@@ -182,7 +182,7 @@ def load_trusted_public_keys(path: Union[str, Path]) -> Union[dict[str, str], Tr
     for issuer_id, entry in issuers.items():
         if not _valid_identifier(issuer_id) or not isinstance(entry, dict) or set(entry) != {"status"}:
             raise ManifestVerificationError("invalid issuer entry or issuer identifier")
-        if entry["status"] not in {"active", "revoked"}:
+        if not isinstance(entry["status"], str) or entry["status"] not in {"active", "revoked"}:
             raise ManifestVerificationError("issuer status must be active or revoked")
         clean_issuers[issuer_id] = entry["status"]
     clean_keys: dict[str, dict[str, Any]] = {}
@@ -194,7 +194,7 @@ def load_trusted_public_keys(path: Union[str, Path]) -> Union[dict[str, str], Tr
         issuer_id = entry["issuer_entity_id"]
         if not _valid_identifier(issuer_id) or issuer_id not in clean_issuers:
             raise ManifestVerificationError("key references an unknown issuer entity")
-        if entry["status"] not in {"active", "revoked"}:
+        if not isinstance(entry["status"], str) or entry["status"] not in {"active", "revoked"}:
             raise ManifestVerificationError("key status must be active or revoked")
         sources = entry["allowed_source_ids"]
         if (not isinstance(sources, list) or not sources
