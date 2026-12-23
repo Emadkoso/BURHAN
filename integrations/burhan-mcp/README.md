@@ -174,3 +174,35 @@ The CI workflow first installs BURHAN from the repository root, then installs
 this adapter into the same clean environment. Tests use temporary local storage,
 a no-network model stub, and a separate OS process connected through MCP stdio.
 They do not call paid APIs.
+
+## Remote Streamable HTTP deployment
+
+The adapter also provides an authenticated Streamable HTTP entrypoint for a
+single-tenant remote deployment. Install the adapter with its declared runtime
+dependencies, then start it with:
+
+    burhan-mcp-http
+
+Required environment:
+
+- `REMOTE_MCP_BEARER_TOKEN` (or `BURHAN_MCP_BEARER_TOKEN`): a strong bearer
+  token supplied through the hosting platform's secret manager. The token is
+  required; the server refuses to start without it.
+- `PORT`: hosting-platform port; defaults to 8080.
+- `BURHAN_STORAGE_PATH`: persistent memory file path.
+- `BURHAN_KAE_LEDGER_PATH`: persistent KAE ledger path; defaults to the
+  memory path plus `.kae.json`.
+- `BURHAN_KAE_TRUSTED_KEYS_PATH`: operator-managed JSON trust store containing
+  trusted Ed25519 public keys. An absent trust store is treated as empty; no
+  evidence source is trusted by default.
+- `BURHAN_MCP_ALLOW_WRITES`: defaults to false. Enable only after reviewing
+  the write policy and configuring the host's approval controls.
+
+The unauthenticated `GET /health` endpoint is intended only for platform
+healthchecks. All `/mcp` requests require the bearer token. The service uses
+stateless Streamable HTTP and restricts allowed hosts/origins to the configured
+production host and documented Postman/local development origins. This is a
+single-tenant deployment, not a multi-tenant isolation boundary.
+
+Do not commit bearer tokens or private signing keys. The trust store contains
+public keys only and should be provisioned separately on persistent storage.
