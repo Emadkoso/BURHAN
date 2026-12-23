@@ -46,6 +46,9 @@ web = [
   "httpx>=0.24",
 ]
 
+[project.scripts]
+burhan = "burhan.cli:main"
+
 [project.optional-dependencies]
 web = [
   "fastapi>=0.110",
