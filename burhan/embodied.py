@@ -14,6 +14,8 @@ from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
 from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
+from burhan.tii import TIIEngine
 
 TERMINAL_FEEDBACK = frozenset({"rejected", "completed", "interrupted", "failed"})
 VALID_FEEDBACK = TERMINAL_FEEDBACK | {"accepted"}
@@ -79,9 +81,11 @@ class UniversalEmbodiedAdapter:
         if max_payload_bytes < 256:
             raise ValueError("max_payload_bytes must be at least 256")
         self.platform = platform.strip()
-        self.evidence_kernel = CognitiveEvidenceKernel(
-            "robot", instance_id=self.platform + ":" + uuid.uuid4().hex
+        self.memory = TIIEngine(ticks_per_game_day=86400)
+        self.cognitive_cycle = CognitiveCycleCoordinator(
+            self.memory, "robot", self.platform
         )
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self.max_payload_bytes = max_payload_bytes
         self._lock = RLock()
         self._last_observation_sequence = -1
@@ -99,6 +103,10 @@ class UniversalEmbodiedAdapter:
             observation = EmbodiedObservation(self.platform, sequence, _freeze_json(copied))
             self._last_observation_sequence = sequence
             self._latest_observation = observation
+            self.cognitive_cycle.observe(
+                str(sequence), copied, source_id="host_observation",
+                source_authenticated=False, content_verified=False,
+            )
             # A newer world state immediately invalidates the prior decision.
             self._latest_decision = None
             self._latest_feedback = None
@@ -122,6 +130,12 @@ class UniversalEmbodiedAdapter:
             )
             self._latest_decision = decision
             self._latest_feedback = None
+            self._latest_cycle_decision = self.cognitive_cycle.decide(
+                decision.decision_id,
+                "observation:" + str(decision.observation_sequence),
+                copied,
+                require_supported=True,
+            )
             return decision
 
     def feedback(self, decision_id: str, status: str,
@@ -143,6 +157,9 @@ class UniversalEmbodiedAdapter:
                 raise ValueError("duplicate accepted feedback")
             result = EmbodiedFeedback(decision_id, status, detail)
             self._latest_feedback = result
+            self.cognitive_cycle.feedback(
+                decision_id, status, detail=detail, source_id="host_feedback"
+            )
             return result
 
     @property
