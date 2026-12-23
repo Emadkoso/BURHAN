@@ -1,0 +1,173 @@
+"""Local Ed25519 verification for BURHAN evidence manifests.
+
+This module verifies provenance statements; it does not decide whether a claim
+is true. Trust is anchored only in public keys configured by the local host.
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+import re
+from typing import Any, Mapping, Union
+
+_HEX_256 = re.compile(r"^[0-9a-f]{64}$")
+_REQUIRED_FIELDS = {
+    "schema_version", "manifest_id", "claim_id", "source_id", "polarity",
+    "scope", "evidence_sha256", "issued_at", "issuer_key_id",
+}
+_ALLOWED_FIELDS = _REQUIRED_FIELDS | {"signature"}
+
+
+class ManifestVerificationError(ValueError):
+    """Raised when a manifest is malformed or cannot be safely evaluated."""
+
+
+@dataclass(frozen=True)
+class ManifestVerification:
+    valid: bool
+    source_authenticated: bool
+    content_verified: bool
+    manifest_id: str
+    claim_id: str
+    source_id: str
+    polarity: str
+    scope: tuple[str, ...]
+    evidence_sha256: str
+    issuer_key_id: str
+    reason: str
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "valid": self.valid,
+            "source_authenticated": self.source_authenticated,
+            "content_verified": self.content_verified,
+            "manifest_id": self.manifest_id,
+            "claim_id": self.claim_id,
+            "source_id": self.source_id,
+            "polarity": self.polarity,
+            "scope": list(self.scope),
+            "evidence_sha256": self.evidence_sha256,
+            "issuer_key_id": self.issuer_key_id,
+            "reason": self.reason,
+        }
+
+
+def _validate_manifest_shape(manifest: Mapping[str, Any]) -> None:
+    if not isinstance(manifest, Mapping):
+        raise ManifestVerificationError("manifest must be a JSON object")
+    keys = set(manifest)
+    missing = (_REQUIRED_FIELDS | {"signature"}) - keys
+    unknown = keys - _ALLOWED_FIELDS
+    if missing:
+        raise ManifestVerificationError("manifest is missing required fields")
+    if unknown:
+        raise ManifestVerificationError("manifest contains unsupported fields")
+    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1:
+        raise ManifestVerificationError("unsupported manifest schema_version")
+    for name in ("manifest_id", "claim_id", "source_id", "issued_at", "issuer_key_id", "signature"):
+        if not isinstance(manifest.get(name), str) or not manifest[name].strip():
+            raise ManifestVerificationError(f"{name} must be a non-empty string")
+    if manifest.get("polarity") not in {"support", "refute"}:
+        raise ManifestVerificationError("polarity must be 'support' or 'refute'")
+    scope = manifest.get("scope")
+    if (
+        not isinstance(scope, list) or not scope
+        or any(not isinstance(item, str) or not item.strip() for item in scope)
+        or len(set(scope)) != len(scope)
+    ):
+        raise ManifestVerificationError("scope must contain unique, non-empty strings")
+    digest = manifest.get("evidence_sha256")
+    if not isinstance(digest, str) or not _HEX_256.fullmatch(digest):
+        raise ManifestVerificationError("evidence_sha256 must be a lowercase SHA-256 hex digest")
+
+
+def canonical_manifest_payload(manifest: Mapping[str, Any]) -> bytes:
+    """Return the exact canonical bytes covered by the Ed25519 signature."""
+    _validate_manifest_shape(manifest)
+    payload = {key: manifest[key] for key in _REQUIRED_FIELDS}
+    return json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode("utf-8")
+
+
+def _public_key_bytes(value: Union[str, bytes]) -> bytes:
+    if isinstance(value, bytes):
+        raw = value
+    elif isinstance(value, str):
+        try:
+            raw = base64.b64decode(value, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise ManifestVerificationError("trusted public key is not valid base64") from exc
+    else:
+        raise ManifestVerificationError("trusted public keys must be bytes or base64 strings")
+    if len(raw) != 32:
+        raise ManifestVerificationError("Ed25519 public keys must be exactly 32 bytes")
+    return raw
+
+
+def verify_signed_manifest(
+    manifest: Mapping[str, Any],
+    evidence: Union[str, bytes],
+    trusted_public_keys: Mapping[str, Union[str, bytes]],
+) -> ManifestVerification:
+    """Verify issuer signature and evidence bytes against host-configured keys.
+
+    The manifest cannot add or replace trusted keys. Any failure returns a
+    negative result; callers must not pass its metadata to KAE as authenticated.
+    """
+    _validate_manifest_shape(manifest)
+    if isinstance(evidence, str):
+        evidence_bytes = evidence.encode("utf-8")
+    elif isinstance(evidence, bytes):
+        evidence_bytes = evidence
+    else:
+        raise ManifestVerificationError("evidence must be text or bytes")
+
+    key_id = manifest["issuer_key_id"]
+    common = {
+        "manifest_id": manifest["manifest_id"],
+        "claim_id": manifest["claim_id"],
+        "source_id": manifest["source_id"],
+        "polarity": manifest["polarity"],
+        "scope": tuple(manifest["scope"]),
+        "evidence_sha256": manifest["evidence_sha256"],
+        "issuer_key_id": key_id,
+    }
+    if key_id not in trusted_public_keys:
+        return ManifestVerification(
+            False, False, False, **common, reason="issuer_key_not_trusted",
+        )
+
+    try:
+        from cryptography.exceptions import InvalidSignature
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        public_key = Ed25519PublicKey.from_public_bytes(
+            _public_key_bytes(trusted_public_keys[key_id])
+        )
+        signature = base64.b64decode(manifest["signature"], validate=True)
+        if len(signature) != 64:
+            raise ManifestVerificationError("Ed25519 signatures must be exactly 64 bytes")
+        public_key.verify(signature, canonical_manifest_payload(manifest))
+    except ImportError as exc:
+        raise RuntimeError(
+            "Ed25519 verification requires the 'cryptography' package"
+        ) from exc
+    except InvalidSignature:
+        return ManifestVerification(
+            False, False, False, **common, reason="invalid_signature",
+        )
+    except (binascii.Error, ValueError) as exc:
+        raise ManifestVerificationError("signature or public key encoding is invalid") from exc
+
+    actual_digest = sha256(evidence_bytes).hexdigest()
+    if actual_digest != manifest["evidence_sha256"]:
+        return ManifestVerification(
+            False, True, False, **common, reason="evidence_digest_mismatch",
+        )
+    return ManifestVerification(
+        True, True, True, **common, reason="verified",
+    )
