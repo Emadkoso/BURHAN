@@ -2,11 +2,15 @@
 
 ## What the user experiences
 
-A caller submits an evidence text plus its signed manifest. BURHAN checks the
-signature against a public key already configured by the local host, checks
-that the evidence text matches the signed SHA-256 digest, and then gives only
-the verifier's Boolean results to KAE. The model cannot set trust flags,
-supply lineage, or add trusted public keys.
+A caller submits evidence text plus its signed manifest. BURHAN validates the
+manifest schema, verifies the Ed25519 signature against a public key configured
+by the local host, and checks the exact UTF-8 evidence digest. Only a submission
+that passes both cryptographic checks is appended to KAE. The model cannot set
+trust flags, supply lineage, or add trusted public keys.
+
+Invalid signatures, unknown issuers, and digest mismatches are rejected before
+KAE mutation. Rejected requests do not reserve manifest IDs; this prevents an
+untrusted caller from pre-empting a legitimate evidence ID.
 
 KAE then evaluates the claim in the requested scope and returns UNKNOWN,
 SUPPORTED, REFUTED, or CONFLICT. CONFLICT remains non-admissible; signature
@@ -37,9 +41,11 @@ signature. The Ed25519 signature covers canonical UTF-8 JSON for all fields
 except signature (sorted keys, compact separators). The evidence bytes are
 hashed as UTF-8 when supplied as text.
 
-The KAE evidence ID is manifest_id. Raw evidence text is not persisted; only
-the evidence digest is returned to the caller, while KAE persists the
-verification flags and claim/source/scope metadata in its hash-chained ledger.
+The KAE evidence ID is manifest_id. Raw evidence text and the detached
+signature are not persisted. KAE stores the signed digest's associated
+verification outcome and claim/source/scope metadata in its hash-chained
+ledger. The digest returned by the tool is the digest covered by the signed
+manifest, not a newly calculated substitute.
 
 ## MCP tools
 
@@ -49,7 +55,15 @@ verification flags and claim/source/scope metadata in its hash-chained ledger.
 - burhan_kae_verify_ledger(): verify the local append-only ledger hash chain.
 
 The trust store and KAE ledger are separate host-controlled files. The default
-KAE path remains BURHAN_STORAGE_PATH followed by .kae.json.
+KAE path remains BURHAN_STORAGE_PATH followed by .kae.json. Signed evidence
+admission fails if no durable KAE storage path is configured.
+
+Within one MCP server process, an in-process lock serializes KAE admission and
+assessment. Ledger writes use a same-directory temporary file, flush and fsync
+the file, then atomically replace the ledger; the directory entry is fsynced
+where the platform supports it. If persistence fails before completion, the
+in-memory KAE kernel is restored to its pre-request snapshot. Run only one
+writer process per ledger file; cross-process locking is not implemented.
 
 ## Explicit limitations
 
@@ -60,10 +74,11 @@ claim is true, that the source is unbiased, or that the evidence is current.
 The local test private keys are generated only inside tests and never stored.
 
 The raw evidence and signature are not stored in the KAE kernel ledger, so
-this iteration does not provide post-hoc cryptographic re-verification of the
-original evidence bytes after restart. The ledger does preserve the admission
-flags and metadata under its hash chain. A later, separately reviewed stage
-can add a privacy-conscious signed-manifest archive without changing the KAE
-kernel.
+this iteration cannot re-hash the original evidence bytes or independently
+re-verify the detached signature after restart. The hash-chained KAE ledger
+protects its stored metadata against undetected alteration, but it is not a
+substitute for an archived signed manifest or the original evidence. A later,
+separately reviewed stage can add a privacy-conscious evidence archive without
+changing the KAE kernel.
 
 No changes are made to BURHAN core, main, CI, deployments, or Railway.
