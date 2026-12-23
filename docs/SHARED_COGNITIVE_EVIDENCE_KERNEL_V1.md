@@ -65,8 +65,11 @@ snapshots. The adapter still does not restore live actuator/decision state.
   around NPC world observations and actions without adding work to the hot tick
   path by default.
 - UniversalEmbodiedAdapter automatically journals Observe, Decide and Feedback
-  lifecycle events. Raw observation payloads are not retained by the journal,
-  and the robot adapter never actuates hardware.
+  lifecycle events. Raw sensor observations enter the digest-only cycle journal,
+  not KAE as authenticated evidence; the host adds a KAE evidence record only
+  after it can provide a valid verification/authentication assessment. This
+  avoids promoting every sensor sample or serializing the full KAE ledger on
+  every sample. The robot adapter never actuates hardware.
 - The existing game planner, model/tool approval layer, robot controller,
   safety interlocks and hardware execution remain host-owned.
 
