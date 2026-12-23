@@ -116,3 +116,9 @@ A content comparison against the primary `burhan/` package found one byte-identi
 **Rights-audit consequence:** both code lineages require separate origin/history review until their relationship is established. The vendored copy must be traced to its first appearance and compared against the then-current primary package and any external upstream source. The API runtime's distribution/deployment history must also be inventoried. No file was deleted or synchronized as part of this audit.
 
 **Next action:** preserve the isolated runtime, identify its source commit and release lineage, then choose an explicit migration or long-term pinning policy. Add parity checks only for modules intended to remain identical; do not impose parity on intentionally version-pinned legacy modules.
+
+## 12. Runtime-vendor Git lineage evidence
+
+GitHub path-history results identify `3f8e456dc772976daab7e139d3837a196bcc12f7` (2026-12-13) as the commit introducing the hosted SENTIENCE Personal API together with its vendored runtime. Its message explicitly describes the runtime as vendored; GitHub marks its signature verified and records `Emadkoso` as the author metadata. Commit `7a69afc3b3a134fa7fdad549e23b37cdd7dc08d5` (2026-12-18) is the BURHAN identity migration that moves the package path to `runtime_vendor/burhan/`; GitHub also marks that signature verified and records `Emadkoso` as author metadata.
+
+This narrows the Git provenance question: the vendored runtime has a recorded introduction and rename lineage in the owner's signed repository history. It does not independently establish the legal rights basis for every line or prove that no external material was incorporated. The two commit diffs and any referenced upstream sources remain part of the file-level review.
