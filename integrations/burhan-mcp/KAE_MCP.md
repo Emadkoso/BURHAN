@@ -18,8 +18,12 @@ storage and back it up with the memory file.
 
 ## Trust boundary — important
 
-MCP callers cannot set `source_authenticated` or `content_verified`.
-Those flags are assigned only by a server-side `evidence_verifier` injected
+MCP callers cannot set `source_authenticated`, `content_verified`, or
+`derived_from`. Derivation edges affect provenance and independence, so they
+must not be asserted by a remote model. The MCP endpoint currently records
+submitted evidence as direct source records; trusted lineage requires a
+separately verified manifest. The two verification flags are assigned only by
+a server-side `evidence_verifier` injected
 when constructing `MemoryService`. The standalone server currently has no
 external verifier configured, so submitted evidence is retained for review but
 remains inadmissible and evaluates to `UNKNOWN`. This is intentional fail-closed
