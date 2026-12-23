@@ -1,5 +1,5 @@
 import pytest
-from fastapi.testclient import TestClient
+from starlette.testclient import TestClient
 from mcp.server.fastmcp import FastMCP
 
 import burhan_mcp.http_server as http_server
