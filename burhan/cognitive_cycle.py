@@ -100,13 +100,17 @@ class CognitiveCycleCoordinator:
                 return False
             event_hash = event.get("event_hash")
             body = {key: value for key, value in event.items() if key != "event_hash"}
+            try:
+                calculated_hash = self._digest(body)
+            except (TypeError, ValueError, OverflowError):
+                return False
             if (
                 event.get("sequence") != expected_sequence
                 or event.get("previous_hash") != previous_hash
                 or event.get("domain") != self.domain
                 or event.get("instance_id") != self.instance_id
                 or not isinstance(event_hash, str)
-                or self._digest(body) != event_hash
+                or calculated_hash != event_hash
             ):
                 return False
             previous_hash = event_hash
