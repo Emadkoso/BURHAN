@@ -72,7 +72,7 @@ def main() -> int:
     report = run(sizes)
     with open(args.output, "w", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2)
-        handle.write("\\n")
+        handle.write("\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["overall_pass"] else 1
 
