@@ -20,6 +20,7 @@ class CognitiveCycleCoordinator:
     STORAGE_KEY = "cognitive_cycle_v1"
     MAX_EVENTS = 2000
     MAX_MEMORY_ITEMS = 2000
+    FULL_AUDIT_INTERVAL = 128
 
     def __init__(self, memory: Any, domain: str, instance_id: str) -> None:
         if memory is None or not isinstance(getattr(memory, "working_memory", None), dict):
@@ -47,6 +48,7 @@ class CognitiveCycleCoordinator:
                 or not isinstance(state["anchor_sequence"], int)
                 or not isinstance(state["anchor_hash"], str)):
             raise ValueError("corrupt cognitive cycle collections")
+        self._append_count = 0
         if not self.verify_cycle_journal():
             raise ValueError("cognitive cycle journal integrity check failed")
 
@@ -61,10 +63,43 @@ class CognitiveCycleCoordinator:
     def _state(self) -> dict:
         return self.memory.working_memory[self.storage_key]
 
-    def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
+    def _cache_current_tail(self) -> None:
         state = self._state()
-        if not self.verify_cycle_journal():
-            raise ValueError("cognitive cycle journal integrity check failed; refusing append")
+        events = state["events"]
+        tail = events[-1] if events else None
+        self._cached_event_count = len(events)
+        self._cached_anchor_sequence = state["anchor_sequence"]
+        self._cached_anchor_hash = state["anchor_hash"]
+        self._cached_tail_hash = tail.get("event_hash") if tail else None
+        if tail:
+            body = {key: value for key, value in tail.items() if key != "event_hash"}
+            self._cached_tail_body_hash = self._digest(body)
+        else:
+            self._cached_tail_body_hash = None
+
+    def _ensure_append_integrity(self) -> None:
+        state = self._state()
+        events = state["events"]
+        tail = events[-1] if events else None
+        mismatch = (
+            len(events) != self._cached_event_count
+            or state["anchor_sequence"] != self._cached_anchor_sequence
+            or state["anchor_hash"] != self._cached_anchor_hash
+            or (tail.get("event_hash") if tail else None) != self._cached_tail_hash
+        )
+        if not mismatch and tail is not None:
+            body = {key: value for key, value in tail.items() if key != "event_hash"}
+            try:
+                mismatch = self._digest(body) != self._cached_tail_body_hash
+            except (TypeError, ValueError, OverflowError):
+                mismatch = True
+        if mismatch or self._append_count >= self.FULL_AUDIT_INTERVAL:
+            if not self.verify_cycle_journal():
+                raise ValueError("cognitive cycle journal integrity check failed; refusing append")
+
+    def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
+        self._ensure_append_integrity()
+        state = self._state()
         events = state["events"]
         previous_hash = events[-1]["event_hash"] if events else state["anchor_hash"]
         record = {
@@ -84,6 +119,8 @@ class CognitiveCycleCoordinator:
             state["anchor_sequence"] = removed[-1]["sequence"]
             state["anchor_hash"] = removed[-1]["event_hash"]
             del events[:remove_count]
+        self._append_count += 1
+        self._cache_current_tail()
         return record
 
     def verify_cycle_journal(self) -> bool:
@@ -116,6 +153,8 @@ class CognitiveCycleCoordinator:
                 return False
             previous_hash = event_hash
             expected_sequence += 1
+        self._cache_current_tail()
+        self._append_count = 0
         return True
 
     def journal_observation(
@@ -144,8 +183,7 @@ class CognitiveCycleCoordinator:
         """Record a digest-only observation and fail-closed evidence reference."""
         if not isinstance(observation_id, str) or not observation_id.strip():
             raise ValueError("observation_id must be non-empty")
-        if not self.verify_cycle_journal():
-            raise ValueError("cognitive cycle journal integrity check failed")
+        self._ensure_append_integrity()
         digest = self._digest(payload)
         claim = claim_id or "observation:" + observation_id
         evidence_ref = self.evidence_kernel.record_evidence(
@@ -221,8 +259,7 @@ class CognitiveCycleCoordinator:
             "detail_sha256": detail_digest,
             "evidence_ref": None,
         }
-        if not self.verify_cycle_journal():
-            raise ValueError("cognitive cycle journal integrity check failed")
+        self._ensure_append_integrity()
         if claim_id is not None:
             polarity = Polarity.REFUTE if outcome.casefold() in {
                 "failed", "rejected", "incorrect", "refuted"
@@ -241,8 +278,7 @@ class CognitiveCycleCoordinator:
         """Project a value into TII only when KAE says SUPPORTED."""
         if not isinstance(key, str) or not key.strip():
             raise ValueError("key must be non-empty")
-        if not self.verify_cycle_journal():
-            raise ValueError("cognitive cycle journal integrity check failed")
+        self._ensure_append_integrity()
         digest = self._digest(value)
         state = self.evidence_kernel.state(claim_id)
         if state is not EpistemicState.SUPPORTED:
