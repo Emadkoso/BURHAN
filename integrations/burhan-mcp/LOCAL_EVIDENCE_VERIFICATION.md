@@ -1,42 +1,69 @@
-# Local signed-evidence verification (experimental)
+# Local signed-evidence verification and KAE integration (experimental)
 
-This module is the first, local-only stage of the KAE signed evidence manifest
-work. It verifies two separate properties:
+## What the user experiences
 
-1. Issuer authentication: an Ed25519 signature matches a public key that
-   the local host has already configured as trusted.
-2. Content integrity: the SHA-256 digest in the signed manifest matches
-   the exact evidence bytes supplied for verification.
+A caller submits an evidence text plus its signed manifest. BURHAN checks the
+signature against a public key already configured by the local host, checks
+that the evidence text matches the signed SHA-256 digest, and then gives only
+the verifier's Boolean results to KAE. The model cannot set trust flags,
+supply lineage, or add trusted public keys.
 
-A manifest cannot introduce its own trusted public key, alter the trust store,
-or assert that it is verified. Unknown issuers, invalid signatures, and changed
-evidence fail closed.
+KAE then evaluates the claim in the requested scope and returns UNKNOWN,
+SUPPORTED, REFUTED, or CONFLICT. CONFLICT remains non-admissible; signature
+verification does not establish truth.
 
-## Manifest shape
+## Local trust store
 
-A version 1 manifest contains schema_version, manifest_id, claim_id,
-source_id, polarity, non-empty scope, evidence_sha256, issued_at,
-issuer_key_id, and signature. The signature covers canonical UTF-8 JSON
-for all fields except signature (sorted keys, compact separators).
+Set BURHAN_KAE_TRUSTED_KEYS_PATH to a host-managed JSON file whose keys are
+source IDs and whose values are base64-encoded raw Ed25519 public keys:
 
-## Local test authority
+    {
+      "local-test-source": "BASE64_PUBLIC_KEY"
+    }
 
-The tests generate a throwaway Ed25519 keypair at runtime. The private key is
-never committed or persisted. The public key is passed to the verifier as
-host-controlled configuration. This test key is not a BURHAN production
-trust anchor and must never be reused for real evidence.
+For this local v1 contract, source_id and issuer_key_id must be identical.
+This binds the authenticated key identity to the source identity and prevents
+a valid signer from naming an arbitrary source in its signed manifest.
 
-## Current boundary
+If the file does not exist, the trust set is empty and all otherwise valid
+manifests remain inadmissible. A malformed trust file fails server startup.
+Never put private keys in this file or in the repository.
 
-This module does not fetch or authenticate external sources, establish a
-production authority, decide whether a claim is true, or automatically insert
-evidence into the KAE ledger. A valid signature proves only that the configured
-issuer signed the manifest and that the supplied evidence bytes match its
-digest. KAE still evaluates scope, polarity, lineage, independence, conflicts,
-and admissibility separately.
+## Manifest and evidence
 
-The next integration step should inject the host-managed verifier into the
-MCP/KAE service boundary. Client-supplied source_authenticated,
-content_verified, derived_from, or public keys must never be accepted as
-authority. Until that integration is implemented, this verifier is a local
-library component and no MCP tool behavior changes.
+The signed v1 manifest contains schema_version, manifest_id, claim_id,
+source_id, polarity, scope, evidence_sha256, issued_at, issuer_key_id, and
+signature. The Ed25519 signature covers canonical UTF-8 JSON for all fields
+except signature (sorted keys, compact separators). The evidence bytes are
+hashed as UTF-8 when supplied as text.
+
+The KAE evidence ID is manifest_id. Raw evidence text is not persisted; only
+the evidence digest is returned to the caller, while KAE persists the
+verification flags and claim/source/scope metadata in its hash-chained ledger.
+
+## MCP tools
+
+- burhan_kae_add_signed_evidence(manifest, evidence_text): verify and append.
+- burhan_kae_assess_claim(claim_id, scope): return the scoped four-valued state,
+  provenance, independence assessment, and evidence metadata.
+- burhan_kae_verify_ledger(): verify the local append-only ledger hash chain.
+
+The trust store and KAE ledger are separate host-controlled files. The default
+KAE path remains BURHAN_STORAGE_PATH followed by .kae.json.
+
+## Explicit limitations
+
+This is a local test integration, not a production authority system. A valid
+signature proves that a configured key signed the manifest and that the
+submitted content matched its signed digest at intake. It does not prove the
+claim is true, that the source is unbiased, or that the evidence is current.
+The local test private keys are generated only inside tests and never stored.
+
+The raw evidence and signature are not stored in the KAE kernel ledger, so
+this iteration does not provide post-hoc cryptographic re-verification of the
+original evidence bytes after restart. The ledger does preserve the admission
+flags and metadata under its hash chain. A later, separately reviewed stage
+can add a privacy-conscious signed-manifest archive without changing the KAE
+kernel.
+
+No changes are made to BURHAN core, main, CI, deployments, or Railway.
