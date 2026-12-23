@@ -192,6 +192,20 @@ class KnowledgeAccountabilityKernel:
                     raise LedgerIntegrityError("evidence verifier fields must be JSON booleans")
                 if not isinstance(payload.get("scope"), list) or not payload["scope"]:
                     raise LedgerIntegrityError("evidence scope must be a non-empty JSON array")
+                roots = payload.get("assumption_roots")
+                if roots is not None and (
+                    not isinstance(roots, list) or not roots
+                    or any(not isinstance(root, str) or not root.strip() for root in roots)
+                    or len(set(roots)) != len(roots)
+                ):
+                    raise LedgerIntegrityError("assumption_roots must be null or unique non-empty strings")
+                if parents and roots is not None:
+                    raise LedgerIntegrityError("derived evidence cannot override inherited assumption roots")
+                issuer_key_id = payload.get("issuer_key_id")
+                if issuer_key_id is not None and (
+                    not isinstance(issuer_key_id, str) or not issuer_key_id.strip()
+                ):
+                    raise LedgerIntegrityError("issuer_key_id must be null or a non-empty string")
                 evidence[item_id] = Evidence(
                     item_id, payload["claim_id"], payload["source_id"],
                     Polarity(payload["polarity"]), payload["source_authenticated"],
@@ -203,6 +217,10 @@ class KnowledgeAccountabilityKernel:
                 root_id = payload.get("root_id")
                 if not isinstance(root_id, str) or not root_id.strip():
                     raise LedgerIntegrityError("invalidated assumption root must be a non-empty string")
+                if not isinstance(payload.get("reason"), str) or not payload["reason"].strip():
+                    raise LedgerIntegrityError("assumption root invalidation reason is required")
+                if root_id in invalidated_assumption_roots:
+                    raise LedgerIntegrityError("assumption root cannot be invalidated twice")
                 invalidated_assumption_roots.add(root_id)
             elif event.kind == "evidence_revoked":
                 item_id = payload["evidence_id"]
@@ -387,7 +405,10 @@ class KnowledgeAccountabilityKernel:
             and (requested is None or self._covers(item.scope, requested))
         ]
         signer_ids = [item.issuer_key_id for item in items]
-        signer_independence = len(set(signer_ids)) >= 2 if len(items) >= 2 and all(signer_ids) else None
+        signer_independence = (
+            len(set(signer_ids)) == len(items)
+            if len(items) >= 2 and all(signer_ids) else None
+        )
         evidence_independence = self.has_independent_supports(claim_id, scope=requested)
         roots = [self.assumption_roots_for(item.evidence_id) for item in items]
         if len(items) < 2 or any(value is None for value in roots):
@@ -770,6 +791,14 @@ class KnowledgeAccountabilityKernel:
             source_id = payload.get("source_id")
             if source_id and any(
                 item.claim_id == claim_id and item.source_id == source_id
+                for item in self._evidence.values()
+            ):
+                result.append(event)
+                continue
+            root_id = payload.get("root_id")
+            if root_id and event.kind == "assumption_root_invalidated" and any(
+                item.claim_id == claim_id
+                and root_id in (self.assumption_roots_for(item.evidence_id) or frozenset())
                 for item in self._evidence.values()
             ):
                 result.append(event)
