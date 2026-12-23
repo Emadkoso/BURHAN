@@ -172,3 +172,9 @@ Stop distribution and escalate for qualified legal review if:
 ## Final rule
 
 A rights audit is not complete because a document says "owned by the project." It is complete only when each included component has a defensible provenance trail, a valid license/permission basis, preserved historical obligations, and a reviewed distribution scope.
+
+## Project owner and author declaration
+
+**Declared project owner and author:** Emad koso.
+
+The project owner identifies Emad koso as the author and owner of BURHAN project materials for which he claims ownership. Supporting authorship and ownership evidence may be provided by the owner when reasonably required for review. This declaration records the owner's position; it does not replace applicable third-party licenses, historical grants, or documentary/legal review of any separately licensed component.
