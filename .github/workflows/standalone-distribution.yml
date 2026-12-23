@@ -25,13 +25,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: \${{ github.workflow }}-\${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: \${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build-and-smoke-test:
-    name: standalone (\${{ matrix.name }})
-    runs-on: \${{ matrix.os }}
+    name: standalone (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -67,8 +67,8 @@ jobs:
       - name: Assemble standalone bundle and verify checksums
         shell: bash
         env:
-          BUNDLE_NAME: BURHAN-2.0.0-\${{ matrix.name }}
-          NATIVE_LIBRARY: \${{ matrix.library }}
+          BUNDLE_NAME: BURHAN-2.0.0-${{ matrix.name }}
+          NATIVE_LIBRARY: ${{ matrix.library }}
         run: |
           set -euo pipefail
           STAGE="$RUNNER_TEMP/$BUNDLE_NAME"
@@ -145,7 +145,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: BURHAN-2.0.0-\${{ matrix.name }}
-          path: \${{ runner.temp }}/BURHAN-2.0.0-\${{ matrix.name }}.zip
+          name: BURHAN-2.0.0-${{ matrix.name }}
+          path: ${{ runner.temp }}/BURHAN-2.0.0-${{ matrix.name }}.zip
           if-no-files-found: error
           retention-days: 30
