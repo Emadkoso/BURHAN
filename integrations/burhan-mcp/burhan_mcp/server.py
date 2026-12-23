@@ -99,13 +99,13 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
     @server.tool()
     def burhan_kae_add_evidence(
         evidence_id: str, claim_id: str, source_id: str, evidence_text: str,
-        polarity: str = "support", scope: Optional[list[str]] = None,
+        scope: list[str], polarity: str = "support",
         derived_from: Optional[list[str]] = None,
     ) -> Dict[str, Any]:
         """Append evidence. The server, never the caller, controls verification."""
         return memory.kae_add_evidence(
             evidence_id, claim_id, source_id, evidence_text,
-            polarity, scope, derived_from,
+            scope, polarity, derived_from,
         )
 
     @server.tool()

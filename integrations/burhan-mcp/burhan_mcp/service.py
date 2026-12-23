@@ -140,8 +140,8 @@ class MemoryService:
         claim_id: str,
         source_id: str,
         evidence_text: str,
+        scope: Sequence[str],
         polarity: str = "support",
-        scope: Optional[Sequence[str]] = None,
         derived_from: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """Append evidence; only a host-injected verifier can mark it admissible."""
