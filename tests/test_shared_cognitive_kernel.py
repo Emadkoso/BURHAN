@@ -258,6 +258,7 @@ def test_robot_can_reuse_host_persisted_tii_snapshot_and_expose_assessment():
     decision = robot.decide({"move": "north"})
     assert robot.latest_cognitive_assessment["status"] == "blocked_unknown"
     assert robot.latest_cognitive_assessment["execution_authorized"] is False
+    assert robot.evidence_kernel.audit_summary()["event_count"] == 0
     restored_memory = TIIEngine.from_dict(memory.to_dict())
     restored_robot = UniversalEmbodiedAdapter(
         "ground_robot_sim", memory=restored_memory, instance_id="robot-persistent-1"
