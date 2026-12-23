@@ -1,0 +1,89 @@
+import base64
+from hashlib import sha256
+
+import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+from burhan_mcp.local_evidence_verifier import (
+    ManifestVerificationError,
+    canonical_manifest_payload,
+    verify_signed_manifest,
+)
+
+
+@pytest.fixture
+def signed_case():
+    private_key = Ed25519PrivateKey.generate()
+    public_bytes = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    evidence = "A local test evidence record."
+    manifest = {
+        "schema_version": 1,
+        "manifest_id": "manifest-test-001",
+        "claim_id": "claim-project-status",
+        "source_id": "local-test-key",
+        "polarity": "support",
+        "scope": ["project:BURHAN", "time:2026-12-23"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z",
+        "issuer_key_id": "local-test-key",
+    }
+    manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(manifest))
+    ).decode("ascii")
+    trusted = {"local-test-key": base64.b64encode(public_bytes).decode("ascii")}
+    return manifest, evidence, trusted
+
+
+def test_accepts_valid_local_ed25519_manifest(signed_case):
+    manifest, evidence, trusted = signed_case
+    result = verify_signed_manifest(manifest, evidence, trusted)
+    assert result.valid is True
+    assert result.source_authenticated is True
+    assert result.content_verified is True
+    assert result.reason == "verified"
+
+
+def test_rejects_unknown_issuer_without_authenticating_source(signed_case):
+    manifest, evidence, _ = signed_case
+    result = verify_signed_manifest(manifest, evidence, {})
+    assert result.valid is False
+    assert result.source_authenticated is False
+    assert result.content_verified is False
+    assert result.reason == "issuer_key_not_trusted"
+
+
+def test_detects_evidence_tampering_after_valid_signature(signed_case):
+    manifest, _, trusted = signed_case
+    result = verify_signed_manifest(manifest, "altered evidence", trusted)
+    assert result.valid is False
+    assert result.source_authenticated is True
+    assert result.content_verified is False
+    assert result.reason == "evidence_digest_mismatch"
+
+
+def test_detects_manifest_metadata_tampering(signed_case):
+    manifest, evidence, trusted = signed_case
+    altered = dict(manifest, claim_id="attacker-controlled-claim")
+    result = verify_signed_manifest(altered, evidence, trusted)
+    assert result.valid is False
+    assert result.source_authenticated is False
+    assert result.reason == "invalid_signature"
+
+
+def test_rejects_missing_scope_and_unknown_fields(signed_case):
+    manifest, evidence, trusted = signed_case
+    with pytest.raises(ManifestVerificationError, match="scope"):
+        verify_signed_manifest(dict(manifest, scope=[]), evidence, trusted)
+    with pytest.raises(ManifestVerificationError, match="unsupported"):
+        verify_signed_manifest(dict(manifest, trusted=True), evidence, trusted)
+
+
+def test_manifest_cannot_supply_its_own_trust_key(signed_case):
+    manifest, evidence, trusted = signed_case
+    forged = dict(manifest, public_key=trusted["local-test-key"])
+    with pytest.raises(ManifestVerificationError, match="unsupported"):
+        verify_signed_manifest(forged, evidence, trusted)

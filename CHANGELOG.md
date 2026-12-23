@@ -602,3 +602,11 @@
 - Add clean-install and separate-process stdio acceptance coverage for tool discovery, memory lifecycle, persistence across restart, and disabled-write behavior.
 - Mark the integration as experimental: it has not yet been tested with a real MCP client application. The automated stdio tests validate the protocol subprocess path, not application-level compatibility.
 - Retain the adapter-only compaction safeguard for Issue #254; the underlying SDK compaction defect remains open and is not fixed by this integration.
+
+## Unreleased — KAE signed-evidence MCP integration hardening
+
+- Add a local Ed25519 signed-manifest verifier for MCP evidence admission, separating source authentication and content integrity from claim truth.
+- Reject untrusted, invalid-signature, or content-mismatched submissions before they enter KAE; rejected submissions do not reserve evidence identifiers.
+- Require configured durable KAE storage for signed-evidence admission, serialize in-process ledger access, persist atomically, and roll back in-memory admission if persistence fails.
+- Correct MCP context-compaction query forwarding and document single-writer, restart-verification, and raw-evidence-retention limits.
+- Add focused verifier, persistence-failure, rejection/retry, and service regression tests.

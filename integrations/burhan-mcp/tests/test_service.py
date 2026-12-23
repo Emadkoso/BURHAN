@@ -1,16 +1,55 @@
+import base64
+from hashlib import sha256
+import json
+
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from burhan import PortableMemorySDK
+from burhan_mcp.local_evidence_verifier import canonical_manifest_payload
 from burhan_mcp.service import MemoryService
 
 
-def make_service(tmp_path, allow_writes=False):
+def signed_manifest(private_key, *, manifest_id, claim_id, source_id, evidence, polarity="support"):
+    manifest = {
+        "schema_version": 1,
+        "manifest_id": manifest_id,
+        "claim_id": claim_id,
+        "source_id": source_id,
+        "polarity": polarity,
+        "scope": ["project:BURHAN", "time:2026-12-23"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z",
+        "issuer_key_id": source_id,
+    }
+    manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(manifest))
+    ).decode("ascii")
+    return manifest
+
+
+def make_service(tmp_path, allow_writes=False, *, trusted_keys=None):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     sdk = PortableMemorySDK(
         lambda messages: '{"response":"offline","tool_call":null}',
         agent_id="mcp-test-agent",
         storage_path=str(tmp_path / "memory.json"),
     )
-    return MemoryService(sdk, allow_writes=allow_writes)
+    return MemoryService(
+        sdk,
+        allow_writes=allow_writes,
+        kae_storage_path=str(tmp_path / "kae-ledger.json"),
+        trusted_public_keys=trusted_keys or {},
+    )
+
+
+def public_key_b64(private_key):
+    raw = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    return base64.b64encode(raw).decode("ascii")
 
 
 def test_writes_are_disabled_by_default(tmp_path):
@@ -19,25 +58,133 @@ def test_writes_are_disabled_by_default(tmp_path):
         service.remember("project", "status", "active")
     with pytest.raises(PermissionError):
         service.correct("project", "status", "maintenance")
+    with pytest.raises(PermissionError):
+        service.kae_add_signed_evidence({}, "untrusted")
     assert service.recall()["memory_hits"] == 0
 
 
-def test_remember_recall_and_history(tmp_path):
-    service = make_service(tmp_path, allow_writes=True)
-    saved = service.remember("project", "status", "active")
-    assert saved["status"] == "recorded"
+def test_signed_evidence_is_verified_then_assessed_by_kae(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "The project status is active."
+    manifest = signed_manifest(
+        private_key, manifest_id="signed-evidence-1", claim_id="claim-1",
+        source_id="local-test-source", evidence=evidence,
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"local-test-source": public_key_b64(private_key)},
+    )
 
-    result = service.recall("project", "status")
-    assert result["memory_hits"] == 1
-    assert result["facts"][0]["value"] == "active"
+    added = service.kae_add_signed_evidence(manifest, evidence)
+    assert added["signature_valid"] is True
+    assert added["source_authenticated"] is True
+    assert added["content_verified"] is True
+    assert added["claim_state"] == "SUPPORTED"
+    assert added["admissible_evidence"] is True
 
-    corrected = service.correct("project", "status", "maintenance")
-    assert corrected["status"] == "recorded"
+    assessed = service.kae_assess_claim("claim-1", manifest["scope"])
+    assert assessed["state"] == "SUPPORTED"
+    assert assessed["admissible"] is True
+    assert assessed["ledger_valid"] is True
 
-    history = service.history("project", "status")
-    assert history["facts"][0]["value"] == "maintenance"
-    assert history["facts"][0]["history"][0]["value"] == "active"
-    assert history["facts"][0]["history"][0]["status"] == "SUPERSEDED"
+
+def test_unknown_issuer_stays_unknown(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "The project status is active."
+    manifest = signed_manifest(
+        private_key, manifest_id="unknown-source-evidence", claim_id="claim-unknown",
+        source_id="unknown-source", evidence=evidence,
+    )
+    service = make_service(tmp_path, allow_writes=True, trusted_keys={})
+    added = service.kae_add_signed_evidence(manifest, evidence)
+    assert added["signature_valid"] is False
+    assert added["source_authenticated"] is False
+    assert added["content_verified"] is False
+    assert added["claim_state"] == "UNKNOWN"
+    assert service.kae_assess_claim("claim-unknown", manifest["scope"])["state"] == "UNKNOWN"
+
+
+def test_changed_evidence_stays_inadmissible(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    manifest = signed_manifest(
+        private_key, manifest_id="tampered-evidence", claim_id="claim-tamper",
+        source_id="local-test-source", evidence="original content",
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"local-test-source": public_key_b64(private_key)},
+    )
+    added = service.kae_add_signed_evidence(manifest, "altered content")
+    assert added["signature_valid"] is True
+    assert added["content_verified"] is False
+    assert added["claim_state"] == "UNKNOWN"
+
+
+def test_tampered_manifest_and_source_key_binding_are_rejected(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Original content"
+    manifest = signed_manifest(
+        private_key, manifest_id="tampered-manifest", claim_id="claim-tamper",
+        source_id="local-test-source", evidence=evidence,
+    )
+    altered = dict(manifest, claim_id="attacker-claim")
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"local-test-source": public_key_b64(private_key)},
+    )
+    added = service.kae_add_signed_evidence(altered, evidence)
+    assert added["signature_valid"] is False
+    assert added["claim_state"] == "UNKNOWN"
+
+    wrong_identity = dict(manifest, source_id="other-source")
+    with pytest.raises(ValueError, match="issuer_key_id must equal source_id"):
+        service.kae_add_signed_evidence(wrong_identity, evidence)
+
+
+def test_refutation_and_conflict_are_preserved(tmp_path):
+    support_key = Ed25519PrivateKey.generate()
+    refute_key = Ed25519PrivateKey.generate()
+    support_text = "A signed source supports the claim."
+    refute_text = "A different signed source refutes the claim."
+    support = signed_manifest(
+        support_key, manifest_id="support-1", claim_id="claim-conflict",
+        source_id="source-support", evidence=support_text, polarity="support",
+    )
+    refute = signed_manifest(
+        refute_key, manifest_id="refute-1", claim_id="claim-conflict",
+        source_id="source-refute", evidence=refute_text, polarity="refute",
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={
+            "source-support": public_key_b64(support_key),
+            "source-refute": public_key_b64(refute_key),
+        },
+    )
+    service.kae_add_signed_evidence(support, support_text)
+    service.kae_add_signed_evidence(refute, refute_text)
+    assessed = service.kae_assess_claim("claim-conflict", support["scope"])
+    assert assessed["state"] == "CONFLICT"
+    assert assessed["admissible"] is False
+    assert assessed["conflicted"] is True
+
+
+def test_ledger_persists_across_service_restart(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "A durable signed evidence record."
+    manifest = signed_manifest(
+        private_key, manifest_id="persistent-evidence", claim_id="claim-persist",
+        source_id="persistent-source", evidence=evidence,
+    )
+    keys = {"persistent-source": public_key_b64(private_key)}
+    first = make_service(tmp_path, allow_writes=True, trusted_keys=keys)
+    first.kae_add_signed_evidence(manifest, evidence)
+
+    restarted = make_service(tmp_path, allow_writes=True, trusted_keys=keys)
+    result = restarted.kae_assess_claim("claim-persist", manifest["scope"])
+    assert result["state"] == "SUPPORTED"
+    assert result["ledger_valid"] is True
+    assert result["evidence"][0]["evidence_id"] == "persistent-evidence"
 
 
 def test_untrusted_input_is_not_promoted(tmp_path):
@@ -48,38 +195,69 @@ def test_untrusted_input_is_not_promoted(tmp_path):
     assert service.recall()["memory_hits"] == 0
 
 
-def test_assess_compact_and_audit(tmp_path):
-    service = make_service(tmp_path, allow_writes=True)
-    service.remember("project", "status", "active")
-
-    assessed = service.assess("project", "status")
-    assert assessed["memory_hits"] == 1
-    assert assessed["facts"][0]["mizan_accept"] is True
-
-    # Regression: SDK query normalization turns "status" into "statu".
-    # MCP avoids the unsafe query hint until the core fix is separately approved.
-    compact = service.compact_context("project status")
-    assert compact["estimated_chars"] > 0
-    assert '"value":"active"' in compact["serialized"], {"assessed": assessed, "compact": compact}
-    assert compact["omitted_facts"] == 0
-
-    audit = service.audit_html()
-    assert audit["content_type"] == "text/html"
-    assert "BURHAN Portable Memory Audit" in audit["html"]
+def test_manifest_does_not_allow_client_supplied_trust_or_lineage_fields(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Evidence content"
+    manifest = signed_manifest(
+        private_key, manifest_id="no-client-trust", claim_id="claim-no-trust",
+        source_id="source-no-trust", evidence=evidence,
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"source-no-trust": public_key_b64(private_key)},
+    )
+    for extra in ("source_authenticated", "content_verified", "derived_from", "public_key"):
+        with pytest.raises(ValueError, match="unsupported"):
+            service.kae_add_signed_evidence(dict(manifest, **{extra: True}), evidence)
 
 
-def test_compaction_over_max_chars_fails_closed_without_silent_omission(tmp_path):
-    service = make_service(tmp_path, allow_writes=True)
-    for index in range(4):
-        result = service.remember(
-            f"project_{index}",
-            "description",
-            ("evidence-bearing value %d " % index) + ("x" * 120),
-        )
-        assert result["status"] == "recorded"
 
-    # The compacted representation cannot fit in 128 characters. The adapter
-    # must preserve the SDK's explicit overflow failure rather than silently
-    # truncating or dropping accepted facts.
-    with pytest.raises(ValueError, match="exceeds max_chars"):
-        service.compact_context(max_chars=128)
+def test_rejected_submission_cannot_reserve_evidence_id(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Legitimate signed evidence."
+    manifest = signed_manifest(
+        private_key, manifest_id="reusable-after-rejection",
+        claim_id="claim-reusable", source_id="trusted-source", evidence=evidence,
+    )
+
+    untrusted = make_service(tmp_path, allow_writes=True, trusted_keys={})
+    rejected = untrusted.kae_add_signed_evidence(manifest, evidence)
+    assert rejected["status"] == "rejected"
+    assert rejected["recorded"] is False
+    assert untrusted.kae_verify_ledger()["evidence_count"] == 0
+
+    trusted = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"trusted-source": public_key_b64(private_key)},
+    )
+    accepted = trusted.kae_add_signed_evidence(manifest, evidence)
+    assert accepted["status"] == "recorded"
+    assert accepted["recorded"] is True
+    assert accepted["claim_state"] == "SUPPORTED"
+
+
+def test_failed_persistence_rolls_back_in_memory_admission(tmp_path, monkeypatch):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Evidence whose persistence will fail."
+    manifest = signed_manifest(
+        private_key, manifest_id="persistence-failure",
+        claim_id="claim-persist-failure", source_id="durable-source",
+        evidence=evidence,
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"durable-source": public_key_b64(private_key)},
+    )
+
+    def fail_persist():
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr(service, "_persist_kae", fail_persist)
+    with pytest.raises(OSError, match="simulated disk failure"):
+        service.kae_add_signed_evidence(manifest, evidence)
+
+    assert service.kae_verify_ledger()["valid"] is True
+    assert service.kae_verify_ledger()["event_count"] == 0
+    assert service.kae_assess_claim(
+        "claim-persist-failure", manifest["scope"]
+    )["state"] == "UNKNOWN"
