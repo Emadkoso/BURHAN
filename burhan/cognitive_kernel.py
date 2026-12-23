@@ -13,6 +13,7 @@ from burhan.kae_evidence_kernel import (
     EpistemicState,
     EvaluationResult,
     KnowledgeAccountabilityKernel,
+    LedgerIntegrityError,
     Polarity,
 )
 
@@ -28,6 +29,7 @@ class CognitiveEvidenceKernel:
         *,
         instance_id: Optional[str] = None,
         max_paths: int = 10_000,
+        memory=None,
     ) -> None:
         if domain not in self.DOMAINS:
             raise ValueError("domain must be agent, npc, or robot")
@@ -37,11 +39,34 @@ class CognitiveEvidenceKernel:
             raise ValueError("instance_id must be a non-empty string")
         self.domain = domain
         self.instance_id = instance_id or uuid.uuid4().hex
+        self.memory = memory
+        self._storage_key = "cognitive_evidence_kernel_v1"
+        self._storage_id = domain + ":" + self.instance_id
         self._kernel = KnowledgeAccountabilityKernel(max_paths=max_paths)
+        if memory is not None:
+            working_memory = getattr(memory, "working_memory", None)
+            if not isinstance(working_memory, dict):
+                raise TypeError("memory must expose mutable working_memory")
+            bucket = working_memory.setdefault(self._storage_key, {})
+            if not isinstance(bucket, dict):
+                raise LedgerIntegrityError("corrupt persisted cognitive evidence state")
+            encoded = bucket.get(self._storage_id)
+            if encoded is not None:
+                if not isinstance(encoded, str):
+                    raise LedgerIntegrityError("persisted evidence ledger must be JSON text")
+                self._kernel = KnowledgeAccountabilityKernel.from_json(encoded, max_paths=max_paths)
         self._scope = frozenset({
             "domain:" + self.domain,
             "instance:" + self.instance_id,
         })
+
+    def _persist(self) -> None:
+        if self.memory is None:
+            return
+        bucket = self.memory.working_memory.setdefault(self._storage_key, {})
+        if not isinstance(bucket, dict):
+            raise LedgerIntegrityError("corrupt persisted cognitive evidence state")
+        bucket[self._storage_id] = self._kernel.to_json()
 
     def _qualified(self, value: str, label: str) -> str:
         if not isinstance(value, str) or not value.strip():
@@ -86,6 +111,7 @@ class CognitiveEvidenceKernel:
             issuer_entity_id=issuer_entity_id,
             issuer_entity_verified=issuer_entity_verified,
         )
+        self._persist()
         return evidence_ref
 
     def add_justification(
@@ -109,6 +135,7 @@ class CognitiveEvidenceKernel:
             rule_id=rule_id,
             scope=self._scope.union(extra_scope),
         )
+        self._persist()
 
     def state(self, claim_id: str) -> EpistemicState:
         return self._kernel.state(
@@ -129,11 +156,13 @@ class CognitiveEvidenceKernel:
         self._kernel.revoke_evidence(
             self._qualified(evidence_id, "evidence_id"), reason=reason
         )
+        self._persist()
 
     def revoke_source(self, source_id: str, *, reason: str) -> None:
         self._kernel.revoke_source(
             self._qualified(source_id, "source_id"), reason=reason
         )
+        self._persist()
 
     def evaluate(self) -> EvaluationResult:
         return self._kernel.evaluate()
