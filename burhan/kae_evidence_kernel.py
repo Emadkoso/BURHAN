@@ -62,6 +62,8 @@ class Evidence:
     derived_from: Tuple[str, ...]
     assumption_roots: Optional[FrozenSet[str]] = None
     issuer_key_id: Optional[str] = None
+    issuer_entity_id: Optional[str] = None
+    issuer_entity_verified: bool = False
 
 
 @dataclass(frozen=True)
@@ -206,12 +208,22 @@ class KnowledgeAccountabilityKernel:
                     not isinstance(issuer_key_id, str) or not issuer_key_id.strip()
                 ):
                     raise LedgerIntegrityError("issuer_key_id must be null or a non-empty string")
+                issuer_entity_id = payload.get("issuer_entity_id")
+                entity_verified = payload.get("issuer_entity_verified", False)
+                if issuer_entity_id is not None and (
+                    not isinstance(issuer_entity_id, str) or not issuer_entity_id
+                    or issuer_entity_id != issuer_entity_id.strip()
+                    or issuer_entity_id == "*" or "*" in issuer_entity_id or "?" in issuer_entity_id
+                ):
+                    raise LedgerIntegrityError("issuer_entity_id must be null or a valid identifier")
+                if type(entity_verified) is not bool or (entity_verified and issuer_entity_id is None):
+                    raise LedgerIntegrityError("verified issuer identity requires a valid entity identifier")
                 evidence[item_id] = Evidence(
                     item_id, payload["claim_id"], payload["source_id"],
                     Polarity(payload["polarity"]), payload["source_authenticated"],
                     payload["content_verified"], frozenset(payload["scope"]), parents,
                     (frozenset(payload["assumption_roots"]) if payload.get("assumption_roots") is not None else None),
-                    payload.get("issuer_key_id"),
+                    payload.get("issuer_key_id"), issuer_entity_id, entity_verified,
                 )
             elif event.kind == "assumption_root_invalidated":
                 root_id = payload.get("root_id")
@@ -343,6 +355,8 @@ class KnowledgeAccountabilityKernel:
         derived_from: Iterable[str] = (),
         assumption_roots: Optional[Iterable[str]] = None,
         issuer_key_id: Optional[str] = None,
+        issuer_entity_id: Optional[str] = None,
+        issuer_entity_verified: bool = False,
     ) -> None:
         scope_set = frozenset(scope)
         parents = tuple(derived_from)
@@ -353,6 +367,16 @@ class KnowledgeAccountabilityKernel:
             raise ValueError("derived evidence inherits assumption_roots; caller cannot override lineage")
         if issuer_key_id is not None and (not isinstance(issuer_key_id, str) or not issuer_key_id.strip()):
             raise ValueError("issuer_key_id must be a non-empty string when supplied")
+        if issuer_entity_id is not None and (
+            not isinstance(issuer_entity_id, str) or not issuer_entity_id
+            or issuer_entity_id != issuer_entity_id.strip()
+            or issuer_entity_id == "*" or "*" in issuer_entity_id or "?" in issuer_entity_id
+        ):
+            raise ValueError("issuer_entity_id must be a valid identifier when supplied")
+        if not isinstance(issuer_entity_verified, bool):
+            raise TypeError("issuer_entity_verified must be bool")
+        if issuer_entity_verified and issuer_entity_id is None:
+            raise ValueError("verified issuer identity requires issuer_entity_id")
         if not evidence_id or not claim_id or not source_id:
             raise ValueError("evidence_id, claim_id, and source_id are required")
         if not scope_set:
@@ -371,6 +395,8 @@ class KnowledgeAccountabilityKernel:
             "derived_from": list(parents),
             "assumption_roots": sorted(assumption_set) if assumption_set is not None else None,
             "issuer_key_id": issuer_key_id,
+            "issuer_entity_id": issuer_entity_id,
+            "issuer_entity_verified": issuer_entity_verified,
         })
 
     def invalidate_assumption_root(self, root_id: str, *, reason: str) -> None:
@@ -404,10 +430,13 @@ class KnowledgeAccountabilityKernel:
             and item.evidence_id in result.active_evidence
             and (requested is None or self._covers(item.scope, requested))
         ]
-        signer_ids = [item.issuer_key_id for item in items]
+        verified_entity_ids = [
+            item.issuer_entity_id for item in items
+            if item.issuer_entity_verified and item.issuer_entity_id is not None
+        ]
         signer_independence = (
-            len(set(signer_ids)) == len(items)
-            if len(items) >= 2 and all(signer_ids) else None
+            len(set(verified_entity_ids)) >= 2
+            if len(items) >= 2 and len(verified_entity_ids) == len(items) else None
         )
         evidence_independence = self.has_independent_supports(claim_id, scope=requested)
         roots = [self.assumption_roots_for(item.evidence_id) for item in items]
