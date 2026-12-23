@@ -13,6 +13,8 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
+
 TERMINAL_FEEDBACK = frozenset({"rejected", "completed", "interrupted", "failed"})
 VALID_FEEDBACK = TERMINAL_FEEDBACK | {"accepted"}
 
@@ -77,6 +79,9 @@ class UniversalEmbodiedAdapter:
         if max_payload_bytes < 256:
             raise ValueError("max_payload_bytes must be at least 256")
         self.platform = platform.strip()
+        self.evidence_kernel = CognitiveEvidenceKernel(
+            "robot", instance_id=self.platform + ":" + uuid.uuid4().hex
+        )
         self.max_payload_bytes = max_payload_bytes
         self._lock = RLock()
         self._last_observation_sequence = -1
