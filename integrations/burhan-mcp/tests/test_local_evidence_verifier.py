@@ -24,7 +24,7 @@ def signed_case():
         "schema_version": 1,
         "manifest_id": "manifest-test-001",
         "claim_id": "claim-project-status",
-        "source_id": "local-test-authority",
+        "source_id": "local-test-key",
         "polarity": "support",
         "scope": ["project:BURHAN", "time:2026-12-23"],
         "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
@@ -67,7 +67,7 @@ def test_detects_evidence_tampering_after_valid_signature(signed_case):
 
 def test_detects_manifest_metadata_tampering(signed_case):
     manifest, evidence, trusted = signed_case
-    altered = dict(manifest, source_id="attacker-controlled-source")
+    altered = dict(manifest, claim_id="attacker-controlled-claim")
     result = verify_signed_manifest(altered, evidence, trusted)
     assert result.valid is False
     assert result.source_authenticated is False
