@@ -139,6 +139,8 @@ class CognitiveCycleCoordinator:
         """Record a digest-only observation and fail-closed evidence reference."""
         if not isinstance(observation_id, str) or not observation_id.strip():
             raise ValueError("observation_id must be non-empty")
+        if not self.verify_cycle_journal():
+            raise ValueError("cognitive cycle journal integrity check failed")
         digest = self._digest(payload)
         claim = claim_id or "observation:" + observation_id
         evidence_ref = self.evidence_kernel.record_evidence(
@@ -214,6 +216,8 @@ class CognitiveCycleCoordinator:
             "detail_sha256": detail_digest,
             "evidence_ref": None,
         }
+        if not self.verify_cycle_journal():
+            raise ValueError("cognitive cycle journal integrity check failed")
         if claim_id is not None:
             polarity = Polarity.REFUTE if outcome.casefold() in {
                 "failed", "rejected", "incorrect", "refuted"
@@ -232,6 +236,8 @@ class CognitiveCycleCoordinator:
         """Project a value into TII only when KAE says SUPPORTED."""
         if not isinstance(key, str) or not key.strip():
             raise ValueError("key must be non-empty")
+        if not self.verify_cycle_journal():
+            raise ValueError("cognitive cycle journal integrity check failed")
         digest = self._digest(value)
         state = self.evidence_kernel.state(claim_id)
         if state is not EpistemicState.SUPPORTED:
@@ -260,10 +266,14 @@ class CognitiveCycleCoordinator:
         if not isinstance(value, dict):
             return None
         claim_id = value.get("claim_id")
+        try:
+            valid_value = self._digest(value.get("value")) == value.get("value_sha256")
+        except (TypeError, ValueError, OverflowError):
+            valid_value = False
         if (
             not isinstance(claim_id, str)
             or self.evidence_kernel.state(claim_id) is not EpistemicState.SUPPORTED
-            or self._digest(value.get("value")) != value.get("value_sha256")
+            or not valid_value
         ):
             return None
         import copy
