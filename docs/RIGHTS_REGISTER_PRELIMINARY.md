@@ -118,3 +118,10 @@ The newly built Linux library is 110,872 bytes with SHA-256 `d8df79c892efd1b8640
 **Windows provenance gap found:** the Windows provenance artifact recorded a SHA-256 and source commit but its compiler metadata fields were empty (`VisualStudioVersion` and `VCToolsVersion` were not populated). The PR branch now changes the workflow to read the actual CMake generator and compiler path from `CMakeCache.txt` and capture `cl.exe /Bv`; that workflow correction is commit `1a6ea82bf5dadfa021df82572e4dd27a907fd4b2` and still requires a fresh successful run before Windows compiler provenance can be marked complete.
 
 **Still open:** no repository/package SPDX SBOM has been generated and reviewed; the SBOM workflow is manual-dispatch only and was not run in this validation. No full file-by-file origin/license review, complete upstream-origin check, historical customer-recipient review, or qualified legal review has been completed. The Unity Editor/PlayMode and Windows Player acceptance tests remain explicitly unperformed, and macOS native support is not included.
+
+
+## 12. SPDX SBOM result — verified 2026-12-23
+
+Workflow run `51407806794` generated and uploaded artifact `17694966383` with SPDX-2.3 JSON for the repository and Unity package. Structural validation and checksum generation passed. The source SBOM contains 74 packages, 29 files, and 147 relationships; every package has `NOASSERTION` for declared/concluded license and download location, and every file has `NOASSERTION` license data. The Unity SBOM contains one package and one file, also with `NOASSERTION` license data and download location. The two SBOM SHA-256 values are recorded in section 14 of `docs/RIGHTS_AUDIT.md`.
+
+**Register status:** SBOM generation is complete; dependency resolution and license classification are not. Treat all unresolved entries as AMBER pending package/profile-specific resolution and review. This artifact is evidence of inventory-tool execution, not a legal clearance or complete SBOM for every separately distributable configuration.
