@@ -511,11 +511,15 @@ class KnowledgeAccountabilityKernel:
 
         if invalidated:
             status = "INVALIDATED"
-        elif signer_independence is None or assumption_independence == "UNKNOWN":
+        elif (
+            signer_independence is not True
+            or not evidence_independence
+            or assumption_independence == "UNKNOWN"
+        ):
             status = "UNKNOWN"
         elif assumption_independence == "SHARED_ASSUMPTION":
             status = "CONDITIONALLY_VERIFIED"
-        elif signer_independence is True and evidence_independence:
+        elif assumption_independence == "INDEPENDENT_WITHIN_MODEL":
             status = "VERIFIED"
         else:
             status = "UNKNOWN"
