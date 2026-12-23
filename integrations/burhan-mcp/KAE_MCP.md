@@ -7,7 +7,8 @@ This adapter exposes the existing experimental Knowledge Accountability Engine
 
 - `burhan_kae_add_evidence`: append a claim/evidence record.
 - `burhan_kae_assess_claim`: return a four-valued state, provenance, and
-  independence assessment.
+  independence assessment. A non-empty scope is mandatory to prevent accidental
+  cross-context aggregation.
 - `burhan_kae_verify_ledger`: verify the local append-only hash chain.
 
 The KAE ledger is stored separately from the memory SDK file. Set

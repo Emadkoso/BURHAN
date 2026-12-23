@@ -190,9 +190,11 @@ class MemoryService:
             ),
         }
 
-    def kae_assess_claim(self, claim_id: str, scope: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+    def kae_assess_claim(self, claim_id: str, scope: Sequence[str]) -> Dict[str, Any]:
         if not claim_id:
             raise ValueError("claim_id is required")
+        if not scope or any(not item for item in scope):
+            raise ValueError("scope must be a non-empty list of non-empty strings")
         state = self.kae.state(claim_id, scope=scope)
         result = self.kae.evaluate()
         evidence = [
@@ -211,7 +213,9 @@ class MemoryService:
         return {
             "claim_id": claim_id,
             "state": state.value,
-            "admissible": state in (EpistemicState.SUPPORTED, EpistemicState.REFUTED),
+            "admissible": state is EpistemicState.SUPPORTED,
+            "refuted": state is EpistemicState.REFUTED,
+            "conflicted": state is EpistemicState.CONFLICT,
             "has_independent_supports": self.kae.has_independent_supports(claim_id, scope=scope),
             "support_provenance": [sorted(path) for path in result.support_provenance.get(claim_id, ())],
             "refutation_provenance": [sorted(path) for path in result.refutation_provenance.get(claim_id, ())],

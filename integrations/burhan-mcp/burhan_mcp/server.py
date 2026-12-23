@@ -110,7 +110,7 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
 
     @server.tool()
     def burhan_kae_assess_claim(
-        claim_id: str, scope: Optional[list[str]] = None,
+        claim_id: str, scope: list[str],
     ) -> Dict[str, Any]:
         """Evaluate a claim as UNKNOWN, SUPPORTED, REFUTED, or CONFLICT."""
         return memory.kae_assess_claim(claim_id, scope)

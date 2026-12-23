@@ -6,6 +6,7 @@ from burhan_mcp.service import MemoryService
 
 
 def make_service(tmp_path, allow_writes=False, *, verifier=None):
+    tmp_path.mkdir(parents=True, exist_ok=True)
     sdk = PortableMemorySDK(
         lambda messages: '{"response":"offline","tool_call":null}',
         agent_id="mcp-test-agent",
@@ -91,11 +92,11 @@ def test_kae_default_verifier_fails_closed_and_persists(tmp_path):
     assert added["content_verified"] is False
     assert added["active"] is False
     assert added["claim_state"] == "UNKNOWN"
-    assert service.kae_assess_claim("claim-1")["state"] == "UNKNOWN"
+    assert service.kae_assess_claim("claim-1", ["research"])["state"] == "UNKNOWN"
     assert service.kae_verify_ledger()["valid"] is True
 
     restarted = make_service(tmp_path, allow_writes=True)
-    assessed = restarted.kae_assess_claim("claim-1")
+    assessed = restarted.kae_assess_claim("claim-1", ["research"])
     assert assessed["state"] == "UNKNOWN"
     assert assessed["evidence"][0]["evidence_id"] == "e-unverified"
     assert restarted.kae_verify_ledger()["event_count"] == 1
@@ -114,7 +115,7 @@ def test_kae_conflict_and_independence_require_host_verification(tmp_path):
         "refute-b", "claim-2", "source-b", "claim refuted",
         polarity="refute", scope=["lab"],
     )
-    assert service.kae_assess_claim("claim-2")["state"] == "CONFLICT"
+    assert service.kae_assess_claim("claim-2", ["lab"])["state"] == "CONFLICT"
     assert service.kae_assess_claim("claim-2")["admissible"] is False
 
     independent = make_service(
@@ -149,4 +150,4 @@ def test_kae_shared_origin_is_not_independent(tmp_path):
         "copy-b", "target", "publisher-b", "copy B",
         scope=["lab"], derived_from=["origin"],
     )
-    assert service.kae_assess_claim("target")["has_independent_supports"] is False
+    assert service.kae_assess_claim("target", ["lab"])["has_independent_supports"] is False
