@@ -40,11 +40,18 @@ def run(sizes: List[int]) -> Dict[str, object]:
             and len(restored.events) == size
             and restored.evidence == kernel.evidence
         )
+        # Warm the immutable evaluation cache, then measure repeated read calls.
+        restored.evaluate()
+        query_started = time.perf_counter()
+        for _ in range(1000):
+            restored.evaluate()
+        cached_query_ms = (time.perf_counter() - query_started) * 1000.0
         rows.append({
             "events": size,
             "append_total_ms": round(append_ms, 3),
             "append_ms_per_event": round(append_ms / size, 6),
             "restore_ms": round(restore_ms, 3),
+            "cached_evaluate_1000_calls_ms": round(cached_query_ms, 3),
             "serialized_bytes": len(encoded.encode("utf-8")),
             "restored_events": len(restored.events),
             "ledger_valid": valid,
