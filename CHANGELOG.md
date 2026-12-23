@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Complete the shared Agent/NPC/robot cognition-cycle bridge: add one TII-backed coordinator for observation journaling, KAE verification, advisory decision assessment, feedback, and supported-only memory projection. Persist KAE hash-chain events inside TII snapshots; automatically journal Agent Brain turns and embodied Observe/Decide/Feedback; preserve NPC evidence and memory across episode resets. Keep model outputs unverified by default and all execution authority host-owned. Add snapshot round-trip, reset-retention, conflict, and cross-runtime lifecycle tests.
+
 - Add a shared, instance-isolated KAE evidence service to UniversalAgentBrain, NPCBrain, and the robot-domain embodied adapter. Preserve UNKNOWN-by-default verification, four-valued conflict states, provenance, revocation, and ledger-integrity checks; keep model/tool authorization and robot execution host-owned. Add cross-runtime conformance tests.
 
 - Add a reproducible three-minute MCP/KAE challenge covering untrusted-input non-promotion, rejection of client-supplied trust metadata, and Ed25519-signed opposing evidence producing an explicit CONFLICT state. Add first-wave Show HN and social-post drafts, engineer outreach copy, a factual screen-recording plan, 30-day validation targets, and explicit multi-tenant launch gates. Documentation only; no public multi-user service is claimed.
