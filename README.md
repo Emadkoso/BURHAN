@@ -103,6 +103,20 @@ See [Standalone Core Bundles](release/standalone/README.md). The workflow
 produces downloadable CI artifacts; this does not mean a GitHub Release or
 commercially cleared customer package has been published. macOS is not included.
 
+## Developer platform
+
+Install the package and use the developer CLI:
+
+```bash
+burhan demo
+burhan doctor
+burhan doctor --json
+```
+
+The diagnostic command reports the local Python runtime, optional native-core
+availability, and quickstart status. See the [Developer Platform Guide](docs/DEVELOPER_PLATFORM.md)
+for the supported integration surfaces, host responsibilities, and compatibility boundaries.
+
 ## Run the quickstart
 
 ```bash
