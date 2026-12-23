@@ -46,11 +46,16 @@ robot memory is required.
 
 ## Runtime integration
 
-- Agent Brain uses the coordinator attached to its canonical TII memory.
-- NPCBrain uses the coordinator attached to its TII engine and retains its
-  evidence/memory state across episode resets.
+- Agent Brain automatically journals each run as an observation digest,
+  advisory decision and completion/failure feedback. Model output is never
+  automatically promoted to verified evidence.
+- NPCBrain exposes the same coordinator attached to its TII engine and retains
+  evidence/memory state across episode resets. Hosts can invoke the common cycle
+  around NPC world observations and actions without adding work to the hot tick
+  path by default.
 - UniversalEmbodiedAdapter automatically journals Observe, Decide and Feedback
-  lifecycle events. The robot adapter never actuates hardware.
+  lifecycle events. Raw observation payloads are not retained by the journal,
+  and the robot adapter never actuates hardware.
 - The existing game planner, model/tool approval layer, robot controller,
   safety interlocks and hardware execution remain host-owned.
 
