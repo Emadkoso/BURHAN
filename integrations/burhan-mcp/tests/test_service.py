@@ -116,7 +116,7 @@ def test_kae_conflict_and_independence_require_host_verification(tmp_path):
         polarity="refute", scope=["lab"],
     )
     assert service.kae_assess_claim("claim-2", ["lab"])["state"] == "CONFLICT"
-    assert service.kae_assess_claim("claim-2")["admissible"] is False
+    assert service.kae_assess_claim("claim-2", ["lab"])["admissible"] is False
 
     independent = make_service(
         tmp_path / "independent", allow_writes=True,
@@ -130,7 +130,7 @@ def test_kae_conflict_and_independence_require_host_verification(tmp_path):
         "support-2", "claim-3", "root-b", "second independent support",
         scope=["lab"],
     )
-    assert independent.kae_assess_claim("claim-3")["has_independent_supports"] is True
+    assert independent.kae_assess_claim("claim-3", ["lab"])["has_independent_supports"] is True
 
 
 def test_kae_shared_origin_is_not_independent(tmp_path):
