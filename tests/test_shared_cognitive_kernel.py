@@ -178,7 +178,7 @@ def test_cycle_hash_chain_detects_mutation_and_refuses_future_append():
     cycle = CognitiveCycleCoordinator(memory, "agent", "tamper-test")
     cycle.journal_observation("obs-1", {"value": 1}, source_id="sensor")
     assert cycle.verify_cycle_journal()
-    memory.working_memory[cycle.STORAGE_KEY]["events"][0]["payload"]["source_id"] = "forged"
+    memory.working_memory[cycle.storage_key]["events"][0]["payload"]["source_id"] = "forged"
     assert not cycle.verify_cycle_journal()
     with pytest.raises(ValueError, match="integrity"):
         cycle.journal_observation("obs-2", {"value": 2}, source_id="sensor")
@@ -281,3 +281,20 @@ def test_conflicting_claim_cannot_be_projected_into_tii_memory():
     assert cycle.verify("door-open")["state"] == "CONFLICT"
     assert cycle.remember_supported("door-open", "door", "open")["status"] == "withheld"
     assert cycle.get_memory("door") is None
+
+
+def test_cycle_state_isolated_per_domain_and_instance_on_shared_tii():
+    memory = TIIEngine(ticks_per_game_day=86400)
+    agent = CognitiveCycleCoordinator(memory, "agent", "shared-agent")
+    npc = CognitiveCycleCoordinator(memory, "npc", "shared-npc")
+    agent.journal_observation("agent-obs", {"a": 1}, source_id="agent-source")
+    npc.journal_observation("npc-obs", {"b": 2}, source_id="npc-source")
+    assert agent.storage_key != npc.storage_key
+    assert agent.audit()["cycle_event_count"] == 1
+    assert npc.audit()["cycle_event_count"] == 1
+    assert agent.verify_cycle_journal() and npc.verify_cycle_journal()
+    restored = TIIEngine.from_dict(memory.to_dict())
+    agent_restored = CognitiveCycleCoordinator(restored, "agent", "shared-agent")
+    npc_restored = CognitiveCycleCoordinator(restored, "npc", "shared-npc")
+    assert agent_restored.audit()["cycle_event_count"] == 1
+    assert npc_restored.audit()["cycle_event_count"] == 1
