@@ -178,7 +178,7 @@ def run_scalability(sizes: List[int]) -> List[Dict[str, Any]]:
 
 def run_suite(sizes: Optional[List[int]] = None) -> Dict[str, Any]:
     conformance = run_conformance()
-    scalability = run_scalability(sizes or [10, 50, 100, 250])
+    scalability = run_scalability(sizes or [10, 50, 100, 250, 500, 1000])
     return {
         "benchmark": "burhan_independent_verification_scalability_v1",
         "protocol_version": 1,
