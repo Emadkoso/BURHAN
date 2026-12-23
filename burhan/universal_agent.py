@@ -26,6 +26,7 @@ from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 from burhan.semantic_understanding import SemanticFrame, UniversalSemanticUnderstanding
 from burhan.semantic_reasoning import SemanticReasoner
 from burhan.entity_identity import EntityIdentityLedger
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -407,6 +408,7 @@ class UniversalAgentBrain:
         if user_id is not None and (tenant_id is None or not isinstance(user_id, str) or not user_id.strip()):
             raise ValueError("user_id requires a tenant_id and must be a non-empty trusted identifier")
         self.agent_id = agent_id or "agent-" + uuid.uuid4().hex[:10]
+        self.evidence_kernel = CognitiveEvidenceKernel("agent", instance_id=self.agent_id)
         self.tenant_id = tenant_id
         self.user_id = user_id
         self.persistence_path = Path(persistence_path) if persistence_path else None
