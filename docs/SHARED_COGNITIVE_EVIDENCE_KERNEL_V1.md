@@ -71,8 +71,10 @@ snapshots. The adapter still does not restore live actuator/decision state.
 
 ## Epistemic and safety boundaries
 
-- UNKNOWN is the default for unverified observations.
-- Conflicts remain CONFLICT; no majority vote.
+- UNKNOWN is the default for unverified observations, including the automatic
+  Agent/NPC/robot observation journals.
+- Conflicts remain CONFLICT; no majority vote. A conflicting or later-revoked
+  claim cannot be used to retrieve a previously projected TII memory item.
 - Source authentication and content verification are explicit external
   attestations, not checks performed by the ledger.
 - A decision assessment is not permission to execute a tool, NPC action,
