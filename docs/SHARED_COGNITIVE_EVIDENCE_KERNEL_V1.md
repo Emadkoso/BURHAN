@@ -34,15 +34,25 @@ Each runtime exposes:
 
 ## Persistence
 
+The cycle journal is itself a bounded SHA-256 hash chain with a retained
+anchor sequence/hash when old events are compacted. Appends and restores verify
+the retained chain and reject tampered state. This detects local mutation but
+is not a signed external checkpoint.
+
 KAE's append-only event-chain JSON is stored in TII
 `working_memory["cognitive_evidence_kernel_v1"]`. The cycle event journal and
 supported-memory projection are stored in
 `working_memory["cognitive_cycle_v1"]`. Both therefore travel with a TII
 snapshot/save and are restored by the coordinator after a TII reload.
 Agent Brain's existing `_persist()` saves them with its regular snapshot.
-NPCBrain preserves these keys across episode resets. The embodied adapter owns
-an in-memory TII instance; the host must persist its TII snapshot if durable
-robot memory is required.
+NPCBrain automatically journals each sanitized world observation and selected
+command, then records the previous command's outcome from the next host
+observation. These are explicitly unverified journal events, not authenticated
+world facts; the existing deterministic NPC safety/planning logic remains in
+control. NPCBrain preserves these keys across episode resets. The embodied
+adapter accepts an optional host-supplied TII instance and stable instance ID,
+so the host can persist/reload the robot's KAE and cycle state through TII
+snapshots. The adapter still does not restore live actuator/decision state.
 
 ## Runtime integration
 
@@ -70,7 +80,8 @@ robot memory is required.
 - Only SUPPORTED claims may be projected into the coordinator's TII memory.
 - The coordinator stores observation and proposal digests rather than raw
   payloads in its event journal. The supported-memory projection stores values
-  supplied explicitly by the caller.
+  supplied explicitly by the caller, rechecks their digest on retrieval, and
+  refuses retrieval after their supporting claim is no longer SUPPORTED.
 
 ## Acceptance
 
@@ -79,7 +90,8 @@ python -m pytest tests/test_shared_cognitive_kernel.py tests/test_universal_agen
 ```
 
 The tests cover shared cycle conformance, fail-closed epistemic behavior,
-conflicts, revocation, TII snapshot round-trip, NPC reset retention and the
-robot Observe/Decide/Feedback audit path. Passing them does not establish
+conflicts, revocation, tamper-evident journal chaining and rollover,
+supported-memory revalidation, TII snapshot round-trip, automatic NPC
+Observe/Decide/Feedback, NPC reset retention and robot TII snapshot reuse. Passing them does not establish
 physical robot safety, cross-language parity, independent truth authentication
 or model reasoning uplift.
