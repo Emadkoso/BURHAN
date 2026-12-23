@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add a reproducible three-minute MCP/KAE challenge covering untrusted-input non-promotion, rejection of client-supplied trust metadata, and Ed25519-signed opposing evidence producing an explicit CONFLICT state. Add first-wave Show HN and social-post drafts, engineer outreach copy, a factual screen-recording plan, 30-day validation targets, and explicit multi-tenant launch gates. Documentation only; no public multi-user service is claimed.
+
 - Restore the authenticated Streamable HTTP transport for the BURHAN MCP adapter, expose a health endpoint for hosting-platform checks, declare the HTTP runtime dependencies and CLI entrypoint, and add focused HTTP authentication/health tests.
 
 - Add an isolated research prototype for the KAE Evidence–Argumentation Kernel: source/content verification separation, root-source lineage, multiple justification paths, four-valued support/refutation states, evidence-backed undercuts, scope-aware evaluation, and a hash-chained event ledger. Keep the prototype outside production retrieval; full recursive Dung argumentation, trusted identity verification, temporal validity, durable concurrent storage, and independent comparative evaluation remain future work.
