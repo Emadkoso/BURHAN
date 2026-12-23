@@ -38,12 +38,24 @@ def test_mcp_endpoint_rejects_missing_or_invalid_bearer(monkeypatch):
 
 def test_mcp_endpoint_passes_valid_bearer_to_protocol_app(monkeypatch):
     app = _test_app(monkeypatch)
+    initialize = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "initialize",
+        "params": {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "burhan-http-test", "version": "1.0"},
+        },
+    }
     with TestClient(app) as client:
-        response = client.get(
+        response = client.post(
             "/mcp",
+            json=initialize,
             headers={
                 "Authorization": "Bearer test-secret",
                 "Accept": "application/json, text/event-stream",
             },
         )
-    assert response.status_code != 401
+    assert response.status_code == 200
+    assert response.json()["result"]["serverInfo"]["name"] == "BURHAN Memory and Accountability"
