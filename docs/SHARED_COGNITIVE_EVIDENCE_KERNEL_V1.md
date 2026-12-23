@@ -1,60 +1,80 @@
-# Shared Cognitive Evidence Kernel v1
+# Shared Cognitive Evidence Kernel v1 — Unified Cycle
 
 ## Status
 
-Implemented as an additive Python integration layer on the current main baseline.
-It gives Agent Brain, NPCBrain and the ground-robot embodied adapter the same
-instance-isolated KAE evidence API. This is a shared evidence service, **not yet
-a fully unified cognitive runtime**.
+Agent Brain, NPCBrain and UniversalEmbodiedAdapter expose one common
+`CognitiveCycleCoordinator` over the KAE evidence ledger and a TII memory
+instance. The cycle is:
 
-## Common API
+`observe -> evidence -> verify -> decision assessment -> feedback -> memory update`.
 
-Each runtime exposes `evidence_kernel` with the same operations:
+This is a shared protocol and persisted evidence/memory projection, not a single
+monolithic decision engine. Domain-specific planners and execution authorities
+remain separate.
 
-- `record_evidence(...)`: append source-linked evidence. Authentication and
-  content verification default to false; observations are UNKNOWN until an
-  authorized verifier explicitly supplies both assessments.
-- `add_justification(...)`: AND premises within one justification while
-  retaining alternative justification paths.
-- `state(claim_id)`: return UNKNOWN, SUPPORTED, REFUTED or CONFLICT.
-- `provenance(...)`, `revoke_evidence(...)`, `revoke_source(...)`.
-- `verify_ledger()`, `audit_summary()`, and `export_json()`.
+## Common runtime API
 
-Evidence, claim and source identifiers are namespaced by domain and runtime
-instance. This prevents accidental evidence leakage between agents, NPCs or
-robots. The caller remains responsible for authenticating sources and verifying
-content; the ledger does not authenticate real-world identities or prove truth.
+Each runtime exposes:
 
-## Runtime mapping
+- `cognitive_cycle.observe(...)`: hash an observation, append a KAE evidence
+  reference, and record an audit event. Raw observation payloads are not copied
+  into the cycle journal. Authentication and verification default to false.
+- `cognitive_cycle.verify(claim_id)`: return the four-valued epistemic state,
+  admissibility and provenance.
+- `cognitive_cycle.decide(decision_id, claim_id, proposal)`: assess a proposed
+  decision. By default only SUPPORTED claims are advisory-ready. The result
+  always sets `execution_authorized=False`.
+- `cognitive_cycle.feedback(...)`: append outcome metadata; feedback is not
+  promoted to evidence unless a caller explicitly supplies verified source
+  attestations and a claim.
+- `cognitive_cycle.remember_supported(claim_id, key, value)`: update the
+  TII memory projection only when the claim is SUPPORTED. UNKNOWN, REFUTED and
+  CONFLICT values are withheld.
+- `cognitive_cycle.audit()`: report cycle and KAE ledger integrity summaries.
 
-| Runtime | Integration | Domain boundary retained |
-|---|---|---|
-| UniversalAgentBrain | Shared KAE service beside TII, fact lifecycle, entity identity and tool approvals | Model, credentials, tools and authorization remain host-owned |
-| NPCBrain | Same KAE service beside TII, fact lifecycle and Al-Mizan governance | Native/game navigation and frame-budget behavior remain unchanged |
-| UniversalEmbodiedAdapter | Same KAE service for robot-domain evidence | Adapter only records intent lifecycle; host controller validates and executes |
+## Persistence
 
-## Safety and compatibility
+KAE's append-only event-chain JSON is stored in TII
+`working_memory["cognitive_evidence_kernel_v1"]`. The cycle event journal and
+supported-memory projection are stored in
+`working_memory["cognitive_cycle_v1"]`. Both therefore travel with a TII
+snapshot/save and are restored by the coordinator after a TII reload.
+Agent Brain's existing `_persist()` saves them with its regular snapshot.
+NPCBrain preserves these keys across episode resets. The embodied adapter owns
+an in-memory TII instance; the host must persist its TII snapshot if durable
+robot memory is required.
 
-- Existing constructors remain source-compatible; the new service is created
-  internally and does not change existing decision outputs.
-- Unverified evidence is fail-closed and remains UNKNOWN.
-- Conflicting support/refutation remains CONFLICT; no majority vote is used.
-- The service is additive and does not alter the native C ABI or hardware control.
-- Robot intent is still descriptive data. No ROS, PX4, actuator or hardware
-  commands are issued by this integration.
-- This v1 bridge does not yet make TII storage and KAE events one durable
-  transaction. Callers must export and persist the KAE ledger separately.
-- The ledger's source-authentication and content-verification booleans are
-  external attestations, not checks performed by KAE itself.
+## Runtime integration
+
+- Agent Brain uses the coordinator attached to its canonical TII memory.
+- NPCBrain uses the coordinator attached to its TII engine and retains its
+  evidence/memory state across episode resets.
+- UniversalEmbodiedAdapter automatically journals Observe, Decide and Feedback
+  lifecycle events. The robot adapter never actuates hardware.
+- The existing game planner, model/tool approval layer, robot controller,
+  safety interlocks and hardware execution remain host-owned.
+
+## Epistemic and safety boundaries
+
+- UNKNOWN is the default for unverified observations.
+- Conflicts remain CONFLICT; no majority vote.
+- Source authentication and content verification are explicit external
+  attestations, not checks performed by the ledger.
+- A decision assessment is not permission to execute a tool, NPC action,
+  robot intent or physical movement.
+- Only SUPPORTED claims may be projected into the coordinator's TII memory.
+- The coordinator stores observation and proposal digests rather than raw
+  payloads in its event journal. The supported-memory projection stores values
+  supplied explicitly by the caller.
 
 ## Acceptance
-
-Run:
 
 ```bash
 python -m pytest tests/test_shared_cognitive_kernel.py tests/test_universal_agent.py tests/test_embodied.py -q
 ```
 
-Passing these tests establishes shared API conformance for the three Python
-runtime entry points only. It does not establish physical robot safety,
-cross-language parity, model reasoning uplift or full single-kernel unification.
+The tests cover shared cycle conformance, fail-closed epistemic behavior,
+conflicts, revocation, TII snapshot round-trip, NPC reset retention and the
+robot Observe/Decide/Feedback audit path. Passing them does not establish
+physical robot safety, cross-language parity, independent truth authentication
+or model reasoning uplift.
