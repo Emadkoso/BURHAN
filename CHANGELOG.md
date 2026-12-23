@@ -1,6 +1,6 @@
 ## [Unreleased]
 
-- Replace KAE's per-append full-ledger index rebuild with validated one-event incremental index application; cache deterministic evaluations between writes with defensive result copies; retain full replay for restoration/audit; add differential replay-parity and cache-invalidation tests plus append/restore/read-scaling benchmarks.
+- Replace KAE's per-append full-ledger index rebuild with validated one-event incremental index application; cache deterministic evaluations as immutable zero-copy read snapshots between writes; retain full replay for restoration/audit; add differential replay-parity and cache-invalidation tests plus append/restore/read-scaling benchmarks.
 
 - Complete the shared Agent/NPC/robot cognition-cycle bridge: add one TII-backed coordinator for observation journaling, KAE verification, advisory decision assessment, feedback, and supported-only memory projection. Persist KAE hash-chain events inside TII snapshots; automatically journal Agent Brain turns and embodied Observe/Decide/Feedback; preserve NPC evidence and memory across episode resets. Keep model outputs unverified by default and all execution authority host-owned. Add snapshot round-trip, reset-retention, conflict, and cross-runtime lifecycle tests.
 
