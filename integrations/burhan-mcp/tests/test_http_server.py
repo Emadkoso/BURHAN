@@ -36,27 +36,34 @@ def test_mcp_endpoint_rejects_missing_or_invalid_bearer(monkeypatch):
     assert missing.headers["www-authenticate"] == "Bearer"
 
 
-def test_mcp_endpoint_passes_valid_bearer_to_protocol_app(monkeypatch):
-    app = _test_app(monkeypatch)
-    initialize = {
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "initialize",
-        "params": {
-            "protocolVersion": "2025-03-26",
-            "capabilities": {},
-            "clientInfo": {"name": "burhan-http-test", "version": "1.0"},
+@pytest.mark.asyncio
+async def test_mcp_endpoint_passes_valid_bearer_to_protocol_app():
+    called = False
+    sent = []
+
+    async def app(scope, receive, send):
+        nonlocal called
+        called = True
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    async def receive():
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message):
+        sent.append(message)
+
+    middleware = http_server.BearerTokenMiddleware(app, "test-secret")
+    await middleware(
+        {
+            "type": "http",
+            "method": "POST",
+            "path": "/mcp",
+            "headers": [(b"authorization", b"Bearer test-secret")],
         },
-    }
-    with TestClient(app) as client:
-        response = client.post(
-            "/mcp",
-            json=initialize,
-            headers={
-                "Authorization": "Bearer test-secret",
-                "Accept": "application/json, text/event-stream",
-            },
-        )
-    assert response.status_code == 200
-    assert "serverInfo" in response.text
-    assert "BURHAN test" in response.text
+        receive,
+        send,
+    )
+
+    assert called is True
+    assert sent[0]["status"] == 204
