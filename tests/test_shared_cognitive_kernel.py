@@ -166,7 +166,7 @@ def test_agent_run_automatically_journals_turn_without_promoting_model_output():
     agent = UniversalAgentBrain(lambda messages: "unverified model answer")
     result = agent.run("What is the status?")
     assert result
-    events = agent.memory.working_memory["cognitive_cycle_v1"]["events"]
+    events = agent.memory.working_memory[agent.cognitive_cycle.storage_key]["events"]
     kinds = [event["event_type"] for event in events]
     assert kinds == ["observation_received", "decision", "feedback"]
     assert agent.evidence_kernel.audit_summary()["event_count"] == 0
