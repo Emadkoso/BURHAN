@@ -35,9 +35,10 @@ Each runtime exposes:
 ## Persistence
 
 The cycle journal is itself a bounded SHA-256 hash chain with a retained
-anchor sequence/hash when old events are compacted. Appends and restores verify
-the retained chain and reject tampered state. This detects local mutation but
-is not a signed external checkpoint.
+anchor sequence/hash when old events are compacted. Appends perform constant-time
+tail/anchor checks with a full-chain audit every 128 events; restore and explicit
+audit perform a full-chain verification. This detects local mutation but is not
+a signed external checkpoint.
 
 KAE's append-only event-chain JSON is stored per domain/instance in
 `working_memory["cognitive_evidence_kernel_v1"][<domain>:<instance>]`. The cycle event journal and
