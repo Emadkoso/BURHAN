@@ -20,7 +20,7 @@ I’ve published a small local challenge with three executable tests:
 - client-supplied trust and public-key fields are rejected;
 - two trusted issuers can submit opposing signed evidence for the same claim and KAE reports `CONFLICT`.
 
-Challenge: https://github.com/Emadkoso/BURHAN/blob/main/docs/community/THREE_MINUTE_EVIDENCE_CHALLENGE.md
+Challenge: https://github.com/Emadkoso/BURHAN/blob/launch/three-minute-challenge-2026-12-23/docs/community/THREE_MINUTE_EVIDENCE_CHALLENGE.md
 
 Verified engineering record: https://github.com/Emadkoso/BURHAN/blob/main/docs/ACHIEVEMENTS_2026-12-23.md
 
@@ -34,7 +34,7 @@ BURHAN is an evidence-aware memory layer for AI agents, exposed through MCP.
 
 The challenge is practical: try to promote untrusted input, inject your own trust metadata, or submit conflicting signed evidence. The local tests cover rejection, Ed25519 verification, and explicit `CONFLICT` handling.
 
-Three-minute challenge: https://github.com/Emadkoso/BURHAN/blob/main/docs/community/THREE_MINUTE_EVIDENCE_CHALLENGE.md
+Three-minute challenge: https://github.com/Emadkoso/BURHAN/blob/launch/three-minute-challenge-2026-12-23/docs/community/THREE_MINUTE_EVIDENCE_CHALLENGE.md
 
 Evidence and limitations: https://github.com/Emadkoso/BURHAN/blob/main/docs/ACHIEVEMENTS_2026-12-23.md
 
