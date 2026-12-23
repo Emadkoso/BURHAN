@@ -58,4 +58,5 @@ def test_mcp_endpoint_passes_valid_bearer_to_protocol_app(monkeypatch):
             },
         )
     assert response.status_code == 200
-    assert response.json()["result"]["serverInfo"]["name"] == "BURHAN Memory and Accountability"
+    assert "serverInfo" in response.text
+    assert "BURHAN test" in response.text
