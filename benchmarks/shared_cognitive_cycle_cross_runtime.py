@@ -27,13 +27,13 @@ TASK = {
 MODEL_OUTPUT = json.dumps({"response": "Recorded for the test.", "tool_call": None})
 
 
-def _latest_decision_claim(cycle: Any) -> str:
+def _latest_decision_record(cycle: Any) -> Dict[str, Any]:
     for event in reversed(cycle._state()["events"]):
         if event.get("event_type") == "decision":
-            claim_id = event.get("payload", {}).get("claim_id")
-            if isinstance(claim_id, str) and claim_id:
-                return claim_id
-    raise AssertionError("runtime did not journal a decision claim")
+            payload = event.get("payload", {})
+            if isinstance(payload.get("claim_id"), str) and isinstance(payload.get("decision_id"), str):
+                return payload
+    raise AssertionError("runtime did not journal a decision claim and identifier")
 
 
 def _memory_size(runtime: Any, domain: str) -> int:
@@ -61,7 +61,13 @@ def run_suite(repeats: int = 30) -> Dict[str, Any]:
 
     for domain, runtime in runtimes.items():
         cycle = runtime.cognitive_cycle
+        if domain == "npc":
+            runtime.step(WorldObservation(
+                step=0, position=(0, 0), energy=100.0, max_energy=100.0,
+                active_goal=(1, 0), visible_cells=[],
+            ))
         before_bytes = _memory_size(runtime, domain)
+        native_decision_ids: List[str] = []
         latencies_ms: List[float] = []
         correct_unknown = 0
         correct_supported = 0
@@ -75,15 +81,18 @@ def run_suite(repeats: int = 30) -> Dict[str, Any]:
                 runtime.run("Evaluate whether the next corridor segment is clear.")
             elif domain == "npc":
                 runtime.step(WorldObservation(
-                    step=index, position=(0, 0), energy=100.0, max_energy=100.0,
+                    step=index + 1, position=(0, 0), energy=100.0, max_energy=100.0,
                     active_goal=(1, 0), visible_cells=[],
+                    last_action_event="moved" if index else "none",
                 ))
             else:
                 observation = runtime.observe(index, TASK)
                 decision = runtime.decide({"action": "inspect", "target": [1, 0]})
                 runtime.feedback(decision.decision_id, "accepted", "host accepted proposal")
 
-            claim_id = _latest_decision_claim(cycle)
+            native_decision = _latest_decision_record(cycle)
+            claim_id = native_decision["claim_id"]
+            native_decision_ids.append(native_decision["decision_id"])
             initial = cycle.verify(claim_id)
             preflight = cycle.decide(
                 "preflight-" + domain + "-" + str(index), claim_id,
@@ -118,12 +127,6 @@ def run_suite(repeats: int = 30) -> Dict[str, Any]:
             assert cycle.get_memory("matched-task-" + str(index)) is not None
             memory_stored += 1
 
-            cycle.feedback(
-                "matched-feedback-" + domain + "-" + str(index),
-                "completed",
-                detail="deterministic simulator reported completion",
-                source_id="matched-host-feedback",
-            )
             cycle.evidence_kernel.record_evidence(
                 "host-conflict-" + domain + "-" + str(index),
                 claim_id,
@@ -143,9 +146,21 @@ def run_suite(repeats: int = 30) -> Dict[str, Any]:
             assert audit["evidence"]["ledger_valid"] is True
             latencies_ms.append((time.perf_counter_ns() - started) / 1_000_000.0)
 
+        if domain == "npc":
+            runtime.step(WorldObservation(
+                step=repeats + 1, position=(0, 0), energy=100.0, max_energy=100.0,
+                active_goal=(1, 0), visible_cells=[], last_action_event="moved",
+            ))
+        feedback_ids = {
+            event.get("payload", {}).get("decision_id")
+            for event in cycle._state()["events"]
+            if event.get("event_type") == "feedback"
+        }
+        assert set(native_decision_ids).issubset(feedback_ids)
         after_bytes = _memory_size(runtime, domain)
         results[domain] = {
             "cycles": repeats,
+            "native_decisions_with_feedback": len(set(native_decision_ids) & feedback_ids),
             "latency_ms": {
                 "median": round(statistics.median(latencies_ms), 4),
                 "p95": round(_percentile95(latencies_ms), 4),
