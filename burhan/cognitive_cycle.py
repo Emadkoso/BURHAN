@@ -79,8 +79,12 @@ class CognitiveCycleCoordinator:
 
     def _ensure_append_integrity(self) -> None:
         state = self._state()
-        events = state["events"]
+        events = state.get("events")
+        if not isinstance(events, list):
+            raise ValueError("cognitive cycle journal integrity check failed; invalid event collection")
         tail = events[-1] if events else None
+        if tail is not None and not isinstance(tail, dict):
+            raise ValueError("cognitive cycle journal integrity check failed; invalid tail event")
         mismatch = (
             len(events) != self._cached_event_count
             or state["anchor_sequence"] != self._cached_anchor_sequence
@@ -127,7 +131,13 @@ class CognitiveCycleCoordinator:
         """Verify retained cycle events against their hash-chain anchor."""
         state = self._state()
         previous_hash = state.get("anchor_hash")
-        expected_sequence = state.get("anchor_sequence", 0) + 1
+        anchor_sequence = state.get("anchor_sequence", 0)
+        if (state.get("schema_version") != 2
+                or isinstance(anchor_sequence, bool)
+                or not isinstance(anchor_sequence, int)
+                or anchor_sequence < 0):
+            return False
+        expected_sequence = anchor_sequence + 1
         if not isinstance(previous_hash, str) or len(previous_hash) != 64:
             return False
         events = state.get("events")
