@@ -32,7 +32,7 @@ print(assessment["execution_authorized"])  # always False
 |---|---|
 | `observe(id, payload, source_id=..., claim_id=...)` | Digest-only observation; defaults to UNKNOWN and does not authenticate the source |
 | `record_host_attestation(...)` | Records host-supplied authentication/content-verification flags; does not verify those flags |
-| `verify(claim_id)` | Returns UNKNOWN, SUPPORTED, REFUTED, or CONFLICT with provenance |
+| `verify(claim_id)` | Returns UNKNOWN, SUPPORTED, REFUTED, or CONFLICT; support_provenance and refutation_provenance distinguish both sides, while provenance contains their deduplicated union |
 | `assess(decision_id, claim_id, proposal)` | Records an advisory assessment; never authorizes execution |
 | `feedback(decision_id, outcome)` | Records host-reported outcome metadata; not independent verification |
 | `remember_supported(claim_id, key, value)` | Stores only while the claim is SUPPORTED |
