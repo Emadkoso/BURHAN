@@ -6,6 +6,7 @@ def test_matched_cognitive_cycle_is_consistent_across_all_three_runtimes():
     assert report["mode"] == "offline_deterministic"
     assert set(report["runtimes"]) == {"agent", "npc", "robot"}
     for result in report["runtimes"].values():
+        assert result["native_decisions_with_feedback"] == 3
         assert result["decision_accuracy"]["total_correct"] == 9
         assert result["decision_accuracy"]["total_expected"] == 9
         assert result["memory_policy"]["supported_values_stored"] == 3
