@@ -101,3 +101,21 @@ def test_restoration_rebuilds_the_same_indexes_and_preserves_fail_closed_states(
     restored = KnowledgeAccountabilityKernel.from_json(kernel.to_json())
     assert_incremental_state_matches_replay(restored)
     assert restored.state("claim") is EpistemicState.CONFLICT
+
+
+
+def test_evaluation_cache_is_invalidated_by_writes_and_is_defensively_copied():
+    kernel = KnowledgeAccountabilityKernel()
+    kernel.add_evidence(
+        "e1", "claim", "source",
+        source_authenticated=True, content_verified=True, scope={"lab"},
+    )
+
+    first = kernel.evaluate()
+    first.states.clear()
+    second = kernel.evaluate()
+    assert second.states["claim"] is EpistemicState.SUPPORTED
+    assert first.states is not second.states
+
+    kernel.revoke_source("source", reason="source withdrawn")
+    assert kernel.state("claim") is EpistemicState.UNKNOWN
