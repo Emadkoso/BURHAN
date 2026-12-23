@@ -15,6 +15,7 @@ from enum import Enum
 from hashlib import sha256
 from itertools import product
 import json
+from types import MappingProxyType
 from typing import Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
 
 
@@ -135,6 +136,7 @@ class KnowledgeAccountabilityKernel:
         self._attacks: Dict[str, Tuple[str, str]] = {}
         self._withdrawn_attacks: Set[str] = set()
         self._invalidated_assumption_roots: Set[str] = set()
+        self._evaluation_cache: Optional[EvaluationResult] = None
 
     @staticmethod
     def evidence_argument_id(evidence_id: str) -> str:
@@ -162,133 +164,146 @@ class KnowledgeAccountabilityKernel:
         return sha256(material).hexdigest()
 
     def _append(self, kind: str, payload: Mapping[str, object]) -> None:
+        """Append one event and update materialized indexes in O(1) time.
+
+        Event-specific validation and index mutation happen before the event is
+        committed to the in-memory log. Full replay remains the restoration and
+        audit path; normal writes never rescan historical events.
+        """
         payload_json = self._canonical_payload(payload)
         previous = self._events[-1].event_hash if self._events else _GENESIS
         sequence = len(self._events) + 1
         event_hash = self._event_digest(sequence, kind, payload_json, previous)
-        self._events.append(LedgerEvent(sequence, kind, payload_json, previous, event_hash))
-        self._rebuild_indexes()
+        event = LedgerEvent(sequence, kind, payload_json, previous, event_hash)
+        self._apply_event_to_indexes(event)
+        self._events.append(event)
+        self._evaluation_cache = None
+
+    def _apply_event_to_indexes(self, event: LedgerEvent) -> None:
+        """Validate and apply one event against the current materialized indexes."""
+        evidence = self._evidence
+        justifications = self._justifications
+        revoked_evidence = self._revoked_evidence
+        revoked_sources = self._revoked_sources
+        withdrawn_justifications = self._withdrawn_justifications
+        attacks = self._attacks
+        withdrawn_attacks = self._withdrawn_attacks
+        invalidated_assumption_roots = self._invalidated_assumption_roots
+        payload = json.loads(event.payload_json)
+        if event.kind == "evidence_added":
+            item_id = payload["evidence_id"]
+            if item_id in evidence:
+                raise LedgerIntegrityError(f"duplicate evidence id: {item_id}")
+            parents = tuple(payload["derived_from"])
+            if any(parent not in evidence for parent in parents):
+                raise LedgerIntegrityError("evidence parent must precede child")
+            if type(payload.get("source_authenticated")) is not bool or type(payload.get("content_verified")) is not bool:
+                raise LedgerIntegrityError("evidence verifier fields must be JSON booleans")
+            if not isinstance(payload.get("scope"), list) or not payload["scope"]:
+                raise LedgerIntegrityError("evidence scope must be a non-empty JSON array")
+            roots = payload.get("assumption_roots")
+            if roots is not None and (
+                not isinstance(roots, list) or not roots
+                or any(not isinstance(root, str) or not root.strip() for root in roots)
+                or len(set(roots)) != len(roots)
+            ):
+                raise LedgerIntegrityError("assumption_roots must be null or unique non-empty strings")
+            if parents and roots is not None:
+                raise LedgerIntegrityError("derived evidence cannot override inherited assumption roots")
+            issuer_key_id = payload.get("issuer_key_id")
+            if issuer_key_id is not None and (
+                not isinstance(issuer_key_id, str) or not issuer_key_id.strip()
+            ):
+                raise LedgerIntegrityError("issuer_key_id must be null or a non-empty string")
+            issuer_entity_id = payload.get("issuer_entity_id")
+            entity_verified = payload.get("issuer_entity_verified", False)
+            if issuer_entity_id is not None and (
+                not isinstance(issuer_entity_id, str) or not issuer_entity_id
+                or issuer_entity_id != issuer_entity_id.strip()
+                or issuer_entity_id == "*" or "*" in issuer_entity_id or "?" in issuer_entity_id
+            ):
+                raise LedgerIntegrityError("issuer_entity_id must be null or a valid identifier")
+            if type(entity_verified) is not bool or (entity_verified and issuer_entity_id is None):
+                raise LedgerIntegrityError("verified issuer identity requires a valid entity identifier")
+            evidence[item_id] = Evidence(
+                item_id, payload["claim_id"], payload["source_id"],
+                Polarity(payload["polarity"]), payload["source_authenticated"],
+                payload["content_verified"], frozenset(payload["scope"]), parents,
+                (frozenset(payload["assumption_roots"]) if payload.get("assumption_roots") is not None else None),
+                payload.get("issuer_key_id"), issuer_entity_id, entity_verified,
+            )
+        elif event.kind == "assumption_root_invalidated":
+            root_id = payload.get("root_id")
+            if not isinstance(root_id, str) or not root_id.strip():
+                raise LedgerIntegrityError("invalidated assumption root must be a non-empty string")
+            if not isinstance(payload.get("reason"), str) or not payload["reason"].strip():
+                raise LedgerIntegrityError("assumption root invalidation reason is required")
+            if root_id in invalidated_assumption_roots:
+                raise LedgerIntegrityError("assumption root cannot be invalidated twice")
+            invalidated_assumption_roots.add(root_id)
+        elif event.kind == "evidence_revoked":
+            item_id = payload["evidence_id"]
+            if item_id not in evidence:
+                raise LedgerIntegrityError("cannot revoke unknown evidence")
+            revoked_evidence.add(item_id)
+        elif event.kind == "source_revoked":
+            revoked_sources.add(payload["source_id"])
+        elif event.kind == "justification_added":
+            item_id = payload["justification_id"]
+            if item_id in justifications:
+                raise LedgerIntegrityError(f"duplicate justification id: {item_id}")
+            evidence_ids = tuple(payload["evidence_ids"])
+            if any(eid not in evidence for eid in evidence_ids):
+                raise LedgerIntegrityError("justification references unknown evidence")
+            justification_polarity = Polarity(payload["polarity"])
+            if any(evidence[eid].polarity != justification_polarity for eid in evidence_ids):
+                raise LedgerIntegrityError("justification evidence polarity must match its conclusion polarity")
+            justifications[item_id] = Justification(
+                item_id, payload["claim_id"], tuple(payload["premises"]), evidence_ids,
+                justification_polarity, payload["rule_id"], frozenset(payload["scope"]),
+            )
+        elif event.kind == "justification_withdrawn":
+            item_id = payload["justification_id"]
+            if item_id not in justifications:
+                raise LedgerIntegrityError("cannot withdraw unknown justification")
+            withdrawn_justifications.add(item_id)
+        elif event.kind == "attack_added":
+            attack_id = payload["attack_id"]
+            evidence_id = payload["evidence_id"]
+            justification_id = payload["target_justification_id"]
+            if attack_id in attacks:
+                raise LedgerIntegrityError(f"duplicate attack id: {attack_id}")
+            if evidence_id not in evidence or justification_id not in justifications:
+                raise LedgerIntegrityError("attack references unknown evidence or justification")
+            if evidence[evidence_id].polarity != Polarity.REFUTE:
+                raise LedgerIntegrityError("attack evidence must have REFUTE polarity")
+            if not justifications[justification_id].scope.issubset(evidence[evidence_id].scope):
+                raise LedgerIntegrityError("attack evidence scope must cover the target justification scope")
+            attacks[attack_id] = (evidence_id, justification_id)
+        elif event.kind == "attack_withdrawn":
+            attack_id = payload["attack_id"]
+            if attack_id not in attacks:
+                raise LedgerIntegrityError("cannot withdraw unknown attack")
+            withdrawn_attacks.add(attack_id)
+        else:
+            raise LedgerIntegrityError(f"unknown event kind: {event.kind}")
 
     def _rebuild_indexes(self) -> None:
-        evidence: Dict[str, Evidence] = {}
-        justifications: Dict[str, Justification] = {}
-        revoked_evidence: Set[str] = set()
-        revoked_sources: Set[str] = set()
-        withdrawn_justifications: Set[str] = set()
-        attacks: Dict[str, Tuple[str, str]] = {}
-        withdrawn_attacks: Set[str] = set()
-        invalidated_assumption_roots: Set[str] = set()
+        """Rebuild indexes by replaying the complete ledger (restore/audit path)."""
+        self._evaluation_cache = None
+        self._evidence = {}
+        self._justifications = {}
+        self._revoked_evidence = set()
+        self._revoked_sources = set()
+        self._withdrawn_justifications = set()
+        self._attacks = {}
+        self._withdrawn_attacks = set()
+        self._invalidated_assumption_roots = set()
 
         for expected, event in enumerate(self._events, start=1):
             if event.sequence != expected:
                 raise LedgerIntegrityError("non-contiguous event sequence")
-            payload = json.loads(event.payload_json)
-            if event.kind == "evidence_added":
-                item_id = payload["evidence_id"]
-                if item_id in evidence:
-                    raise LedgerIntegrityError(f"duplicate evidence id: {item_id}")
-                parents = tuple(payload["derived_from"])
-                if any(parent not in evidence for parent in parents):
-                    raise LedgerIntegrityError("evidence parent must precede child")
-                if type(payload.get("source_authenticated")) is not bool or type(payload.get("content_verified")) is not bool:
-                    raise LedgerIntegrityError("evidence verifier fields must be JSON booleans")
-                if not isinstance(payload.get("scope"), list) or not payload["scope"]:
-                    raise LedgerIntegrityError("evidence scope must be a non-empty JSON array")
-                roots = payload.get("assumption_roots")
-                if roots is not None and (
-                    not isinstance(roots, list) or not roots
-                    or any(not isinstance(root, str) or not root.strip() for root in roots)
-                    or len(set(roots)) != len(roots)
-                ):
-                    raise LedgerIntegrityError("assumption_roots must be null or unique non-empty strings")
-                if parents and roots is not None:
-                    raise LedgerIntegrityError("derived evidence cannot override inherited assumption roots")
-                issuer_key_id = payload.get("issuer_key_id")
-                if issuer_key_id is not None and (
-                    not isinstance(issuer_key_id, str) or not issuer_key_id.strip()
-                ):
-                    raise LedgerIntegrityError("issuer_key_id must be null or a non-empty string")
-                issuer_entity_id = payload.get("issuer_entity_id")
-                entity_verified = payload.get("issuer_entity_verified", False)
-                if issuer_entity_id is not None and (
-                    not isinstance(issuer_entity_id, str) or not issuer_entity_id
-                    or issuer_entity_id != issuer_entity_id.strip()
-                    or issuer_entity_id == "*" or "*" in issuer_entity_id or "?" in issuer_entity_id
-                ):
-                    raise LedgerIntegrityError("issuer_entity_id must be null or a valid identifier")
-                if type(entity_verified) is not bool or (entity_verified and issuer_entity_id is None):
-                    raise LedgerIntegrityError("verified issuer identity requires a valid entity identifier")
-                evidence[item_id] = Evidence(
-                    item_id, payload["claim_id"], payload["source_id"],
-                    Polarity(payload["polarity"]), payload["source_authenticated"],
-                    payload["content_verified"], frozenset(payload["scope"]), parents,
-                    (frozenset(payload["assumption_roots"]) if payload.get("assumption_roots") is not None else None),
-                    payload.get("issuer_key_id"), issuer_entity_id, entity_verified,
-                )
-            elif event.kind == "assumption_root_invalidated":
-                root_id = payload.get("root_id")
-                if not isinstance(root_id, str) or not root_id.strip():
-                    raise LedgerIntegrityError("invalidated assumption root must be a non-empty string")
-                if not isinstance(payload.get("reason"), str) or not payload["reason"].strip():
-                    raise LedgerIntegrityError("assumption root invalidation reason is required")
-                if root_id in invalidated_assumption_roots:
-                    raise LedgerIntegrityError("assumption root cannot be invalidated twice")
-                invalidated_assumption_roots.add(root_id)
-            elif event.kind == "evidence_revoked":
-                item_id = payload["evidence_id"]
-                if item_id not in evidence:
-                    raise LedgerIntegrityError("cannot revoke unknown evidence")
-                revoked_evidence.add(item_id)
-            elif event.kind == "source_revoked":
-                revoked_sources.add(payload["source_id"])
-            elif event.kind == "justification_added":
-                item_id = payload["justification_id"]
-                if item_id in justifications:
-                    raise LedgerIntegrityError(f"duplicate justification id: {item_id}")
-                evidence_ids = tuple(payload["evidence_ids"])
-                if any(eid not in evidence for eid in evidence_ids):
-                    raise LedgerIntegrityError("justification references unknown evidence")
-                justification_polarity = Polarity(payload["polarity"])
-                if any(evidence[eid].polarity != justification_polarity for eid in evidence_ids):
-                    raise LedgerIntegrityError("justification evidence polarity must match its conclusion polarity")
-                justifications[item_id] = Justification(
-                    item_id, payload["claim_id"], tuple(payload["premises"]), evidence_ids,
-                    justification_polarity, payload["rule_id"], frozenset(payload["scope"]),
-                )
-            elif event.kind == "justification_withdrawn":
-                item_id = payload["justification_id"]
-                if item_id not in justifications:
-                    raise LedgerIntegrityError("cannot withdraw unknown justification")
-                withdrawn_justifications.add(item_id)
-            elif event.kind == "attack_added":
-                attack_id = payload["attack_id"]
-                evidence_id = payload["evidence_id"]
-                justification_id = payload["target_justification_id"]
-                if attack_id in attacks:
-                    raise LedgerIntegrityError(f"duplicate attack id: {attack_id}")
-                if evidence_id not in evidence or justification_id not in justifications:
-                    raise LedgerIntegrityError("attack references unknown evidence or justification")
-                if evidence[evidence_id].polarity != Polarity.REFUTE:
-                    raise LedgerIntegrityError("attack evidence must have REFUTE polarity")
-                if not justifications[justification_id].scope.issubset(evidence[evidence_id].scope):
-                    raise LedgerIntegrityError("attack evidence scope must cover the target justification scope")
-                attacks[attack_id] = (evidence_id, justification_id)
-            elif event.kind == "attack_withdrawn":
-                attack_id = payload["attack_id"]
-                if attack_id not in attacks:
-                    raise LedgerIntegrityError("cannot withdraw unknown attack")
-                withdrawn_attacks.add(attack_id)
-            else:
-                raise LedgerIntegrityError(f"unknown event kind: {event.kind}")
-
-        self._evidence = evidence
-        self._justifications = justifications
-        self._revoked_evidence = revoked_evidence
-        self._revoked_sources = revoked_sources
-        self._withdrawn_justifications = withdrawn_justifications
-        self._attacks = attacks
-        self._withdrawn_attacks = withdrawn_attacks
-        self._invalidated_assumption_roots = invalidated_assumption_roots
+            self._apply_event_to_indexes(event)
 
     def verify_ledger(self) -> bool:
         previous = _GENESIS
@@ -641,7 +656,9 @@ class KnowledgeAccountabilityKernel:
         return tuple(sorted(minimal, key=lambda x: (len(x), tuple(sorted(x)))))
 
     def evaluate(self) -> EvaluationResult:
-        """Recompute every claim from the immutable event history."""
+        """Return the cached ledger evaluation, recomputing only after a write."""
+        if self._evaluation_cache is not None:
+            return self._evaluation_cache
         active_evidence: Dict[str, Evidence] = {}
         roots_cache: Dict[str, FrozenSet[str]] = {}
         visiting: Set[str] = set()
@@ -788,17 +805,21 @@ class KnowledgeAccountabilityKernel:
             claim: tuple(sorted(paths, key=lambda path: (tuple(sorted(path.root_sources)), tuple(sorted(path.scope)))))
             for (claim, polarity), paths in proof_paths.items() if polarity is Polarity.REFUTE
         }
-        return EvaluationResult(
-            states=states,
+        # MappingProxyType makes the cached snapshot immutable without copying
+        # every claim/provenance map on each repeated read.
+        result = EvaluationResult(
+            states=MappingProxyType(dict(states)),
             accepted_justifications=frozenset(accepted_justifications),
-            support_provenance=support_terms,
-            refutation_provenance=refute_terms,
-            support_paths=support_paths,
-            refutation_paths=refutation_paths,
+            support_provenance=MappingProxyType(dict(support_terms)),
+            refutation_provenance=MappingProxyType(dict(refute_terms)),
+            support_paths=MappingProxyType(dict(support_paths)),
+            refutation_paths=MappingProxyType(dict(refutation_paths)),
             active_evidence=frozenset(active_evidence),
             active_attacks=frozenset(active_attacks),
             rounds=rounds,
         )
+        self._evaluation_cache = result
+        return result
 
     def state(self, claim_id: str, *, scope: Optional[Iterable[str]] = None) -> EpistemicState:
         """Return aggregate state, or state restricted to a requested scope.
