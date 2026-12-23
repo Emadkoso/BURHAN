@@ -126,20 +126,18 @@ jobs:
           git rev-parse HEAD | Set-Content native-provenance/source-commit.txt
           cmake --version | Set-Content native-provenance/cmake.txt
           $cache = "burhan/core/native/build/CMakeCache.txt"
-          $generatorMatch = Select-String -Path $cache -Pattern '^CMAKE_GENERATOR:INTERNAL=(.+)$'
-          $compilerMatch = Select-String -Path $cache -Pattern '^CMAKE_CXX_COMPILER(?::[^=]+)?=(.+)$'
-          if (-not $generatorMatch) { throw "CMake generator metadata is missing from CMakeCache.txt" }
-          $generator = $generatorMatch.Matches[0].Groups[1].Value
-          $compilerCandidate = ""
-          if ($compilerMatch) { $compilerCandidate = $compilerMatch.Matches[0].Groups[1].Value }
-          $compilerCommand = $null
-          if ($compilerCandidate) { $compilerCommand = Get-Command $compilerCandidate -ErrorAction SilentlyContinue }
-          if (-not $compilerCommand) { $compilerCommand = Get-Command cl.exe -ErrorAction Stop }
-          $compilerPath = $compilerCommand.Source
-          if (-not $compilerPath) { throw "Resolved MSVC compiler path is empty" }
+          $generatorLine = Get-Content $cache | Where-Object { $_.StartsWith('CMAKE_GENERATOR:') } | Select-Object -First 1
+          $compilerLine = Get-Content $cache | Where-Object { $_.Contains('CMAKE_CXX_COMPILER') -and $_.Contains('cl.exe') } | Select-Object -First 1
+          if (-not $generatorLine) { throw "CMake generator metadata is missing from CMakeCache.txt" }
+          if (-not $compilerLine) {
+            $candidateLines = Get-Content $cache | Where-Object { $_.Contains('CMAKE_CXX_COMPILER') }
+            throw "CMake C++ compiler cache entry containing cl.exe was not found: $($candidateLines -join '; ')"
+          }
+          $generator = $generatorLine.Substring($generatorLine.IndexOf('=') + 1)
+          $compilerPath = $compilerLine.Substring($compilerLine.IndexOf('=') + 1)
+          if (-not (Test-Path -LiteralPath $compilerPath)) { throw "CMake compiler path does not exist: $compilerPath" }
           "CMAKE_GENERATOR=$generator" | Set-Content native-provenance/compiler.txt
-          "CMAKE_CXX_COMPILER_CACHE_VALUE=$compilerCandidate" | Add-Content native-provenance/compiler.txt
-          "CMAKE_CXX_COMPILER_RESOLVED=$compilerPath" | Add-Content native-provenance/compiler.txt
+          "CMAKE_CXX_COMPILER=$compilerPath" | Add-Content native-provenance/compiler.txt
           & $compilerPath /Bv 2>&1 | Out-File native-provenance/compiler-details.txt
           if (-not (Test-Path native-provenance/compiler-details.txt) -or (Get-Item native-provenance/compiler-details.txt).Length -eq 0) { throw "MSVC compiler version output was not captured" }
       - uses: actions/upload-artifact@v4
