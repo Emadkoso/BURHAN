@@ -30,6 +30,7 @@ from burhan.prediction import PredictionEngine
 from burhan.self_model import ScenarioStats, SelfModel
 from burhan.tii import TIIEngine
 from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
 from burhan.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -80,6 +81,7 @@ class NPCBrain:
         self.meta = MetaMonitor()
         self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
         self.fact_lifecycle = FactLifecycleManager(self.tii)
+        self.evidence_kernel = CognitiveEvidenceKernel("npc")
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
