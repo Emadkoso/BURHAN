@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+- Complete the shared Agent/NPC/robot cognition-cycle bridge: add one TII-backed coordinator for observation journaling, KAE verification, advisory decision assessment, feedback, and supported-only memory projection. Persist KAE hash-chain events inside TII snapshots; automatically journal Agent Brain turns and embodied Observe/Decide/Feedback; preserve NPC evidence and memory across episode resets. Keep model outputs unverified by default and all execution authority host-owned. Add snapshot round-trip, reset-retention, conflict, and cross-runtime lifecycle tests.
+
+- Add a shared, instance-isolated KAE evidence service to UniversalAgentBrain, NPCBrain, and the robot-domain embodied adapter. Preserve UNKNOWN-by-default verification, four-valued conflict states, provenance, revocation, and ledger-integrity checks; keep model/tool authorization and robot execution host-owned. Add cross-runtime conformance tests.
+
 - Add a reproducible three-minute MCP/KAE challenge covering untrusted-input non-promotion, rejection of client-supplied trust metadata, and Ed25519-signed opposing evidence producing an explicit CONFLICT state. Add first-wave Show HN and social-post drafts, engineer outreach copy, a factual screen-recording plan, 30-day validation targets, and explicit multi-tenant launch gates. Documentation only; no public multi-user service is claimed.
 
 - Restore the authenticated Streamable HTTP transport for the BURHAN MCP adapter, expose a health endpoint for hosting-platform checks, declare the HTTP runtime dependencies and CLI entrypoint, and add focused HTTP authentication/health tests.
@@ -12,7 +16,7 @@
 - Add TII schema v6 canonical entity identity registry and persistent semantic-frame ledger; preserve frame-local mentions, require explicit host-approved links/merges, support audited splits, and reject implicit identity assignment from lexical or embedding similarity.
 - Integrate Agent Brain frame ingestion and authorized host APIs for entity registration, mention linking, candidate review, merge, split, and resolution; bound all registries and retain schema v3-v5 migration compatibility.
 
-## Unreleased — Temporal knowledge ledger and architecture hardening
+## Unreleased\n- Add a matched offline cognitive-cycle benchmark across Agent Brain, NPCBrain and robotics, measuring UNKNOWN/SUPPORTED/CONFLICT handling, memory withholding, audit integrity, per-runtime latency and TII snapshot growth. — Temporal knowledge ledger and architecture hardening
 
 - Add a bounded append-only bitemporal fact ledger to TII snapshots (schema v4), separating fact valid time from recorded/known time and preserving explicit correction history across episode resets.
 - Migrate legacy canonical fact projections into the durable ledger and keep TII schema v3 snapshots readable.

@@ -13,6 +13,10 @@ from threading import RLock
 from types import MappingProxyType
 from typing import Any, Mapping, Optional
 
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
+from burhan.tii import TIIEngine
+
 TERMINAL_FEEDBACK = frozenset({"rejected", "completed", "interrupted", "failed"})
 VALID_FEEDBACK = TERMINAL_FEEDBACK | {"accepted"}
 
@@ -69,7 +73,10 @@ class UniversalEmbodiedAdapter:
     dependency is imported by this module.
     """
 
-    def __init__(self, platform: str, *, max_payload_bytes: int = 65536) -> None:
+    def __init__(
+        self, platform: str, *, max_payload_bytes: int = 65536,
+        memory: Optional[TIIEngine] = None, instance_id: Optional[str] = None,
+    ) -> None:
         if not isinstance(platform, str) or not platform.strip():
             raise ValueError("platform must be a non-empty string")
         if isinstance(max_payload_bytes, bool) or not isinstance(max_payload_bytes, int):
@@ -77,12 +84,19 @@ class UniversalEmbodiedAdapter:
         if max_payload_bytes < 256:
             raise ValueError("max_payload_bytes must be at least 256")
         self.platform = platform.strip()
+        self.memory = memory if memory is not None else TIIEngine(ticks_per_game_day=86400)
+        self.instance_id = instance_id or self.platform
+        self.cognitive_cycle = CognitiveCycleCoordinator(
+            self.memory, "robot", self.instance_id
+        )
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self.max_payload_bytes = max_payload_bytes
         self._lock = RLock()
         self._last_observation_sequence = -1
         self._latest_observation: Optional[EmbodiedObservation] = None
         self._latest_decision: Optional[EmbodiedDecision] = None
         self._latest_feedback: Optional[EmbodiedFeedback] = None
+        self._latest_cycle_decision: Optional[dict] = None
 
     def observe(self, sequence: int, state: Mapping[str, Any]) -> EmbodiedObservation:
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
@@ -94,6 +108,9 @@ class UniversalEmbodiedAdapter:
             observation = EmbodiedObservation(self.platform, sequence, _freeze_json(copied))
             self._last_observation_sequence = sequence
             self._latest_observation = observation
+            self.cognitive_cycle.journal_observation(
+                str(sequence), copied, source_id="host_observation"
+            )
             # A newer world state immediately invalidates the prior decision.
             self._latest_decision = None
             self._latest_feedback = None
@@ -117,6 +134,12 @@ class UniversalEmbodiedAdapter:
             )
             self._latest_decision = decision
             self._latest_feedback = None
+            self._latest_cycle_decision = self.cognitive_cycle.decide(
+                decision.decision_id,
+                "observation:" + str(decision.observation_sequence),
+                copied,
+                require_supported=True,
+            )
             return decision
 
     def feedback(self, decision_id: str, status: str,
@@ -138,7 +161,15 @@ class UniversalEmbodiedAdapter:
                 raise ValueError("duplicate accepted feedback")
             result = EmbodiedFeedback(decision_id, status, detail)
             self._latest_feedback = result
+            self.cognitive_cycle.feedback(
+                decision_id, status, detail=detail, source_id="host_feedback"
+            )
             return result
+
+    @property
+    def latest_cognitive_assessment(self) -> Optional[dict]:
+        with self._lock:
+            return dict(self._latest_cycle_decision) if self._latest_cycle_decision else None
 
     @property
     def latest_observation(self) -> Optional[EmbodiedObservation]:

@@ -30,6 +30,8 @@ from burhan.prediction import PredictionEngine
 from burhan.self_model import ScenarioStats, SelfModel
 from burhan.tii import TIIEngine
 from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
 from burhan.types import (
     ACTION_DELTAS,
     DELTA_TO_ACTION,
@@ -80,6 +82,11 @@ class NPCBrain:
         self.meta = MetaMonitor()
         self.tii = TIIEngine(ticks_per_game_day=ticks_per_game_day, seed=seed)
         self.fact_lifecycle = FactLifecycleManager(self.tii)
+        self.cognitive_cycle = CognitiveCycleCoordinator(self.tii, "npc", "npc-default")
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
+        self._npc_cycle_counter = 0
+        self._active_cognitive_decision_id: Optional[str] = None
+        self._pending_cognitive_decision_id: Optional[str] = None
         # Governance is an audit layer: it never blocks deterministic game actions.
         self.al_mizan_governance = AlMizanGovernance()
         self._last_evidence_assessment: Optional[Dict[str, Any]] = None
@@ -101,6 +108,14 @@ class NPCBrain:
         """Reset episode-local state while optionally preserving learned source trust and long-term learning."""
         keep = self.persist_trust if preserve_sources is None else preserve_sources
         saved_sources = self.beliefs.evidence.sources if keep else {}
+        if self._pending_cognitive_decision_id is not None:
+            self.cognitive_cycle.feedback(
+                self._pending_cognitive_decision_id, "episode_reset",
+                detail="NPC episode reset before a subsequent world observation",
+                source_id="npc_runtime",
+            )
+            self._pending_cognitive_decision_id = None
+        self._active_cognitive_decision_id = None
 
         self.beliefs = BeliefStore(self.budget)
         if keep and saved_sources:
@@ -111,11 +126,21 @@ class NPCBrain:
         self.anti_stuck = AntiStuckMonitor()
         self.prediction.reset_episode()
         self.meta.reset_episode()
-        retained_facts = deepcopy(self.tii.working_memory.get(FactLifecycleManager.STORAGE_KEY))
+        retained_keys = {
+            FactLifecycleManager.STORAGE_KEY,
+            "cognitive_evidence_kernel_v1",
+        }
+        retained_state = {
+            key: deepcopy(value)
+            for key, value in self.tii.working_memory.items()
+            if key in retained_keys
+            or key.startswith(CognitiveCycleCoordinator.STORAGE_KEY + ":")
+        }
         self.tii.reset_episode()
-        if retained_facts is not None:
-            self.tii.working_memory[FactLifecycleManager.STORAGE_KEY] = retained_facts
+        self.tii.working_memory.update(retained_state)
         self.fact_lifecycle = FactLifecycleManager(self.tii)
+        self.cognitive_cycle = CognitiveCycleCoordinator(self.tii, "npc", "npc-default")
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self._last_evidence_assessment = None
         self.demoted_goals.clear()
         self.last_energy = max_energy
@@ -215,16 +240,51 @@ class NPCBrain:
             scenario_name=str(obs.scenario_name or "default"),
         )
 
+    def _begin_cognitive_step(self, obs: WorldObservation) -> None:
+        self._npc_cycle_counter += 1
+        decision_id = "npc-step-" + str(self._npc_cycle_counter)
+        if self._pending_cognitive_decision_id is not None:
+            self.cognitive_cycle.feedback(
+                self._pending_cognitive_decision_id,
+                obs.last_action_event or "unknown",
+                detail="damage=" + str(obs.last_damage),
+                source_id="npc_world_feedback",
+            )
+            self._pending_cognitive_decision_id = None
+        self._active_cognitive_decision_id = decision_id
+        cells = [
+            {
+                "x": cell.x, "y": cell.y, "tile_type": cell.tile_type,
+                "overlay": cell.overlay, "sign_source": cell.sign_source,
+                "hazard_damage": cell.hazard_damage,
+                "relay_active": cell.relay_active, "gate_open": cell.gate_open,
+            }
+            for cell in obs.visible_cells
+        ]
+        self.cognitive_cycle.journal_observation(
+            decision_id,
+            {
+                "step": obs.step, "position": list(obs.position),
+                "energy": obs.energy, "active_goal": list(obs.active_goal) if obs.active_goal else None,
+                "has_key": obs.has_key, "goal_reached": obs.goal_reached,
+                "last_action_event": obs.last_action_event, "visible_cells": cells,
+            },
+            source_id="npc_world_observation",
+        )
+
     def step(self, obs: WorldObservation) -> NPCCommand:
         with self._lock:
             self.tii.advance_tick()
-            return self._step_unlocked(self._sanitize_observation(obs))
+            obs = self._sanitize_observation(obs)
+            self._begin_cognitive_step(obs)
+            return self._step_unlocked(obs)
 
     def step_cached_fast(self, obs: WorldObservation) -> NPCCommand:
         """Fast-path continuation for StaggeredScheduler when cached path is valid."""
         with self._lock:
             self.tii.advance_tick()
             obs = self._sanitize_observation(obs)
+            self._begin_cognitive_step(obs)
             t0 = time.perf_counter()
             critical_event = (
                 obs.goal_reached
@@ -696,6 +756,22 @@ class NPCBrain:
             subgoal=subgoal,
             info_loss=info_loss,
         )
+
+        if self._active_cognitive_decision_id is not None:
+            decision_id = self._active_cognitive_decision_id
+            self.cognitive_cycle.decide(
+                decision_id,
+                "npc-observation:" + decision_id,
+                {
+                    "action": cmd.action.value,
+                    "target": list(cmd.target) if cmd.target else None,
+                    "intent_reason": cmd.intent_reason,
+                    "algorithm": cmd.algorithm_used,
+                },
+                require_supported=False,
+            )
+            self._pending_cognitive_decision_id = decision_id
+            self._active_cognitive_decision_id = None
 
         if self.decision_log_path is not None:
             with self.decision_log_path.open("a", encoding="utf-8") as f:

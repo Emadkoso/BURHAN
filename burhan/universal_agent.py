@@ -26,6 +26,8 @@ from burhan.fact_lifecycle import FactLifecycleManager, extract_fact_query
 from burhan.semantic_understanding import SemanticFrame, UniversalSemanticUnderstanding
 from burhan.semantic_reasoning import SemanticReasoner
 from burhan.entity_identity import EntityIdentityLedger
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
 
 ModelCallable = Callable[[List[Dict[str, str]]], str]
 ToolCallable = Callable[[Dict[str, Any]], Any]
@@ -426,6 +428,8 @@ class UniversalAgentBrain:
             raise ValueError("ticks_per_game_day does not match persisted Agent Brain memory")
         # Keep the canonical fact manager attached to the brain and its memory.
         self.fact_lifecycle = FactLifecycleManager(self.memory)
+        self.cognitive_cycle = CognitiveCycleCoordinator(self.memory, "agent", self.agent_id)
+        self.evidence_kernel = self.cognitive_cycle.evidence_kernel
         self.entity_identity = EntityIdentityLedger(self.memory)
         tool_list = list(tools or [])
         self.tools = {tool.name: tool for tool in tool_list}
@@ -1285,6 +1289,8 @@ class UniversalAgentBrain:
         if self.persistence_path and self.persistence_path.exists():
             self.memory = TIIEngine.load(str(self.persistence_path))
             self.fact_lifecycle = FactLifecycleManager(self.memory)
+            self.cognitive_cycle = CognitiveCycleCoordinator(self.memory, "agent", self.agent_id)
+            self.evidence_kernel = self.cognitive_cycle.evidence_kernel
             self.entity_identity = EntityIdentityLedger(self.memory)
             saved = self.memory.working_memory.get("pending_tool_approvals", {})
             self._pending_actions = dict(saved) if isinstance(saved, dict) else {}
@@ -1864,8 +1870,39 @@ class UniversalAgentBrain:
             if self._file_lock:
                 with self._file_lock:
                     self._refresh_from_disk()
-                    return self._run_locked(user_input)
-            return self._run_locked(user_input)
+                    return self._run_cycle_locked(user_input)
+            return self._run_cycle_locked(user_input)
+
+    def _run_cycle_locked(self, user_input: str) -> Dict[str, Any]:
+        """Journal one model turn without treating model output as verified truth."""
+        cycle_id = "turn-" + uuid.uuid4().hex
+        claim_id = "agent-turn:" + cycle_id
+        self.cognitive_cycle.journal_observation(
+            cycle_id, user_input, source_id="agent_user_input"
+        )
+        try:
+            result = self._run_locked(user_input)
+        except Exception as exc:
+            self.cognitive_cycle.decide(
+                cycle_id, claim_id, {"phase": "run"}, require_supported=False
+            )
+            self.cognitive_cycle.feedback(
+                cycle_id, "failed", detail=type(exc).__name__,
+                source_id="agent_runtime",
+            )
+            self._persist()
+            raise
+        status = result.get("status", "returned") if isinstance(result, dict) else "returned"
+        self.cognitive_cycle.decide(
+            cycle_id, claim_id, {"status": str(status)[:80]},
+            require_supported=False,
+        )
+        self.cognitive_cycle.feedback(
+            cycle_id, "completed", detail="Agent Brain turn returned",
+            source_id="agent_runtime",
+        )
+        self._persist()
+        return result
 
     def _run_locked(self, user_input: str) -> Dict[str, Any]:
         """Execute a turn while the instance state lock is held."""
