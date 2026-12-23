@@ -33,11 +33,21 @@ class CognitiveCycleCoordinator:
         state = memory.working_memory.setdefault(self.STORAGE_KEY, {})
         if not isinstance(state, dict):
             raise ValueError("corrupt cognitive cycle state")
-        state.setdefault("schema_version", 1)
+        state.setdefault("schema_version", 2)
+        state.setdefault("anchor_sequence", 0)
+        state.setdefault("anchor_hash", "0" * 64)
         state.setdefault("events", [])
         state.setdefault("memory", {})
-        if not isinstance(state["events"], list) or not isinstance(state["memory"], dict):
+        if state["schema_version"] != 2:
+            raise ValueError("unsupported cognitive cycle journal schema")
+        if (not isinstance(state["events"], list)
+                or not isinstance(state["memory"], dict)
+                or isinstance(state["anchor_sequence"], bool)
+                or not isinstance(state["anchor_sequence"], int)
+                or not isinstance(state["anchor_hash"], str)):
             raise ValueError("corrupt cognitive cycle collections")
+        if not self.verify_cycle_journal():
+            raise ValueError("cognitive cycle journal integrity check failed")
 
     @staticmethod
     def _digest(value: Any) -> str:
@@ -52,19 +62,56 @@ class CognitiveCycleCoordinator:
 
     def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
         state = self._state()
+        if not self.verify_cycle_journal():
+            raise ValueError("refusing to append to a corrupt cognitive cycle journal")
         events = state["events"]
+        previous_hash = events[-1]["event_hash"] if events else state["anchor_hash"]
         record = {
-            "sequence": (events[-1]["sequence"] + 1) if events else 1,
+            "sequence": state["anchor_sequence"] + len(events) + 1,
             "event_type": event_type,
             "domain": self.domain,
             "instance_id": self.instance_id,
             "recorded_at": time.time(),
+            "previous_hash": previous_hash,
             "payload": dict(payload),
         }
+        record["event_hash"] = self._digest(record)
         events.append(record)
         if len(events) > self.MAX_EVENTS:
-            del events[:len(events) - self.MAX_EVENTS]
+            remove_count = len(events) - self.MAX_EVENTS
+            removed = events[:remove_count]
+            state["anchor_sequence"] = removed[-1]["sequence"]
+            state["anchor_hash"] = removed[-1]["event_hash"]
+            del events[:remove_count]
         return record
+
+    def verify_cycle_journal(self) -> bool:
+        """Verify retained cycle events against their hash-chain anchor."""
+        state = self._state()
+        previous_hash = state.get("anchor_hash")
+        expected_sequence = state.get("anchor_sequence", 0) + 1
+        if not isinstance(previous_hash, str) or len(previous_hash) != 64:
+            return False
+        events = state.get("events")
+        if not isinstance(events, list):
+            return False
+        for event in events:
+            if not isinstance(event, dict):
+                return False
+            event_hash = event.get("event_hash")
+            body = {key: value for key, value in event.items() if key != "event_hash"}
+            if (
+                event.get("sequence") != expected_sequence
+                or event.get("previous_hash") != previous_hash
+                or event.get("domain") != self.domain
+                or event.get("instance_id") != self.instance_id
+                or not isinstance(event_hash, str)
+                or self._digest(body) != event_hash
+            ):
+                return False
+            previous_hash = event_hash
+            expected_sequence += 1
+        return True
 
     def journal_observation(
         self, observation_id: str, payload: Any, *, source_id: str
@@ -136,12 +183,16 @@ class CognitiveCycleCoordinator:
         digest = self._digest(proposal)
         state = self.evidence_kernel.state(claim_id)
         ready = (state is EpistemicState.SUPPORTED) if require_supported else True
+        status = (
+            "advisory_ready" if state is EpistemicState.SUPPORTED
+            else ("blocked_" + state.value.lower() if require_supported else "recorded_unverified")
+        )
         result = {
             "decision_id": decision_id,
             "claim_id": claim_id,
             "proposal_sha256": digest,
             "epistemic_state": state.value,
-            "status": "advisory_ready" if ready else "blocked_" + state.value.lower(),
+            "status": status,
             "execution_authorized": False,
         }
         self._append("decision", result)
@@ -206,7 +257,17 @@ class CognitiveCycleCoordinator:
 
     def get_memory(self, key: str) -> Optional[dict]:
         value = self._state()["memory"].get(key)
-        return dict(value) if isinstance(value, dict) else None
+        if not isinstance(value, dict):
+            return None
+        claim_id = value.get("claim_id")
+        if (
+            not isinstance(claim_id, str)
+            or self.evidence_kernel.state(claim_id) is not EpistemicState.SUPPORTED
+            or self._digest(value.get("value")) != value.get("value_sha256")
+        ):
+            return None
+        import copy
+        return copy.deepcopy(value)
 
     def audit(self) -> dict:
         events = self._state()["events"]
@@ -214,7 +275,9 @@ class CognitiveCycleCoordinator:
             "domain": self.domain,
             "instance_id": self.instance_id,
             "cycle_event_count": len(events),
-            "last_cycle_sequence": events[-1]["sequence"] if events else 0,
+            "last_cycle_sequence": events[-1]["sequence"] if events else self._state()["anchor_sequence"],
+            "cycle_ledger_valid": self.verify_cycle_journal(),
+            "cycle_anchor_sequence": self._state()["anchor_sequence"],
             "evidence": self.evidence_kernel.audit_summary(),
             "memory_items": len(self._state()["memory"]),
         }
