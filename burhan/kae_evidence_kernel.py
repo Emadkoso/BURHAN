@@ -15,6 +15,7 @@ from enum import Enum
 from hashlib import sha256
 from itertools import product
 import json
+from types import MappingProxyType
 from typing import Dict, FrozenSet, Iterable, List, Mapping, Optional, Set, Tuple
 
 
@@ -654,25 +655,10 @@ class KnowledgeAccountabilityKernel:
         minimal = {term for term in unique if not any(other < term for other in unique)}
         return tuple(sorted(minimal, key=lambda x: (len(x), tuple(sorted(x)))))
 
-    @staticmethod
-    def _copy_evaluation_result(result: EvaluationResult) -> EvaluationResult:
-        """Return defensive mapping copies so callers cannot mutate the cache."""
-        return EvaluationResult(
-            states=dict(result.states),
-            accepted_justifications=result.accepted_justifications,
-            support_provenance=dict(result.support_provenance),
-            refutation_provenance=dict(result.refutation_provenance),
-            support_paths=dict(result.support_paths),
-            refutation_paths=dict(result.refutation_paths),
-            active_evidence=result.active_evidence,
-            active_attacks=result.active_attacks,
-            rounds=result.rounds,
-        )
-
     def evaluate(self) -> EvaluationResult:
         """Return the cached ledger evaluation, recomputing only after a write."""
         if self._evaluation_cache is not None:
-            return self._copy_evaluation_result(self._evaluation_cache)
+            return self._evaluation_cache
         active_evidence: Dict[str, Evidence] = {}
         roots_cache: Dict[str, FrozenSet[str]] = {}
         visiting: Set[str] = set()
@@ -819,19 +805,21 @@ class KnowledgeAccountabilityKernel:
             claim: tuple(sorted(paths, key=lambda path: (tuple(sorted(path.root_sources)), tuple(sorted(path.scope)))))
             for (claim, polarity), paths in proof_paths.items() if polarity is Polarity.REFUTE
         }
+        # MappingProxyType makes the cached snapshot immutable without copying
+        # every claim/provenance map on each repeated read.
         result = EvaluationResult(
-            states=states,
+            states=MappingProxyType(dict(states)),
             accepted_justifications=frozenset(accepted_justifications),
-            support_provenance=support_terms,
-            refutation_provenance=refute_terms,
-            support_paths=support_paths,
-            refutation_paths=refutation_paths,
+            support_provenance=MappingProxyType(dict(support_terms)),
+            refutation_provenance=MappingProxyType(dict(refute_terms)),
+            support_paths=MappingProxyType(dict(support_paths)),
+            refutation_paths=MappingProxyType(dict(refutation_paths)),
             active_evidence=frozenset(active_evidence),
             active_attacks=frozenset(active_attacks),
             rounds=rounds,
         )
         self._evaluation_cache = result
-        return self._copy_evaluation_result(result)
+        return result
 
     def state(self, claim_id: str, *, scope: Optional[Iterable[str]] = None) -> EpistemicState:
         """Return aggregate state, or state restricted to a requested scope.
