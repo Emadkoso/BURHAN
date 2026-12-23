@@ -87,3 +87,32 @@ def test_manifest_cannot_supply_its_own_trust_key(signed_case):
     forged = dict(manifest, public_key=trusted["local-test-key"])
     with pytest.raises(ManifestVerificationError, match="unsupported"):
         verify_signed_manifest(forged, evidence, trusted)
+
+
+def test_schema_v2_signs_assumption_roots_and_verifies_them(signed_case):
+    manifest, evidence, trusted = signed_case
+    private_key = Ed25519PrivateKey.generate()
+    public_bytes = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    v2 = dict(manifest)
+    v2.update(schema_version=2, assumption_roots=["model-assumption-A", "dataset-version-B"])
+    v2["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(v2))
+    ).decode("ascii")
+    trusted_v2 = {"local-test-key": base64.b64encode(public_bytes).decode("ascii")}
+    result = verify_signed_manifest(v2, evidence, trusted_v2)
+    assert result.valid is True
+    assert result.schema_version == 2
+    assert result.assumption_roots == ("model-assumption-A", "dataset-version-B")
+
+    altered = dict(v2, assumption_roots=["different-assumption"])
+    assert verify_signed_manifest(altered, evidence, trusted_v2).reason == "invalid_signature"
+
+
+def test_schema_v1_cannot_smuggle_unsigned_assumption_roots(signed_case):
+    manifest, evidence, trusted = signed_case
+    forged = dict(manifest, assumption_roots=["unbound-root"])
+    with pytest.raises(ManifestVerificationError, match="schema_version 1"):
+        verify_signed_manifest(forged, evidence, trusted)

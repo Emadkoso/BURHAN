@@ -261,3 +261,40 @@ def test_failed_persistence_rolls_back_in_memory_admission(tmp_path, monkeypatch
     assert service.kae_assess_claim(
         "claim-persist-failure", manifest["scope"]
     )["state"] == "UNKNOWN"
+
+
+def test_schema_v2_signed_evidence_persists_assumption_lineage(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Two sources rely on a shared model assumption."
+    manifest = {
+        "schema_version": 2,
+        "manifest_id": "v2-evidence",
+        "claim_id": "claim-v2",
+        "source_id": "source-v2",
+        "polarity": "support",
+        "scope": ["project:BURHAN"],
+        "evidence_sha256": sha256(evidence.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z",
+        "issuer_key_id": "source-v2",
+        "assumption_roots": ["shared-assumption"],
+    }
+    manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(manifest))
+    ).decode("ascii")
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"source-v2": public_key_b64(private_key)},
+    )
+
+    result = service.kae_add_signed_evidence(manifest, evidence)
+    assert result["recorded"] is True
+    assert result["schema_version"] == 2
+    assert result["assumption_roots"] == ["shared-assumption"]
+
+    restarted = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"source-v2": public_key_b64(private_key)},
+    )
+    assessed = restarted.kae_assess_claim("claim-v2", ["project:BURHAN"])
+    assert assessed["evidence"][0]["assumption_roots"] == ["shared-assumption"]
+    assert assessed["assurance"]["assurance_status"] == "UNKNOWN"
