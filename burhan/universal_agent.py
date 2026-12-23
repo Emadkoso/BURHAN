@@ -1870,8 +1870,39 @@ class UniversalAgentBrain:
             if self._file_lock:
                 with self._file_lock:
                     self._refresh_from_disk()
-                    return self._run_locked(user_input)
-            return self._run_locked(user_input)
+                    return self._run_cycle_locked(user_input)
+            return self._run_cycle_locked(user_input)
+
+    def _run_cycle_locked(self, user_input: str) -> Dict[str, Any]:
+        """Journal one model turn without treating model output as verified truth."""
+        cycle_id = "turn-" + uuid.uuid4().hex
+        claim_id = "agent-turn:" + cycle_id
+        self.cognitive_cycle.journal_observation(
+            cycle_id, user_input, source_id="agent_user_input"
+        )
+        try:
+            result = self._run_locked(user_input)
+        except Exception as exc:
+            self.cognitive_cycle.decide(
+                cycle_id, claim_id, {"phase": "run"}, require_supported=False
+            )
+            self.cognitive_cycle.feedback(
+                cycle_id, "failed", detail=type(exc).__name__,
+                source_id="agent_runtime",
+            )
+            self._persist()
+            raise
+        status = result.get("status", "returned") if isinstance(result, dict) else "returned"
+        self.cognitive_cycle.decide(
+            cycle_id, claim_id, {"status": str(status)[:80]},
+            require_supported=False,
+        )
+        self.cognitive_cycle.feedback(
+            cycle_id, "completed", detail="Agent Brain turn returned",
+            source_id="agent_runtime",
+        )
+        self._persist()
+        return result
 
     def _run_locked(self, user_input: str) -> Dict[str, Any]:
         """Execute a turn while the instance state lock is held."""
