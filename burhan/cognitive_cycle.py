@@ -1,0 +1,202 @@
+"""Shared observe -> evidence -> decision -> feedback -> memory cycle.
+
+The coordinator is advisory: it records observations and decision outcomes but
+never executes tools, game actions, robot intents, or physical controls.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from typing import Any, Mapping, Optional
+
+from burhan.cognitive_kernel import CognitiveEvidenceKernel
+from burhan.kae_evidence_kernel import EpistemicState, Polarity
+
+
+class CognitiveCycleCoordinator:
+    """One auditable cognition cycle backed by TII memory and the KAE ledger."""
+
+    STORAGE_KEY = "cognitive_cycle_v1"
+    MAX_EVENTS = 2000
+    MAX_MEMORY_ITEMS = 2000
+
+    def __init__(self, memory: Any, domain: str, instance_id: str) -> None:
+        if memory is None or not isinstance(getattr(memory, "working_memory", None), dict):
+            raise TypeError("memory must expose a mutable working_memory dictionary")
+        self.memory = memory
+        self.domain = domain
+        self.instance_id = instance_id
+        self.evidence_kernel = CognitiveEvidenceKernel(
+            domain, instance_id=instance_id, memory=memory
+        )
+        state = memory.working_memory.setdefault(self.STORAGE_KEY, {})
+        if not isinstance(state, dict):
+            raise ValueError("corrupt cognitive cycle state")
+        state.setdefault("schema_version", 1)
+        state.setdefault("events", [])
+        state.setdefault("memory", {})
+        if not isinstance(state["events"], list) or not isinstance(state["memory"], dict):
+            raise ValueError("corrupt cognitive cycle collections")
+
+    @staticmethod
+    def _digest(value: Any) -> str:
+        encoded = json.dumps(
+            value, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+            allow_nan=False,
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def _state(self) -> dict:
+        return self.memory.working_memory[self.STORAGE_KEY]
+
+    def _append(self, event_type: str, payload: Mapping[str, Any]) -> dict:
+        state = self._state()
+        events = state["events"]
+        record = {
+            "sequence": (events[-1]["sequence"] + 1) if events else 1,
+            "event_type": event_type,
+            "domain": self.domain,
+            "instance_id": self.instance_id,
+            "recorded_at": time.time(),
+            "payload": dict(payload),
+        }
+        events.append(record)
+        if len(events) > self.MAX_EVENTS:
+            del events[:len(events) - self.MAX_EVENTS]
+        return record
+
+    def observe(
+        self, observation_id: str, payload: Any, *, source_id: str,
+        claim_id: Optional[str] = None, source_authenticated: bool = False,
+        content_verified: bool = False,
+    ) -> dict:
+        """Record a digest-only observation and fail-closed evidence reference."""
+        if not isinstance(observation_id, str) or not observation_id.strip():
+            raise ValueError("observation_id must be non-empty")
+        digest = self._digest(payload)
+        claim = claim_id or "observation:" + observation_id
+        evidence_ref = self.evidence_kernel.record_evidence(
+            "observation:" + observation_id, claim, source_id,
+            source_authenticated=source_authenticated,
+            content_verified=content_verified,
+        )
+        state = self.evidence_kernel.state(claim)
+        self._append("observation", {
+            "observation_id": observation_id,
+            "payload_sha256": digest,
+            "source_id": source_id,
+            "claim_id": claim,
+            "evidence_ref": evidence_ref,
+            "epistemic_state": state.value,
+        })
+        return {
+            "observation_id": observation_id, "payload_sha256": digest,
+            "claim_id": claim, "evidence_ref": evidence_ref,
+            "epistemic_state": state.value,
+        }
+
+    def verify(self, claim_id: str) -> dict:
+        state = self.evidence_kernel.state(claim_id)
+        result = {
+            "claim_id": claim_id,
+            "state": state.value,
+            "admissible": state is EpistemicState.SUPPORTED,
+            "provenance": [
+                sorted(path) for path in self.evidence_kernel.provenance(claim_id)
+            ],
+        }
+        self._append("verification", result)
+        return result
+
+    def decide(
+        self, decision_id: str, claim_id: str, proposal: Any, *,
+        require_supported: bool = True,
+    ) -> dict:
+        if not isinstance(decision_id, str) or not decision_id.strip():
+            raise ValueError("decision_id must be non-empty")
+        digest = self._digest(proposal)
+        state = self.evidence_kernel.state(claim_id)
+        ready = (state is EpistemicState.SUPPORTED) if require_supported else True
+        result = {
+            "decision_id": decision_id,
+            "claim_id": claim_id,
+            "proposal_sha256": digest,
+            "epistemic_state": state.value,
+            "status": "advisory_ready" if ready else "blocked_" + state.value.lower(),
+            "execution_authorized": False,
+        }
+        self._append("decision", result)
+        return result
+
+    def feedback(
+        self, decision_id: str, outcome: str, *, detail: Optional[str] = None,
+        source_id: str = "host_feedback", claim_id: Optional[str] = None,
+        source_authenticated: bool = False, content_verified: bool = False,
+    ) -> dict:
+        if not isinstance(decision_id, str) or not decision_id.strip():
+            raise ValueError("decision_id must be non-empty")
+        if not isinstance(outcome, str) or not outcome.strip():
+            raise ValueError("outcome must be non-empty")
+        detail_digest = self._digest(detail) if detail is not None else None
+        result = {
+            "decision_id": decision_id,
+            "outcome": outcome,
+            "detail_sha256": detail_digest,
+            "evidence_ref": None,
+        }
+        if claim_id is not None:
+            polarity = Polarity.REFUTE if outcome.casefold() in {
+                "failed", "rejected", "incorrect", "refuted"
+            } else Polarity.SUPPORT
+            result["evidence_ref"] = self.evidence_kernel.record_evidence(
+                "feedback:" + decision_id, claim_id, source_id,
+                polarity=polarity,
+                source_authenticated=source_authenticated,
+                content_verified=content_verified,
+            )
+            result["epistemic_state"] = self.evidence_kernel.state(claim_id).value
+        self._append("feedback", result)
+        return result
+
+    def remember_supported(self, claim_id: str, key: str, value: Any) -> dict:
+        """Project a value into TII only when KAE says SUPPORTED."""
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("key must be non-empty")
+        digest = self._digest(value)
+        state = self.evidence_kernel.state(claim_id)
+        if state is not EpistemicState.SUPPORTED:
+            result = {"status": "withheld", "claim_id": claim_id, "state": state.value}
+            self._append("memory_withheld", result)
+            return result
+        memory_items = self._state()["memory"]
+        memory_items[key] = {
+            "claim_id": claim_id,
+            "value": value,
+            "value_sha256": digest,
+            "provenance": [sorted(path) for path in self.evidence_kernel.provenance(claim_id)],
+            "updated_at": time.time(),
+        }
+        if len(memory_items) > self.MAX_MEMORY_ITEMS:
+            oldest = sorted(memory_items, key=lambda item: memory_items[item].get("updated_at", 0))
+            for old_key in oldest[:len(memory_items) - self.MAX_MEMORY_ITEMS]:
+                memory_items.pop(old_key, None)
+        self._append("memory_updated", {
+            "key": key, "claim_id": claim_id, "value_sha256": digest,
+        })
+        return {"status": "stored", "key": key, "claim_id": claim_id, "value_sha256": digest}
+
+    def get_memory(self, key: str) -> Optional[dict]:
+        value = self._state()["memory"].get(key)
+        return dict(value) if isinstance(value, dict) else None
+
+    def audit(self) -> dict:
+        events = self._state()["events"]
+        return {
+            "domain": self.domain,
+            "instance_id": self.instance_id,
+            "cycle_event_count": len(events),
+            "last_cycle_sequence": events[-1]["sequence"] if events else 0,
+            "evidence": self.evidence_kernel.audit_summary(),
+            "memory_items": len(self._state()["memory"]),
+        }
