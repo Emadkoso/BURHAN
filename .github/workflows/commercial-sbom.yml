@@ -2,6 +2,24 @@ name: Commercial SBOM inventory
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/commercial-sbom.yml"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - "**/pyproject.toml"
+      - "**/package.json"
+      - "**/package-lock.json"
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "burhan/**"
+      - "runtime_vendor/**"
+      - "examples/unity/**"
+      - "LICENSE*"
+      - "LICENSES/**"
+      - "NOTICE"
 
 permissions:
   contents: read
@@ -31,6 +49,36 @@ jobs:
           format: spdx-json
           output-file: sbom/sentience-unity-package.spdx.json
           upload-artifact: false
+      - name: Validate SPDX JSON structure and summarize unresolved fields
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for path in sorted(Path("sbom").glob("*.spdx.json")):
+              data = json.loads(path.read_text(encoding="utf-8"))
+              if not str(data.get("spdxVersion", "")).startswith("SPDX-"):
+                  raise SystemExit(f"{path}: missing/invalid spdxVersion")
+              if not data.get("SPDXID"):
+                  raise SystemExit(f"{path}: missing SPDXID")
+              packages = data.get("packages", [])
+              files = data.get("files", [])
+              relationships = data.get("relationships", [])
+              unresolved = []
+              for package in packages:
+                  name = package.get("name", "<unnamed>")
+                  for field in ("licenseDeclared", "licenseConcluded", "downloadLocation"):
+                      if package.get(field) in (None, "", "NOASSERTION", "NONE"):
+                          unresolved.append(f"{name}:{field}={package.get(field)}")
+              print(
+                  f"{path}: SPDX={data['spdxVersion']} "
+                  f"packages={len(packages)} files={len(files)} "
+                  f"relationships={len(relationships)} "
+                  f"unresolved_package_fields={len(unresolved)}"
+              )
+              for item in unresolved[:100]:
+                  print(f"UNRESOLVED {item}")
+          PY
       - name: Check and hash SBOM outputs
         run: |
           test -s sbom/sentience-source.spdx.json

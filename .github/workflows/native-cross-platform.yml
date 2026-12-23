@@ -125,10 +125,27 @@ jobs:
           (Get-FileHash burhan/core/native/build/sentience_core.dll -Algorithm SHA256).Hash | Set-Content native-provenance/SHA256SUMS.txt
           git rev-parse HEAD | Set-Content native-provenance/source-commit.txt
           cmake --version | Set-Content native-provenance/cmake.txt
-          "VisualStudioVersion=$env:VisualStudioVersion" | Set-Content native-provenance/compiler.txt
-          "VCToolsVersion=$env:VCToolsVersion" | Add-Content native-provenance/compiler.txt
-          $compiler = Get-Command cl.exe -ErrorAction SilentlyContinue
-          if ($compiler) { $compiler.Source | Add-Content native-provenance/compiler.txt; cmd /c "cl /Bv" 2>&1 | Out-File native-provenance/compiler-details.txt }
+          $cache = "burhan/core/native/build/CMakeCache.txt"
+          $generatorLine = Get-Content $cache | Where-Object { $_.StartsWith('CMAKE_GENERATOR:') } | Select-Object -First 1
+          if (-not $generatorLine) { throw "CMake generator metadata is missing from CMakeCache.txt" }
+          $compilerConfig = Get-ChildItem -Path "burhan/core/native/build/CMakeFiles" -Filter "CMakeCXXCompiler.cmake" -Recurse | Select-Object -First 1
+          if (-not $compilerConfig) { throw "CMakeCXXCompiler.cmake was not generated" }
+          $compilerLine = Get-Content $compilerConfig.FullName | Where-Object { $_ -match '^set\(CMAKE_CXX_COMPILER "(.+)"\)' } | Select-Object -First 1
+          if (-not $compilerLine) { throw "CMAKE_CXX_COMPILER path was not found in $($compilerConfig.FullName)" }
+          $compilerMatch = [regex]::Match($compilerLine, '^set\(CMAKE_CXX_COMPILER "(.+)"\)')
+          $compilerPath = $compilerMatch.Groups[1].Value
+          if (-not $compilerMatch.Success -or -not (Test-Path -LiteralPath $compilerPath)) { throw "Resolved MSVC compiler path is invalid: $compilerPath" }
+          $generator = $generatorLine.Substring($generatorLine.IndexOf('=') + 1)
+          "CMAKE_GENERATOR=$generator" | Set-Content native-provenance/compiler.txt
+          "CMAKE_CXX_COMPILER=$compilerPath" | Add-Content native-provenance/compiler.txt
+          "CMAKE_COMPILER_CONFIG=$($compilerConfig.FullName)" | Add-Content native-provenance/compiler.txt
+          $compilerOutput = & $compilerPath /Bv 2>&1
+          $compilerExitCode = $LASTEXITCODE
+          $compilerOutput | Out-File native-provenance/compiler-details.txt
+          $versionEvidence = Select-String -Path native-provenance/compiler-details.txt -Pattern 'Microsoft.*C/C\+\+ Optimizing Compiler Version'
+          if (-not $versionEvidence) { throw "MSVC version banner was not found in cl.exe /Bv output (exit code $compilerExitCode)" }
+          "MSVC_BV_EXIT_CODE=$compilerExitCode" | Add-Content native-provenance/compiler.txt
+          $global:LASTEXITCODE = 0
       - uses: actions/upload-artifact@v4
         with:
           name: burhan-core-provenance-${{ matrix.name }}
@@ -177,6 +194,47 @@ jobs:
           printf '\n\n===== UNITY PACKAGE COMMERCIAL CUSTOMER LICENSE =====\n\n' >> "$STAGE/LICENSE.txt"
           cat "$STAGE/UPM/com.entity8.sentience-cognitive-ai/LICENSE" >> "$STAGE/LICENSE.txt"
           cp LICENSES/THIRD_PARTY.txt "$STAGE/LICENSE/THIRD_PARTY.txt"
+          cp LICENSES/Apache-2.0.txt "$STAGE/LICENSE/Apache-2.0.txt"
+          cat > "$STAGE/README_QUICKSTART.txt" <<'EOF'
+          BURHAN Unity SDK 2.0.0 — QUICK START
+
+          Compatibility: Unity 2021.3 LTS; the included demo projects declare
+          Unity 2021.3.45f1. Open the project with that editor version.
+
+          CONTENTS
+          - UPM/com.entity8.sentience-cognitive-ai: installable Unity package.
+          - Examples/SentienceDemo: original demonstration project.
+          - Examples/SentienceNavMesh3DLatestDemo: NavMesh integration demo.
+          - LICENSE.txt and LICENSE/THIRD_PARTY.txt: license and component
+            boundaries. Keep these notices with redistributed components.
+
+          INSTALL THE PACKAGE
+          1. Open your Unity project.
+          2. Use Window > Package Manager.
+          3. Select the + menu > Add package from disk.
+          4. Select UPM/com.entity8.sentience-cognitive-ai/package.json.
+          5. Review Samples in Package Manager and import the existing-NPC
+             NavMesh sample if needed.
+
+          LEGACY NAMING
+          Older repository folders and namespaces may still use the name
+          "Sentience". This is historical naming for the BURHAN package and
+          does not indicate a different product.
+
+          NATIVE PLATFORMS
+          This archive includes Linux x86_64 and Windows x86_64 native
+          libraries. macOS native support is not included.
+
+          TEST STATUS — READ BEFORE USE
+          Automated CI built the native Linux and Windows libraries and
+          assembled this Unity package. Unity Editor PlayMode behavior and a
+          Windows Player build have NOT yet been manually tested in Unity
+          2021.3.45f1. Do not interpret CI compilation as a manual Editor,
+          PlayMode, or Player acceptance test.
+
+          The included demos are reference projects. Back up your project
+          before integration and verify behavior in your target game.
+          EOF
           cat > "$STAGE/README_QUICKSTART.txt" <<'EOF'
           BURHAN Unity SDK 2.0.0 — QUICK START
 
