@@ -1,29 +1,71 @@
-SENTIENCE — PROJECT AND THIRD-PARTY RIGHTS NOTICE
+BURHAN / SENTIENCE — PROJECT AND THIRD-PARTY RIGHTS NOTICE
 
-The project owner's adopted business model is open source plus paid services.
+The adopted project direction is open source plus paid services.
 
-The repository-root LICENSE grants rights under the MIT License to project-owned
-materials within its stated scope. The Python package metadata also declares
-MIT. These grants do not override third-party licenses, contributor rights,
-or separate file/package notices.
+The repository-root LICENSE grants MIT rights only to project-owned material
+within its stated scope. The Python distribution metadata also declares MIT.
+Neither grant overrides file-level licenses, third-party terms, contributor
+rights, or separate package notices.
 
-IMPORTANT COMPONENT-LEVEL EXCEPTION:
-The Unity package at
-sentience/bridges/unity/SentienceCognitiveAI/
-currently contains a separate proprietary LICENSE and NOTICE. Their
+UNITY PACKAGE — COMPONENT-LEVEL EXCEPTION
+
+The Unity package is located at:
+burhan/bridges/unity/SentienceCognitiveAI/
+
+It contains a separate commercial customer LICENSE and NOTICE. Their
 interaction with the root MIT grant, historical Apache-2.0 grants, public
 source availability, and prior distributions has not been legally resolved.
-Do not assume that the Unity package is covered by the root MIT grant, and do
-not represent the entire repository or Unity package as uniformly open source
-until a qualified rights review resolves this discrepancy.
+Do not assume that the Unity package is covered uniformly by the root MIT
+grant or by the commercial package license. The package's current license
+expressly preserves rights already granted under MIT, Apache-2.0, or another
+applicable license.
 
-Third-party dependencies, contributor-owned material, bundled binaries, and
-assets may carry independent license terms. Preserve all applicable notices.
+FILES WITH APACHE-2.0 HEADERS
+
+The following source files contain headers expressly identifying Apache
+License 2.0. The accompanying license text is provided at
+LICENSES/Apache-2.0.txt. Preserve these headers and the license copy when
+redistributing the files or derivative works:
+
+- burhan/community/godot/addons/sentience_ai/plugin.gd
+- burhan/community/godot/addons/sentience_ai/core/sentience_brain.gd
+- burhan/community/godot/addons/sentience_ai/core/sentience_types.gd
+- burhan/community/godot/addons/sentience_ai/core/sentience_beliefs.gd
+- burhan/community/godot/addons/sentience_ai/core/sentience_navigator.gd
+- burhan/community/godot/addons/sentience_ai/core/sentience_subsystems.gd
+- burhan/community/godot/addons/sentience_ai/nodes/sentience_agent_2d.gd
+- burhan/community/godot/SentienceDemo/scripts/debug_hud.gd
+- burhan/community/godot/SentienceDemo/scripts/demo_world.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/plugin.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/core/sentience_brain.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/core/sentience_types.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/core/sentience_beliefs.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/core/sentience_navigator.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/core/sentience_subsystems.gd
+- burhan/community/godot/SentienceDemo/addons/sentience_ai/nodes/sentience_agent_2d.gd
+- examples/unity/SentienceDemo/Assets/Scripts/SentienceDebugHUD.cs
+- examples/unity/SentienceDemo/Assets/Scripts/SentienceDemoController.cs
+
+This is a header-based inventory, not an independent chain-of-title
+determination. The legal identity and authority of the copyright/licensor
+designation in those headers, the origin of each file, and any contribution
+or assignment records still require documentary review. The list does not
+claim that these files are third-party code; it records the license stated
+in their own headers.
+
+OTHER MATERIAL
+
+Third-party dependencies, contributor-owned material, bundled binaries,
+assets, and separately noticed files may carry independent terms. Preserve
+all applicable notices. LICENSES/THIRD_PARTY.txt is scoped to the generated
+Unity customer archive; it is not a repository-wide SBOM or rights register.
+
 No later project notice retroactively withdraws rights already granted to
-recipients.
+recipients. This notice does not assign, transfer, revoke, or expand any
+copyright or license grant.
 
 The intended revenue model is paid integration, custom adapters, engineering,
 maintenance/support, training, and consulting—not exclusive access to
-MIT-covered code. Customer deliverables require an exact-materials rights
-review, dependency inventory, binary provenance review where applicable, and
-appropriate legal review before transfer.
+MIT-covered code. Any customer deliverable requires an exact-materials
+rights review, dependency inventory, binary provenance review where
+applicable, and appropriate legal review before transfer.
