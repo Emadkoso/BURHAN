@@ -3,6 +3,7 @@
 from burhan.al_mizan import AlMizanGovernance, EvidenceAssessment, EvidenceDecision, EvidenceItem
 from burhan.cognitive_kernel import CognitiveEvidenceKernel
 from burhan.cognitive_cycle import CognitiveCycleCoordinator
+from burhan.integration_sdk import CognitiveIntegrationSDK
 from burhan.qms_methqal import QMSMethqal
 from burhan.gate import BurhanGate, GateDecision, GateVerdict
 from burhan.verification import SemanticVerdict, make_llm_semantic_checker, verify
@@ -52,7 +53,7 @@ AgentBrain = UniversalAgentBrain
 from burhan.truth.verifier import TruthVerifier
 
 __all__ = [
-    "CognitiveEvidenceKernel", "CognitiveCycleCoordinator", "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
+    "CognitiveEvidenceKernel", "CognitiveCycleCoordinator", "CognitiveIntegrationSDK", "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
     "AgentBrain", "PortableMemorySDK", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
