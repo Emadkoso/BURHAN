@@ -299,3 +299,16 @@ def test_cycle_state_isolated_per_domain_and_instance_on_shared_tii():
     npc_restored = CognitiveCycleCoordinator(restored, "npc", "shared-npc")
     assert agent_restored.audit()["cycle_event_count"] == 1
     assert npc_restored.audit()["cycle_event_count"] == 1
+
+
+def test_periodic_full_audit_detects_mutation_of_non_tail_event():
+    cycle = CognitiveCycleCoordinator(
+        TIIEngine(ticks_per_game_day=86400), "agent", "periodic-audit"
+    )
+    cycle.FULL_AUDIT_INTERVAL = 2
+    cycle.journal_observation("obs-1", {"value": 1}, source_id="sensor")
+    cycle.journal_observation("obs-2", {"value": 2}, source_id="sensor")
+    events = cycle._state()["events"]
+    events[0]["payload"]["source_id"] = "rewritten-old-event"
+    with pytest.raises(ValueError, match="integrity"):
+        cycle.journal_observation("obs-3", {"value": 3}, source_id="sensor")
