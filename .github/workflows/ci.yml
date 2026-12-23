@@ -69,6 +69,17 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest -q tests/test_kae_evidence_kernel.py
+      - name: Run independent verification and scalability contract tests
+        run: python -m pytest -q tests/test_independent_verification_v1.py
+      - name: Generate independent verification and scalability report
+        run: python benchmarks/independent_verification_v1.py --output independent-verification-v1.json
+      - name: Upload independent verification and scalability report
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-independent-verification-${{ github.sha }}
+          path: independent-verification-v1.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run BurhanGate regression tests when present
