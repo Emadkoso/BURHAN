@@ -177,6 +177,7 @@ jobs:
           printf '\n\n===== UNITY PACKAGE COMMERCIAL CUSTOMER LICENSE =====\n\n' >> "$STAGE/LICENSE.txt"
           cat "$STAGE/UPM/com.entity8.sentience-cognitive-ai/LICENSE" >> "$STAGE/LICENSE.txt"
           cp LICENSES/THIRD_PARTY.txt "$STAGE/LICENSE/THIRD_PARTY.txt"
+          cp LICENSES/Apache-2.0.txt "$STAGE/LICENSE/Apache-2.0.txt"
           cat > "$STAGE/README_QUICKSTART.txt" <<'EOF'
           BURHAN Unity SDK 2.0.0 — QUICK START
 
