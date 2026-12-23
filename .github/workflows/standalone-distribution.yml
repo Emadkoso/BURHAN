@@ -125,8 +125,8 @@ jobs:
             VENV_PY="$RUNNER_TEMP/burhan-standalone-venv/bin/python"
           fi
           "$VENV_PY" "$BUNDLE_STAGE/install.py" --bundle-dir "$BUNDLE_STAGE"
-          "$VENV_PY" -c "import burhan; assert burhan.is_native_available(); print('native load: PASS')"
-          "$VENV_PY" -c "from burhan.quickstart import run_demo; result=run_demo(); print(result); assert result.passed"
+          "$VENV_PY" -I -c "import burhan; assert burhan.is_native_available(); print('native load: PASS')"
+          "$VENV_PY" -I -c "from burhan.quickstart import run_demo; result=run_demo(); print(result); assert result.passed"
 
       - name: Create ZIP distribution
         shell: bash
