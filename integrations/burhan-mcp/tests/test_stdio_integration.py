@@ -201,3 +201,76 @@ async def test_stdio_rejects_write_tools_when_disabled(tmp_path):
         assert recalled_data["agent_id"] == "mcp-stdio-acceptance"
     finally:
         await _close(context, session_context)
+
+
+@pytest.mark.asyncio
+async def test_stdio_signed_evidence_flows_into_kae_and_survives_restart(tmp_path):
+    import base64
+    from hashlib import sha256
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from burhan_mcp.local_evidence_verifier import canonical_manifest_payload
+
+    isolated = tmp_path / "isolated"
+    isolated.mkdir(parents=True, exist_ok=True)
+    private_key = Ed25519PrivateKey.generate()
+    public_key = private_key.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    evidence_text = "The local integration test confirms this project is active."
+    manifest = {
+        "schema_version": 1,
+        "manifest_id": "stdio-signed-evidence-001",
+        "claim_id": "stdio-claim-project-active",
+        "source_id": "stdio-local-test-source",
+        "polarity": "support",
+        "scope": ["test:stdio", "project:BURHAN"],
+        "evidence_sha256": sha256(evidence_text.encode("utf-8")).hexdigest(),
+        "issued_at": "2026-12-23T10:00:00Z",
+        "issuer_key_id": "stdio-local-test-source",
+    }
+    manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload(manifest))
+    ).decode("ascii")
+    (isolated / "trusted-keys.json").write_text(
+        json.dumps({
+            "stdio-local-test-source": base64.b64encode(public_key).decode("ascii")
+        }),
+        encoding="utf-8",
+    )
+
+    context, session_context, session = await _connect(tmp_path, allow_writes=True)
+    try:
+        added = await session.call_tool("burhan_kae_add_signed_evidence", {
+            "manifest": manifest,
+            "evidence_text": evidence_text,
+        })
+        added_data = _structured(added)
+        assert not added.isError, added_data
+        assert added_data["signature_valid"] is True
+        assert added_data["content_verified"] is True
+        assert added_data["claim_state"] == "SUPPORTED"
+
+        assessed = await session.call_tool("burhan_kae_assess_claim", {
+            "claim_id": "stdio-claim-project-active",
+            "scope": ["test:stdio", "project:BURHAN"],
+        })
+        assessed_data = _structured(assessed)
+        assert assessed_data["state"] == "SUPPORTED"
+        assert assessed_data["admissible"] is True
+    finally:
+        await _close(context, session_context)
+
+    context, session_context, session = await _connect(tmp_path, allow_writes=True)
+    try:
+        assessed_after_restart = await session.call_tool("burhan_kae_assess_claim", {
+            "claim_id": "stdio-claim-project-active",
+            "scope": ["test:stdio", "project:BURHAN"],
+        })
+        after_data = _structured(assessed_after_restart)
+        assert after_data["state"] == "SUPPORTED"
+        assert after_data["ledger_valid"] is True
+    finally:
+        await _close(context, session_context)
