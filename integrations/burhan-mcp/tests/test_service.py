@@ -209,3 +209,55 @@ def test_manifest_does_not_allow_client_supplied_trust_or_lineage_fields(tmp_pat
     for extra in ("source_authenticated", "content_verified", "derived_from", "public_key"):
         with pytest.raises(ValueError, match="unsupported"):
             service.kae_add_signed_evidence(dict(manifest, **{extra: True}), evidence)
+
+
+
+def test_rejected_submission_cannot_reserve_evidence_id(tmp_path):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Legitimate signed evidence."
+    manifest = signed_manifest(
+        private_key, manifest_id="reusable-after-rejection",
+        claim_id="claim-reusable", source_id="trusted-source", evidence=evidence,
+    )
+
+    untrusted = make_service(tmp_path, allow_writes=True, trusted_keys={})
+    rejected = untrusted.kae_add_signed_evidence(manifest, evidence)
+    assert rejected["status"] == "rejected"
+    assert rejected["recorded"] is False
+    assert untrusted.kae_verify_ledger()["evidence_count"] == 0
+
+    trusted = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"trusted-source": public_key_b64(private_key)},
+    )
+    accepted = trusted.kae_add_signed_evidence(manifest, evidence)
+    assert accepted["status"] == "recorded"
+    assert accepted["recorded"] is True
+    assert accepted["claim_state"] == "SUPPORTED"
+
+
+def test_failed_persistence_rolls_back_in_memory_admission(tmp_path, monkeypatch):
+    private_key = Ed25519PrivateKey.generate()
+    evidence = "Evidence whose persistence will fail."
+    manifest = signed_manifest(
+        private_key, manifest_id="persistence-failure",
+        claim_id="claim-persist-failure", source_id="durable-source",
+        evidence=evidence,
+    )
+    service = make_service(
+        tmp_path, allow_writes=True,
+        trusted_keys={"durable-source": public_key_b64(private_key)},
+    )
+
+    def fail_persist():
+        raise OSError("simulated disk failure")
+
+    monkeypatch.setattr(service, "_persist_kae", fail_persist)
+    with pytest.raises(OSError, match="simulated disk failure"):
+        service.kae_add_signed_evidence(manifest, evidence)
+
+    assert service.kae_verify_ledger()["valid"] is True
+    assert service.kae_verify_ledger()["event_count"] == 0
+    assert service.kae_assess_claim(
+        "claim-persist-failure", manifest["scope"]
+    )["state"] == "UNKNOWN"
