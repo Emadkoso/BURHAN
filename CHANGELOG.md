@@ -1,4 +1,6 @@
 ## [Unreleased]
+- Add an offline synthetic-data backup/restore evidence rehearsal for MCP memory, KAE ledger, and trusted-key files; verify SHA-256 manifest integrity and fail closed on missing or modified files. This is a filesystem-level test harness, not a cloud backup or production recovery guarantee.
+
 - Add a two-customer MCP service isolation regression covering memory recall, independent KAE ledgers, per-customer trusted issuer keys, and persistence across service restart; this validates application-level separation under distinct configured paths, not cloud infrastructure isolation.
 - Harden the MCP single-tenant deployment profile: resolve memory, KAE ledger, and trusted-key paths and reject normalized, symlink, or hard-link aliases; add path-isolation regression tests and document per-customer deployment boundaries and release gates.
 
