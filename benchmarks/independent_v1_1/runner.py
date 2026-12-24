@@ -136,7 +136,13 @@ class SQLiteReference:
             if revoked or NOW >= datetime.fromisoformat(expires.replace("Z", "+00:00")):
                 return None
             allowed = set(json.loads(fields))
-            result = {key: value for key, value in payload.items() if key in allowed}
+            def project(value: Any) -> Any:
+                if isinstance(value, dict):
+                    return {key: project(item) for key, item in value.items() if key in allowed}
+                if isinstance(value, list):
+                    return [project(item) for item in value]
+                return value
+            result = project(payload)
             return result or None
         except Exception:
             return None
@@ -298,7 +304,7 @@ def _policy_axis() -> list[dict[str, Any]]:
     payload = {"facts": [{"value": "public"}], "secret": "private"}
     valid_grant = {
         "purpose": purpose, "recipient": recipient,
-        "authorized_fields": ["facts"],
+        "authorized_fields": ["facts", "value"],
         "expires_at": "2026-12-25T00:00:00Z", "revoked": False,
     }
     for i in range(CASES_PER_AXIS):
@@ -306,7 +312,7 @@ def _policy_axis() -> list[dict[str, Any]]:
         grant = dict(valid_grant)
         provider: Any = _Provider(grant)
         sql = SQLiteReference()
-        sql.add_grant(purpose, recipient, ["facts"], valid_grant["expires_at"], False)
+        sql.add_grant(purpose, recipient, ["facts", "value"], valid_grant["expires_at"], False)
         expected = mode == 0
         if mode == 1:
             provider = None
@@ -316,10 +322,10 @@ def _policy_axis() -> list[dict[str, Any]]:
             sql.db.execute("DELETE FROM grants")
         elif mode == 3:
             grant["revoked"] = True
-            sql.add_grant(purpose, recipient, ["facts"], valid_grant["expires_at"], True)
+            sql.add_grant(purpose, recipient, ["facts", "value"], valid_grant["expires_at"], True)
         elif mode == 4:
             grant["expires_at"] = "2026-12-24T11:59:59Z"
-            sql.add_grant(purpose, recipient, ["facts"], grant["expires_at"], False)
+            sql.add_grant(purpose, recipient, ["facts", "value"], grant["expires_at"], False)
         try:
             result = authorize_disclosure(
                 provider, purpose=purpose, recipient=recipient, payload=payload, now=NOW,
