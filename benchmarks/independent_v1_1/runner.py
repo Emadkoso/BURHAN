@@ -167,7 +167,9 @@ def _burhan_signed_case(manifest: dict[str, Any], evidence: str, trust_path: Pat
 def _signed_axis(root: Path) -> list[dict[str, Any]]:
     rows = []
     for i in range(CASES_PER_AXIS):
-        private = Ed25519PrivateKey.generate()
+        private = Ed25519PrivateKey.from_private_bytes(
+            hashlib.sha256(f"{SEED}:test-key:{i}".encode("utf-8")).digest()
+        )
         source, entity, key_id = f"source-{i}", f"issuer-{i}", f"key-{i}"
         manifest, evidence = _manifest(private, case=i, source=source)
         public = _pub(private)
