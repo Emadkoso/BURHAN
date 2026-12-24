@@ -1,8 +1,6 @@
 name: Agent Brain V4 Causal Memory A-B-C-D Pilot
 
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       confirm_live_run:

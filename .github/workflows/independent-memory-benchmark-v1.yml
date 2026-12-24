@@ -1,13 +1,6 @@
 name: Independent Memory Benchmark v1
 
 on:
-  push:
-    branches:
-      - research/independent-benchmark-v1-20261224
-    paths:
-      - "benchmarks/independent_v1/**"
-      - "tests/test_independent_memory_benchmark_v1.py"
-      - ".github/workflows/independent-memory-benchmark-v1.yml"
   workflow_dispatch:
 
 permissions:

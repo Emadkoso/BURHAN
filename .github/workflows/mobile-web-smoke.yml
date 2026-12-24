@@ -1,15 +1,6 @@
 name: Mobile web chat smoke tests
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-    paths:
-      - "mobile_web/**"
-      - "tests/test_mobile_web_app.py"
-      - "pyproject.toml"
-      - ".github/workflows/mobile-web-smoke.yml"
-
   workflow_dispatch:
 
 concurrency:

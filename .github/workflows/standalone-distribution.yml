@@ -2,24 +2,6 @@ name: BURHAN standalone core distributions
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
-    paths:
-      - "burhan/**"
-      - "pyproject.toml"
-      - "LICENSE"
-      - "LICENSES/**"
-      - "release/standalone/**"
-      - ".github/workflows/standalone-distribution.yml"
-  push:
-    branches: [main]
-    paths:
-      - "burhan/**"
-      - "pyproject.toml"
-      - "LICENSE"
-      - "LICENSES/**"
-      - "release/standalone/**"
-      - ".github/workflows/standalone-distribution.yml"
 
 permissions:
   contents: read

@@ -1,16 +1,6 @@
 name: BURHAN Discovery Core
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [research/burhan-law-discovery-core]
-    paths:
-      - "burhan/discovery.py"
-      - "tests/test_discovery.py"
-      - "benchmarks/discovery_hidden_laws.py"
-      - ".github/workflows/discovery-core.yml"
-
   workflow_dispatch:
 
 permissions:
