@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Accept optional `service=None` kwarg in `integrations/burhan-mcp/tests/test_http_server.py` monkeypatch lambdas to match `create_server(service=memory_service)` in `burhan_mcp/http_server.py`.
 - Archive legacy root docs (`AGENT_BRAIN_README.md`, `AUDIT_REPORT.md`, `EXPERIMENT_LOG.md`) under `docs/archive/`, update `docs/README.md` links, and ignore generated `results/*.log` files.
 - Convert 15 non-core/research/scheduled GitHub Actions workflows to manual-only `workflow_dispatch` (preserving inputs and keeping all workflow files intact) to reduce automatic CI usage on pull requests and pushes while keeping core CI workflows active.
 - Add isolated stdlib-only unified `burhan_core` prototype (`burhan_core/burhan_core.py`) and 8-test verification suite (`burhan_core/test_burhan_core.py`) covering dual-hash replay, bitemporal facts, anti-Sybil issuer resolution, fail-closed policy helpers, and task state-machine guards, without modifying `burhan/` or breaking `from burhan import NPCBrain`.
