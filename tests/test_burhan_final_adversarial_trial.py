@@ -127,12 +127,12 @@ def test_burhan_final_adversarial_acceptance_trial(tmp_path):
         scope={"project", "current"},
     )
     kernel.add_justification(
-        "j-and", "claim:composite", premises={"claim:A", "claim:B"},
+        "j-and", "claim:composite", premises=("claim:A", "claim:B"),
         polarity=Polarity.SUPPORT, rule_id="final-trial-and",
         scope={"project", "current"},
     )
     kernel.add_justification(
-        "j-or", "claim:composite", premises={"claim:D"},
+        "j-or", "claim:composite", premises=("claim:D",),
         polarity=Polarity.SUPPORT, rule_id="final-trial-alternative",
         scope={"project", "current"},
     )
