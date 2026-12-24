@@ -22,6 +22,40 @@ def _unused_model(messages: list[dict[str, str]]) -> str:
     )
 
 
+def _resolve_isolated_paths(
+    storage_value: str, kae_value: str, trust_value: str,
+) -> tuple[Path, Path, Path]:
+    """Resolve and reject aliased files within one single-tenant deployment.
+
+    Separate deployments must also use separate persistent volumes and secrets;
+    this check only prevents accidental path reuse inside this process.
+    """
+    values = {
+        "memory": Path(storage_value).expanduser().resolve(),
+        "KAE ledger": Path(kae_value).expanduser().resolve(),
+        "trusted public keys": Path(trust_value).expanduser().resolve(),
+    }
+    names = list(values)
+    paths = list(values.values())
+
+    for index, left in enumerate(paths):
+        for right in paths[index + 1:]:
+            same_file = left == right
+            if not same_file and left.exists() and right.exists():
+                try:
+                    same_file = os.path.samefile(left, right)
+                except OSError:
+                    same_file = False
+            if same_file:
+                left_name = names[paths.index(left)]
+                right_name = names[paths.index(right)]
+                raise ValueError(
+                    f"BURHAN {left_name} and {right_name} paths must be distinct"
+                )
+
+    return values["memory"], values["KAE ledger"], values["trusted public keys"]
+
+
 def build_service() -> MemoryService:
     agent_id = os.environ.get("BURHAN_AGENT_ID", "default").strip()
     storage_value = os.environ.get(
@@ -30,25 +64,29 @@ def build_service() -> MemoryService:
     if not agent_id or not storage_value:
         raise ValueError("BURHAN_AGENT_ID and BURHAN_STORAGE_PATH must not be empty")
 
-    storage_path = Path(storage_value).expanduser()
+    kae_value = os.environ.get(
+        "BURHAN_KAE_LEDGER_PATH", storage_value + ".kae.json"
+    ).strip()
+    trust_value = os.environ.get(
+        "BURHAN_KAE_TRUSTED_KEYS_PATH",
+        str(Path.home() / ".burhan" / "kae-trusted-public-keys.json"),
+    ).strip()
+    if not kae_value or not trust_value:
+        raise ValueError("KAE ledger and trusted-key paths must not be empty")
+
+    storage_path, kae_path, trust_path = _resolve_isolated_paths(
+        storage_value, kae_value, trust_value,
+    )
     storage_path.parent.mkdir(parents=True, exist_ok=True)
+
     sdk = PortableMemorySDK(
         _unused_model, agent_id=agent_id, storage_path=str(storage_path)
     )
     allow_writes = os.environ.get("BURHAN_MCP_ALLOW_WRITES", "false").casefold() in {
         "1", "true", "yes", "on"
     }
-    kae_path = os.environ.get(
-        "BURHAN_KAE_LEDGER_PATH", str(storage_path) + ".kae.json"
-    ).strip()
-    trust_path = os.environ.get(
-        "BURHAN_KAE_TRUSTED_KEYS_PATH",
-        str(Path.home() / ".burhan" / "kae-trusted-public-keys.json"),
-    ).strip()
-    if not kae_path or not trust_path:
-        raise ValueError("KAE ledger and trusted-key paths must not be empty")
 
-    trusted_keys = load_trusted_public_keys(trust_path)
+    trusted_keys = load_trusted_public_keys(str(trust_path))
     policy_path = os.environ.get("BURHAN_POLICY_FILE", "").strip()
     policy_provider = FilePolicyProvider(policy_path) if policy_path else None
     disclosure_recipient = os.environ.get("BURHAN_MCP_RECIPIENT_ID", "mcp_client").strip()
@@ -57,7 +95,7 @@ def build_service() -> MemoryService:
     return MemoryService(
         sdk,
         allow_writes=allow_writes,
-        kae_storage_path=kae_path,
+        kae_storage_path=str(kae_path),
         trusted_public_keys=trusted_keys,
         policy_provider=policy_provider,
         disclosure_recipient=disclosure_recipient,
