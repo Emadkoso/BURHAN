@@ -14,8 +14,8 @@ links, hypothesis status, or execution runtime.
 - PredictionEvaluation records CONFIRMED / NOT_OBSERVED and the Brier score.
 - CalibrationReport aggregates distinct evaluated predictions.
 
-Timestamps must be normalized UTC strings ending in Z. Lexicographic ordering is
-used only for this normalized representation. The caller is responsible for
+Timestamps must be valid ISO-8601 UTC strings ending in Z. They are parsed and
+compared as timezone-aware UTC instants. The caller is responsible for
 trustworthy timestamp capture and immutable persistence; this module does not
 provide a database or cryptographic timestamp service.
 
