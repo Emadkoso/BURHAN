@@ -6,6 +6,7 @@ collection instead of majority voting or silent overwrites.
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -46,7 +47,15 @@ def _canonical_json(value: object) -> str:
 
 
 def _knowledge_from_dict(value: Optional[dict]) -> Optional[KnowledgeStateUnit]:
-    return KnowledgeStateUnit(**value) if value is not None else None
+    if value is None:
+        return None
+    data = dict(value)
+    for name in (
+        "provenance_refs", "supporting_evidence",
+        "contradicting_evidence", "dependency_refs",
+    ):
+        data[name] = tuple(data.get(name, ()))
+    return KnowledgeStateUnit(**data)
 
 
 @dataclass(frozen=True)
@@ -212,7 +221,7 @@ class LearningLedger:
 
     @property
     def events(self) -> Tuple[dict, ...]:
-        return tuple(dict(item) for item in self._events)
+        return tuple(copy.deepcopy(item) for item in self._events)
 
     @property
     def decisions(self) -> Tuple[LearningDecision, ...]:
