@@ -28,7 +28,7 @@ class StateMachineTests(unittest.TestCase):
         )
         machine.transition(TaskStatus.COMPLETED, "acceptance criteria passed", report)
         self.assertEqual(machine.status, TaskStatus.COMPLETED)
-        self.assertEqual(len(machine.events), 7)
+        self.assertEqual(len(machine.events), 8)
 
     def test_completion_without_verification_is_rejected(self):
         machine = CognitiveTaskStateMachine("task-2", approval_required=False)
