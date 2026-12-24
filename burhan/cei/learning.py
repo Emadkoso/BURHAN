@@ -314,6 +314,26 @@ class LearningLedger:
         self._decisions[decision.update_id] = decision
         return copy.deepcopy(event)
 
+    def project_to_tii(self, engine, *, save: bool = False) -> Tuple[str, ...]:
+        """Project accepted CEI units into TII's durable knowledge-node store.
+
+        The CEI ledger remains the review journal. TII receives only accepted
+        SUPPORTED units, under stable IDs; collisions fail closed. Set save=True
+        only when the TII engine has a configured persistence path.
+        """
+        projector = getattr(engine, "record_cei_supported_knowledge", None)
+        if not callable(projector):
+            raise TypeError("engine must expose record_cei_supported_knowledge")
+        if save and getattr(engine, "persistence_path", None) is None:
+            raise ValueError("TII persistence_path is required when save=True")
+        projected = []
+        for unit in self.knowledge_units:
+            node = projector(unit)
+            projected.append(node.node_id)
+        if save:
+            engine.save()
+        return tuple(projected)
+
     def _persist(self, events) -> None:
         if self.path is None:
             return
