@@ -112,7 +112,7 @@ class KnowledgeQueryCompiler:
                 if query.resolution_status != "resolved":
                     return {
                         "status": "AMBIGUOUS" if query.resolution_status == "ambiguous" else "UNKNOWN",
-                        "query": query,
+                        "query": None,
                         "reason": "query_resolution_did_not_resolve",
                     }
                 return {"status": "FOUND", "query": query, "reason": "host_resolver"}
