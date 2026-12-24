@@ -5,7 +5,7 @@ Request/model/MCP payloads are never consulted for grants or consequence caps.
 from __future__ import annotations
 
 import json
-import math
+from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping, Optional
@@ -159,7 +159,7 @@ def testimony_coverage_state(required_topics: Any, covered_topics: Any) -> str:
     covered = list(covered_topics)
     if len(set(required)) != len(required) or len(set(covered)) != len(covered):
         return "INCOMPLETE"
-    return "COMPLETE" if set(required) == set(covered) else "INCOMPLETE"
+    return "COMPLETE" if set(required).issubset(set(covered)) else "INCOMPLETE"
 
 
 def responsibility_attribution_allowed(
@@ -197,20 +197,28 @@ def enforce_consequence_cap(
         raise PolicyProviderError("consequence denied: policy provider is not configured")
     if not isinstance(consequence_type, str) or not consequence_type.strip():
         raise PolicyProviderError("consequence denied: invalid consequence_type")
-    if isinstance(proposed_amount, bool) or not isinstance(proposed_amount, (int, float)):
+    if isinstance(proposed_amount, bool) or not isinstance(proposed_amount, (int, float, Decimal)):
         raise PolicyProviderError("consequence denied: amount must be numeric")
-    amount = float(proposed_amount)
-    if not math.isfinite(amount) or amount < 0:
+    try:
+        amount = Decimal(str(proposed_amount))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise PolicyProviderError("consequence denied: amount is malformed") from exc
+    if not amount.is_finite() or amount < 0:
         raise PolicyProviderError("consequence denied: amount must be finite and non-negative")
     try:
         cap = provider.get_consequence_cap(consequence_type)
     except Exception as exc:
         raise PolicyProviderError("consequence denied: policy provider failed") from exc
-    if not isinstance(cap, Mapping) or cap.get("consequence_type") != consequence_type:
+    if not isinstance(cap, Mapping) or cap.get(
+        "consequence_type"
+    ) != consequence_type:
         raise PolicyProviderError("consequence denied: no applicable policy")
-    maximum = cap.get("max_amount")
-    if isinstance(maximum, bool) or not isinstance(maximum, (int, float)):
+    maximum_value = cap.get("max_amount")
+    if isinstance(maximum_value, bool) or not isinstance(maximum_value, (int, float, Decimal)):
         raise PolicyProviderError("consequence denied: malformed policy cap")
-    maximum = float(maximum)
-    if not math.isfinite(maximum) or maximum < 0 or amount > maximum:
+    try:
+        maximum = Decimal(str(maximum_value))
+    except (InvalidOperation, ValueError, TypeError) as exc:
+        raise PolicyProviderError("consequence denied: malformed policy cap") from exc
+    if not maximum.is_finite() or maximum < 0 or amount > maximum:
         raise PolicyProviderError("consequence denied: cap exceeded or malformed")
