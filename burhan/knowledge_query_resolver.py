@@ -106,7 +106,7 @@ class DeterministicKnowledgeQueryResolver:
         entity = next(iter(entities))
         predicate = next(iter(predicates))
         temporal_scope = "current"
-        if re.search(r"(?<!\w)(?:سابقا|سابقاً|تاريخيا|تاريخيًا|في الماضي|previously|historically|history)(?!\w)", normalized):
+        if re.search(r"(?<!\w)(?:سابقا|سابقاً|تاريخيا|تاريخيًا|في الماضي|previously|historical|historically|history)(?!\w)", normalized):
             temporal_scope = "historical"
         elif re.search(r"(?<!\w)(?:كل|جميع|كافة|all|every)(?!\w)", normalized):
             temporal_scope = "all"
