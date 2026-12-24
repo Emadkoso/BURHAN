@@ -1,4 +1,4 @@
-"""Deterministic task lifecycle with evidence-gated completion."""
+"""Deterministic task lifecycle with approval and evidence-gated completion."""
 from dataclasses import dataclass
 from enum import Enum
 from typing import Optional, Tuple
@@ -65,6 +65,7 @@ class TaskEvent:
     previous: TaskStatus
     current: TaskStatus
     reason: str
+    approval_ref: Optional[str] = None
     verification_ref: Optional[str] = None
 
 
@@ -73,10 +74,13 @@ class InvalidTransition(ValueError):
 
 
 class CognitiveTaskStateMachine:
-    def __init__(self, task_id: str):
+    def __init__(self, task_id: str, approval_required: bool = True):
         if not task_id or not task_id.strip():
             raise ValueError("task_id is required")
+        if not isinstance(approval_required, bool):
+            raise TypeError("approval_required must be bool")
         self.task_id = task_id
+        self.approval_required = approval_required
         self._status = TaskStatus.RECEIVED
         self._events = []
 
@@ -93,6 +97,7 @@ class CognitiveTaskStateMachine:
         target: TaskStatus,
         reason: str,
         verification: Optional[VerificationReport] = None,
+        approval_ref: Optional[str] = None,
     ) -> TaskEvent:
         if not isinstance(target, TaskStatus):
             raise TypeError("target must be a TaskStatus")
@@ -106,6 +111,19 @@ class CognitiveTaskStateMachine:
                     self._status.value, target.value
                 )
             )
+        if (
+            self._status == TaskStatus.PLANNING
+            and target == TaskStatus.EXECUTING
+            and self.approval_required
+        ):
+            raise InvalidTransition(
+                "approval-required tasks must pass through AWAITING_APPROVAL"
+            )
+        if self._status == TaskStatus.AWAITING_APPROVAL and target == TaskStatus.EXECUTING:
+            if not approval_ref or not approval_ref.strip():
+                raise InvalidTransition(
+                    "execution after approval requires an approval reference"
+                )
         if target == TaskStatus.COMPLETED:
             if verification is None:
                 raise InvalidTransition("COMPLETED requires a verification report")
@@ -120,6 +138,7 @@ class CognitiveTaskStateMachine:
             previous=self._status,
             current=target,
             reason=reason,
+            approval_ref=approval_ref,
             verification_ref=(
                 verification.evidence_refs[0]
                 if target == TaskStatus.COMPLETED and verification is not None
