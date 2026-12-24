@@ -59,7 +59,7 @@ def _matches(text: str, aliases: Mapping[str, Tuple[str, ...]]) -> Dict[str, Tup
         for alias in values:
             # Normalized phrase matching with token boundaries; no substring
             # matches (e.g. "art" must not match "cartography").
-            pattern = r"(?<!\\w)" + re.escape(alias) + r"(?!\\w)"
+            pattern = r"(?<!\w)" + re.escape(alias) + r"(?!\w)"
             if re.search(pattern, text, flags=re.UNICODE):
                 hits.append(alias)
         if hits:
@@ -106,9 +106,9 @@ class DeterministicKnowledgeQueryResolver:
         entity = next(iter(entities))
         predicate = next(iter(predicates))
         temporal_scope = "current"
-        if re.search(r"(?<!\\w)(?:سابقا|سابقاً|تاريخيا|تاريخيًا|في الماضي|previously|historically|history)(?!\\w)", normalized):
+        if re.search(r"(?<!\w)(?:سابقا|سابقاً|تاريخيا|تاريخيًا|في الماضي|previously|historically|history)(?!\w)", normalized):
             temporal_scope = "historical"
-        elif re.search(r"(?<!\\w)(?:كل|جميع|كافة|all|every)(?!\\w)", normalized):
+        elif re.search(r"(?<!\w)(?:كل|جميع|كافة|all|every)(?!\w)", normalized):
             temporal_scope = "all"
 
         return {
