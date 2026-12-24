@@ -32,7 +32,7 @@ jobs:
           BACKUP_TOKEN: ${{ secrets.BURHAN_BACKUP_TOKEN }}
         run: |
           set +x
-          curl --fail --silent --show-error --retry 3 \
+          curl --request POST --fail --silent --show-error --retry 3 \
             --connect-timeout 15 --max-time 180 \
             -H "Authorization: Bearer $BACKUP_TOKEN" \
             -H "Accept: application/octet-stream" \
