@@ -17,7 +17,10 @@ class StateMachineTests(unittest.TestCase):
     def test_valid_progression(self):
         machine = CognitiveTaskStateMachine("task-1")
         self._to_planning(machine)
-        machine.transition(TaskStatus.EXECUTING, "local test authorized")
+        machine.transition(TaskStatus.AWAITING_APPROVAL, "external action needs consent")
+        machine.transition(
+            TaskStatus.EXECUTING, "approval received", approval_ref="approval:task-1"
+        )
         machine.transition(TaskStatus.VERIFYING, "execution evidence captured")
         report = VerificationReport(
             task_id="task-1", status="VERIFIED",
@@ -25,17 +28,17 @@ class StateMachineTests(unittest.TestCase):
         )
         machine.transition(TaskStatus.COMPLETED, "acceptance criteria passed", report)
         self.assertEqual(machine.status, TaskStatus.COMPLETED)
-        self.assertEqual(len(machine.events), 6)
+        self.assertEqual(len(machine.events), 7)
 
     def test_completion_without_verification_is_rejected(self):
-        machine = CognitiveTaskStateMachine("task-2")
+        machine = CognitiveTaskStateMachine("task-2", approval_required=False)
         self._to_planning(machine)
         machine.transition(TaskStatus.VERIFYING, "no external action required")
         with self.assertRaises(InvalidTransition):
             machine.transition(TaskStatus.COMPLETED, "model says done")
 
     def test_wrong_task_verification_is_rejected(self):
-        machine = CognitiveTaskStateMachine("task-3")
+        machine = CognitiveTaskStateMachine("task-3", approval_required=False)
         self._to_planning(machine)
         machine.transition(TaskStatus.VERIFYING, "checks finished")
         report = VerificationReport(
@@ -58,11 +61,21 @@ class StateMachineTests(unittest.TestCase):
         self.assertIsInstance(history, tuple)
         self.assertEqual(history[0].sequence, 1)
 
-    def test_approval_gate_is_explicit(self):
+    def test_approval_gate_cannot_be_bypassed(self):
         machine = CognitiveTaskStateMachine("task-6")
         self._to_planning(machine)
-        machine.transition(TaskStatus.AWAITING_APPROVAL, "external action needs consent")
-        machine.transition(TaskStatus.EXECUTING, "approval received")
+        with self.assertRaises(InvalidTransition):
+            machine.transition(TaskStatus.EXECUTING, "skip consent")
+
+    def test_approval_reference_is_required(self):
+        machine = CognitiveTaskStateMachine("task-7")
+        self._to_planning(machine)
+        machine.transition(TaskStatus.AWAITING_APPROVAL, "external action")
+        with self.assertRaises(InvalidTransition):
+            machine.transition(TaskStatus.EXECUTING, "approval received")
+        machine.transition(
+            TaskStatus.EXECUTING, "approval received", approval_ref="approval:7"
+        )
         self.assertEqual(machine.status, TaskStatus.EXECUTING)
 
 
