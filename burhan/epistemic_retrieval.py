@@ -102,9 +102,9 @@ class KnowledgeQueryCompiler:
 
     def compile(self, text: str, context: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
         text = _required_text(text, "query text", 12000)
-        safe_context = dict(context or {})
         if not isinstance(context, (Mapping, type(None))):
             raise TypeError("context must be a mapping")
+        safe_context = dict(context or {})
         try:
             if self.resolver is not None:
                 raw = self.resolver(text, safe_context)
@@ -361,7 +361,16 @@ class EpistemicRetrievalKernel:
             status = "UNKNOWN"
         checked = payload.get("checked", [query.intent])
         unchecked = payload.get("unchecked", [])
-        if not isinstance(checked, (list, tuple)) or not isinstance(unchecked, (list, tuple)):
+        complete = payload.get("complete", False)
+        items = payload.get("items", [])
+        metadata = payload.get("metadata", {})
+        if (
+            not isinstance(checked, (list, tuple))
+            or not isinstance(unchecked, (list, tuple))
+            or not isinstance(complete, bool)
+            or not isinstance(items, (list, tuple))
+            or not isinstance(metadata, Mapping)
+        ):
             return self._result(
                 "UNKNOWN", query, "lane_retriever_returned_invalid_certificate",
                 checked=[], unchecked=[query.intent], complete=False,
@@ -369,9 +378,7 @@ class EpistemicRetrievalKernel:
         return self._result(
             status, query, str(payload.get("reason", "lane_adapter_result")),
             checked=list(checked), unchecked=list(unchecked),
-            complete=bool(payload.get("complete", False)),
-            items=payload.get("items", []),
-            lane_metadata=payload.get("metadata", {}),
+            complete=complete, items=list(items), lane_metadata=dict(metadata),
         )
 
     @staticmethod
