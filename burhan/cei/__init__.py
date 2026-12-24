@@ -32,6 +32,10 @@ from burhan.cei.experiment_design import (
 from burhan.cei.orchestration import (
     CognitiveTaskStateMachine, InvalidTransition, TaskEvent, TaskStatus,
 )
+from burhan.cei.sandbox_adapter import (
+    SANDBOX_ACTIONS, SandboxExecutionResult, parameters_digest,
+    run_sandboxed_action,
+)
 from burhan.cei.execution_fabric import (
     EXECUTION_EVENT_TYPES, PREFLIGHT_DECISIONS, PREFLIGHT_DIMENSIONS,
     PREFLIGHT_OUTCOMES, VERIFICATION_STATUSES, ExecutionApproval,
@@ -57,6 +61,8 @@ __all__ = [
     "ExperimentCandidate", "ExperimentDesign", "ExperimentDesignReview",
     "ExperimentDesignReviewItem", "RankedExperiment",
     "evaluate_experiment_design", "rank_experiments",
+    "SANDBOX_ACTIONS", "SandboxExecutionResult", "parameters_digest",
+    "run_sandboxed_action",
     "EXECUTION_EVENT_TYPES", "PREFLIGHT_DECISIONS", "PREFLIGHT_DIMENSIONS",
     "PREFLIGHT_OUTCOMES", "VERIFICATION_STATUSES", "ExecutionApproval",
     "ExecutionEvent", "ExecutionLedger", "ExecutionPermit", "ExecutionRequest",
