@@ -16,10 +16,10 @@ from pathlib import Path
 from typing import Any
 
 from burhan.kae_evidence_kernel import (
-    EpistemicState, KnowledgeAccountabilityKernel, Polarity,
+    KnowledgeAccountabilityKernel, Polarity,
 )
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "epistemic_audit_v2" / "oracle_cases.json"
 
 
