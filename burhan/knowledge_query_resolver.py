@@ -59,7 +59,8 @@ def _matches(text: str, aliases: Mapping[str, Tuple[str, ...]]) -> Dict[str, Tup
         for alias in values:
             # Normalized phrase matching with token boundaries; no substring
             # matches (e.g. "art" must not match "cartography").
-            pattern = r"(?<!\w)" + re.escape(alias) + r"(?!\w)"
+            prefix = r"(?:[وفبكل])?" if re.search(r"[\u0600-\u06FF]", alias) else ""
+            pattern = r"(?<!\w)" + prefix + re.escape(alias) + r"(?!\w)"
             if re.search(pattern, text, flags=re.UNICODE):
                 hits.append(alias)
         if hits:
