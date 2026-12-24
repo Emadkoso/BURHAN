@@ -14,7 +14,7 @@ import shutil
 import tempfile
 import json
 from typing import Mapping
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile
 
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric.x25519 import (
@@ -95,8 +95,8 @@ def create_encrypted_backup(
         encoding=serialization.Encoding.Raw,
         format=serialization.PublicFormat.Raw,
     )
-    salt = __import__("os").urandom(16)
-    nonce = __import__("os").urandom(12)
+    salt = os.urandom(16)
+    nonce = os.urandom(12)
     shared_secret = ephemeral.exchange(recipient)
     key = _derive_key(shared_secret, salt)
     associated_data = _MAGIC + ephemeral_public + salt + nonce
@@ -143,7 +143,7 @@ def decrypt_and_verify_backup(
                 raise ValueError("recovery archive has an unexpected file set")
             files = {name: archive.read(name) for name in _ALLOWED}
             manifest = json.loads(archive.read("backup-manifest.json").decode("utf-8"))
-    except (OSError, KeyError, json.JSONDecodeError) as exc:
+    except (OSError, KeyError, BadZipFile, json.JSONDecodeError) as exc:
         raise ValueError("recovery archive is invalid") from exc
 
     if (
@@ -171,7 +171,10 @@ def restore_backup_to_directory(
 ) -> Path:
     """Restore verified files into a new/empty directory without overwriting data."""
     files = decrypt_and_verify_backup(bundle, recipient_private_key_b64)
-    target = Path(destination).expanduser().resolve()
+    target = Path(destination).expanduser()
+    if target.is_symlink():
+        raise ValueError("restore destination must not be a symbolic link")
+    target = Path(os.path.abspath(str(target)))
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise FileExistsError("restore destination must be a new or empty directory")
     target.parent.mkdir(parents=True, exist_ok=True)
