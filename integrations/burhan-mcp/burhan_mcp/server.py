@@ -97,6 +97,7 @@ def build_service() -> MemoryService:
         allow_writes=allow_writes,
         kae_storage_path=str(kae_path),
         trusted_public_keys=trusted_keys,
+        trusted_keys_storage_path=str(trust_path),
         policy_provider=policy_provider,
         disclosure_recipient=disclosure_recipient,
     )
