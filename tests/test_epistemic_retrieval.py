@@ -9,13 +9,30 @@ from burhan.epistemic_retrieval import (
 
 
 class FakeLedger:
-    def __init__(self, status="found"):
-        self.status = status
+    def __init__(self, status="found", history=None):
+        self.status = "unknown" if status == "not_found" else status
+        self.history_data = list(history or [])
         self.calls = []
 
     def query(self, entity, predicate):
         self.calls.append((entity, predicate))
-        return {"status": self.status}
+        return {
+            "status": self.status,
+            "fact": {
+                "entity": entity,
+                "slot": predicate,
+                "value": "BURHAN-PERSISTENCE-20261224",
+                "source": "user_saved_memory",
+                "evidence_level": "user_reported",
+                "confidence": 0.9,
+                "evidence_node_id": "fact-node-1",
+            } if self.status == "found" else None,
+            "history": self.history_data,
+            "history_may_be_truncated": False,
+        }
+
+    def history(self, entity, predicate):
+        return list(self.history_data)
 
 
 class FakeFacts:
@@ -74,6 +91,7 @@ def make_memory():
     return SimpleNamespace(
         knowledge_nodes={"fact-node-1": node},
         episodic_memory=[{"text": "many old conversations about BURHAN"}] * 100,
+        fact_ledger_dropped=0,
     )
 
 
@@ -96,7 +114,7 @@ def test_direct_fact_uses_fact_identity_and_excludes_episodic_competitors():
     assert result["status"] == "FOUND"
     assert result["fact"]["value"] == "BURHAN-PERSISTENCE-20261224"
     assert facts.ledger.calls == [("burhan", "persistence_test")]
-    assert facts.current_calls == [("burhan", "persistence_test")]
+    assert facts.current_calls == []
     assert result["completeness_certificate"]["complete_for_requested_scope"] is True
     assert result["completeness_certificate"]["not_checked"] == []
 
@@ -239,3 +257,18 @@ def test_al_mizan_cannot_select_an_unbound_candidate():
 
     assert result["status"] == "INSUFFICIENT_EVIDENCE"
     assert result["reason"] == "al_mizan_selected_unbound_candidate"
+
+
+def test_expired_or_temporally_inapplicable_fact_is_unknown_not_not_found():
+    facts = FakeFacts(status="found")
+    facts.ledger.status = "unknown"
+    facts.ledger.history_data = [{"event_id": "old-fact-event"}]
+    kernel = EpistemicRetrievalKernel(
+        fact_lifecycle=facts, memory=make_memory(),
+        answerability_assessor=accepting_assessor,
+    )
+
+    result = kernel.retrieve(make_query())
+
+    assert result["status"] == "UNKNOWN"
+    assert result["reason"] == "no_fact_current_at_requested_time_or_history_incomplete"
