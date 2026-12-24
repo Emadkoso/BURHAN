@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -26,6 +27,7 @@ HOST = os.getenv("BURHAN_WORKSPACE_HOST", "127.0.0.1")
 PORT = int(os.getenv("BURHAN_WORKSPACE_PORT", "8765"))
 MEMORY_PATH = Path(os.getenv("BURHAN_MEMORY_PATH", ROOT / "burhan-memory.json")).expanduser()
 MAX_BODY = 64_000
+SDK_LOCK = threading.RLock()
 
 if HOST not in ("127.0.0.1", "localhost", "::1"):
     raise SystemExit("BURHAN Workspace is localhost-only. Do not expose it publicly.")
@@ -106,7 +108,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/memory":
             try:
-                snapshot = burhan.recall(include_history=True)
+                with SDK_LOCK:
+                    snapshot = burhan.recall(include_history=True)
                 self._json(200, snapshot)
             except Exception as exc:
                 self._json(500, {"error": "Memory snapshot unavailable", "detail_type": type(exc).__name__})
@@ -130,7 +133,8 @@ class Handler(BaseHTTPRequestHandler):
             if len(message) > 12_000:
                 self._json(400, {"error": "Message is too long"})
                 return
-            result = burhan.run(message.strip())
+            with SDK_LOCK:
+                result = burhan.run(message.strip())
             self._json(200, {
                 "response": result.get("response", ""),
                 "memory_hits": result.get("memory_hits", 0),
