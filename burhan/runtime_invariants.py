@@ -41,12 +41,15 @@ class FilePolicyProvider(PolicyProvider):
             raw = json.loads(self.path.read_text(encoding="utf-8"))
         except Exception as exc:
             raise PolicyProviderError("policy file unavailable or malformed") from exc
-        if not isinstance(raw, dict) or raw.get("schema_version") != 1:
+        if (not isinstance(raw, dict) or type(raw.get("schema_version")) is not int
+                or raw.get("schema_version") != 1):
             raise PolicyProviderError("unsupported or malformed policy document")
         grants = raw.get("disclosure_grants", [])
         caps = raw.get("consequence_caps", [])
-        if not isinstance(grants, list) or not isinstance(caps, list):
-            raise PolicyProviderError("policy collections must be lists")
+        if (not isinstance(grants, list) or not isinstance(caps, list)
+                or any(not isinstance(item, dict) for item in grants)
+                or any(not isinstance(item, dict) for item in caps)):
+            raise PolicyProviderError("policy collections contain malformed entries")
         return raw
 
     def get_disclosure_grant(self, purpose: str, recipient: str) -> Optional[Mapping[str, Any]]:
@@ -148,6 +151,7 @@ def testimony_coverage_state(required_topics: Any, covered_topics: Any) -> str:
     """Coverage completeness only; this does not establish truth or source trust."""
     if (
         not isinstance(required_topics, (list, tuple, set, frozenset))
+        or not required_topics
         or not isinstance(covered_topics, (list, tuple, set, frozenset))
     ):
         return "INCOMPLETE"
