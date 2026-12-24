@@ -7,6 +7,7 @@ messages, MCP payloads, or response content.
 ## Configuration
 
 Set `BURHAN_POLICY_FILE` to a host-owned JSON file before starting the MCP server.
+Optionally set `BURHAN_MCP_RECIPIENT_ID` to the exact host-side client identity used in grants.
 If it is unset, missing, unreadable, malformed, expired, or contains no matching grant,
 all MCP tool responses are denied (fail-closed).
 
@@ -32,8 +33,9 @@ Example:
 
 The example is illustrative only. Operators must define a grant for each MCP tool purpose
 and choose the minimum necessary fields. Field projection is recursive and uses field names;
-include nested field names explicitly. The recipient is currently the server-owned constant
-`mcp_client`. The purpose identifiers are fixed in `burhan_mcp/server.py`.
+include nested field names explicitly. The recipient is host-configured through `BURHAN_MCP_RECIPIENT_ID` (default
+`mcp_client`); it is never accepted as an MCP tool argument. The purpose identifiers are
+fixed in `burhan_mcp/server.py`.
 
 Protect the file with operating-system permissions so only the trusted host operator can
 modify it. The provider rereads it for each lookup so revocations take effect without restart.
