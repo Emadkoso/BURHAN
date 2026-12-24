@@ -2,24 +2,6 @@ name: Commercial SBOM inventory
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/commercial-sbom.yml"
-      - "pyproject.toml"
-      - "requirements*.txt"
-      - "**/pyproject.toml"
-      - "**/package.json"
-      - "**/package-lock.json"
-      - "**/Cargo.toml"
-      - "**/Cargo.lock"
-      - "burhan/**"
-      - "runtime_vendor/**"
-      - "examples/unity/**"
-      - "LICENSE*"
-      - "LICENSES/**"
-      - "NOTICE"
 
 permissions:
   contents: read

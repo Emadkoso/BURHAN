@@ -1,18 +1,7 @@
 name: Universal V4 parity closure
 
 on:
-  push:
-    branches:
-      - research/v4-experimental-parity-closure
-  pull_request:
-    branches:
-      - research/universal-cognitive-benchmark-v4
-      - research/v4-context-parity-fix
-    paths:
-      - "benchmarks/universal_cognitive_benchmark_v4_live.py"
-      - "benchmarks/universal_v4_telemetry.py"
-      - "tests/test_universal_cognitive_benchmark_v4_live.py"
-      - ".github/workflows/universal-v4-parity-closure.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

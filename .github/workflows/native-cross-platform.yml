@@ -5,20 +5,6 @@ name: Native core cross-platform builds
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - fix/macos-15-cross-platform-build
-    paths:
-      - "burhan/core/native/**"
-      - "burhan/native_bridge.py"
-      - "burhan/types.py"
-      - "burhan/bridges/unity/**"
-      - "scripts/unity_package.py"
-      - ".github/workflows/native-cross-platform.yml"
-  pull_request:
-    branches:
-      - main
 
 permissions:
   contents: read

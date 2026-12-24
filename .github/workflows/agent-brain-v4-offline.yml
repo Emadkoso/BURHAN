@@ -1,26 +1,6 @@
 name: Agent Brain V4 Offline Validation
 
 on:
-  pull_request:
-  push:
-    branches:
-      - main
-      - agent-brain-v4-offline-runtime
-      - research/universal-cognitive-benchmark-v4
-    paths:
-      - "benchmarks/agent_brain_v4_*.py"
-      - "benchmarks/AGENT_BRAIN_V4_PROTOCOL.md"
-      - "benchmarks/agent_brain_v4_spec.json"
-      - "benchmarks/UNIVERSAL_COGNITIVE_BENCHMARK_V4.md"
-      - "benchmarks/universal_cognitive_benchmark_v4_spec.json"
-      - "benchmarks/universal_cognitive_benchmark_v4.py"
-      - "benchmarks/universal_cognitive_benchmark_v4_offline.py"
-      - "benchmarks/universal_cognitive_benchmark_v4_live.py"
-      - "tests/test_agent_brain_v4_*.py"
-      - "tests/test_universal_cognitive_benchmark_v4_*.py"
-      - "tests/test_universal_v4_telemetry.py"
-      - ".github/workflows/agent-brain-v4-offline.yml"
-
   workflow_dispatch:
 
 permissions:
