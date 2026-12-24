@@ -1121,6 +1121,11 @@ class NPCBrain:
                 },
                 "episode_false_trust": self._episode_false_trust,
                 "last_evidence_assessment": deepcopy(self._last_evidence_assessment),
+                "cognitive_cycle_runtime": {
+                    "npc_cycle_counter": self._npc_cycle_counter,
+                    "active_cognitive_decision_id": self._active_cognitive_decision_id,
+                    "pending_cognitive_decision_id": self._pending_cognitive_decision_id,
+                },
                 "tii": self.tii.to_dict(),
             }
 
@@ -1167,6 +1172,8 @@ class NPCBrain:
             raise ValueError("SENTIENCE_ERR_CORRUPT_SNAPSHOT")
         brain.tii = TIIEngine.from_dict(tii_raw)
         brain.fact_lifecycle = FactLifecycleManager(brain.tii)
+        brain.cognitive_cycle = CognitiveCycleCoordinator(brain.tii, "npc", "npc-default")
+        brain.evidence_kernel = brain.cognitive_cycle.evidence_kernel
 
         for c_raw in data.get("cells", []):
             coord = (int(c_raw["coord"][0]), int(c_raw["coord"][1]))
@@ -1345,6 +1352,11 @@ class NPCBrain:
 
         brain._episode_false_trust = int(data.get("episode_false_trust", 0))
         brain._last_evidence_assessment = deepcopy(data.get("last_evidence_assessment"))
+        cc_raw = data.get("cognitive_cycle_runtime", {})
+        if isinstance(cc_raw, dict):
+            brain._npc_cycle_counter = int(cc_raw.get("npc_cycle_counter", 0))
+            brain._active_cognitive_decision_id = cc_raw.get("active_cognitive_decision_id")
+            brain._pending_cognitive_decision_id = cc_raw.get("pending_cognitive_decision_id")
         return brain
 
 
