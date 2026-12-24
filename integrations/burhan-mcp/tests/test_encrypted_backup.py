@@ -113,4 +113,4 @@ def test_service_snapshot_contains_all_three_consistent_files(tmp_path, monkeypa
     assert set(snapshot) == {"memory.json", "kae-ledger.json", "trusted-keys.json"}
     assert b"backup-ready" in snapshot["memory.json"]
     assert snapshot["trusted-keys.json"] == b"{}"
-    assert isinstance(__import__("json").loads(snapshot["kae-ledger.json"]), dict)
+    assert isinstance(__import__("json").loads(snapshot["kae-ledger.json"]), list)
