@@ -41,7 +41,8 @@ def _pub(private: Ed25519PrivateKey) -> str:
 
 def _manifest(private: Ed25519PrivateKey, *, case: int, source: str,
               entity: str | None = None, key_id: str | None = None,
-              claim_id: str | None = None) -> tuple[dict[str, Any], str]:
+              claim_id: str | None = None,
+              assumption_roots: list[str] | None = None) -> tuple[dict[str, Any], str]:
     evidence = f"independent evidence payload {case}"
     item: dict[str, Any] = {
         "schema_version": 3, "manifest_id": f"manifest-{case}",
@@ -49,7 +50,8 @@ def _manifest(private: Ed25519PrivateKey, *, case: int, source: str,
         "polarity": "support", "scope": ["project:BURHAN"],
         "evidence_sha256": hashlib.sha256(evidence.encode()).hexdigest(),
         "issued_at": "2026-12-24T10:00:00Z", "issuer_key_id": key_id or f"key-{case}",
-        "issuer_entity_id": entity or f"issuer-{case}", "assumption_roots": [f"root-{case}"],
+        "issuer_entity_id": entity or f"issuer-{case}",
+        "assumption_roots": assumption_roots or [f"root-{case}"],
     }
     item["signature"] = base64.b64encode(
         private.sign(canonical_manifest_payload(item))
@@ -243,7 +245,8 @@ def _identity_axis() -> list[dict[str, Any]]:
                 )
                 manifest, evidence = _manifest(
                     private, case=i * 10 + n, source=source, entity=entity,
-                    key_id=key_id, claim_id=f"claim-{i}"
+                    key_id=key_id, claim_id=f"claim-{i}",
+                    assumption_roots=[f"root-{i}-{n}"]
                 )
                 issuers[entity] = {"status": "active"}
                 keys[key_id] = {
@@ -268,7 +271,7 @@ def _identity_axis() -> list[dict[str, Any]]:
                 sqlite_entity = entity if sqlite_verified else None
                 sqlite_entities.append(sqlite_entity)
                 kernel.add_evidence(
-                    f"e-{i}-{n}", f"claim-{i}", source,
+                    manifest["manifest_id"], f"claim-{i}", source,
                     source_authenticated=verified.source_authenticated,
                     content_verified=verified.content_verified,
                     scope={"project:BURHAN"}, assumption_roots={f"root-{i}-{n}"},
