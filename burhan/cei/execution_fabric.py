@@ -327,7 +327,7 @@ class IndependentVerification:
         _unique_refs("limitations", self.limitations, allow_empty=True)
         if self.status == "VERIFIED" and (not self.evidence_refs or not self.criteria_refs):
             raise ValueError("VERIFIED requires evidence and criteria references")
-        if self.status == "VERIFIED" and self.verifier_ref == self.executor_ref:
+        if self.verifier_ref == self.executor_ref:
             raise ValueError("independent verifier must differ from executor")
 
 
@@ -344,6 +344,10 @@ def build_independent_verification(
     if ledger.events[0].request_ref != fingerprint:
         raise ValueError("ledger belongs to another request")
     terminal = ledger.events[-1]
+    verified_time = _utc_timestamp("verified_at", verified_at)
+    terminal_time = _utc_timestamp("terminal.occurred_at", terminal.occurred_at)
+    if verified_time < terminal_time:
+        raise ValueError("verification must occur at or after the terminal event")
     if terminal.event_type not in ("SUCCEEDED", "FAILED", "CANCELLED", "BLOCKED"):
         raise ValueError("execution ledger has no terminal event")
     if status == "VERIFIED" and terminal.event_type != "SUCCEEDED":
