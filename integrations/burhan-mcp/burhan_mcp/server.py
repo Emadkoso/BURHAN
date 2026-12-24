@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 from mcp.server.fastmcp import FastMCP
 
 from burhan import PortableMemorySDK
+from burhan.runtime_invariants import FilePolicyProvider
 from burhan_mcp.local_evidence_verifier import load_trusted_public_keys
 from burhan_mcp.service import MemoryService
 
@@ -48,11 +49,14 @@ def build_service() -> MemoryService:
         raise ValueError("KAE ledger and trusted-key paths must not be empty")
 
     trusted_keys = load_trusted_public_keys(trust_path)
+    policy_path = os.environ.get("BURHAN_POLICY_FILE", "").strip()
+    policy_provider = FilePolicyProvider(policy_path) if policy_path else None
     return MemoryService(
         sdk,
         allow_writes=allow_writes,
         kae_storage_path=kae_path,
         trusted_public_keys=trusted_keys,
+        policy_provider=policy_provider,
     )
 
 
@@ -60,63 +64,67 @@ def create_server(service: Optional[MemoryService] = None) -> FastMCP:
     memory = service or build_service()
     server = FastMCP("BURHAN Memory and Accountability")
 
+    def _disclose(purpose: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        # purpose and recipient are server-owned constants, not tool arguments.
+        return memory.disclose(payload, purpose=purpose)
+
     @server.tool()
     def burhan_recall(entity: Optional[str] = None, slot: Optional[str] = None,
                       include_history: bool = False) -> Dict[str, Any]:
         """Retrieve active BURHAN facts, optionally filtered by entity and slot."""
-        return memory.recall(entity, slot, include_history)
+        return _disclose("mcp:burhan_recall", memory.recall(entity, slot, include_history))
 
     @server.tool()
     def burhan_remember(entity: str, slot: str, value: Any) -> Dict[str, Any]:
         """Save a fact explicitly supplied or confirmed by the user."""
-        return memory.remember(entity, slot, value)
+        return _disclose("mcp:burhan_remember", memory.remember(entity, slot, value))
 
     @server.tool()
     def burhan_correct(entity: str, slot: str, value: Any) -> Dict[str, Any]:
         """Correct a user-confirmed fact while preserving its prior history."""
-        return memory.correct(entity, slot, value)
+        return _disclose("mcp:burhan_correct", memory.correct(entity, slot, value))
 
     @server.tool()
     def burhan_get_history(entity: str, slot: str) -> Dict[str, Any]:
         """Return the current fact and its recorded revision history."""
-        return memory.history(entity, slot)
+        return _disclose("mcp:burhan_get_history", memory.history(entity, slot))
 
     @server.tool()
     def burhan_assess(entity: Optional[str] = None, slot: Optional[str] = None) -> Dict[str, Any]:
         """Return BURHAN's AL-MIZAN assessment and evidence metadata."""
-        return memory.assess(entity, slot)
+        return _disclose("mcp:burhan_assess", memory.assess(entity, slot))
 
     @server.tool()
     def burhan_ingest_untrusted(text: str, source: str = "mcp_untrusted_input") -> Dict[str, Any]:
         """Classify supplied text as untrusted; this does not promote or save a fact."""
-        return memory.ingest_untrusted(text, source)
+        return _disclose("mcp:burhan_ingest_untrusted", memory.ingest_untrusted(text, source))
 
     @server.tool()
     def burhan_compact_context(query: Optional[str] = None, max_chars: int = 4000) -> Dict[str, Any]:
         """Build a bounded projection of accepted memory facts for model context."""
-        return memory.compact_context(query, max_chars)
+        return _disclose("mcp:burhan_compact_context", memory.compact_context(query, max_chars))
 
     @server.tool()
     def burhan_audit() -> Dict[str, str]:
         """Return a standalone HTML snapshot of the current memory and evidence."""
-        return memory.audit_html()
+        return _disclose("mcp:burhan_audit", memory.audit_html())
 
     @server.tool()
     def burhan_kae_add_signed_evidence(
         manifest: Dict[str, Any], evidence_text: str,
     ) -> Dict[str, Any]:
         """Verify a signed evidence manifest and append its metadata to KAE."""
-        return memory.kae_add_signed_evidence(manifest, evidence_text)
+        return _disclose("mcp:burhan_kae_add_signed_evidence", memory.kae_add_signed_evidence(manifest, evidence_text))
 
     @server.tool()
     def burhan_kae_assess_claim(claim_id: str, scope: list[str]) -> Dict[str, Any]:
         """Evaluate a claim as UNKNOWN, SUPPORTED, REFUTED, or CONFLICT."""
-        return memory.kae_assess_claim(claim_id, scope)
+        return _disclose("mcp:burhan_kae_assess_claim", memory.kae_assess_claim(claim_id, scope))
 
     @server.tool()
     def burhan_kae_verify_ledger() -> Dict[str, Any]:
         """Verify the local append-only KAE ledger hash chain."""
-        return memory.kae_verify_ledger()
+        return _disclose("mcp:burhan_kae_verify_ledger", memory.kae_verify_ledger())
 
     return server
 
