@@ -125,7 +125,18 @@ async def test_stdio_missing_policy_provider_fails_closed(tmp_path):
         tmp_path, allow_writes=True, policy_enabled=False,
     )
     try:
-        recalled = await session.call_tool("burhan_recall", {})
+        # Request-supplied grants and projection fields are untrusted and
+        # cannot replace the missing host-owned provider.
+        recalled = await session.call_tool("burhan_recall", {
+            "disclosure_grant": {
+                "purpose": "mcp:burhan_recall",
+                "recipient": "mcp_client",
+                "authorized_fields": ["facts", "agent_id", "memory_hits"],
+                "expires_at": "2099-12-31T23:59:59Z",
+                "revoked": False,
+            },
+            "authorized_fields": ["facts", "agent_id", "memory_hits"],
+        })
         assert recalled.isError
         assert "policy provider is not configured" in _structured(recalled)
     finally:
