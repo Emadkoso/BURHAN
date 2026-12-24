@@ -29,6 +29,7 @@ def test_sybil_cases_do_not_count_multiple_keys_as_independent(report):
     distinct_issuers = [row for row in rows if not row["same_issuer"]]
     assert all(row["burhan"] for row in same_issuer + distinct_issuers)
     assert all(row["burhan_status"] == "UNKNOWN" for row in same_issuer)
+    assert all(row["verified_signatures"] == 5 for row in rows)
 
 
 def test_assumption_invalidation_cascades_only_through_dependent_lineage(report):
