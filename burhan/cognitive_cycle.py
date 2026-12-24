@@ -222,8 +222,22 @@ class CognitiveCycleCoordinator:
             "claim_id": claim_id,
             "state": state.value,
             "admissible": state is EpistemicState.SUPPORTED,
+            # Keep the legacy field as support provenance for compatibility.
+            # Expose both polarities explicitly so a conflict is fully auditable.
             "provenance": [
-                sorted(path) for path in self.evidence_kernel.provenance(claim_id)
+                sorted(path) for path in self.evidence_kernel.provenance(
+                    claim_id, polarity=Polarity.SUPPORT
+                )
+            ],
+            "support_provenance": [
+                sorted(path) for path in self.evidence_kernel.provenance(
+                    claim_id, polarity=Polarity.SUPPORT
+                )
+            ],
+            "refutation_provenance": [
+                sorted(path) for path in self.evidence_kernel.provenance(
+                    claim_id, polarity=Polarity.REFUTE
+                )
             ],
         }
         self._append("verification", result)
