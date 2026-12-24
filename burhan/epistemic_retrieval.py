@@ -204,10 +204,10 @@ class EpistemicRetrievalKernel:
             )
         ledger = getattr(self.fact_lifecycle, "ledger", None)
         ledger_query = getattr(ledger, "query", None)
-        current_query = getattr(self.fact_lifecycle, "current", None)
-        if not callable(ledger_query) or not callable(current_query):
+        ledger_history = getattr(ledger, "history", None)
+        if not callable(ledger_query) or not callable(ledger_history):
             return self._result(
-                "UNKNOWN", query, "fact_lifecycle_contract_unavailable",
+                "UNKNOWN", query, "fact_lifecycle_ledger_contract_unavailable",
                 checked=[], unchecked=["fact_lifecycle"], complete=False,
             )
         try:
@@ -218,34 +218,52 @@ class EpistemicRetrievalKernel:
                 checked=["fact_lifecycle"], unchecked=["evidence_store", "al_mizan"],
                 complete=False,
             )
-        ledger_status = ledger_result.get("status") if isinstance(ledger_result, Mapping) else None
+        if not isinstance(ledger_result, Mapping):
+            return self._result(
+                "UNKNOWN", query, "fact_ledger_returned_invalid_payload",
+                checked=["fact_lifecycle"], unchecked=["evidence_store", "al_mizan"],
+                complete=False,
+            )
+        ledger_status = ledger_result.get("status")
         if ledger_status == "conflict":
             return self._result(
                 "CONFLICT", query, "fact_ledger_reports_conflict",
                 checked=["fact_lifecycle.current_key"], unchecked=["evidence_store", "al_mizan"],
-                complete=True,
+                complete=not bool(ledger_result.get("history_may_be_truncated", False)),
             )
-        if ledger_status != "found":
+        if ledger_status == "unknown":
+            try:
+                history = ledger_history(query.entity, query.predicate)
+            except Exception as exc:
+                return self._result(
+                    "UNKNOWN", query, "fact_history_check_failed:%s" % type(exc).__name__,
+                    checked=["fact_lifecycle.current_key"],
+                    unchecked=["history_completeness"], complete=False,
+                )
+            dropped = int(getattr(self.memory, "fact_ledger_dropped", 0) or 0)
+            if history or dropped > 0 or ledger_result.get("history_may_be_truncated", False):
+                return self._result(
+                    "UNKNOWN", query, "no_fact_current_at_requested_time_or_history_incomplete",
+                    checked=["fact_lifecycle.current_key", "fact_lifecycle.history"],
+                    unchecked=["evidence_store", "al_mizan"], complete=False,
+                )
             return self._result(
-                "NOT_FOUND", query, "no_current_fact_for_resolved_identity",
-                checked=["fact_lifecycle.current_key"], unchecked=["other_knowledge_lanes"],
-                complete=True,
+                "NOT_FOUND", query, "no_fact_for_resolved_identity",
+                checked=["fact_lifecycle.current_key", "fact_lifecycle.history"],
+                unchecked=["other_knowledge_lanes"], complete=True,
             )
-        try:
-            fact = current_query(query.entity, query.predicate)
-        except Exception as exc:
+        if ledger_status != "found" or not isinstance(ledger_result.get("fact"), Mapping):
             return self._result(
-                "UNKNOWN", query, "fact_projection_failed:%s" % type(exc).__name__,
-                checked=["fact_lifecycle.current_key"], unchecked=["evidence_store", "al_mizan"],
-                complete=False,
+                "UNKNOWN", query, "fact_ledger_returned_unrecognized_state",
+                checked=["fact_lifecycle.current_key"],
+                unchecked=["evidence_store", "al_mizan"], complete=False,
             )
-        if not isinstance(fact, Mapping):
-            return self._result(
-                "UNKNOWN", query, "ledger_found_but_current_projection_unavailable",
-                checked=["fact_lifecycle.current_key"], unchecked=["evidence_store", "al_mizan"],
-                complete=False,
-            )
-
+        # Use the immutable ledger projection directly. FactLifecycle.current()
+        # also refreshes its working-memory cache; ERK's read path avoids that
+        # side effect and does not persist or rewrite any memory state.
+        fact = dict(ledger_result["fact"])
+        fact["status"] = "ACTIVE"
+        fact["history"] = list(ledger_result.get("history", []))
         node_id = fact.get("evidence_node_id")
         node = getattr(self.memory, "knowledge_nodes", {}).get(node_id) if node_id else None
         evidence = []
