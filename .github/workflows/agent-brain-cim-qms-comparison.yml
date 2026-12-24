@@ -1,8 +1,6 @@
 name: QMS-METHQAL Core and Agent Brain Offline Regression
 
 on:
-  pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -1,10 +1,6 @@
 name: Al-Mudarra'a Post-Fix Regression
 
 on:
-  push:
-    branches:
-      - feature/truth-verifier
-
   workflow_dispatch:
 
 permissions:

@@ -1,5 +1,8 @@
 ## [Unreleased]
 - Fix cognitive-cycle restoration in `NPCBrain.from_dict()` (rebind `cognitive_cycle` and `evidence_kernel` to the restored `TIIEngine` and persist runtime counters/pending decision IDs) and ignore wall-clock `recorded_at` inside comparison hashes in `SentienceAdapter` and SR2 tests, preserving tamper detection in `burhan/cognitive_cycle.py`.
+- Archive legacy root docs (`AGENT_BRAIN_README.md`, `AUDIT_REPORT.md`, `EXPERIMENT_LOG.md`) under `docs/archive/`, update `docs/README.md` links, and ignore generated `results/*.log` files.
+- Convert 15 non-core/research/scheduled GitHub Actions workflows to manual-only `workflow_dispatch` (preserving inputs and keeping all workflow files intact) to reduce automatic CI usage on pull requests and pushes while keeping core CI workflows active.
+- Add isolated stdlib-only unified `burhan_core` prototype (`burhan_core/burhan_core.py`) and 8-test verification suite (`burhan_core/test_burhan_core.py`) covering dual-hash replay, bitemporal facts, anti-Sybil issuer resolution, fail-closed policy helpers, and task state-machine guards, without modifying `burhan/` or breaking `from burhan import NPCBrain`.
 - Add an offline synthetic-data backup/restore evidence rehearsal for MCP memory, KAE ledger, and trusted-key files; verify SHA-256 manifest integrity and fail closed on missing or modified files. This is a filesystem-level test harness, not a cloud backup or production recovery guarantee.
 
 - Add a two-customer MCP service isolation regression covering memory recall, independent KAE ledgers, per-customer trusted issuer keys, and persistence across service restart; this validates application-level separation under distinct configured paths, not cloud infrastructure isolation.
