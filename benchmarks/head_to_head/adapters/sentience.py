@@ -2,19 +2,59 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import hashlib
+import json
 from typing import Any, Dict, Mapping
 
 from .schema import result_packet, validate_scenario
 
 
+def _logical_digest(value: Any) -> str:
+    encoded = json.dumps(
+        value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _normalize_cycle_journal_events(journal: dict) -> dict:
+    """Replace wall-clock-bound event hashes with a deterministic logical chain."""
+    if not isinstance(journal, dict) or not isinstance(journal.get("events"), list):
+        return journal
+    normalized = dict(journal)
+    prev_hash = journal.get("anchor_hash", "0" * 64)
+    events = []
+    for ev in journal["events"]:
+        if not isinstance(ev, dict):
+            events.append(ev)
+            continue
+        body = {k: v for k, v in ev.items() if k not in {"recorded_at", "event_hash", "previous_hash"}}
+        body["previous_hash"] = prev_hash
+        event_hash = _logical_digest(body)
+        body["event_hash"] = event_hash
+        prev_hash = event_hash
+        events.append(body)
+    normalized["events"] = events
+    return normalized
+
+
 def _stable_snapshot(brain) -> dict:
+    if hasattr(brain, "cognitive_cycle") and not brain.cognitive_cycle.verify_cycle_journal():
+        raise RuntimeError("cognitive cycle journal integrity check failed before snapshot")
     packet = deepcopy(brain.to_dict())
     # Wall-clock audit timestamps are not cognitive state or replay input.
     volatile = {"created_at", "updated_at", "ingested_at", "recorded_at", "superseded_at"}
 
     def strip_wall_clock(value):
         if isinstance(value, dict):
-            return {key: strip_wall_clock(item) for key, item in value.items() if key not in volatile}
+            out = {}
+            for key, item in value.items():
+                if key in volatile:
+                    continue
+                cleaned = strip_wall_clock(item)
+                if isinstance(key, str) and key.startswith("cognitive_cycle_v1:"):
+                    cleaned = _normalize_cycle_journal_events(cleaned)
+                out[key] = cleaned
+            return out
         if isinstance(value, list):
             return [strip_wall_clock(item) for item in value]
         return value

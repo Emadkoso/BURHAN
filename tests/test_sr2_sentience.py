@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import asdict
+import hashlib
 import json
 
 from burhan import NPCBrain, WorldObservation
@@ -37,14 +38,43 @@ _WALL_CLOCK_DIAGNOSTIC_FIELDS = {
 }
 
 
+def _recompute_logical_cycle_chain(journal):
+    if not isinstance(journal, dict) or not isinstance(journal.get("events"), list):
+        return journal
+    out = dict(journal)
+    prev_hash = journal.get("anchor_hash", "0" * 64)
+    events = []
+    for ev in journal["events"]:
+        if not isinstance(ev, dict):
+            events.append(ev)
+            continue
+        body = {
+            k: v for k, v in ev.items()
+            if k not in {"recorded_at", "event_hash", "previous_hash"}
+        }
+        body["previous_hash"] = prev_hash
+        digest = hashlib.sha256(
+            json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        ).hexdigest()
+        body["event_hash"] = digest
+        prev_hash = digest
+        events.append(body)
+    out["events"] = events
+    return out
+
+
 def _without_wall_clock_diagnostics(value):
     """Schema v3 makes these timestamps diagnostic-only; logical fields stay exact."""
     if isinstance(value, dict):
-        return {
-            key: _without_wall_clock_diagnostics(item)
-            for key, item in value.items()
-            if key not in _WALL_CLOCK_DIAGNOSTIC_FIELDS
-        }
+        out = {}
+        for key, item in value.items():
+            if key in _WALL_CLOCK_DIAGNOSTIC_FIELDS:
+                continue
+            cleaned = _without_wall_clock_diagnostics(item)
+            if isinstance(key, str) and key.startswith("cognitive_cycle_v1:"):
+                cleaned = _recompute_logical_cycle_chain(cleaned)
+            out[key] = cleaned
+        return out
     if isinstance(value, list):
         return [_without_wall_clock_diagnostics(item) for item in value]
     if isinstance(value, tuple):
@@ -170,6 +200,16 @@ def test_sentience_sr2_restore_into_fresh_brain_then_continue_exactly():
     for item in suffix:
         control.step(deepcopy(item))
         restored.step(deepcopy(item))
+
+    # Regression assertions: restored coordinator & evidence kernel must bind to restored TII.
+    assert restored.cognitive_cycle.memory is restored.tii
+    assert restored.cognitive_cycle.evidence_kernel.memory is restored.tii
+    assert restored.evidence_kernel is restored.cognitive_cycle.evidence_kernel
+    assert control.cognitive_cycle.verify_cycle_journal() is True
+    assert restored.cognitive_cycle.verify_cycle_journal() is True
+    cycle_events = restored.to_dict()["tii"]["working_memory"]["cognitive_cycle_v1:npc:npc-default"]["events"]
+    assert len(cycle_events) == 23
+    assert [ev["sequence"] for ev in cycle_events] == list(range(1, 24))
 
     expected = _runtime_state(control)
     actual = _runtime_state(restored)
