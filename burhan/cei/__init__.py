@@ -8,6 +8,13 @@ from burhan.cei.contracts import (
     KnowledgeStateUnit, LearningUpdate, Prediction, ProblemSpec,
     VerificationReport,
 )
+from burhan.cei.causal_model import (
+    CAUSAL_STATUSES, IDENTIFICATION_STRATEGIES,
+    CausalIdentification, CausalLink,
+)
+from burhan.cei.world_model import (
+    WORLD_RELATION_TYPES, WorldEntity, WorldModelSnapshot, WorldRelation,
+)
 from burhan.cei.orchestration import (
     CognitiveTaskStateMachine, InvalidTransition, TaskEvent, TaskStatus,
 )
@@ -16,5 +23,8 @@ __all__ = [
     "EPISTEMIC_STATUSES", "ExecutionEvidence", "ExperimentPlan",
     "Hypothesis", "KnowledgeStateUnit", "LearningUpdate", "Prediction",
     "ProblemSpec", "VerificationReport", "CognitiveTaskStateMachine",
-    "InvalidTransition", "TaskEvent", "TaskStatus",
+    "InvalidTransition", "TaskEvent", "TaskStatus", "CAUSAL_STATUSES",
+    "IDENTIFICATION_STRATEGIES", "CausalIdentification", "CausalLink",
+    "WORLD_RELATION_TYPES", "WorldEntity", "WorldModelSnapshot",
+    "WorldRelation",
 ]
