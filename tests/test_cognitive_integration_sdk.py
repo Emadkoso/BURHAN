@@ -53,6 +53,28 @@ def test_conflict_is_not_projected_to_shared_memory(sdk):
     assert sdk.get_memory("unsafe") is None
 
 
+def test_verify_exposes_support_and_refutation_provenance_without_breaking_legacy_field(sdk):
+    sdk.record_host_attestation(
+        "support-bidirectional", "claim-bidirectional", "source-a",
+        source_authenticated=True, content_verified=True,
+    )
+    sdk.record_host_attestation(
+        "refute-bidirectional", "claim-bidirectional", "source-b",
+        source_authenticated=True, content_verified=True,
+        polarity=Polarity.REFUTE,
+    )
+
+    result = sdk.verify("claim-bidirectional")
+
+    assert result["state"] == EpistemicState.CONFLICT.value
+    assert result["admissible"] is False
+    assert result["provenance"] == result["support_provenance"]
+    assert result["support_provenance"]
+    assert result["refutation_provenance"]
+    assert any("source-a" in path[-1] for path in result["support_provenance"])
+    assert any("source-b" in path[-1] for path in result["refutation_provenance"])
+
+
 def test_attestation_flags_are_required_and_typed(sdk):
     with pytest.raises(TypeError, match="explicit booleans"):
         sdk.record_host_attestation("e", "c", "s", source_authenticated=1, content_verified=True)
