@@ -1,4 +1,6 @@
 ## [Unreleased]
+- Add host-injected runtime invariant policy enforcement for MCP operations, preserve fail-closed behavior when the policy provider is missing or fails, and add regression coverage for request-supplied grant rejection, disabled writes, testimony coverage classification, and stdio subprocess execution.
+
 - Add `CognitiveIntegrationSDK`, a unified host-facing facade over the existing Agent/NPC/embodied cognitive-cycle contracts, with fail-closed observations, explicit host attestations, advisory-only decisions, supported-only memory projection, audit access, cross-runtime contract tests, and integration documentation.
 - Add the BURHAN developer CLI (`burhan demo`, `burhan doctor`, and JSON diagnostics), contract tests, and a developer-platform guide that documents current runtime surfaces and host-owned trust/execution boundaries.
 - Correct root NOTICE path and add the standard Apache-2.0 license text for files carrying explicit Apache headers; include that text in the Unity customer archive workflow and enumerate the two Apache-noticed demo scripts. Add a preliminary file-level rights register and record the active legacy runtime_vendor/burhan comparison; no historical grants or source files are removed or relicensed.
