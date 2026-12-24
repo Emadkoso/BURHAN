@@ -1,0 +1,54 @@
+name: BURHAN encrypted recovery snapshot
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: burhan-encrypted-recovery
+  cancel-in-progress: false
+
+jobs:
+  encrypted-snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Require recovery endpoint configuration
+        env:
+          BACKUP_URL: ${{ secrets.BURHAN_BACKUP_URL }}
+          BACKUP_TOKEN: ${{ secrets.BURHAN_BACKUP_TOKEN }}
+        run: |
+          test -n "$BACKUP_URL" || { echo "Missing BURHAN_BACKUP_URL repository secret"; exit 1; }
+          test -n "$BACKUP_TOKEN" || { echo "Missing BURHAN_BACKUP_TOKEN repository secret"; exit 1; }
+          case "$BACKUP_URL" in https://*) ;; *) echo "Backup URL must use HTTPS"; exit 1 ;; esac
+
+      - name: Fetch already-encrypted recovery bundle
+        env:
+          BACKUP_URL: ${{ secrets.BURHAN_BACKUP_URL }}
+          BACKUP_TOKEN: ${{ secrets.BURHAN_BACKUP_TOKEN }}
+        run: |
+          set +x
+          curl --request POST --fail --silent --show-error --retry 3 \
+            --connect-timeout 15 --max-time 180 \
+            -H "Authorization: Bearer $BACKUP_TOKEN" \
+            -H "Accept: application/octet-stream" \
+            "$BACKUP_URL" --output burhan-recovery.brh
+          python - <<'PY'
+          from pathlib import Path
+          data = Path("burhan-recovery.brh").read_bytes()
+          if len(data) < 100 or not data.startswith(b"BRHREC01"):
+              raise SystemExit("Invalid or truncated BURHAN recovery bundle")
+          print(f"Encrypted recovery bundle validated: {len(data)} bytes")
+          PY
+
+      - name: Store encrypted snapshot for 90 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-encrypted-recovery-${{ github.run_id }}
+          path: burhan-recovery.brh
+          if-no-files-found: error
+          retention-days: 90
