@@ -1,6 +1,6 @@
 # BURHAN-CEI-001 — Causal Executable Intelligence
 
-**Status:** Proposed architecture baseline; implementation scope in this change is Phase 0 only.  
+**Status:** CEI Phases 0–6 are implemented; evidence-gated learning lifecycle v1 is added on this branch.  
 **Compatibility:** Python >=3.9; standard library only.  
 **Core boundary:** additive package under `burhan.cei`; existing epistemic, memory, NPC, Agent Brain, and tool-runtime components remain unchanged.
 
