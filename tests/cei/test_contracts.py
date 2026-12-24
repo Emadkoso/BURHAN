@@ -38,6 +38,13 @@ class ContractTests(unittest.TestCase):
                 verification_status="VERIFIED",
             )
 
+    def test_verified_execution_requires_output_reference(self):
+        with self.assertRaises(ValueError):
+            ExecutionEvidence(
+                task_id="t1", action="run-test", status="EXECUTED",
+                verification_status="VERIFIED",
+            )
+
     def test_verified_report_requires_evidence(self):
         with self.assertRaises(ValueError):
             VerificationReport(
@@ -55,7 +62,7 @@ class ContractTests(unittest.TestCase):
         h = Hypothesis("h1", "cache causes stale reads")
         e = ExperimentPlan("e1", "compare cache on and off", risk_level="low")
         self.assertEqual(h.status, "PROPOSED")
-        self.assertFalse(e.requires_approval)
+        self.assertTrue(e.requires_approval)
 
 
 if __name__ == "__main__":
