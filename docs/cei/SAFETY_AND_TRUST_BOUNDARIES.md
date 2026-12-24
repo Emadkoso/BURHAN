@@ -3,7 +3,7 @@
 ## Authority
 
 - CEI plans and proposes; the host authorizes and executes.
-- External side effects require policy approval.
+- External side effects require policy approval. The state machine defaults to requiring an approval reference before execution; the host must validate that reference against its trusted approval mechanism. A caller-supplied string is an audit reference, not proof of authorization.
 - High-impact, irreversible, financial, account, publication, and destructive actions require explicit approval.
 - A model response is untrusted input, not an execution receipt.
 
