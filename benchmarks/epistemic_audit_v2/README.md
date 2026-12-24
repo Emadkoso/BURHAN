@@ -106,6 +106,20 @@ Randomize system execution order with a recorded seed for performance runs;
 functional fixtures remain identical. Report medians and p95 over repeated runs.
 Never claim superiority from a small synthetic fixture set.
 
+## Run
+
+From the repository root:
+
+```bash
+python -m pytest -q tests/test_epistemic_audit_benchmark_v2_oracle.py tests/test_epistemic_audit_benchmark_v2.py tests/test_covenant_audit.py
+python -m benchmarks.epistemic_audit_v2.runner --json-out burhan-epistemic-audit-v2.json
+```
+
+The pytest command validates the frozen oracle, executes both epistemic implementations
+through close/reopen, and runs the existing SQLite audit-chain/HMAC/tamper tests.
+The JSON runner reports epistemic outcomes only; audit-integrity test outcomes must
+be reported separately and must not be blended into epistemic accuracy.
+
 ## Interpretation limits
 
 This is a bounded mechanism benchmark, not a truth oracle, security proof,
