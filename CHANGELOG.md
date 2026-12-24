@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Fix cognitive-cycle restoration in `NPCBrain.from_dict()` (rebind `cognitive_cycle` and `evidence_kernel` to the restored `TIIEngine` and persist runtime counters/pending decision IDs) and ignore wall-clock `recorded_at` inside comparison hashes in `SentienceAdapter` and SR2 tests, preserving tamper detection in `burhan/cognitive_cycle.py`.
 - Add an offline synthetic-data backup/restore evidence rehearsal for MCP memory, KAE ledger, and trusted-key files; verify SHA-256 manifest integrity and fail closed on missing or modified files. This is a filesystem-level test harness, not a cloud backup or production recovery guarantee.
 
 - Add a two-customer MCP service isolation regression covering memory recall, independent KAE ledgers, per-customer trusted issuer keys, and persistence across service restart; this validates application-level separation under distinct configured paths, not cloud infrastructure isolation.
