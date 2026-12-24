@@ -27,7 +27,7 @@ def _private_key_b64(key: X25519PrivateKey) -> str:
 def _sample_files() -> dict[str, bytes]:
     return {
         "memory.json": b'{"facts":[{"entity":"project","slot":"state","value":"ok"}]}',
-        "kae-ledger.json": b'{"events":[],"schema_version":1}',
+        "kae-ledger.json": b'[]',
         "trusted-keys.json": b'{"issuer-1":"cHVibGljLWtleQ=="}',
     }
 
