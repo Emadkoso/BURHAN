@@ -249,3 +249,33 @@ Passing the repository unit tests does not certify cloud isolation or constitute
 an independent penetration test. Shared multi-tenant hosting remains out of
 scope until it has a separately designed and independently tested authorization
 and tenant-routing boundary.
+
+
+## Offline backup/restore evidence rehearsal
+
+The repository includes `tests/test_backup_restore.py`, an offline rehearsal
+using synthetic tenant data. It copies the three configured persistence inputs
+(memory JSON, KAE ledger JSON, and the host-managed trusted-key JSON) into a
+separate backup directory, records SHA-256 digests in a small manifest, verifies
+the manifest before restore, and starts a fresh service from the restored files.
+
+The rehearsal checks that:
+- the memory fact remains recallable after restore;
+- the signed KAE evidence remains `SUPPORTED` and the ledger integrity check passes;
+- the restored trusted-key store still validates the issuer used by the test;
+- missing or modified backup files fail verification.
+
+Run it with:
+
+    python -m pytest -q integrations/burhan-mcp/tests/test_backup_restore.py
+
+**Scope boundary:** this is a deterministic filesystem-level test harness, not
+a scheduled backup service, cloud snapshot, encryption-at-rest control, off-site
+retention policy, disaster-recovery runbook, or production restore. Its manifest
+detects accidental changes relative to the manifest; it is not signed and does
+not protect against an attacker who can replace both data and manifest. The
+test uses synthetic data and does not access Railway or any production volume.
+
+Before any deployment is described as recoverable, the operator must separately
+demonstrate provider-side backup availability, retention, access control,
+restore into the same tenant boundary, and a measured recovery point/time.
