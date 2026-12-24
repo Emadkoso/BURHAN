@@ -1,0 +1,44 @@
+name: Independent Memory Benchmark v1
+
+on:
+  push:
+    branches:
+      - research/independent-benchmark-v1-20261224
+    paths:
+      - "benchmarks/independent_v1/**"
+      - "tests/test_independent_memory_benchmark_v1.py"
+      - ".github/workflows/independent-memory-benchmark-v1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-memory-benchmark-v1
+  cancel-in-progress: true
+
+jobs:
+  independent-memory-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install package and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Run benchmark tests
+        run: python -m pytest -q tests/test_independent_memory_benchmark_v1.py
+      - name: Generate report
+        run: python -m benchmarks.independent_v1.runner --json-out burhan-independent-memory-v1.json
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: burhan-independent-memory-v1
+          path: burhan-independent-memory-v1.json
+          if-no-files-found: warn
+          retention-days: 30
