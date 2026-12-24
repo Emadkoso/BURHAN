@@ -70,8 +70,9 @@ def create_encrypted_backup(
             decoded = json.loads(normalized[name].decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"{name} is not valid UTF-8 JSON") from exc
-        if not isinstance(decoded, dict):
-            raise ValueError(f"{name} must contain a JSON object")
+        expected_type = list if name == "kae-ledger.json" else dict
+        if not isinstance(decoded, expected_type):
+            raise ValueError(f"{name} has an unexpected JSON root type")
 
     manifest = {
         "schema_version": 1,
@@ -161,8 +162,9 @@ def decrypt_and_verify_backup(
             parsed = json.loads(data.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             raise ValueError(f"{name} is not valid UTF-8 JSON") from exc
-        if not isinstance(parsed, dict):
-            raise ValueError(f"{name} must contain a JSON object")
+        expected_type = list if name == "kae-ledger.json" else dict
+        if not isinstance(parsed, expected_type):
+            raise ValueError(f"{name} has an unexpected JSON root type")
     return files
 
 
