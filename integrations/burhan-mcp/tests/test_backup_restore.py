@@ -134,6 +134,13 @@ def test_synthetic_backup_restore_preserves_memory_kae_and_trust(tmp_path):
     restored.mkdir()
     for name in filenames:
         shutil.copy2(backup / name, restored / name)
+    # Verify the restored snapshot against the immutable backup before any
+    # post-restore writes legitimately advance the recovered ledger.
+    assert all(
+        _sha256(backup / name) == _sha256(restored / name)
+        for name in filenames
+    )
+    assert _verify_backup(backup, manifest) is True
     recovered = _make_service(restored, allow_writes=True)
 
     memory = recovered.recall(entity="project", slot="status")
@@ -168,10 +175,9 @@ def test_synthetic_backup_restore_preserves_memory_kae_and_trust(tmp_path):
     assert admitted_after_restore["source_authenticated"] is True
     assert admitted_after_restore["content_verified"] is True
 
-    assert all(
-        _sha256(source / name) == _sha256(restored / name)
-        for name in filenames
-    )
+    # New admissions may change the recovered ledger; the backup itself
+    # must remain byte-for-byte intact and continue to verify.
+    assert _verify_backup(backup, manifest) is True
 
 
 def test_backup_verification_fails_closed_on_tampered_or_missing_file(tmp_path):
