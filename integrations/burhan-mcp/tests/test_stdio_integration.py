@@ -10,24 +10,99 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 
-def _server_params(tmp_path: Path, *, allow_writes: bool) -> StdioServerParameters:
+_DISCLOSURE_PURPOSES = (
+    "burhan_recall", "burhan_remember", "burhan_correct",
+    "burhan_get_history", "burhan_assess", "burhan_ingest_untrusted",
+    "burhan_compact_context", "burhan_audit",
+    "burhan_kae_add_signed_evidence", "burhan_kae_assess_claim",
+    "burhan_kae_verify_ledger",
+)
+
+# The projection is deliberately broad enough for the complete MCP response
+# contract. The grants themselves remain host-created and purpose/recipient bound.
+_TEST_DISCLOSURE_FIELDS = [
+    "agent_id", "facts", "memory_hits", "status", "entity", "slot", "value",
+    "provenance", "turn_id", "evidence_node_id", "change_type", "observed_at",
+    "id", "score", "evidence_eligible", "candidate", "properties",
+    "superseded_conflict", "context", "serialized", "estimated_chars",
+    "estimated_prompt_tokens", "estimate_method", "omitted_facts", "memory",
+    "untrusted_data_policy", "content_is_untrusted_data", "superseded_values",
+    "content_chars",
+    "history", "created_at", "updated_at", "source", "confidence",
+    "evidence_level", "mizan_accept", "mizan_reason", "evidence_id",
+    "evidence", "all_accepted_by_al_mizan", "scope_note", "stored_as_fact",
+    "text", "source_id", "query", "content_type", "html", "manifest_id",
+    "claim_id", "issuer_key_id", "issuer_entity_id", "schema_version",
+    "assumption_roots", "assurance", "polarity", "evidence_sha256",
+    "signature_valid", "source_authenticated", "content_verified",
+    "verification_reason", "claim_state", "admissible_evidence",
+    "raw_evidence_persisted", "trust_note", "state", "admissible",
+    "refuted", "conflicted", "has_independent_supports",
+    "support_provenance", "refutation_provenance", "ledger_valid",
+    "event_count", "evidence_count", "storage_configured",
+    "issuer_entity_verified", "active", "scope", "derived_from",
+    "public_key", "allowed_source_ids", "reason",
+    "recorded", "invalidated", "root_id", "valid", "result",
+]
+
+
+def _server_params(
+    tmp_path: Path, *, allow_writes: bool, policy_enabled: bool = True,
+) -> StdioServerParameters:
     executable = shutil.which("burhan-mcp")
     assert executable, "burhan-mcp console script must be installed in the clean test environment"
     isolated = tmp_path / "isolated"
     isolated.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
+    # The console script is installed in the shared test environment, but the
+    # child process must import both packages from this worktree, not an older
+    # editable install rooted at another checkout.
+    repo_root = Path(__file__).resolve().parents[3]
+    mcp_source_root = repo_root / "integrations" / "burhan-mcp"
+    pythonpath_entries = [str(repo_root), str(mcp_source_root)]
+    inherited_pythonpath = env.get("PYTHONPATH")
+    if inherited_pythonpath:
+        pythonpath_entries.extend(
+            entry for entry in inherited_pythonpath.split(os.pathsep) if entry
+        )
+    env["PYTHONPATH"] = os.pathsep.join(pythonpath_entries)
     env.update({
         "BURHAN_AGENT_ID": "mcp-stdio-acceptance",
         "BURHAN_STORAGE_PATH": str(isolated / "memory.json"),
         "BURHAN_KAE_LEDGER_PATH": str(isolated / "kae-ledger.json"),
         "BURHAN_KAE_TRUSTED_KEYS_PATH": str(isolated / "trusted-keys.json"),
         "BURHAN_MCP_ALLOW_WRITES": "true" if allow_writes else "false",
+        "BURHAN_MCP_RECIPIENT_ID": "mcp_client",
     })
+    if policy_enabled:
+        policy_path = isolated / "host-policy.json"
+        policy_path.write_text(json.dumps({
+            "schema_version": 1,
+            "disclosure_grants": [
+                {
+                    "purpose": "mcp:" + name,
+                    "recipient": "mcp_client",
+                    "authorized_fields": _TEST_DISCLOSURE_FIELDS,
+                    "expires_at": "2099-12-31T23:59:59Z",
+                    "revoked": False,
+                }
+                for name in _DISCLOSURE_PURPOSES
+            ],
+            "consequence_caps": [],
+        }), encoding="utf-8")
+        env["BURHAN_POLICY_FILE"] = str(policy_path)
+    else:
+        # Ensure the child process cannot inherit a developer's ambient policy.
+        env.pop("BURHAN_POLICY_FILE", None)
     return StdioServerParameters(command=executable, args=[], env=env)
 
 
-async def _connect(tmp_path: Path, *, allow_writes: bool):
-    params = _server_params(tmp_path, allow_writes=allow_writes)
+async def _connect(
+    tmp_path: Path, *, allow_writes: bool, policy_enabled: bool = True,
+):
+    params = _server_params(
+        tmp_path, allow_writes=allow_writes, policy_enabled=policy_enabled,
+    )
     context = stdio_client(params)
     streams = await context.__aenter__()
     session_context = ClientSession(*streams)
@@ -54,6 +129,30 @@ def _structured(result):
         except json.JSONDecodeError:
             return text_parts[0]
     return None
+
+
+@pytest.mark.asyncio
+async def test_stdio_missing_policy_provider_fails_closed(tmp_path):
+    context, session_context, session = await _connect(
+        tmp_path, allow_writes=True, policy_enabled=False,
+    )
+    try:
+        # Request-supplied grants and projection fields are untrusted and
+        # cannot replace the missing host-owned provider.
+        recalled = await session.call_tool("burhan_recall", {
+            "disclosure_grant": {
+                "purpose": "mcp:burhan_recall",
+                "recipient": "mcp_client",
+                "authorized_fields": ["facts", "agent_id", "memory_hits"],
+                "expires_at": "2099-12-31T23:59:59Z",
+                "revoked": False,
+            },
+            "authorized_fields": ["facts", "agent_id", "memory_hits"],
+        })
+        assert recalled.isError
+        assert "policy provider is not configured" in _structured(recalled)
+    finally:
+        await _close(context, session_context)
 
 
 @pytest.mark.asyncio

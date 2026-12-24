@@ -10,6 +10,7 @@ from burhan.verification import SemanticVerdict, make_llm_semantic_checker, veri
 from burhan.embodied import EmbodiedDecision, EmbodiedFeedback, EmbodiedObservation, UniversalEmbodiedAdapter
 from burhan.covenant import CovenantAuditEvent, CovenantKernel, CovenantVerdict
 from burhan.covenant_audit import SQLiteAuditStore
+from burhan.runtime_invariants import FilePolicyProvider, PolicyProvider, PolicyProviderError
 from burhan.anti_stuck import AntiStuckMonitor
 from burhan.audit import AuditTrail
 from burhan.beliefs import BeliefStore, EvidenceTracker
@@ -57,7 +58,7 @@ __all__ = [
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
     "AgentBrain", "PortableMemorySDK", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
-    "CovenantAuditEvent", "SQLiteAuditStore", "UniversalEmbodiedAdapter",
+    "CovenantAuditEvent", "SQLiteAuditStore", "PolicyProvider", "FilePolicyProvider", "PolicyProviderError", "UniversalEmbodiedAdapter",
     "EmbodiedObservation", "EmbodiedDecision", "EmbodiedFeedback",
     "AlMizanGovernance", "EvidenceAssessment", "EvidenceDecision", "EvidenceItem",
     "verify", "SemanticVerdict", "make_llm_semantic_checker",
