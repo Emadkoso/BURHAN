@@ -57,7 +57,7 @@ __all__ = [
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
     "AgentBrain", "PortableMemorySDK", "QMSMethqal", "BurhanGate", "GateDecision", "GateVerdict", "TruthVerifier", "CovenantKernel", "CovenantVerdict",
-    "CovenantAuditEvent", "SQLiteAuditStore", "UniversalEmbodiedAdapter",
+    "CovenantAuditEvent", "SQLiteAuditStore", "PolicyProvider", "FilePolicyProvider", "PolicyProviderError", "UniversalEmbodiedAdapter",
     "EmbodiedObservation", "EmbodiedDecision", "EmbodiedFeedback",
     "AlMizanGovernance", "EvidenceAssessment", "EvidenceDecision", "EvidenceItem",
     "verify", "SemanticVerdict", "make_llm_semantic_checker",
