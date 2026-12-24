@@ -42,7 +42,13 @@ Each event contains a monotonically increasing sequence, previous-event hash,
 and SHA-256 event hash. Writes use a temporary file, fsync, and atomic replace.
 Loading validates schema, event order, identifiers, and the complete hash chain.
 The default in-memory mode is available for tests; pass a path to enable durable
-storage.
+storage. Accepted `SUPPORTED` units can be projected into the existing TII
+knowledge-node store with `LearningLedger.project_to_tii(engine, save=True)`.
+TII assigns a stable `cei-knowledge:<unit_id>` node ID, retains provenance and
+supporting evidence as properties, and refuses to overwrite a conflicting node.
+The TII snapshot then preserves the projection across reloads. The CEI ledger
+remains the authoritative review journal; the TII node is its queryable
+knowledge-graph projection.
 
 The journal is append-only at the API boundary. It is not a tamper-proof remote
 audit service: a local owner with filesystem access can replace the entire file
@@ -61,5 +67,6 @@ gates.
 
 This phase does not provide continuous autonomous learning, causal discovery,
 external independent audit, automatic truth promotion, multi-agent consensus,
-or unrestricted execution. It provides a durable evidence-gated update path
-and deterministic follow-up selection.
+or unrestricted execution. It provides a durable evidence-gated update path, a non-overwriting projection
+into TII's existing persistent knowledge graph, and deterministic follow-up
+selection.
