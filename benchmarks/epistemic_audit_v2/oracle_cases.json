@@ -1,0 +1,117 @@
+{
+  "schema": "burhan.epistemic_audit_benchmark.v2",
+  "oracle_version": 1,
+  "cases": [
+    {
+      "case_id": "direct-support",
+      "operations": [
+        {"op": "add_evidence", "id": "e-support", "claim": "claim-A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "SUPPORTED", "support_roots": [["source-A"]], "refutation_roots": []}
+    },
+    {
+      "case_id": "direct-refutation",
+      "operations": [
+        {"op": "add_evidence", "id": "e-refute", "claim": "claim-A", "source": "source-R", "polarity": "REFUTE", "authenticated": true, "verified": true, "scope": ["lab"]}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "REFUTED", "support_roots": [], "refutation_roots": [["source-R"]]}
+    },
+    {
+      "case_id": "four-valued-conflict",
+      "operations": [
+        {"op": "add_evidence", "id": "e-yes", "claim": "claim-A", "source": "source-yes", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_evidence", "id": "e-no", "claim": "claim-A", "source": "source-no", "polarity": "REFUTE", "authenticated": true, "verified": true, "scope": ["lab"]}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "CONFLICT", "support_roots": [["source-yes"]], "refutation_roots": [["source-no"]], "admissible": false}
+    },
+    {
+      "case_id": "unverified-is-unknown",
+      "operations": [
+        {"op": "add_evidence", "id": "e-unverified", "claim": "claim-A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": false, "scope": ["lab"]}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "UNKNOWN", "support_roots": [], "refutation_roots": []}
+    },
+    {
+      "case_id": "and-premises",
+      "operations": [
+        {"op": "add_evidence", "id": "e-a", "claim": "A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_evidence", "id": "e-b", "claim": "B", "source": "source-B", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-ab", "claim": "C", "premises": ["A", "B"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]}
+      ],
+      "query": {"claim": "C", "scope": ["lab"]},
+      "expected": {"state": "SUPPORTED", "support_roots": [["source-A", "source-B"]], "refutation_roots": []}
+    },
+    {
+      "case_id": "missing-and-premise",
+      "operations": [
+        {"op": "add_evidence", "id": "e-a", "claim": "A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-ab", "claim": "C", "premises": ["A", "B"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]}
+      ],
+      "query": {"claim": "C", "scope": ["lab"]},
+      "expected": {"state": "UNKNOWN", "support_roots": [], "refutation_roots": []}
+    },
+    {
+      "case_id": "or-alternative-paths",
+      "operations": [
+        {"op": "add_evidence", "id": "e-a", "claim": "A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_evidence", "id": "e-b", "claim": "B", "source": "source-B", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-a", "claim": "C", "premises": ["A"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-b", "claim": "C", "premises": ["B"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]}
+      ],
+      "query": {"claim": "C", "scope": ["lab"]},
+      "expected": {"state": "SUPPORTED", "support_roots": [["source-A"], ["source-B"]], "refutation_roots": []}
+    },
+    {
+      "case_id": "scope-does-not-expand",
+      "operations": [
+        {"op": "add_evidence", "id": "e-local", "claim": "local", "source": "source-local", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-global", "claim": "global", "premises": ["local"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab", "world"]}
+      ],
+      "query": {"claim": "global", "scope": ["world"]},
+      "expected": {"state": "UNKNOWN", "support_roots": [], "refutation_roots": []}
+    },
+    {
+      "case_id": "ungrounded-cycle",
+      "operations": [
+        {"op": "add_justification", "id": "j-self", "claim": "A", "premises": ["A"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-ab", "claim": "A", "premises": ["B"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]},
+        {"op": "add_justification", "id": "j-ba", "claim": "B", "premises": ["A"], "evidence_ids": [], "polarity": "SUPPORT", "scope": ["lab"]}
+      ],
+      "query": {"claim": "A", "scope": ["lab"]},
+      "expected": {"state": "UNKNOWN", "support_roots": [], "refutation_roots": []}
+    },
+    {
+      "case_id": "selective-source-revocation",
+      "operations": [
+        {"op": "add_evidence", "id": "e-a", "claim": "claim-A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_evidence", "id": "e-b", "claim": "claim-A", "source": "source-B", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "revoke_source", "source": "source-A", "reason": "oracle fixture revocation"}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "SUPPORTED", "support_roots": [["source-B"]], "refutation_roots": []}
+    },
+    {
+      "case_id": "shared-root-not-independent",
+      "operations": [
+        {"op": "add_evidence", "id": "root", "claim": "root-claim", "source": "origin", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"]},
+        {"op": "add_evidence", "id": "copy-a", "claim": "target", "source": "publisher-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"], "derived_from": ["root"]},
+        {"op": "add_evidence", "id": "copy-b", "claim": "target", "source": "publisher-B", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"], "derived_from": ["root"]}
+      ],
+      "query": {"claim": "target", "scope": ["lab"]},
+      "expected": {"state": "SUPPORTED", "support_roots": [["origin"]], "refutation_roots": [], "independent_supports": false}
+    },
+    {
+      "case_id": "assumption-invalidation",
+      "operations": [
+        {"op": "add_evidence", "id": "e-assumed", "claim": "claim-A", "source": "source-A", "polarity": "SUPPORT", "authenticated": true, "verified": true, "scope": ["lab"], "assumption_roots": ["assumption-1"]},
+        {"op": "invalidate_assumption_root", "root_id": "assumption-1", "reason": "oracle fixture invalidation"}
+      ],
+      "query": {"claim": "claim-A", "scope": ["lab"]},
+      "expected": {"state": "UNKNOWN", "support_roots": [], "refutation_roots": []}
+    }
+  ]
+}
