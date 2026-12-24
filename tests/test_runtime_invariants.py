@@ -172,6 +172,8 @@ def test_consequence_fails_closed_when_policy_missing_or_malformed():
 
 def test_testimony_coverage_never_promotes_partial_coverage():
     assert testimony_coverage_state(["a", "b"], ["a", "b"]) == "COMPLETE"
+    assert testimony_coverage_state(["a", "b"], ["a", "b", "c"]) == "COMPLETE"
+    assert testimony_coverage_state([], ["a"]) == "INCOMPLETE"
     assert testimony_coverage_state(["a", "b"], ["a"]) == "INCOMPLETE"
     assert testimony_coverage_state(["a", "b"], ["a", "a"]) == "INCOMPLETE"
     assert testimony_coverage_state(["a", "b"], None) == "INCOMPLETE"
