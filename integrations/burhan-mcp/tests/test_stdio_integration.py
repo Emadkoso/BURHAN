@@ -54,6 +54,18 @@ def _server_params(
     isolated = tmp_path / "isolated"
     isolated.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
+    # The console script is installed in the shared test environment, but the
+    # child process must import both packages from this worktree, not an older
+    # editable install rooted at another checkout.
+    repo_root = Path(__file__).resolve().parents[3]
+    mcp_source_root = repo_root / "integrations" / "burhan-mcp"
+    pythonpath_entries = [str(repo_root), str(mcp_source_root)]
+    inherited_pythonpath = env.get("PYTHONPATH")
+    if inherited_pythonpath:
+        pythonpath_entries.extend(
+            entry for entry in inherited_pythonpath.split(os.pathsep) if entry
+        )
+    env["PYTHONPATH"] = os.pathsep.join(pythonpath_entries)
     env.update({
         "BURHAN_AGENT_ID": "mcp-stdio-acceptance",
         "BURHAN_STORAGE_PATH": str(isolated / "memory.json"),
