@@ -279,3 +279,98 @@ test uses synthetic data and does not access Railway or any production volume.
 Before any deployment is described as recoverable, the operator must separately
 demonstrate provider-side backup availability, retention, access control,
 restore into the same tenant boundary, and a measured recovery point/time.
+
+
+## Encrypted off-host recovery snapshots
+
+The remote HTTP service includes an optional administrative export endpoint:
+`POST /admin/backup`. It is disabled until both of these host environment
+variables are configured:
+
+- `BURHAN_BACKUP_TOKEN`: a dedicated high-entropy token. Do not reuse the MCP
+  bearer token.
+- `BURHAN_BACKUP_PUBLIC_KEY`: base64-encoded raw 32-byte X25519 public key.
+
+The endpoint captures the TII memory snapshot, current KAE ledger, and
+operator-managed trusted **public** keys while serializing against MCP writes.
+It then encrypts the archive inside the BURHAN process using an ephemeral
+X25519 key, HKDF-SHA256, and AES-256-GCM. Plaintext backup files are never
+returned by the endpoint. Responses use `Cache-Control: no-store`; failed
+configuration or authentication fails closed.
+
+### Key setup
+
+Generate the keypair on a trusted local device with the adapter's declared
+`cryptography` dependency installed:
+
+```bash
+python - <<'PY'
+import base64
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+
+key = X25519PrivateKey.generate()
+private = key.private_bytes(
+    encoding=serialization.Encoding.Raw,
+    format=serialization.PrivateFormat.Raw,
+    encryption_algorithm=serialization.NoEncryption(),
+)
+public = key.public_key().public_bytes(
+    encoding=serialization.Encoding.Raw,
+    format=serialization.PublicFormat.Raw,
+)
+print("PRIVATE (keep offline; never upload):", base64.b64encode(private).decode())
+print("PUBLIC (configure on Railway):", base64.b64encode(public).decode())
+PY
+```
+
+Keep the private value offline in a secure location. Configure only the public
+value as Railway variable `BURHAN_BACKUP_PUBLIC_KEY`. Set a separate random
+token as Railway variable `BURHAN_BACKUP_TOKEN`, then add the same token as
+GitHub Actions repository secret `BURHAN_BACKUP_TOKEN`. Add repository secret
+`BURHAN_BACKUP_URL` with the HTTPS URL ending in `/admin/backup`.
+
+Never put the private key in Railway, GitHub Secrets, repository files, workflow
+logs, or chat. Anyone holding the private key can decrypt every retained
+snapshot encrypted to its public key.
+
+### Scheduled GitHub Actions retention
+
+`.github/workflows/burhan-encrypted-recovery.yml` calls the endpoint daily and
+stores the encrypted bundle as a GitHub Actions artifact for 90 days. It can
+also be run manually from the Actions tab. The workflow does not decrypt the
+bundle and does not need the private key. It fails if secrets are missing, the
+endpoint is not HTTPS, or the response does not carry the expected bundle
+header.
+
+Artifacts contain ciphertext only. If this repository is public, repository
+readers may be able to obtain the encrypted artifact; they cannot decrypt it
+without the offline private key. This is a rolling 90-day recovery window, not
+permanent archival. It uses GitHub's included Actions/artifact allowance and
+may be subject to account quotas or retention policy.
+
+### Offline restore
+
+Download a retained `burhan-recovery.brh` artifact to a trusted local device,
+install the adapter, and run:
+
+```bash
+BURHAN_BACKUP_PRIVATE_KEY_B64='<offline private key>' \
+  python -m burhan_mcp.restore burhan-recovery.brh ./burhan-restored
+```
+
+The restore command authenticates and decrypts the bundle, verifies the exact
+file set and SHA-256 manifest, then writes the three files into a new or empty
+directory without overwriting existing data. Review the restored files and
+stop the production service before manually replacing its mounted storage.
+The command intentionally does not deploy, restart, or mutate Railway.
+
+### Deployment boundary
+
+This implementation adds code and an opt-in workflow only. It does not configure
+Railway variables, deploy the service, create GitHub repository secrets, or
+run a production backup. The endpoint becomes usable only after this change is
+reviewed, merged, deployed, and the two Railway variables plus two GitHub
+secrets are configured. A successful scheduled workflow and a successful
+offline restore rehearsal are required before claiming production recovery is
+operational.
