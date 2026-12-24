@@ -266,6 +266,25 @@ class EpistemicRetrievalKernel:
         fact["history"] = list(ledger_result.get("history", []))
         node_id = fact.get("evidence_node_id")
         node = getattr(self.memory, "knowledge_nodes", {}).get(node_id) if node_id else None
+        if node is not None:
+            node_properties = getattr(node, "properties", {})
+            if not isinstance(node_properties, Mapping):
+                return self._result(
+                    "INSUFFICIENT_EVIDENCE", query, "evidence_node_properties_invalid",
+                    checked=["fact_lifecycle.current_key", "evidence_store"],
+                    unchecked=["al_mizan"], complete=False,
+                )
+            for field_name, expected in (
+                ("entity", query.entity), ("slot", query.predicate),
+                ("value", fact.get("value")),
+            ):
+                if str(node_properties.get(field_name)) != str(expected):
+                    return self._result(
+                        "INSUFFICIENT_EVIDENCE", query,
+                        "fact_ledger_evidence_node_binding_mismatch",
+                        checked=["fact_lifecycle.current_key", "evidence_store"],
+                        unchecked=["al_mizan"], complete=False,
+                    )
         evidence = []
         if node is not None:
             for item in getattr(node, "evidence", ()):
@@ -332,7 +351,7 @@ class EpistemicRetrievalKernel:
                 decision=dict(decision) if isinstance(decision, Mapping) else None,
             )
         selected_id = decision.get("id")
-        if selected_id is not None and str(selected_id) != str(node_id or ""):
+        if selected_id is None or str(selected_id) != str(node_id or ""):
             return self._result(
                 "INSUFFICIENT_EVIDENCE", query, "al_mizan_selected_unbound_candidate",
                 checked=["fact_lifecycle.current_key", "evidence_store", "al_mizan"],
@@ -349,6 +368,9 @@ class EpistemicRetrievalKernel:
                 "evidence_level": fact.get("evidence_level"),
                 "confidence": fact.get("confidence"),
                 "history": list(fact.get("history", [])),
+                "history_may_be_truncated": bool(
+                    ledger_result.get("history_may_be_truncated", False)
+                ),
             },
             decision=dict(decision),
         )
