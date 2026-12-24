@@ -11,6 +11,7 @@ from typing import Any, Dict, Mapping, Optional, Union
 
 from burhan import PortableMemorySDK
 from burhan.kae_evidence_kernel import EpistemicState, KnowledgeAccountabilityKernel, Polarity
+from burhan.runtime_invariants import PolicyProvider, PolicyProviderError, authorize_disclosure
 from burhan_mcp.local_evidence_verifier import TrustedIssuerStore, verify_signed_manifest
 
 
@@ -29,13 +30,30 @@ class MemoryService:
         allow_writes: bool = False,
         kae_storage_path: Optional[str] = None,
         trusted_public_keys: Optional[Union[Mapping[str, Union[str, bytes]], TrustedIssuerStore]] = None,
+        policy_provider: Optional[PolicyProvider] = None,
     ) -> None:
         self.sdk = sdk
         self.allow_writes = bool(allow_writes)
         self.trusted_public_keys = trusted_public_keys or {}
+        # Policy is supplied by the host, never by MCP/model request data.
+        self.policy_provider = policy_provider
         self.kae_storage_path = Path(kae_storage_path).expanduser() if kae_storage_path else None
         self._kae_lock = threading.RLock()
         self.kae = self._load_kae()
+
+    def disclose(self, payload: Mapping[str, Any], *, purpose: str) -> Dict[str, Any]:
+        """Apply host-owned, purpose-bound field disclosure to an MCP response."""
+        try:
+            return authorize_disclosure(
+                self.policy_provider,
+                purpose=purpose,
+                recipient="mcp_client",
+                payload=payload,
+            )
+        except PolicyProviderError:
+            raise
+        except Exception as exc:
+            raise PolicyProviderError("disclosure denied: enforcement failed") from exc
 
     def _load_kae(self) -> KnowledgeAccountabilityKernel:
         if self.kae_storage_path is None or not self.kae_storage_path.exists():
