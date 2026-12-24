@@ -64,7 +64,7 @@ class MemoryService:
 
     def backup_snapshot_files(self) -> Dict[str, bytes]:
         """Capture a write-serialized snapshot for encrypted off-host backup."""
-        with self._backup_lock:
+        with self._backup_lock, self._kae_lock:
             memory_path = Path(self.sdk.storage_path).expanduser() if self.sdk.storage_path else None
             if memory_path is None or self.kae_storage_path is None or self.trusted_keys_storage_path is None:
                 raise RuntimeError("all three recovery paths must be configured")
@@ -75,6 +75,8 @@ class MemoryService:
             else:
                 trusted_keys = b"{}"
             # Serialize the live, integrity-checked KAE state while writes are paused.
+            if not self.kae.verify_ledger():
+                raise ValueError("KAE ledger integrity verification failed during backup")
             return {
                 "memory.json": memory_path.read_bytes(),
                 "kae-ledger.json": self.kae.to_json().encode("utf-8"),
@@ -338,7 +340,7 @@ class MemoryService:
 
     def kae_invalidate_assumption_root(self, root_id: str, reason: str) -> Dict[str, Any]:
         self._require_writes()
-        with self._kae_lock:
+        with self._backup_lock, self._kae_lock:
             before = self.kae.to_json()
             try:
                 self.kae.invalidate_assumption_root(root_id, reason=reason)
