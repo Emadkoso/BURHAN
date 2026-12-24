@@ -107,8 +107,9 @@ class ExperimentDesignTests(unittest.TestCase):
         a = ExperimentCandidate("a", "h1", "scope", 0.9, 0.2, 0.1, 0.8)
         b = ExperimentCandidate("b", "h1", "scope", 0.7, 0.1, 0.05, 1.0)
         result = rank_experiments((a, b), cost_weight=0.25, risk_weight=0.5)
-        self.assertEqual(tuple(x.candidate.candidate_id for x in result), ("a", "b"))
-        self.assertAlmostEqual(result[0].priority_score, 0.9 * 0.8 - 0.25 * 0.2 - 0.5 * 0.1)
+        self.assertEqual(tuple(x.candidate.candidate_id for x in result), ("b", "a"))
+        self.assertAlmostEqual(result[0].priority_score, 0.7 * 1.0 - 0.25 * 0.1 - 0.5 * 0.05)
+        self.assertAlmostEqual(result[1].priority_score, 0.9 * 0.8 - 0.25 * 0.2 - 0.5 * 0.1)
 
     def test_high_risk_is_penalized(self):
         low = ExperimentCandidate("low", "h1", "scope", 0.7, 0.2, 0.0, 1.0)
