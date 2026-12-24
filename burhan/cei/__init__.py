@@ -19,6 +19,10 @@ from burhan.cei.causal_review import (
     REVIEW_DECISIONS, REVIEW_DIMENSIONS, REVIEW_OUTCOMES,
     CausalReviewDecision, CausalReviewItem, evaluate_causal_review,
 )
+from burhan.cei.prediction_engine import (
+    CalibrationReport, PredictionEvaluation, PredictionObservation,
+    PredictionRegistration, build_calibration_report, evaluate_prediction,
+)
 from burhan.cei.orchestration import (
     CognitiveTaskStateMachine, InvalidTransition, TaskEvent, TaskStatus,
 )
@@ -32,5 +36,7 @@ __all__ = [
     "WORLD_RELATION_TYPES", "WorldEntity", "WorldModelSnapshot",
     "WorldRelation", "REVIEW_DECISIONS", "REVIEW_DIMENSIONS",
     "REVIEW_OUTCOMES", "CausalReviewDecision", "CausalReviewItem",
-    "evaluate_causal_review",
+    "evaluate_causal_review", "CalibrationReport", "PredictionEvaluation",
+    "PredictionObservation", "PredictionRegistration",
+    "build_calibration_report", "evaluate_prediction",
 ]
