@@ -31,7 +31,8 @@ def test_independent_benchmark_runs_all_systems_and_cases():
             "active_value_correct", "history_count_correct",
             "conflict_detection_correct", "reload_ok",
         ):
-            assert report["summary"][system][metric]["total"] == 160
+            expected_total = 160 if metric != "reload_ok" or system in ("burhan_tii", "sqlite_event_store") else 0
+            assert report["summary"][system][metric]["total"] == expected_total
 
 
 def test_burhan_and_independent_sqlite_reference_match_expected_state():
@@ -44,7 +45,15 @@ def test_burhan_and_independent_sqlite_reference_match_expected_state():
             report["summary"]["burhan_tii"][metric]["successes"]
             == report["summary"]["sqlite_event_store"][metric]["successes"]
         )
+    for system in ("burhan_tii", "sqlite_event_store"):
+        for metric in (
+            "active_value_correct", "history_count_correct",
+            "conflict_detection_correct", "reload_ok",
+        ):
+            assert report["summary"][system][metric]["successes"] == 160
     assert report["summary"]["burhan_tii"]["reload_ok"]["successes"] == 160
+    assert report["summary"]["raw_transcript"]["reload_ok"]["total"] == 0
+    assert report["summary"]["bm25_recency"]["reload_ok"]["total"] == 0
 
 
 def test_benchmark_discloses_what_it_does_not_prove():
