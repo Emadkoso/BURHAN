@@ -162,22 +162,29 @@ def testimony_coverage_state(required_topics: Any, covered_topics: Any) -> str:
     return "COMPLETE" if set(required) == set(covered) else "INCOMPLETE"
 
 
-def responsibility_attribution_allowed(elements: Any) -> bool:
-    """Require host-verified knowledge, authority, capability and intent evidence."""
+def responsibility_attribution_allowed(
+    elements: Any, *, verify_evidence: Any,
+) -> bool:
+    """Require a host verifier to validate each knowledge/authority/capability/intent ref.
+
+    Caller-supplied verification booleans are deliberately ignored.
+    """
     required = ("knowledge", "authority", "capability", "intent")
-    if not isinstance(elements, Mapping):
+    if not isinstance(elements, Mapping) or not callable(verify_evidence):
         return False
     for name in required:
         item = elements.get(name)
         if not isinstance(item, Mapping):
             return False
-        if item.get("verified") is not True:
-            return False
         ref = item.get("evidence_ref")
         if not isinstance(ref, str) or not ref.strip():
             return False
+        try:
+            if verify_evidence(name, ref) is not True:
+                return False
+        except Exception:
+            return False
     return True
-
 
 def enforce_consequence_cap(
     provider: Optional[PolicyProvider],
