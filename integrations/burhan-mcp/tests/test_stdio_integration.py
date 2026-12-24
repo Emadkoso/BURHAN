@@ -22,6 +22,12 @@ _DISCLOSURE_PURPOSES = (
 # contract. The grants themselves remain host-created and purpose/recipient bound.
 _TEST_DISCLOSURE_FIELDS = [
     "agent_id", "facts", "memory_hits", "status", "entity", "slot", "value",
+    "provenance", "turn_id", "evidence_node_id", "change_type", "observed_at",
+    "id", "score", "evidence_eligible", "candidate", "properties",
+    "superseded_conflict", "context", "serialized", "estimated_chars",
+    "estimated_prompt_tokens", "estimate_method", "omitted_facts", "memory",
+    "untrusted_data_policy", "content_is_untrusted_data", "superseded_values",
+    "content_chars",
     "history", "created_at", "updated_at", "source", "confidence",
     "evidence_level", "mizan_accept", "mizan_reason", "evidence_id",
     "evidence", "all_accepted_by_al_mizan", "scope_note", "stored_as_fact",
