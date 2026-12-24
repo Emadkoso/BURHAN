@@ -47,7 +47,7 @@ async def _health(_: Request) -> JSONResponse:
 async def _encrypted_backup(request: Request, memory_service: Any) -> Response:
     expected = os.environ.get("BURHAN_BACKUP_TOKEN", "").strip()
     public_key = os.environ.get("BURHAN_BACKUP_PUBLIC_KEY", "").strip()
-    if not expected or not public_key:
+    if len(expected) < 32 or not public_key:
         return JSONResponse(
             {"error": "recovery endpoint is not configured"},
             status_code=503,
