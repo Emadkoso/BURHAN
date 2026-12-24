@@ -175,9 +175,7 @@ class BurhanLongMemEvalAdapter:
                         )
 
         question = str(item.get("question", ""))
-        ranked = _bm25_rank(question, [t for t in indexed_turns if t["role"] == "user"], top_k=5)
-        if not ranked:
-            ranked = _bm25_rank(question, indexed_turns, top_k=5)
+        ranked = _bm25_rank(question, indexed_turns, top_k=5)
 
         top_score = ranked[0][0] if ranked else 0.0
         q_lower = question.casefold()
