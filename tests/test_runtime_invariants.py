@@ -145,6 +145,21 @@ def test_file_policy_provider_malformed_file_fails_closed(tmp_path):
         FilePolicyProvider(path).get_disclosure_grant("p", "r")
 
 
+def test_file_policy_provider_rejects_malformed_unrelated_entries(tmp_path):
+    path = tmp_path / "policy.json"
+    path.write_text(json.dumps({
+        "schema_version": 1,
+        "disclosure_grants": [{
+            "purpose": "other", "recipient": "client",
+            "authorized_fields": [], "expires_at": "2027-01-01T00:00:00Z",
+            "revoked": False,
+        }],
+        "consequence_caps": [],
+    }), encoding="utf-8")
+    with pytest.raises(PolicyProviderError):
+        FilePolicyProvider(path).get_disclosure_grant("not-present", "client")
+
+
 def test_consequence_requires_host_policy_and_respects_cap():
     provider = Provider(cap={"consequence_type": "reputation", "max_amount": 3})
     enforce_consequence_cap(provider, consequence_type="reputation", proposed_amount=3)
