@@ -113,6 +113,16 @@ class LearningLifecycleTests(unittest.TestCase):
         )
         self.assertEqual(decision.status, "INSUFFICIENT_EVIDENCE")
 
+    def test_revision_of_existing_knowledge_requires_explicit_adjudication(self):
+        prior = make_candidate(unit_id="k-prior", value="41")
+        decision = evaluate_learning_update(
+            make_update(), make_candidate(value="42", revision_of="k-prior"),
+            make_verification(), existing_units=(prior,),
+        )
+        self.assertEqual(decision.status, "CONFLICTED")
+        self.assertEqual(decision.knowledge_unit.epistemic_status, "UNKNOWN")
+        self.assertIn("explicit adjudication", decision.reason)
+
     def test_update_must_target_candidate_id(self):
         decision = evaluate_learning_update(
             make_update(target="wrong-id"), make_candidate(), make_verification(),
@@ -178,6 +188,15 @@ class LearningLedgerTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             ledger.append(changed)
+
+    def test_returned_event_cannot_mutate_internal_journal(self):
+        ledger = LearningLedger()
+        decision = evaluate_learning_update(
+            make_update(), make_candidate(), make_verification(),
+        )
+        event = ledger.append(decision)
+        event["payload"]["reason"] = "caller mutation"
+        self.assertNotEqual(ledger.events[0]["payload"]["reason"], "caller mutation")
 
     def test_hash_chain_detects_tampering(self):
         with tempfile.TemporaryDirectory() as directory:
