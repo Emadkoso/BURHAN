@@ -47,6 +47,8 @@ class ExecutionEvidence:
             raise ValueError("unsupported verification_status")
         if self.status != "EXECUTED" and self.verification_status == "VERIFIED":
             raise ValueError("non-executed actions cannot be verified as executed")
+        if self.verification_status == "VERIFIED" and not self.output_reference:
+            raise ValueError("verified execution requires an output reference")
 
 
 @dataclass(frozen=True)
