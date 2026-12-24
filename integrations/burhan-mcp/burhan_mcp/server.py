@@ -38,8 +38,9 @@ def _resolve_isolated_paths(
     names = list(values)
     paths = list(values.values())
 
-    for index, left in enumerate(paths):
-        for right in paths[index + 1:]:
+    for left_index, left in enumerate(paths):
+        for right_index in range(left_index + 1, len(paths)):
+            right = paths[right_index]
             same_file = left == right
             if not same_file and left.exists() and right.exists():
                 try:
@@ -47,10 +48,9 @@ def _resolve_isolated_paths(
                 except OSError:
                     same_file = False
             if same_file:
-                left_name = names[paths.index(left)]
-                right_name = names[paths.index(right)]
                 raise ValueError(
-                    f"BURHAN {left_name} and {right_name} paths must be distinct"
+                    f"BURHAN {names[left_index]} and {names[right_index]} "
+                    "paths must be distinct"
                 )
 
     return values["memory"], values["KAE ledger"], values["trusted public keys"]
