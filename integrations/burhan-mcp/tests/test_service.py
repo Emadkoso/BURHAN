@@ -351,3 +351,75 @@ def test_manifest_v3_persists_verified_issuer_entity_and_rejects_new_admissions_
     # Admission-time trust is historical: revocation blocks new admissions but
     # does not silently rewrite or erase an already admitted ledger event.
     assert revoked.kae_assess_claim("claim-v3-service", ["project:BURHAN"])["state"] == "SUPPORTED"
+
+
+
+def test_two_customer_services_isolate_memory_kae_and_trusted_keys(tmp_path):
+    """Separate service paths and trust stores must not cross-disclose customer data."""
+    customer_a_key = Ed25519PrivateKey.generate()
+    customer_b_key = Ed25519PrivateKey.generate()
+    evidence = "Customer A's signed evidence."
+    manifest = signed_manifest(
+        customer_a_key,
+        manifest_id="customer-a-evidence",
+        claim_id="customer-a-claim",
+        source_id="customer-a-source",
+        evidence=evidence,
+    )
+
+    customer_a = make_service(
+        tmp_path / "customer-a",
+        allow_writes=True,
+        trusted_keys={"customer-a-source": public_key_b64(customer_a_key)},
+    )
+    customer_b = make_service(
+        tmp_path / "customer-b",
+        allow_writes=True,
+        trusted_keys={"customer-b-source": public_key_b64(customer_b_key)},
+    )
+
+    customer_a.remember("tenant", "private_marker", "A_ONLY_SECRET")
+    customer_b.remember("tenant", "private_marker", "B_ONLY_SECRET")
+
+    a_memory = customer_a.recall(entity="tenant", slot="private_marker")
+    b_memory = customer_b.recall(entity="tenant", slot="private_marker")
+    assert a_memory["memory_hits"] == 1
+    assert b_memory["memory_hits"] == 1
+    assert "A_ONLY_SECRET" in json.dumps(a_memory, sort_keys=True)
+    assert "B_ONLY_SECRET" not in json.dumps(a_memory, sort_keys=True)
+    assert "B_ONLY_SECRET" in json.dumps(b_memory, sort_keys=True)
+    assert "A_ONLY_SECRET" not in json.dumps(b_memory, sort_keys=True)
+
+    accepted = customer_a.kae_add_signed_evidence(manifest, evidence)
+    rejected = customer_b.kae_add_signed_evidence(manifest, evidence)
+    assert accepted["recorded"] is True
+    assert rejected["recorded"] is False
+    assert customer_a.kae_assess_claim(
+        "customer-a-claim", manifest["scope"]
+    )["state"] == "SUPPORTED"
+    assert customer_b.kae_assess_claim(
+        "customer-a-claim", manifest["scope"]
+    )["state"] == "UNKNOWN"
+    assert customer_a.kae_verify_ledger()["evidence_count"] == 1
+    assert customer_b.kae_verify_ledger()["evidence_count"] == 0
+
+    restarted_a = make_service(
+        tmp_path / "customer-a",
+        allow_writes=True,
+        trusted_keys={"customer-a-source": public_key_b64(customer_a_key)},
+    )
+    restarted_b = make_service(
+        tmp_path / "customer-b",
+        allow_writes=True,
+        trusted_keys={"customer-b-source": public_key_b64(customer_b_key)},
+    )
+    assert restarted_a.recall(entity="tenant", slot="private_marker")["memory_hits"] == 1
+    assert restarted_b.recall(entity="tenant", slot="private_marker")["memory_hits"] == 1
+    assert restarted_a.kae_assess_claim(
+        "customer-a-claim", manifest["scope"]
+    )["state"] == "SUPPORTED"
+    assert restarted_b.kae_assess_claim(
+        "customer-a-claim", manifest["scope"]
+    )["state"] == "UNKNOWN"
+    assert restarted_a.kae_verify_ledger()["valid"] is True
+    assert restarted_b.kae_verify_ledger()["valid"] is True
