@@ -44,7 +44,7 @@ async def _health(_: Request) -> JSONResponse:
     return JSONResponse({"status": "ok", "service": "burhan-remote-mcp"})
 
 
-async def _encrypted_backup(request: Request) -> Response:
+async def _encrypted_backup(request: Request, memory_service: Any) -> Response:
     expected = os.environ.get("BURHAN_BACKUP_TOKEN", "").strip()
     public_key = os.environ.get("BURHAN_BACKUP_PUBLIC_KEY", "").strip()
     if not expected or not public_key:
@@ -117,8 +117,12 @@ def create_http_app(*, token: str | None = None) -> Any:
     )
 
     app = server.streamable_http_app()
+
+    async def backup_endpoint(request: Request) -> Response:
+        return await _encrypted_backup(request, memory_service)
+
     app.router.routes.append(Route("/health", _health, methods=["GET"]))
-    app.router.routes.append(Route("/admin/backup", _encrypted_backup, methods=["POST"]))
+    app.router.routes.append(Route("/admin/backup", backup_endpoint, methods=["POST"]))
 
     app.add_middleware(BearerTokenMiddleware, token=token)
     app.add_middleware(
