@@ -145,6 +145,29 @@ def test_synthetic_backup_restore_preserves_memory_kae_and_trust(tmp_path):
     assert assessment["state"] == "SUPPORTED"
     assert assessment["ledger_valid"] is True
     assert assessment["evidence"][0]["evidence_id"] == "restore-evidence-001"
+
+    # Prove the restored trust store can authenticate a fresh admission,
+    # rather than only proving that its bytes match the source copy.
+    followup_evidence = "A second synthetic statement authenticated after restore."
+    followup_manifest = _signed_manifest(private_key, followup_evidence)
+    followup_manifest["manifest_id"] = "restore-evidence-002"
+    followup_manifest["claim_id"] = "restore-claim-002"
+    followup_manifest["evidence_sha256"] = sha256(
+        followup_evidence.encode("utf-8")
+    ).hexdigest()
+    followup_manifest["signature"] = base64.b64encode(
+        private_key.sign(canonical_manifest_payload({
+            key: value for key, value in followup_manifest.items()
+            if key != "signature"
+        }))
+    ).decode("ascii")
+    admitted_after_restore = recovered.kae_add_signed_evidence(
+        followup_manifest, followup_evidence
+    )
+    assert admitted_after_restore["recorded"] is True
+    assert admitted_after_restore["source_authenticated"] is True
+    assert admitted_after_restore["content_verified"] is True
+
     assert all(
         _sha256(source / name) == _sha256(restored / name)
         for name in filenames
