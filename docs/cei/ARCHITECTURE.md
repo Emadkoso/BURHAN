@@ -38,7 +38,7 @@ The architecture combines deterministic contracts and state transitions, formal 
 
 `RECEIVED -> UNDERSTANDING -> MODELING -> REASONING -> PLANNING`
 
-Planning may enter `AWAITING_APPROVAL` before an external or sensitive action. Execution proceeds to verification. Completion is evidence-gated; partial, failed, and abstained outcomes remain explicit.
+Planning may enter `AWAITING_APPROVAL` before an external or sensitive action. The Phase 0 state machine defaults to requiring approval before execution; the host must validate approval references rather than trusting caller-supplied strings. Execution proceeds to verification. Completion is evidence-gated; partial, failed, and abstained outcomes remain explicit.
 
 Simple retrieval tasks may use a shorter future path, but must not bypass applicable epistemic and execution controls.
 
