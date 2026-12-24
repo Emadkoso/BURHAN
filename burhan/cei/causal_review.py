@@ -42,8 +42,8 @@ class CausalReviewItem:
             raise ValueError("evidence_refs must be unique")
         if not isinstance(self.reviewer_ref, str) or not isinstance(self.rationale, str):
             raise TypeError("reviewer_ref and rationale must be strings")
-        if self.outcome == "ADDRESSED" and (not self.evidence_refs or not self.reviewer_ref.strip()):
-            raise ValueError("ADDRESSED requires evidence references and a reviewer reference")
+        if self.outcome in ("ADDRESSED", "CONTRADICTED") and (not self.evidence_refs or not self.reviewer_ref.strip()):
+            raise ValueError("ADDRESSED and CONTRADICTED require evidence and reviewer references")
 
 
 @dataclass(frozen=True)
