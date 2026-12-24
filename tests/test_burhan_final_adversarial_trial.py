@@ -9,7 +9,9 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from types import SimpleNamespace
 
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
 from burhan.covenant_audit import SQLiteAuditStore
 from burhan.kae_evidence_kernel import (
     EpistemicState,
@@ -178,6 +180,40 @@ def test_burhan_final_adversarial_acceptance_trial(tmp_path):
     assert restored.state("claim:current", scope={"project", "current"}) is EpistemicState.CONFLICT
     assert restored.state("claim:consequence", scope={"project", "current"}) is EpistemicState.UNKNOWN
     assert restored.state("claim:composite", scope={"project", "current"}) is EpistemicState.SUPPORTED
+
+    # Exercise the shared cognitive cycle and its model-independent memory journal.
+    # Recreating the coordinator simulates a runtime/model replacement without
+    # making a paid or network model call.
+    memory = SimpleNamespace(working_memory={})
+    cycle = CognitiveCycleCoordinator(memory, "agent", "final-trial-runtime")
+    observed = cycle.observe(
+        "observation-unverified", {"text": "unverified observation"},
+        source_id="host-observation",
+    )
+    assert observed["epistemic_state"] == EpistemicState.UNKNOWN.value
+    blocked = cycle.decide(
+        "decision-before-proof", observed["claim_id"], {"action": "proceed"}
+    )
+    assert blocked["status"] == "blocked_unknown"
+    assert blocked["execution_authorized"] is False
+
+    cycle.evidence_kernel.record_evidence(
+        "host-attestation", "claim:remember", "host-verifier",
+        source_authenticated=True, content_verified=True,
+    )
+    assert cycle.verify("claim:remember")["admissible"] is True
+    stored = cycle.remember_supported(
+        "claim:remember", "stable-decision", {"decision": "retain", "revision": 1}
+    )
+    assert stored["status"] == "stored"
+
+    restored_cycle = CognitiveCycleCoordinator(
+        memory, "agent", "final-trial-runtime"
+    )
+    assert restored_cycle.audit()["cycle_ledger_valid"] is True
+    assert restored_cycle.get_memory("stable-decision")["value"] == {
+        "decision": "retain", "revision": 1
+    }
 
     # Bind every KAE event to an append-only Covenant audit envelope.
     audit_path = str(tmp_path / "burhan-final-trial.sqlite")
