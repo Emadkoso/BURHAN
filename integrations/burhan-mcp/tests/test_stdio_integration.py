@@ -41,7 +41,7 @@ _TEST_DISCLOSURE_FIELDS = [
     "support_provenance", "refutation_provenance", "ledger_valid",
     "event_count", "evidence_count", "storage_configured",
     "issuer_entity_verified", "active", "scope", "derived_from",
-    "assumption_roots", "public_key", "allowed_source_ids", "reason",
+    "public_key", "allowed_source_ids", "reason",
     "recorded", "invalidated", "root_id", "valid", "result",
 ]
 
