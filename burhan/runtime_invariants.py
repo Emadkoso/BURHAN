@@ -189,6 +189,10 @@ def testimony_coverage_state(required_topics: Any, covered_topics: Any) -> str:
     return "COMPLETE" if set(required).issubset(set(covered)) else "INCOMPLETE"
 
 
+# Keep this public helper importable without pytest collecting it as a test.
+testimony_coverage_state.__test__ = False
+
+
 def responsibility_attribution_allowed(
     elements: Any, *, verify_evidence: Any,
 ) -> bool:
