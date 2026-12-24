@@ -39,15 +39,16 @@ def _pub(private: Ed25519PrivateKey) -> str:
     return base64.b64encode(raw).decode("ascii")
 
 
-def _manifest(private: Ed25519PrivateKey, *, case: int, source: str) -> tuple[dict[str, Any], str]:
+def _manifest(private: Ed25519PrivateKey, *, case: int, source: str,
+              entity: str | None = None, key_id: str | None = None) -> tuple[dict[str, Any], str]:
     evidence = f"independent evidence payload {case}"
     item: dict[str, Any] = {
         "schema_version": 3, "manifest_id": f"manifest-{case}",
         "claim_id": f"claim-{case}", "source_id": source,
         "polarity": "support", "scope": ["project:BURHAN"],
         "evidence_sha256": hashlib.sha256(evidence.encode()).hexdigest(),
-        "issued_at": "2026-12-24T10:00:00Z", "issuer_key_id": f"key-{case}",
-        "issuer_entity_id": f"issuer-{case}", "assumption_roots": [f"root-{case}"],
+        "issued_at": "2026-12-24T10:00:00Z", "issuer_key_id": key_id or f"key-{case}",
+        "issuer_entity_id": entity or f"issuer-{case}", "assumption_roots": [f"root-{case}"],
     }
     item["signature"] = base64.b64encode(
         private.sign(canonical_manifest_payload(item))
@@ -224,31 +225,70 @@ def _signed_axis(root: Path) -> list[dict[str, Any]]:
 
 def _identity_axis() -> list[dict[str, Any]]:
     rows = []
-    for i in range(CASES_PER_AXIS):
-        same_entity = i % 2 == 0
-        kernel = KnowledgeAccountabilityKernel()
-        entities = []
-        sql = SQLiteReference()
-        for n in range(5):
-            entity = f"org-{i}" if same_entity else f"org-{i}-{n}"
-            entities.append(entity)
-            kernel.add_evidence(
-                f"e-{i}-{n}", f"claim-{i}", f"source-{i}-{n}",
-                source_authenticated=True, content_verified=True,
-                scope={"project:BURHAN"}, assumption_roots={f"root-{i}-{n}"},
-                issuer_key_id=f"key-{i}-{n}", issuer_entity_id=entity,
-                issuer_entity_verified=True,
-            )
-        result = kernel.assess_assurance(f"claim-{i}", scope={"project:BURHAN"})
-        expected = not same_entity
-        burhan = result["signer_independence"] is expected
-        sqlite_result = sql.signer_independence(entities) is expected
-        sql.close()
-        rows.append({"case": i, "same_issuer": same_entity, "expected_independent": expected,
-                     "burhan": burhan, "sqlite_reference": sqlite_result,
-                     "burhan_status": result["assurance_status"]})
+    with tempfile.TemporaryDirectory(prefix="burhan-sybil-v1-1-") as directory:
+        root = Path(directory)
+        for i in range(CASES_PER_AXIS):
+            same_entity = i % 2 == 0
+            kernel = KnowledgeAccountabilityKernel()
+            issuers: dict[str, dict[str, str]] = {}
+            keys: dict[str, dict[str, Any]] = {}
+            signed_items = []
+            sql = SQLiteReference()
+            for n in range(5):
+                entity = f"org-{i}" if same_entity else f"org-{i}-{n}"
+                key_id, source = f"key-{i}-{n}", f"source-{i}-{n}"
+                private = Ed25519PrivateKey.from_private_bytes(
+                    hashlib.sha256(f"{SEED}:identity:{i}:{n}".encode()).digest()
+                )
+                manifest, evidence = _manifest(
+                    private, case=i * 10 + n, source=source, entity=entity, key_id=key_id
+                )
+                issuers[entity] = {"status": "active"}
+                keys[key_id] = {
+                    "public_key": _pub(private), "issuer_entity_id": entity,
+                    "allowed_source_ids": [source], "status": "active",
+                }
+                signed_items.append((manifest, evidence, entity, key_id, source))
+            trust_path = root / f"sybil-trust-{i}.json"
+            trust_path.write_text(json.dumps({
+                "schema_version": 2, "issuers": issuers, "keys": keys,
+            }), encoding="utf-8")
+            trusted = load_trusted_public_keys(trust_path)
+            sqlite_entities = []
+            for n, (manifest, evidence, entity, key_id, source) in enumerate(signed_items):
+                verified = verify_signed_manifest(manifest, evidence, trusted)
+                sqlite_verified = sql.verify_manifest(
+                    manifest, evidence, keys[key_id]["public_key"],
+                    expected_entity=entity, expected_key_id=key_id,
+                    allowed_source=source,
+                )
+                burhan_entity = verified.issuer_entity_id if verified.valid else None
+                sqlite_entity = entity if sqlite_verified else None
+                sqlite_entities.append(sqlite_entity)
+                kernel.add_evidence(
+                    f"e-{i}-{n}", f"claim-{i}", source,
+                    source_authenticated=verified.source_authenticated,
+                    content_verified=verified.content_verified,
+                    scope={"project:BURHAN"}, assumption_roots={f"root-{i}-{n}"},
+                    issuer_key_id=key_id, issuer_entity_id=burhan_entity,
+                    issuer_entity_verified=verified.valid,
+                )
+            result = kernel.assess_assurance(f"claim-{i}", scope={"project:BURHAN"})
+            expected = not same_entity
+            burhan = result["signer_independence"] is expected
+            sqlite_result = sql.signer_independence(sqlite_entities) is expected
+            sql.close()
+            rows.append({
+                "case": i, "same_issuer": same_entity,
+                "expected_independent": expected, "burhan": burhan,
+                "sqlite_reference": sqlite_result,
+                "burhan_status": result["assurance_status"],
+                "verified_signatures": sum(
+                    verify_signed_manifest(item[0], item[1], trusted).valid
+                    for item in signed_items
+                ),
+            })
     return rows
-
 
 def _assumption_axis() -> list[dict[str, Any]]:
     rows = []
