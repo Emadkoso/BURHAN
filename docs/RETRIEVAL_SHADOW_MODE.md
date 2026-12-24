@@ -9,11 +9,12 @@ without selecting either result as the production answer.
 
 - Both callbacks are injected; this module does not know or modify runtime wiring.
 - No memory writes, persistent logs, network calls, or model/API calls.
-- Fact values and evidence text are excluded from comparison summaries.
-- Only status, stable evidence identity, and a bounded reason are compared.
+- Query text, callback reason strings, fact values, and evidence text are not returned.
+- Stable evidence identities are represented only by one-way SHA-256 fingerprints.
+- Only allowlisted statuses, opaque identity fingerprints, and fixed reason codes are compared.
 - The production result is explicitly marked `UNCHANGED`.
 - Exceptions are reduced to exception type; exception messages are not exposed.
-- The aggregator retains only classification counts and agreement rate.
+- The aggregator retains only allowlisted classification counts and agreement rate.
 
 ## Host contract
 
@@ -37,7 +38,7 @@ report = comparator.compare(query_text, context)
 
 ## Classification
 
-- `AGREEMENT`: same status and same extracted evidence identity.
+- `AGREEMENT`: same allowlisted status and same identity fingerprints.
 - `LEGACY_ONLY`: legacy reports FOUND while ERK does not.
 - `ERK_ONLY`: ERK reports FOUND while legacy does not.
 - `DISAGREEMENT`: other status or identity mismatch.
@@ -51,4 +52,5 @@ This is a comparison harness, not runtime integration. It does not itself
 instantiate the legacy or ERK retrievers, snapshot a real user's memory, or
 prove that host callbacks are side-effect free. Begin with synthetic fixtures.
 Any real-memory trial must be explicitly authorized and performed on a
-read-only snapshot, with no fact values or raw evidence persisted.
+read-only snapshot, with no query text, fact values, raw evidence, or callback
+reason strings persisted.
