@@ -1,38 +1,56 @@
 """Offline, non-persistent shadow comparison for legacy retrieval and ERK.
 
 Callbacks are injected by the host. This module never changes the production
-answer, writes memory, persists reports, or logs retrieved fact values.
+answer, writes memory, persists reports, or returns query/fact text.
 """
 from __future__ import annotations
 
+import hashlib
 from collections import Counter
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional
 
 
+_ALLOWED_STATUSES = {
+    "FOUND", "NOT_FOUND", "UNKNOWN", "CONFLICT",
+    "INSUFFICIENT_EVIDENCE", "AMBIGUOUS", "ERROR", "INVALID",
+}
+_ALLOWED_CLASSIFICATIONS = {
+    "AGREEMENT", "LEGACY_ONLY", "ERK_ONLY", "DISAGREEMENT", "ERROR", "INVALID",
+}
+
+
+def _identity_fingerprint(value: Any) -> str:
+    # Compare stable identities without returning raw IDs to the report.
+    return hashlib.sha256(str(value).encode("utf-8")).hexdigest()[:32]
+
+
 def _summary(payload: Any) -> Dict[str, Any]:
     if not isinstance(payload, Mapping):
-        return {"status": "INVALID", "identity": (), "reason": "non_mapping_result"}
-    status = str(payload.get("status", "UNKNOWN")).upper()
+        return {"status": "INVALID", "identity": (), "reason": "invalid_payload"}
+    raw_status = str(payload.get("status", "UNKNOWN")).upper()
+    status = raw_status if raw_status in _ALLOWED_STATUSES else "INVALID"
     identity = []
     fact = payload.get("fact")
     if isinstance(fact, Mapping):
         node_id = fact.get("evidence_node_id") or fact.get("id")
         if node_id is not None:
-            identity.append(str(node_id))
+            identity.append(_identity_fingerprint(node_id))
     candidate = payload.get("candidate")
     if isinstance(candidate, Mapping):
         candidate_id = candidate.get("id")
         if candidate_id is not None:
-            identity.append(str(candidate_id))
-    for item in payload.get("items", ()) if isinstance(payload.get("items", ()), (list, tuple)) else ():
+            identity.append(_identity_fingerprint(candidate_id))
+    items = payload.get("items", ())
+    for item in items if isinstance(items, (list, tuple)) else ():
         if isinstance(item, Mapping):
             item_id = item.get("id") or item.get("event_id") or item.get("evidence_node_id")
             if item_id is not None:
-                identity.append(str(item_id))
+                identity.append(_identity_fingerprint(item_id))
     return {
         "status": status,
         "identity": tuple(sorted(set(identity))),
-        "reason": str(payload.get("reason", ""))[:160],
+        # Never echo callback-provided reason text; it may contain fact values.
+        "reason": "redacted",
     }
 
 
@@ -70,7 +88,8 @@ class RetrievalShadowComparator:
         else:
             classification = "DISAGREEMENT"
         return {
-            "query": query,
+            # Do not echo query text; the caller already has it in its own scope.
+            "query_included": False,
             "classification": classification,
             "legacy": legacy,
             "erk": erk,
@@ -99,7 +118,12 @@ def summarize_shadow_reports(reports: Iterable[Mapping[str, Any]]) -> Dict[str, 
     for report in reports:
         if not isinstance(report, Mapping):
             continue
-        classification = str(report.get("classification", "INVALID")).upper()
+        raw_classification = str(report.get("classification", "INVALID")).upper()
+        classification = (
+            raw_classification
+            if raw_classification in _ALLOWED_CLASSIFICATIONS
+            else "INVALID"
+        )
         counts[classification] += 1
         total += 1
     return {
