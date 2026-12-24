@@ -18,3 +18,6 @@ burhan/community/godot/SentienceDemo/addons/sentience_ai/bin/
 *.pfx
 secrets/
 credentials/
+
+# Generated benchmark logs
+results/*.log
