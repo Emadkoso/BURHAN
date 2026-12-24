@@ -8,6 +8,10 @@ from __future__ import annotations
 import base64
 from hashlib import sha256
 from io import BytesIO
+import os
+from pathlib import Path
+import shutil
+import tempfile
 import json
 from typing import Mapping
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -160,6 +164,36 @@ def decrypt_and_verify_backup(
         if not isinstance(parsed, dict):
             raise ValueError(f"{name} must contain a JSON object")
     return files
+
+
+def restore_backup_to_directory(
+    bundle: bytes, recipient_private_key_b64: str, destination: str | Path
+) -> Path:
+    """Restore verified files into a new/empty directory without overwriting data."""
+    files = decrypt_and_verify_backup(bundle, recipient_private_key_b64)
+    target = Path(destination).expanduser().resolve()
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        raise FileExistsError("restore destination must be a new or empty directory")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix=".burhan-restore-", dir=str(target.parent)))
+    try:
+        for name, data in files.items():
+            output = staging / name
+            with output.open("xb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            try:
+                output.chmod(0o600)
+            except OSError:
+                pass
+        if target.exists():
+            target.rmdir()
+        os.replace(staging, target)
+        return target
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
 
 
 def public_key_b64(private_key: X25519PrivateKey) -> str:
