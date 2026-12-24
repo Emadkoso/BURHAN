@@ -40,11 +40,12 @@ def _pub(private: Ed25519PrivateKey) -> str:
 
 
 def _manifest(private: Ed25519PrivateKey, *, case: int, source: str,
-              entity: str | None = None, key_id: str | None = None) -> tuple[dict[str, Any], str]:
+              entity: str | None = None, key_id: str | None = None,
+              claim_id: str | None = None) -> tuple[dict[str, Any], str]:
     evidence = f"independent evidence payload {case}"
     item: dict[str, Any] = {
         "schema_version": 3, "manifest_id": f"manifest-{case}",
-        "claim_id": f"claim-{case}", "source_id": source,
+        "claim_id": claim_id or f"claim-{case}", "source_id": source,
         "polarity": "support", "scope": ["project:BURHAN"],
         "evidence_sha256": hashlib.sha256(evidence.encode()).hexdigest(),
         "issued_at": "2026-12-24T10:00:00Z", "issuer_key_id": key_id or f"key-{case}",
@@ -241,7 +242,8 @@ def _identity_axis() -> list[dict[str, Any]]:
                     hashlib.sha256(f"{SEED}:identity:{i}:{n}".encode()).digest()
                 )
                 manifest, evidence = _manifest(
-                    private, case=i * 10 + n, source=source, entity=entity, key_id=key_id
+                    private, case=i * 10 + n, source=source, entity=entity,
+                    key_id=key_id, claim_id=f"claim-{i}"
                 )
                 issuers[entity] = {"status": "active"}
                 keys[key_id] = {
