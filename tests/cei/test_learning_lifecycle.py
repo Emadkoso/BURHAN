@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from burhan.tii import TIIEngine
+
 from burhan.cei import (
     KnowledgeStateUnit, LearningUpdate, VerificationReport,
     LearningCycle, LearningLedger, evaluate_learning_update,
@@ -208,6 +210,47 @@ class LearningLedgerTests(unittest.TestCase):
             path.write_text(json.dumps(document), encoding="utf-8")
             with self.assertRaises(ValueError):
                 LearningLedger(str(path))
+
+    def test_accepted_knowledge_projects_into_tii_and_survives_reload(self):
+        with tempfile.TemporaryDirectory() as directory:
+            ledger_path = str(Path(directory) / "learning.json")
+            tii_path = str(Path(directory) / "tii.json")
+            ledger = LearningLedger(ledger_path)
+            ledger.review_and_append(make_update(), make_candidate(), make_verification())
+            engine = TIIEngine(ticks_per_game_day=24, persistence_path=tii_path)
+            projected = ledger.project_to_tii(engine, save=True)
+            self.assertEqual(projected, ("cei-knowledge:k-new",))
+            self.assertEqual(
+                engine.knowledge_nodes[projected[0]].properties["epistemic_status"],
+                "SUPPORTED",
+            )
+            restored = TIIEngine(ticks_per_game_day=24, persistence_path=tii_path)
+            self.assertIn(projected[0], restored.knowledge_nodes)
+            self.assertEqual(
+                restored.knowledge_nodes[projected[0]].properties["object_value"], "42"
+            )
+
+    def test_tii_projection_is_idempotent_and_refuses_collisions(self):
+        ledger = LearningLedger()
+        ledger.review_and_append(make_update(), make_candidate(), make_verification())
+        engine = TIIEngine(ticks_per_game_day=24)
+        first = ledger.project_to_tii(engine)
+        event_count = len(engine.events)
+        second = ledger.project_to_tii(engine)
+        self.assertEqual(first, second)
+        self.assertEqual(len(engine.events), event_count)
+
+        other = TIIEngine(ticks_per_game_day=24)
+        other.observe("cei-knowledge:k-new", {"foreign": "value"}, source="test")
+        with self.assertRaises(ValueError):
+            ledger.project_to_tii(other)
+
+    def test_tii_projection_save_requires_configured_persistence(self):
+        ledger = LearningLedger()
+        ledger.review_and_append(make_update(), make_candidate(), make_verification())
+        engine = TIIEngine(ticks_per_game_day=24)
+        with self.assertRaises(ValueError):
+            ledger.project_to_tii(engine, save=True)
 
     def test_ledger_is_append_only_and_bounded(self):
         ledger = LearningLedger()
