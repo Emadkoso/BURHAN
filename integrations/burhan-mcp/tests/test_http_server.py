@@ -80,7 +80,7 @@ async def test_mcp_endpoint_passes_valid_bearer_to_protocol_app():
     assert sent[0]["status"] == 204
 
 def test_backup_endpoint_requires_separate_admin_token(monkeypatch):
-    monkeypatch.setenv("BURHAN_BACKUP_TOKEN", "admin-secret")
+    monkeypatch.setenv("BURHAN_BACKUP_TOKEN", "admin-secret-0123456789-0123456789")
     monkeypatch.setenv("BURHAN_BACKUP_PUBLIC_KEY", "configured")
     app = _test_app(monkeypatch)
     response = TestClient(app).post("/admin/backup")
@@ -89,7 +89,7 @@ def test_backup_endpoint_requires_separate_admin_token(monkeypatch):
 
 
 def test_backup_endpoint_returns_only_encrypted_bundle(monkeypatch):
-    monkeypatch.setenv("BURHAN_BACKUP_TOKEN", "admin-secret")
+    monkeypatch.setenv("BURHAN_BACKUP_TOKEN", "admin-secret-0123456789-0123456789")
     monkeypatch.setenv("BURHAN_BACKUP_PUBLIC_KEY", "configured")
     monkeypatch.setattr(
         http_server,
@@ -98,7 +98,7 @@ def test_backup_endpoint_returns_only_encrypted_bundle(monkeypatch):
     )
     app = _test_app(monkeypatch)
     response = TestClient(app).post(
-        "/admin/backup", headers={"Authorization": "Bearer admin-secret"}
+        "/admin/backup", headers={"Authorization": "Bearer admin-secret-0123456789-0123456789"}
     )
     assert response.status_code == 200
     assert response.content == b"BRHREC01-encrypted-payload"
