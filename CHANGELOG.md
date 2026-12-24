@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Add a two-customer MCP service isolation regression covering memory recall, independent KAE ledgers, per-customer trusted issuer keys, and persistence across service restart; this validates application-level separation under distinct configured paths, not cloud infrastructure isolation.
 - Harden the MCP single-tenant deployment profile: resolve memory, KAE ledger, and trusted-key paths and reject normalized, symlink, or hard-link aliases; add path-isolation regression tests and document per-customer deployment boundaries and release gates.
 
 - Add host-injected runtime invariant policy enforcement for MCP operations, preserve fail-closed behavior when the policy provider is missing or fails, and add regression coverage for request-supplied grant rejection, disabled writes, testimony coverage classification, and stdio subprocess execution.
