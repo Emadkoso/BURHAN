@@ -14,7 +14,7 @@ import tempfile
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 from burhan.cei.contracts import KnowledgeStateUnit, LearningUpdate, VerificationReport
 
@@ -182,10 +182,19 @@ def evaluate_learning_update(
             unknown,
         )
 
-    if candidate.revision_of and not any(
-        item.unit_id == candidate.revision_of for item in existing_units
-    ):
-        return decision("INSUFFICIENT_EVIDENCE", "Revision target is not present in the reviewed knowledge state.")
+    if candidate.revision_of:
+        prior = next(
+            (item for item in existing_units if item.unit_id == candidate.revision_of),
+            None,
+        )
+        if prior is None:
+            return decision("INSUFFICIENT_EVIDENCE", "Revision target is not present in the reviewed knowledge state.")
+        unknown = replace(candidate, epistemic_status="UNKNOWN")
+        return decision(
+            "CONFLICTED",
+            "Revision requires explicit adjudication of the prior claim; automatic supersession is disabled.",
+            unknown,
+        )
 
     supported = replace(candidate, epistemic_status="SUPPORTED")
     return decision(
@@ -229,17 +238,12 @@ class LearningLedger:
 
     @property
     def knowledge_units(self) -> Tuple[KnowledgeStateUnit, ...]:
-        """Current accepted projection; the journal retains every prior revision."""
-        projection: Dict[str, KnowledgeStateUnit] = {}
-        for decision in self._decisions.values():
-            if decision.status == "ACCEPTED" and decision.knowledge_unit is not None:
-                unit = decision.knowledge_unit
-                if unit.revision_of and unit.revision_of in projection:
-                    projection[unit.revision_of] = replace(
-                        projection[unit.revision_of], epistemic_status="SUPERSEDED"
-                    )
-                projection[unit.unit_id] = unit
-        return tuple(projection.values())
+        """Accepted knowledge projection; unresolved conflicts are never projected."""
+        return tuple(
+            decision.knowledge_unit
+            for decision in self._decisions.values()
+            if decision.status == "ACCEPTED" and decision.knowledge_unit is not None
+        )
 
     @property
     def unresolved_targets(self) -> Tuple[LearningFollowUpTarget, ...]:
@@ -283,10 +287,10 @@ class LearningLedger:
         prior_decision = self._decisions.get(decision.update_id)
         if prior_decision is not None:
             if _canonical_json(_decision_to_dict(prior_decision)) == _canonical_json(payload):
-                return next(
-                    dict(event) for event in self._events
+                return copy.deepcopy(next(
+                    event for event in self._events
                     if event["event_id"] == decision.decision_id
-                )
+                ))
             raise ValueError("learning update ID has already been reviewed")
         if any(event["event_id"] == decision.decision_id for event in self._events):
             raise ValueError("learning decision ID collision")
@@ -308,7 +312,7 @@ class LearningLedger:
         self._persist(next_events)
         self._events = next_events
         self._decisions[decision.update_id] = decision
-        return dict(event)
+        return copy.deepcopy(event)
 
     def _persist(self, events) -> None:
         if self.path is None:
