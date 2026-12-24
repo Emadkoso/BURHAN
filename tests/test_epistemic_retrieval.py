@@ -272,3 +272,31 @@ def test_expired_or_temporally_inapplicable_fact_is_unknown_not_not_found():
 
     assert result["status"] == "UNKNOWN"
     assert result["reason"] == "no_fact_current_at_requested_time_or_history_incomplete"
+
+
+def test_fact_value_must_match_its_bound_evidence_node():
+    facts = FakeFacts()
+    memory = make_memory()
+    memory.knowledge_nodes["fact-node-1"].properties["value"] = "different-value"
+    kernel = EpistemicRetrievalKernel(
+        fact_lifecycle=facts, memory=memory,
+        answerability_assessor=accepting_assessor,
+    )
+
+    result = kernel.retrieve(make_query())
+
+    assert result["status"] == "INSUFFICIENT_EVIDENCE"
+    assert result["reason"] == "fact_ledger_evidence_node_binding_mismatch"
+
+
+def test_al_mizan_acceptance_must_identify_the_exact_evidence_node():
+    kernel = EpistemicRetrievalKernel(
+        fact_lifecycle=FakeFacts(),
+        memory=make_memory(),
+        answerability_assessor=lambda features: {"accept": True},
+    )
+
+    result = kernel.retrieve(make_query())
+
+    assert result["status"] == "INSUFFICIENT_EVIDENCE"
+    assert result["reason"] == "al_mizan_selected_unbound_candidate"
