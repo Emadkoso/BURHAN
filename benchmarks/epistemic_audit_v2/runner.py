@@ -12,7 +12,6 @@ import hashlib
 import json
 import sqlite3
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +84,7 @@ class SQLiteEpistemicReference:
         revoked_evidence = {r[0] for r in self.db.execute("SELECT id FROM revoked_evidence")}
         invalid_roots = {r[0] for r in self.db.execute("SELECT root FROM invalidated_roots")}
         rows = self.db.execute(
-            "SELECT id,claim,source,polarity,authenticated,verified,scope,parents,assumptions FROM evidence"
+            "SELECT id,claim,source,polarity,authenticated,verified,scope,parents,assumptions FROM evidence ORDER BY rowid"
         ).fetchall()
         evidence = {
             r[0]: {"claim":r[1],"source":r[2],"polarity":r[3],
@@ -175,8 +174,9 @@ class SQLiteEpistemicReference:
             "state": state,
             "support_roots": sorted([sorted(x) for x in support]),
             "refutation_roots": sorted([sorted(x) for x in refute]),
-            "independent_supports": any(a.isdisjoint(b) for i,a in enumerate(support)
-                                        for b in list(support)[i+1:]),
+            "independent_supports": any(a.isdisjoint(b) for i,a in enumerate(sorted(support, key=lambda x: sorted(x)))
+                                        for b in sorted(support, key=lambda x: sorted(x))[i+1:]),
+            "admissible": state == "SUPPORTED",
         }
 
     def close(self) -> None:
@@ -220,6 +220,7 @@ def _query_kae(kernel: KnowledgeAccountabilityKernel, query: dict[str, Any]) -> 
         "support_roots": sorted([sorted(x) for x in support]),
         "refutation_roots": sorted([sorted(x) for x in refute]),
         "independent_supports": kernel.has_independent_supports(claim, scope=scope),
+        "admissible": kernel.is_admissible(claim, scope=scope),
     }
 
 
