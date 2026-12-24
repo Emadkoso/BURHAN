@@ -23,6 +23,12 @@ from burhan.cei.prediction_engine import (
     CalibrationReport, PredictionEvaluation, PredictionObservation,
     PredictionRegistration, build_calibration_report, evaluate_prediction,
 )
+from burhan.cei.experiment_design import (
+    DESIGN_DECISIONS, DESIGN_DIMENSIONS, DESIGN_OUTCOMES,
+    ExperimentCandidate, ExperimentDesign, ExperimentDesignReview,
+    ExperimentDesignReviewItem, RankedExperiment,
+    evaluate_experiment_design, rank_experiments,
+)
 from burhan.cei.orchestration import (
     CognitiveTaskStateMachine, InvalidTransition, TaskEvent, TaskStatus,
 )
@@ -39,4 +45,8 @@ __all__ = [
     "evaluate_causal_review", "CalibrationReport", "PredictionEvaluation",
     "PredictionObservation", "PredictionRegistration",
     "build_calibration_report", "evaluate_prediction",
+    "DESIGN_DECISIONS", "DESIGN_DIMENSIONS", "DESIGN_OUTCOMES",
+    "ExperimentCandidate", "ExperimentDesign", "ExperimentDesignReview",
+    "ExperimentDesignReviewItem", "RankedExperiment",
+    "evaluate_experiment_design", "rank_experiments",
 ]
