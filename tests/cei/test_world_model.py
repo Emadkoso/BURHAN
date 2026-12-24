@@ -1,5 +1,6 @@
 import unittest
 
+from burhan.cei.causal_model import CausalLink
 from burhan.cei.world_model import WorldEntity, WorldRelation, WorldModelSnapshot
 
 
@@ -29,6 +30,22 @@ class WorldModelTests(unittest.TestCase):
     def test_duplicate_attribute_keys_rejected(self):
         with self.assertRaises(ValueError):
             WorldEntity("A", "PROCESS", "Input", (("state", "x"), ("state", "y")))
+
+    def test_causal_link_requires_existing_endpoints(self):
+        link = CausalLink("C1", "A", "MISSING", "A may cause missing entity")
+        with self.assertRaises(ValueError):
+            WorldModelSnapshot("S1", (self.a, self.b), causal_links=(link,))
+
+    def test_snapshot_accepts_typed_proposed_causal_link(self):
+        link = CausalLink("C1", "A", "B", "A may affect B")
+        snapshot = WorldModelSnapshot(
+            "S1", (self.a, self.b), causal_links=(link,)
+        )
+        self.assertEqual(snapshot.causal_links[0].status, "PROPOSED")
+
+    def test_snapshot_rejects_untyped_causal_link(self):
+        with self.assertRaises(TypeError):
+            WorldModelSnapshot("S1", (self.a, self.b), causal_links=("C1",))
 
 
 if __name__ == "__main__":
