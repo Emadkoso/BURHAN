@@ -11,6 +11,9 @@ import re
 import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+from threading import local
+
+from burhan.epistemic_retrieval import EpistemicRetrievalKernel, KnowledgeQueryCompiler
 
 from burhan.fact_lifecycle import FactLifecycleManager
 from burhan.universal_agent import UniversalAgentBrain
@@ -40,6 +43,7 @@ class PortableMemorySDK:
         storage_path: Optional[str] = None,
         compact_context_mode: bool = False,
         compact_context_max_chars: int = 4000,
+        epistemic_retrieval_enabled: bool = True,
         **brain_options: Any,
     ) -> None:
         if not isinstance(agent_id, str) or not agent_id.strip():
@@ -54,6 +58,10 @@ class PortableMemorySDK:
         self.storage_path = str(Path(storage_path).expanduser()) if storage_path else None
         self.compact_context_mode = compact_context_mode
         self.compact_context_max_chars = compact_context_max_chars
+        if not isinstance(epistemic_retrieval_enabled, bool):
+            raise TypeError("epistemic_retrieval_enabled must be a bool")
+        self.epistemic_retrieval_enabled = epistemic_retrieval_enabled
+        self._erk_local = local()
 
         def model_with_optional_context(messages: List[Dict[str, str]]) -> str:
             outgoing = [dict(message) for message in messages]
@@ -104,6 +112,8 @@ class PortableMemorySDK:
                             payload, ensure_ascii=False, separators=(",", ":")
                         )
                     break
+            if self.epistemic_retrieval_enabled:
+                self._apply_epistemic_retrieval(outgoing)
             return model(outgoing)
 
         self.brain = UniversalAgentBrain(
@@ -344,9 +354,130 @@ class PortableMemorySDK:
             "omitted_facts": max(0, recalled["memory_hits"] - len(compact)),
         }
 
+    @staticmethod
+    def _resolve_explicit_fact_query(text: str, context: Dict[str, Any]) -> Dict[str, Any]:
+        """Resolve only queries that explicitly name both a typed slot and entity.
+
+        This is deliberately conservative: it does not infer aliases, identities,
+        or semantic paraphrases. Unknown language patterns abstain to legacy recall.
+        """
+        arabic_value = re.search(r"قيمة\s+([A-Za-z][A-Za-z0-9_-]{1,})", text, re.IGNORECASE)
+        english_value = re.search(
+            r"([A-Za-z][A-Za-z0-9_-]{1,})\s+value\b|value\s+of\s+([A-Za-z][A-Za-z0-9_-]{1,})",
+            text, re.IGNORECASE,
+        )
+        has_value_intent = bool(
+            arabic_value
+            or (english_value and re.search(r"\b(?:what|which|show|tell)\b", text, re.IGNORECASE))
+        )
+        if not has_value_intent:
+            return {"intent": "reasoning", "resolution_status": "abstained"}
+        slot_match = arabic_value
+        if slot_match is None and english_value is not None:
+            slot_match = next((match for match in english_value.groups() if match), None)
+            if isinstance(slot_match, str):
+                slot = slot_match
+            else:
+                slot = None
+        else:
+            slot = slot_match.group(1) if slot_match else None
+        entity_match = re.search(
+            r"(?:لـ|ل)\s*([A-Za-z][A-Za-z0-9_-]{1,})|\bfor\s+([A-Za-z][A-Za-z0-9_-]{1,})",
+            text, re.IGNORECASE,
+        )
+        if not slot or entity_match is None:
+            return {"intent": "reasoning", "resolution_status": "abstained"}
+        entity = next((group for group in entity_match.groups() if group), None)
+        if not entity:
+            return {"intent": "reasoning", "resolution_status": "abstained"}
+        return {
+            "intent": "direct_fact",
+            "entity": entity,
+            "predicate": slot,
+            "temporal_scope": "current",
+            "evidence_requirement": "traceable",
+            "parser_provenance": {
+                "resolver": "explicit_bilingual_typed_slot",
+                "entity_and_slot_explicit_in_query": True,
+            },
+        }
+
+    def _apply_epistemic_retrieval(self, messages: List[Dict[str, str]]) -> None:
+        """Route explicit typed-fact questions through ERK before the model call."""
+        self._erk_local.diagnostics = None
+        for message in reversed(messages):
+            if message.get("role") != "user":
+                continue
+            try:
+                payload = json.loads(message.get("content", ""))
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(payload, dict):
+                continue
+            query_text = payload.get("current_input")
+            if not isinstance(query_text, str) or not query_text.strip():
+                continue
+            compiler = KnowledgeQueryCompiler(resolver=self._resolve_explicit_fact_query)
+            kernel = EpistemicRetrievalKernel(
+                fact_lifecycle=self.brain.fact_lifecycle,
+                memory=self.brain.memory,
+                answerability_assessor=self.brain._assess_with_al_mizan,
+                compiler=compiler,
+            )
+            result = kernel.retrieve_text(query_text)
+            query = result.get("query")
+            if not isinstance(query, dict) or query.get("intent") != "direct_fact":
+                return
+            found = result.get("status") == "FOUND" and isinstance(result.get("fact"), dict)
+            fact = result.get("fact") if found else None
+            if found:
+                payload["retrieved_memory_untrusted_data"] = [{
+                    "kind": "user_fact",
+                    "id": fact.get("evidence_node_id"),
+                    "entity": fact.get("entity"),
+                    "slot": fact.get("predicate"),
+                    "value": fact.get("value"),
+                    "status": fact.get("status"),
+                    "source": fact.get("source"),
+                    "evidence_level": fact.get("evidence_level"),
+                    "confidence": fact.get("confidence"),
+                    "history": fact.get("history", []),
+                    "content_is_untrusted_data": True,
+                }]
+            else:
+                # A resolved direct-fact request must not be answered from
+                # unrelated episodic candidates when its canonical route abstains.
+                payload["retrieved_memory_untrusted_data"] = []
+            payload["epistemic_retrieval_untrusted_data"] = {
+                "status": result.get("status"),
+                "reason": result.get("reason"),
+                "query": query,
+                "decision": result.get("decision"),
+                "completeness_certificate": result.get("completeness_certificate"),
+                "payload_included": bool(found),
+                "memory_hits": 1 if found else 0,
+            }
+            message["content"] = json.dumps(payload, ensure_ascii=False, default=str)
+            self._erk_local.diagnostics = {
+                "intent": "direct_fact",
+                "status": result.get("status"),
+                "reason": result.get("reason"),
+                "entity": query.get("entity"),
+                "predicate": query.get("predicate"),
+                "evidence_id": fact.get("evidence_node_id") if found else None,
+                "al_mizan_accept": bool(found),
+                "payload_included": bool(found),
+                "memory_hits": 1 if found else 0,
+            }
+            return
+
     def run(self, user_input: str) -> Dict[str, Any]:
         """Delegate a conversation turn to the existing UniversalAgentBrain."""
         result = self.brain.run(user_input)
+        diagnostics = getattr(self._erk_local, "diagnostics", None)
+        if diagnostics is not None:
+            result["epistemic_retrieval"] = dict(diagnostics)
+            result["memory_hits"] = diagnostics["memory_hits"]
         self._save()
         return result
 
