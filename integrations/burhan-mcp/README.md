@@ -325,9 +325,11 @@ PY
 ```
 
 Keep the private value offline in a secure location. Configure only the public
-value as Railway variable `BURHAN_BACKUP_PUBLIC_KEY`. Set a separate random
-token as Railway variable `BURHAN_BACKUP_TOKEN`, then add the same token as
-GitHub Actions repository secret `BURHAN_BACKUP_TOKEN`. Add repository secret
+value as Railway variable `BURHAN_BACKUP_PUBLIC_KEY`. Generate a separate
+token with `openssl rand -hex 32`, set it as Railway variable
+`BURHAN_BACKUP_TOKEN`, then add the same token as GitHub Actions repository
+secret `BURHAN_BACKUP_TOKEN`. The endpoint rejects backup tokens shorter than
+32 characters. Add repository secret
 `BURHAN_BACKUP_URL` with the HTTPS URL ending in `/admin/backup`.
 
 Never put the private key in Railway, GitHub Secrets, repository files, workflow
