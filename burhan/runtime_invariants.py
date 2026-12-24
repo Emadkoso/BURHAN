@@ -50,6 +50,29 @@ class FilePolicyProvider(PolicyProvider):
                 or any(not isinstance(item, dict) for item in grants)
                 or any(not isinstance(item, dict) for item in caps)):
             raise PolicyProviderError("policy collections contain malformed entries")
+        for grant in grants:
+            fields = grant.get("authorized_fields")
+            if (
+                not isinstance(grant.get("purpose"), str) or not grant["purpose"].strip()
+                or not isinstance(grant.get("recipient"), str) or not grant["recipient"].strip()
+                or not isinstance(fields, list) or not fields
+                or any(not isinstance(field, str) or not field.strip() for field in fields)
+                or len(set(fields)) != len(fields)
+                or type(grant.get("revoked")) is not bool
+            ):
+                raise PolicyProviderError("malformed disclosure grant in policy document")
+            _expiry(grant.get("expires_at"))
+        for cap in caps:
+            maximum = cap.get("max_amount")
+            if (
+                not isinstance(cap.get("consequence_type"), str)
+                or not cap["consequence_type"].strip()
+                or isinstance(maximum, bool)
+                or not isinstance(maximum, (int, float, Decimal))
+                or not Decimal(str(maximum)).is_finite()
+                or Decimal(str(maximum)) < 0
+            ):
+                raise PolicyProviderError("malformed consequence cap in policy document")
         return raw
 
     def get_disclosure_grant(self, purpose: str, recipient: str) -> Optional[Mapping[str, Any]]:
