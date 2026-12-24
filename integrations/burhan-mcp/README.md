@@ -206,3 +206,46 @@ single-tenant deployment, not a multi-tenant isolation boundary.
 
 Do not commit bearer tokens or private signing keys. The trust store contains
 public keys only and should be provisioned separately on persistent storage.
+
+
+## Single-tenant isolation deployment profile
+
+**Production rule: one customer (or one mutually trusted boundary) per deployment.**
+Do not expose one MCP process, bearer token, storage volume, KAE ledger, or trusted
+issuer store to unrelated customers.
+
+For every customer deployment, provision distinct values for:
+
+- `BURHAN_AGENT_ID`: a stable, deployment-specific agent identity.
+- `REMOTE_MCP_BEARER_TOKEN`: a unique high-entropy secret from the platform secret manager.
+- `BURHAN_STORAGE_PATH`: memory file on that deployment's private persistent volume.
+- `BURHAN_KAE_LEDGER_PATH`: separate KAE ledger file on the same private volume.
+- `BURHAN_KAE_TRUSTED_KEYS_PATH`: deployment-specific operator-managed public-key store.
+- `BURHAN_POLICY_FILE`: deployment-specific disclosure policy; do not reuse customer policy files.
+- `BURHAN_MCP_RECIPIENT_ID`: deployment-specific recipient identity.
+- Backup and restore destination: private to the same customer deployment.
+
+Keep `BURHAN_MCP_ALLOW_WRITES=false` until the host's approval workflow,
+authorization policy, backup/restore process, and write tests have been reviewed.
+Do not enable writes merely to make an integration demo work.
+
+The startup path check rejects memory, KAE, and trusted-key paths that alias one
+another, including existing symlink and hard-link aliases. This is a defensive
+configuration invariant, **not** a substitute for infrastructure isolation.
+The application cannot prove that two separate deployments use separate cloud
+volumes, secrets, service accounts, or backup destinations; the operator must
+enforce and audit those boundaries.
+
+### Required release gate for each deployment
+
+1. Verify that each deployment has a unique bearer token and private persistent volume.
+2. Verify that memory, KAE, and trusted-key paths are distinct and writable only by the service identity.
+3. Verify that the customer cannot access another deployment's endpoint, secrets, volume, logs, or backups.
+4. Run two-deployment negative tests: data written in deployment A must never be recallable from deployment B; repeat for KAE claims and trusted issuer keys.
+5. Verify backup restoration into the same deployment only.
+6. Keep writes disabled until all checks pass and the host's user-approval controls are active.
+
+Passing the repository unit tests does not certify cloud isolation or constitute
+an independent penetration test. Shared multi-tenant hosting remains out of
+scope until it has a separately designed and independently tested authorization
+and tenant-routing boundary.
