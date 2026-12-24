@@ -8,7 +8,7 @@ import json
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any, Mapping, Optional, Union
 
 
 class PolicyProviderError(PermissionError):
@@ -33,7 +33,7 @@ class FilePolicyProvider(PolicyProvider):
     controls; it must never be writable by an MCP client or model.
     """
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: Union[str, Path]) -> None:
         self.path = Path(path).expanduser()
 
     def _load(self) -> Mapping[str, Any]:
