@@ -1,4 +1,9 @@
 ## [Unreleased]
+
+## Unreleased — Experimental BTOL v1.0 turn-gated learning observer
+- Add an isolated, experimental observer integration under `integrations/burhan-btol/` with temporal observation, Ed25519 prediction seals, typed outcome evaluation, SQLite idempotency, a hash-linked state chain, and an explicit trust-aware clock provider.
+- Keep the integration outside `burhan/` core and preserve KAE and Policy Provider authority; document rollback limitations and retain `[ABSTAIN]` for unvalidated performance and calibration claims.
+- Add focused offline tests for observer behavior, non-interference, and concurrent exactly-once closure.
 - Add an offline synthetic-data backup/restore evidence rehearsal for MCP memory, KAE ledger, and trusted-key files; verify SHA-256 manifest integrity and fail closed on missing or modified files. This is a filesystem-level test harness, not a cloud backup or production recovery guarantee.
 
 - Add a two-customer MCP service isolation regression covering memory recall, independent KAE ledgers, per-customer trusted issuer keys, and persistence across service restart; this validates application-level separation under distinct configured paths, not cloud infrastructure isolation.
