@@ -1,0 +1,30 @@
+name: Independent security benchmark v1.1
+
+on:
+  push:
+    branches:
+      - research/independent-benchmark-v1.1-20261224
+    paths:
+      - "benchmarks/independent_v1_1/**"
+      - "tests/test_independent_security_benchmark_v1_1.py"
+      - ".github/workflows/independent-security-benchmark-v1.1.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -e . pytest cryptography
+      - run: python -m pytest -q tests/test_independent_security_benchmark_v1_1.py
+      - run: python -m benchmarks.independent_v1_1.runner --json-out burhan-independent-security-v1.1.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burhan-independent-security-v1.1
+          path: burhan-independent-security-v1.1.json
