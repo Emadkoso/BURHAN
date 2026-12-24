@@ -190,7 +190,7 @@ def _run_transcript(case: Dict[str, Any]) -> Dict[str, Any]:
         "value": latest["value"] if latest else None,
         "history_count": 0,
         "conflict_detected": False,
-        "reload_ok": True,
+        "reload_ok": None,
     }
 
 
@@ -217,7 +217,7 @@ def _run_bm25(case: Dict[str, Any]) -> Dict[str, Any]:
         "value": selected["value"] if selected else None,
         "history_count": 0,
         "conflict_detected": False,
-        "reload_ok": True,
+        "reload_ok": None,
     }
 
 
@@ -228,7 +228,7 @@ def _score(actual: Dict[str, Any], expected: Dict[str, Any]) -> Dict[str, bool]:
         "conflict_detection_correct": (
             actual["conflict_detected"] == expected["conflict_detected"]
         ),
-        "reload_ok": bool(actual["reload_ok"]),
+        "reload_ok": (bool(actual["reload_ok"]) if actual["reload_ok"] is not None else None),
     }
 
 
@@ -255,11 +255,13 @@ def run_benchmark() -> Dict[str, Any]:
         summary[system] = {}
         for metric in ("active_value_correct", "history_count_correct",
                        "conflict_detection_correct", "reload_ok"):
-            successes = sum(bool(row["metrics"][metric]) for row in rows)
+            scored = [row for row in rows if row["metrics"][metric] is not None]
+            successes = sum(bool(row["metrics"][metric]) for row in scored)
+            total = len(scored)
             summary[system][metric] = {
-                "successes": successes, "total": len(rows),
-                "rate": round(successes / len(rows), 6),
-                "wilson_95": wilson(successes, len(rows)),
+                "successes": successes, "total": total,
+                "rate": round(successes / total, 6) if total else None,
+                "wilson_95": wilson(successes, total),
             }
         summary[system]["by_category"] = {}
         for category in CATEGORIES:
