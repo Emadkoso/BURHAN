@@ -1,6 +1,7 @@
 """Standard-library tests for CEI Phase 5 controlled execution contracts."""
 import hashlib
 import unittest
+from dataclasses import replace
 
 from burhan.cei import (
     ExecutionApproval, ExecutionEvent, ExecutionLedger, ExecutionRequest,
@@ -117,6 +118,20 @@ class ControlledExecutionFabricTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             issue_execution_permit(item, review, approval, "2026-12-24T10:02:00Z")
 
+    def test_forged_ready_decision_cannot_bypass_missing_checks(self):
+        item = request()
+        incomplete = evaluate_preflight(item, checks()[:-1])
+        forged = replace(
+            incomplete, decision="READY_FOR_APPROVAL",
+            missing_dimensions=(), failed_dimensions=(), unknown_dimensions=(),
+        )
+        fingerprint = execution_request_fingerprint(item)
+        approval = ExecutionApproval("a", fingerprint, fingerprint, "approver",
+                                     "2026-12-24T10:01:00Z",
+                                     "2026-12-24T10:10:00Z")
+        with self.assertRaises(ValueError):
+            issue_execution_permit(item, forged, approval, "2026-12-24T10:02:00Z")
+
     def test_start_requires_permit(self):
         item = request()
         event = ExecutionEvent("event-1", execution_request_fingerprint(item), 1,
@@ -128,6 +143,16 @@ class ControlledExecutionFabricTests(unittest.TestCase):
         item = request()
         ledger = started_ledger(item)
         self.assertEqual(ExecutionLedger().events, ())
+        self.assertEqual(len(ledger.events), 1)
+
+    def test_fractional_second_start_time_is_compared_as_datetime(self):
+        item = request()
+        fingerprint = execution_request_fingerprint(item)
+        event = ExecutionEvent(
+            "event-fractional", fingerprint, 1, "STARTED",
+            "2026-12-24T10:02:00.100Z", "executor-1",
+        )
+        ledger = append_execution_event(ExecutionLedger(), event, permit_for(item))
         self.assertEqual(len(ledger.events), 1)
 
     def test_second_start_rejected(self):
