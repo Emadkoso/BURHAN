@@ -51,12 +51,16 @@ def build_service() -> MemoryService:
     trusted_keys = load_trusted_public_keys(trust_path)
     policy_path = os.environ.get("BURHAN_POLICY_FILE", "").strip()
     policy_provider = FilePolicyProvider(policy_path) if policy_path else None
+    disclosure_recipient = os.environ.get("BURHAN_MCP_RECIPIENT_ID", "mcp_client").strip()
+    if not disclosure_recipient:
+        raise ValueError("BURHAN_MCP_RECIPIENT_ID must not be empty")
     return MemoryService(
         sdk,
         allow_writes=allow_writes,
         kae_storage_path=kae_path,
         trusted_public_keys=trusted_keys,
         policy_provider=policy_provider,
+        disclosure_recipient=disclosure_recipient,
     )
 
 
