@@ -1,5 +1,6 @@
 """Pre-registered prediction evaluation and calibration; no automatic knowledge updates."""
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Optional, Tuple
 
 
@@ -8,10 +9,17 @@ def _required_text(name: str, value: str) -> None:
         raise ValueError(name + " must be a non-empty string")
 
 
-def _utc_timestamp(name: str, value: str) -> None:
+def _utc_timestamp(name: str, value: str) -> datetime:
     _required_text(name, value)
     if not value.endswith("Z") or "T" not in value:
-        raise ValueError(name + " must be a normalized UTC timestamp ending in Z")
+        raise ValueError(name + " must be a UTC timestamp ending in Z")
+    try:
+        parsed = datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError as exc:
+        raise ValueError(name + " must be a valid ISO-8601 timestamp") from exc
+    if parsed.utcoffset() != timezone.utc.utcoffset(parsed):
+        raise ValueError(name + " must use UTC")
+    return parsed
 
 
 @dataclass(frozen=True)
@@ -34,9 +42,9 @@ class PredictionRegistration:
             raise TypeError("probability must be numeric")
         if not 0.0 <= self.probability <= 1.0:
             raise ValueError("probability must be between 0 and 1")
-        _utc_timestamp("preregistered_at", self.preregistered_at)
-        _utc_timestamp("evaluation_deadline", self.evaluation_deadline)
-        if self.evaluation_deadline <= self.preregistered_at:
+        registered = _utc_timestamp("preregistered_at", self.preregistered_at)
+        deadline = _utc_timestamp("evaluation_deadline", self.evaluation_deadline)
+        if deadline <= registered:
             raise ValueError("evaluation_deadline must follow preregistration")
         for name in ("criteria", "evidence_refs"):
             values = getattr(self, name)
@@ -95,9 +103,12 @@ def evaluate_prediction(registration: PredictionRegistration, observation: Predi
         raise ValueError("observation references a different prediction")
     if observation.scope != registration.scope:
         raise ValueError("observation scope does not match registered scope")
-    if observation.observed_at <= registration.preregistered_at:
+    observed_at = _utc_timestamp("observed_at", observation.observed_at)
+    registered_at = _utc_timestamp("preregistered_at", registration.preregistered_at)
+    deadline = _utc_timestamp("evaluation_deadline", registration.evaluation_deadline)
+    if observed_at <= registered_at:
         raise ValueError("observation must occur after preregistration")
-    if observation.observed_at > registration.evaluation_deadline:
+    if observed_at > deadline:
         raise ValueError("observation is after the registered evaluation deadline")
     score = (float(registration.probability) - float(observation.observed_event)) ** 2
     return PredictionEvaluation(
