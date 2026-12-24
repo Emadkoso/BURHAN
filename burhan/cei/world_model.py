@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 from typing import Tuple
 
+from burhan.cei.causal_model import CausalLink
+
 
 WORLD_RELATION_TYPES = (
     "ASSOCIATION", "TEMPORAL", "CONSTRAINT", "COMPOSITION", "DEPENDENCY",
@@ -66,7 +68,7 @@ class WorldModelSnapshot:
     snapshot_id: str
     entities: Tuple[WorldEntity, ...] = ()
     relations: Tuple[WorldRelation, ...] = ()
-    causal_links: Tuple[object, ...] = ()
+    causal_links: Tuple[CausalLink, ...] = ()
     as_of: str = ""
 
     def __post_init__(self):
@@ -76,6 +78,12 @@ class WorldModelSnapshot:
             raise TypeError("entities and relations must be tuples")
         if not isinstance(self.causal_links, tuple):
             raise TypeError("causal_links must be a tuple")
+        if any(not isinstance(item, WorldEntity) for item in self.entities):
+            raise TypeError("entities must contain WorldEntity values")
+        if any(not isinstance(item, WorldRelation) for item in self.relations):
+            raise TypeError("relations must contain WorldRelation values")
+        if any(not isinstance(item, CausalLink) for item in self.causal_links):
+            raise TypeError("causal_links must contain CausalLink values")
         entity_ids = [item.entity_id for item in self.entities]
         if len(entity_ids) != len(set(entity_ids)):
             raise ValueError("entity IDs must be unique")
@@ -84,17 +92,12 @@ class WorldModelSnapshot:
             raise ValueError("relation IDs must be unique")
         known = set(entity_ids)
         for relation in self.relations:
-            if not isinstance(relation, WorldRelation):
-                raise TypeError("relations must contain WorldRelation values")
             if relation.source_entity_id not in known or relation.target_entity_id not in known:
                 raise ValueError("relation endpoint is absent from this snapshot")
-        causal_ids = []
+        causal_ids = [item.link_id for item in self.causal_links]
         for link in self.causal_links:
-            if not hasattr(link, "cause_entity_id") or not hasattr(link, "effect_entity_id"):
-                raise TypeError("causal_links must contain CausalLink values")
             if link.cause_entity_id not in known or link.effect_entity_id not in known:
                 raise ValueError("causal link endpoint is absent from this snapshot")
-            causal_ids.append(link.link_id)
         if len(causal_ids) != len(set(causal_ids)):
             raise ValueError("causal link IDs must be unique")
         if not isinstance(self.as_of, str):
