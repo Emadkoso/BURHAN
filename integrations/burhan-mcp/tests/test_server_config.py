@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from burhan_mcp.server import _resolve_isolated_paths
