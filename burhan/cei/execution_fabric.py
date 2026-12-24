@@ -186,6 +186,14 @@ def issue_execution_permit(request, review, approval, issued_at):
     fingerprint = execution_request_fingerprint(request)
     if review.request_ref != fingerprint or approval.request_ref != fingerprint:
         raise ValueError("preflight and approval must reference this exact request")
+    recomputed = evaluate_preflight(request, review.checks)
+    if (
+        review.decision != recomputed.decision
+        or review.missing_dimensions != recomputed.missing_dimensions
+        or review.failed_dimensions != recomputed.failed_dimensions
+        or review.unknown_dimensions != recomputed.unknown_dimensions
+    ):
+        raise ValueError("preflight review does not match its underlying checks")
     if review.decision != "READY_FOR_APPROVAL":
         raise ValueError("preflight is not ready")
     if approval.scope_digest != fingerprint:
@@ -227,6 +235,8 @@ class ExecutionEvent:
         _unique_refs("output_refs", self.output_refs, allow_empty=True)
         if self.event_type == "SUCCEEDED" and not self.output_refs:
             raise ValueError("SUCCEEDED requires output references")
+        if not isinstance(self.error_code, str):
+            raise TypeError("error_code must be a string")
         if self.event_type in ("FAILED", "BLOCKED") and not self.error_code.strip():
             raise ValueError("FAILED and BLOCKED events require error_code")
 
@@ -248,6 +258,16 @@ class ExecutionLedger:
                 raise ValueError("event sequence must be contiguous and start at 1")
             if index > 1 and event.request_ref != self.events[0].request_ref:
                 raise ValueError("one ledger may contain only one request")
+            if index == 1 and event.event_type != "STARTED":
+                raise ValueError("first ledger event must be STARTED")
+            if index > 2:
+                raise ValueError("ledger may contain only STARTED and one terminal event")
+            if index == 2 and event.event_type == "STARTED":
+                raise ValueError("second ledger event must be terminal")
+            if index == 2 and _utc_timestamp(
+                "event.occurred_at", event.occurred_at
+            ) < _utc_timestamp("previous.occurred_at", self.events[0].occurred_at):
+                raise ValueError("event timestamps must be monotonic")
 
 
 def append_execution_event(ledger, event, permit=None):
@@ -266,7 +286,10 @@ def append_execution_event(ledger, event, permit=None):
             raise ValueError("STARTED requires an execution permit")
         if permit.request_ref != event.request_ref:
             raise ValueError("permit does not authorize this request")
-        if event.occurred_at < permit.issued_at or event.occurred_at >= permit.expires_at:
+        issued = _utc_timestamp("permit.issued_at", permit.issued_at)
+        expires = _utc_timestamp("permit.expires_at", permit.expires_at)
+        occurred = _utc_timestamp("event.occurred_at", event.occurred_at)
+        if occurred < issued or occurred >= expires:
             raise ValueError("STARTED must occur within permit validity window")
     else:
         previous = ledger.events[-1]
@@ -274,7 +297,9 @@ def append_execution_event(ledger, event, permit=None):
             raise ValueError("execution ledger already has a terminal event")
         if event.event_type == "STARTED":
             raise ValueError("execution may start only once")
-        if event.occurred_at < previous.occurred_at:
+        if _utc_timestamp("event.occurred_at", event.occurred_at) < _utc_timestamp(
+            "previous.occurred_at", previous.occurred_at
+        ):
             raise ValueError("event timestamps must be monotonic")
     return ExecutionLedger(ledger.events + (event,))
 
