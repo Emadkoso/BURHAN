@@ -30,12 +30,15 @@ class MemoryService:
         allow_writes: bool = False,
         kae_storage_path: Optional[str] = None,
         trusted_public_keys: Optional[Union[Mapping[str, Union[str, bytes]], TrustedIssuerStore]] = None,
+        trusted_keys_storage_path: Optional[str] = None,
         policy_provider: Optional[PolicyProvider] = None,
         disclosure_recipient: str = "mcp_client",
     ) -> None:
         self.sdk = sdk
         self.allow_writes = bool(allow_writes)
         self.trusted_public_keys = trusted_public_keys or {}
+        self.trusted_keys_storage_path = Path(trusted_keys_storage_path).expanduser() if trusted_keys_storage_path else None
+        self._backup_lock = threading.RLock()
         # Policy is supplied by the host, never by MCP/model request data.
         self.policy_provider = policy_provider
         if not isinstance(disclosure_recipient, str) or not disclosure_recipient.strip():
@@ -58,6 +61,25 @@ class MemoryService:
             raise
         except Exception as exc:
             raise PolicyProviderError("disclosure denied: enforcement failed") from exc
+
+    def backup_snapshot_files(self) -> Dict[str, bytes]:
+        """Capture a write-serialized snapshot for encrypted off-host backup."""
+        with self._backup_lock:
+            memory_path = Path(self.sdk.storage_path).expanduser() if self.sdk.storage_path else None
+            if memory_path is None or self.kae_storage_path is None or self.trusted_keys_storage_path is None:
+                raise RuntimeError("all three recovery paths must be configured")
+            if not memory_path.is_file():
+                raise FileNotFoundError("BURHAN memory snapshot is missing")
+            if self.trusted_keys_storage_path.exists():
+                trusted_keys = self.trusted_keys_storage_path.read_bytes()
+            else:
+                trusted_keys = b"{}"
+            # Serialize the live, integrity-checked KAE state while writes are paused.
+            return {
+                "memory.json": memory_path.read_bytes(),
+                "kae-ledger.json": self.kae.to_json().encode("utf-8"),
+                "trusted-keys.json": trusted_keys,
+            }
 
     def _load_kae(self) -> KnowledgeAccountabilityKernel:
         if self.kae_storage_path is None or not self.kae_storage_path.exists():
@@ -107,17 +129,19 @@ class MemoryService:
 
     def remember(self, entity: str, slot: str, value: Any) -> Dict[str, Any]:
         self._require_writes()
-        return self.sdk.remember(
-            entity, slot, value, source="user_input", confidence=0.9,
-            evidence_level="user_reported", update=False,
-        )
+        with self._backup_lock:
+            return self.sdk.remember(
+                entity, slot, value, source="user_input", confidence=0.9,
+                evidence_level="user_reported", update=False,
+            )
 
     def correct(self, entity: str, slot: str, value: Any) -> Dict[str, Any]:
         self._require_writes()
-        return self.sdk.remember(
-            entity, slot, value, source="user_input", confidence=0.9,
-            evidence_level="user_reported", update=True,
-        )
+        with self._backup_lock:
+            return self.sdk.remember(
+                entity, slot, value, source="user_input", confidence=0.9,
+                evidence_level="user_reported", update=True,
+            )
 
     def recall(self, entity: Optional[str] = None, slot: Optional[str] = None,
                include_history: bool = False) -> Dict[str, Any]:
@@ -177,7 +201,7 @@ class MemoryService:
         verification = verify_signed_manifest(
             manifest, evidence_text, self.trusted_public_keys,
         )
-        with self._kae_lock:
+        with self._backup_lock, self._kae_lock:
             if not verification.valid:
                 # Rejected submissions must not reserve a caller-chosen evidence ID.
                 # Otherwise an untrusted request could poison the ID before the
