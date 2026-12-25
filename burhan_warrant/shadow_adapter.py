@@ -314,11 +314,16 @@ def shadow_observe_burhan_kernel(
     available_tests: Optional[List[Dict[str, Any]]] = None,
     request_id: Optional[str] = None,
     audit_log: Optional[ShadowAuditLog] = None,
+    assessment_snapshot: Optional[Mapping[str, Any]] = None,
 ) -> ShadowWarrantRecord:
-    """Observe assess_claim only; do not mutate or enter BURHAN's decision lifecycle."""
+    """Observe one claim assessment without mutating BURHAN.
+
+    When a caller already assessed the claim in the same decision cycle, pass
+    that exact snapshot to avoid a second read and preserve cycle consistency.
+    """
     resolved_request_id = request_id or f"shadow-kernel-{claim_id}"
     try:
-        assessment = kernel.assess_claim(claim_id)
+        assessment = assessment_snapshot if assessment_snapshot is not None else kernel.assess_claim(claim_id)
         if not isinstance(assessment, Mapping):
             raise TypeError(f"Expected Mapping from assess_claim, got {type(assessment).__name__}")
         raw_state = str(assessment.get("state", "UNKNOWN"))
