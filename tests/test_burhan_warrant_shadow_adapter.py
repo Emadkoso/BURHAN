@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from burhan_warrant import (  # noqa: E402
     ADAPTER_MODE,
     ShadowAuditLog,
+    evaluate_warrant,
     map_al_mizan_decision,
     map_burhan_state,
     map_covenant_status,
@@ -348,6 +349,75 @@ class TestBurhanShadowAdapter(unittest.TestCase):
             lines = output.read_text(encoding="utf-8").strip().splitlines()
             self.assertEqual(len(lines), 2)
             self.assertEqual(json.loads(lines[0])["record_sha256"], rec.record_sha256)
+
+
+class TestWarrantUpstreamTruthGate(unittest.TestCase):
+    @staticmethod
+    def _direct_request(upstream_status: str) -> Dict[str, Any]:
+        return {
+            "schema_version": "warrant.v1",
+            "request_id": f"upstream-gate-{upstream_status.lower()}",
+            "upstream_truth_status": upstream_status,
+            "premises": [{
+                "premise_id": "P1",
+                "source_id": "SRC-1",
+                "verified": True,
+                "supports_relation": "predictive",
+                "scope": "human_clinical",
+                "link_status": "explicit",
+            }],
+            "decision": {
+                "target_relation": "predictive",
+                "target_scope": "human_clinical",
+            },
+        }
+
+    def test_contested_and_unknown_upstream_cannot_yield_justified(self) -> None:
+        for upstream_status in ("CONTESTED", "UNKNOWN"):
+            with self.subTest(upstream_status=upstream_status):
+                response = evaluate_warrant(self._direct_request(upstream_status))
+                self.assertEqual(response["verdict"], "CONDITIONALLY_JUSTIFIED")
+                self.assertEqual(response["warrant_location"], "upstream_truth_status_not_ok")
+                self.assertEqual(
+                    response["validity_bounds"]["upstream_truth_status"],
+                    upstream_status,
+                )
+                self.assertTrue(response["validity_bounds"]["conflicts_preserved"])
+                self.assertFalse(response["validity_bounds"]["world_verified_promotion"])
+
+    def test_ok_upstream_retains_justified_result(self) -> None:
+        response = evaluate_warrant(self._direct_request("OK"))
+        self.assertEqual(response["verdict"], "JUSTIFIED")
+        self.assertEqual(response["warrant_location"], "none")
+
+    def test_verified_bridge_does_not_override_unknown_upstream(self) -> None:
+        request = self._direct_request("UNKNOWN")
+        request["premises"][0]["scope"] = "animal_model"
+        request["decision"].update({
+            "target_scope": "human_clinical",
+            "assumptions": [{
+                "assumption_id": "A1",
+                "premise_id": "P1",
+                "bridges_relation": "predictive",
+                "bridges_scope": "human_clinical",
+                "status": "VERIFIED",
+                "source_verified": True,
+                "evidence_ref": "REG-1",
+            }],
+        })
+        request["evidence_registry"] = [{
+            "evidence_id": "REG-1",
+            "premise_id": "P1",
+            "assumption_id": "A1",
+            "verified": True,
+            "source_id": "SRC-BRIDGE",
+            "evidence_span": "validated bridge evidence",
+        }]
+        response = evaluate_warrant(request)
+        self.assertEqual(response["verdict"], "CONDITIONALLY_JUSTIFIED")
+        self.assertEqual(response["warrant_location"], "upstream_truth_status_not_ok")
+        self.assertEqual(response["resolved_evidence_ids"], ["REG-1"])
+        self.assertEqual(response["validity_bounds"]["upstream_truth_status"], "UNKNOWN")
 
 
 if __name__ == "__main__":
