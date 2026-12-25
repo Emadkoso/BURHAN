@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Prevent Warrant Engine v1 from returning unconditional `JUSTIFIED` when upstream truth is `CONTESTED` or `UNKNOWN`; preserve the upstream state and add regression coverage.
 - Add official-schema offline `LongMemEval` adapter (`burhan_core/longmemeval_burhan_core_adapter.py`) over `BurhanKernel` with deterministic bitemporal slot lookup, BM25 retrieval, integrity verification, strict abstention, and a 5-item schema smoke test.
 - Accept optional `service=None` kwarg in `integrations/burhan-mcp/tests/test_http_server.py` monkeypatch lambdas to match `create_server(service=memory_service)` in `burhan_mcp/http_server.py`.
 - Fix cognitive-cycle restoration in `NPCBrain.from_dict()` (rebind `cognitive_cycle` and `evidence_kernel` to the restored `TIIEngine` and persist runtime counters/pending decision IDs) and ignore wall-clock `recorded_at` inside comparison hashes in `SentienceAdapter` and SR2 tests, preserving tamper detection in `burhan/cognitive_cycle.py`.

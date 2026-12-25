@@ -147,6 +147,13 @@ def evaluate_warrant(req: dict) -> dict:
         resolved_eids: List[str],
         missing_test_id: Optional[str],
     ) -> dict:
+        # A structurally valid warrant cannot upgrade a non-OK upstream
+        # truth state into an unconditional JUSTIFIED result. Keep the ABI v1
+        # verdict vocabulary and preserve the original upstream state.
+        if verdict == "JUSTIFIED" and upstream_status != "OK":
+            verdict = "CONDITIONALLY_JUSTIFIED"
+            location = "upstream_truth_status_not_ok"
+
         body = {
             "schema_version": SCHEMA_VERSION,
             "request_id": req["request_id"],
