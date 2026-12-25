@@ -30,7 +30,7 @@ tar \
   --exclude='audit_tests.log' \
   -C "$ROOT" \
   -cf - \
-  docs examples burhan scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
+  docs examples burhan burhan_warrant scripts CHANGELOG.md LICENSE NOTICE Makefile README.md pyproject.toml requirements.txt release/manifest.json |
   tar -C "$OUT" -xf -
 
 test ! -e "$OUT/archive"
