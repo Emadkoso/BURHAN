@@ -168,6 +168,7 @@ jobs:
           "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -m pip install --upgrade pip
           "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -m pip install --no-deps dist/*.whl
           "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -c "from burhan import Brain; print('wheel import OK:', type(Brain()).__name__)"
+          "$RUNNER_TEMP/burhan-wheel-venv/bin/python" -c "from burhan_warrant import WarrantShadowRuntime; print('Warrant runtime import OK:', WarrantShadowRuntime.__name__)"
       - name: Upload verified distributions and checksums
         uses: actions/upload-artifact@v4
         with:
@@ -208,6 +209,7 @@ jobs:
           VERSION="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' pyproject.toml)"
           "$RUNNER_TEMP/burhan-archive-venv/bin/python" -m pip install --no-deps "$PWD/dist/burhan-$VERSION"
           "$RUNNER_TEMP/burhan-archive-venv/bin/python" -c "from burhan import Brain; b=Brain(); print('archive import OK:', type(b).__name__)"
+          "$RUNNER_TEMP/burhan-archive-venv/bin/python" -c "from burhan_warrant import WarrantShadowRuntime; print('Warrant archive import OK:', WarrantShadowRuntime.__name__)"
 
   research-validation:
     name: Embodied and Agent Brain research validation
