@@ -1,4 +1,9 @@
 ## [Unreleased]
+- Add an opt-in read-only Warrant runtime facade that observes the claim assessment immediately before the wrapped kernel's `begin_decision()`, then forwards the decision exactly once; isolate monitor failures and preserve advisory-only behavior.
+- Allow reuse of the exact same-cycle assessment snapshot to avoid duplicate kernel reads; require host-supplied evidence snapshots and explicit relation/scope/link sidecars.
+- Package `burhan_warrant` in the Python wheel and source release archive, and add dedicated runtime-hook regression tests to the Python CI matrix.
+- Document the integration boundary: existing callers are not automatically monitored until they opt into `WarrantShadowRuntime`.
+
 - Prevent Warrant Engine v1 from returning unconditional `JUSTIFIED` when upstream truth is `CONTESTED` or `UNKNOWN`; preserve the upstream state and add regression coverage.
 - Add official-schema offline `LongMemEval` adapter (`burhan_core/longmemeval_burhan_core_adapter.py`) over `BurhanKernel` with deterministic bitemporal slot lookup, BM25 retrieval, integrity verification, strict abstention, and a 5-item schema smoke test.
 - Accept optional `service=None` kwarg in `integrations/burhan-mcp/tests/test_http_server.py` monkeypatch lambdas to match `create_server(service=memory_service)` in `burhan_mcp/http_server.py`.
