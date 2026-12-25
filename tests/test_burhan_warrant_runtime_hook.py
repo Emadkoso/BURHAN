@@ -108,6 +108,28 @@ def test_supplied_cycle_snapshot_avoids_a_second_assessment() -> None:
     assert runtime.last_shadow_record.warrant_verdict == "CONDITIONALLY_JUSTIFIED"
 
 
+def test_mismatched_assessment_snapshot_fails_closed_without_blocking() -> None:
+    kernel = _RecordingKernel()
+    audit = ShadowAuditLog()
+    runtime = WarrantShadowRuntime(kernel, audit_log=audit)
+
+    context = _context(assessment_snapshot={
+        "claim_id": "A-DIFFERENT-CLAIM",
+        "state": "VERIFIED",
+        "independent_support_issuers": 1,
+        "independent_contradict_issuers": 0,
+        "has_verified_support": True,
+        "has_verified_contradict": False,
+    })
+    decision_id = runtime.begin_decision({"step": 22}, warrant_context=context)
+
+    assert decision_id == "decision-1"
+    assert kernel.calls == ["begin_decision:host"]
+    assert len(audit.records) == 1
+    assert audit.records[0].upstream_raw_status == "ERROR"
+    assert audit.records[0].divergence_kind == "SCHEMA_ERROR_CAPTURED"
+
+
 def test_assessment_failure_is_recorded_and_does_not_block_decision() -> None:
     kernel = _RecordingKernel(assessment_error=True)
     audit = ShadowAuditLog()
