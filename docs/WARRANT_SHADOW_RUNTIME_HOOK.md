@@ -13,10 +13,11 @@ decision it wants observed.
 ## Minimal use
 
 ```python
-from burhan_core.burhan_core import BurhanKernel
 from burhan_warrant import WarrantShadowRuntime
 
-kernel = BurhanKernel()
+# Use the host's existing kernel object. It must expose begin_decision()
+# and, when no assessment_snapshot is supplied, assess_claim().
+kernel = existing_kernel
 runtime = WarrantShadowRuntime(kernel)
 
 decision_id = runtime.begin_decision(
