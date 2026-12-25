@@ -16,7 +16,7 @@ import json
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Union
 
 from .engine import SCHEMA_VERSION, evaluate_warrant
 
@@ -168,7 +168,7 @@ class ShadowAuditLog:
             "all_conflicts_preserved": all(record.conflicts_preserved for record in self._records),
         }
 
-    def export_jsonl(self, path: str | Path) -> Path:
+    def export_jsonl(self, path: Union[str, Path]) -> Path:
         out_path = Path(path)
         out_path.parent.mkdir(parents=True, exist_ok=True)
         with out_path.open("w", encoding="utf-8") as handle:
