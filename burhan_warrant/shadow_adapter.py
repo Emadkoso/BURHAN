@@ -323,7 +323,14 @@ def shadow_observe_burhan_kernel(
     """
     resolved_request_id = request_id or f"shadow-kernel-{claim_id}"
     try:
-        assessment = assessment_snapshot if assessment_snapshot is not None else kernel.assess_claim(claim_id)
+        if assessment_snapshot is not None:
+            if not isinstance(assessment_snapshot, Mapping):
+                raise TypeError("assessment_snapshot must be a mapping")
+            if assessment_snapshot.get("claim_id") != claim_id:
+                raise ValueError("assessment_snapshot claim_id does not match claim_id")
+            assessment = assessment_snapshot
+        else:
+            assessment = kernel.assess_claim(claim_id)
         if not isinstance(assessment, Mapping):
             raise TypeError(f"Expected Mapping from assess_claim, got {type(assessment).__name__}")
         raw_state = str(assessment.get("state", "UNKNOWN"))
