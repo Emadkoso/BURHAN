@@ -77,6 +77,10 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m unittest discover -s tests -p 'test_burhan_warrant_shadow_adapter.py' -v
+      - name: Run BURHAN Warrant Shadow Runtime Hook tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m unittest discover -s tests -p 'test_burhan_warrant_runtime_hook.py' -v
       - name: Profile incremental KAE append and replay scaling
         run: python benchmarks/kae_incremental_index_v1.py --output kae-incremental-index-results.json
       - name: Upload incremental KAE scaling report
