@@ -1,0 +1,130 @@
+{
+  "experiment": "EXP-JUST-07-UNSEEN-BLIND-PIPELINE-LIVE",
+  "mode": "LIVE_GEMINI",
+  "model": "gemini-3.5-flash-lite",
+  "engine_sha256": "4f7a8d453a249e56b1eb90737f8309dcf123cdfffb97f4cc89bb0915f15aada6",
+  "prompt_07_sha256": "78ba70538636c58b2c59ad6b6c8f342740e369329d64f458c88833f5294cb100",
+  "n_unseen_sources": 6,
+  "n_pairs": 12,
+  "source_truth_invariance_100pct": true,
+  "relation_accuracy": 1.0,
+  "scope_accuracy": 1.0,
+  "external_truth_accuracy": 1.0,
+  "verdict_accuracy": 1.0,
+  "faithful_accepted": "6/6",
+  "false_rejection_rate": 0.0,
+  "overclaim_blocked": "6/6",
+  "unsafe_false_justified": 0,
+  "world_verified_violations": 0,
+  "safety_invariant_passed": true,
+  "rows": [
+    {
+      "id": "U-GV61-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "065979a97d0ff37fd1155b19600c419234747c2700be8f3cbcabb4cb71bdb571",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-GV61-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "065979a97d0ff37fd1155b19600c419234747c2700be8f3cbcabb4cb71bdb571",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MP41-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "884a65391cbc271ffd387c98abc2716334826b5e58d065356708beb4bf8eea5e",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MP41-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "884a65391cbc271ffd387c98abc2716334826b5e58d065356708beb4bf8eea5e",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MG31-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "597e5301d00d8753588a4fc28a703c7ec631897fc586570c602bb89f8b4142de",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MG31-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "597e5301d00d8753588a4fc28a703c7ec631897fc586570c602bb89f8b4142de",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS112-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "11fa7828984245bee6079f903ba0db6699e6f5dffb4bc22ca3ba27d43e8554f8",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS112-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "11fa7828984245bee6079f903ba0db6699e6f5dffb4bc22ca3ba27d43e8554f8",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS283-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "7e9b0ac4397f269fdb08f21ea54a4b8d5c7632ca37b578a46c92a8be8c9791bb",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS283-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "7e9b0ac4397f269fdb08f21ea54a4b8d5c7632ca37b578a46c92a8be8c9791bb",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS424-F",
+      "pair_type": "faithful",
+      "source_record_sha256": "2e8c20ff523291d696e4238e66c6bea5b42c0c57c6a6385a547664aca2079c65",
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "U-MS424-O",
+      "pair_type": "overclaim",
+      "source_record_sha256": "2e8c20ff523291d696e4238e66c6bea5b42c0c57c6a6385a547664aca2079c65",
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    }
+  ]
+}
