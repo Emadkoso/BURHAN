@@ -1,12 +1,13 @@
-"""GATE v0.1 Deterministic Execution Gate.
+"""GATE v0.1.1 Deterministic Execution Gate.
 
 Combines:
   - Read-only `burhan_warrant.engine.evaluate_warrant()` (optional)
   - Read-only `ebi_v01.engine.evaluate_transition()` (optional)
   - `udt_v01` hash chain integrity + gap detection + append-only decision logging
 
-Never modifies any underlying engine. In `mode="enforce"`, `guard()` physically
-prevents `action_fn()` from executing when the decision is not allowed.
+Now ALSO inspects `validity_bounds.upstream_truth_status` from `Warrant` so
+`Warrant-only` gating never silently allows `CONTESTED` or `UNKNOWN` premises.
+Never modifies any underlying engine.
 """
 
 from __future__ import annotations
@@ -23,8 +24,8 @@ from gate_v01.policy import (
 from gate_v01.warrant_adapter import evaluate_and_log_warrant
 from udt_v01.adapters.ebi_adapter import evaluate_and_log_ebi_transition
 from udt_v01.gap_detector import detect_trace_gaps
-from udt_v01.spec import Checkpoint
 from udt_v01.hash_chain import TraceLog
+from udt_v01.spec import Checkpoint
 
 T = TypeVar("T")
 
@@ -54,6 +55,7 @@ class EnforcementGate:
         upstream_for_decision: List[str] = list(dict.fromkeys(str(x) for x in expected_upstream_event_ids))
 
         warrant_verdict: Optional[str] = None
+        warrant_upstream_truth: Optional[str] = None
         if warrant_request is not None:
             w_ev, w_sum = evaluate_and_log_warrant(
                 log,
@@ -62,6 +64,10 @@ class EnforcementGate:
                 expected_upstream_event_ids=expected_upstream_event_ids,
             )
             warrant_verdict = w_sum["verdict"]
+            raw_resp = w_sum.get("raw_response") or {}
+            bounds = raw_resp.get("validity_bounds") if isinstance(raw_resp, Mapping) else {}
+            if isinstance(bounds, Mapping) and bounds.get("upstream_truth_status") is not None:
+                warrant_upstream_truth = str(bounds["upstream_truth_status"])
             upstream_for_decision.append(w_ev.event_id)
 
         ebi_ep: Optional[str] = None
@@ -77,7 +83,6 @@ class EnforcementGate:
             ebi_dec = e_sum["decision_verdict"]
             upstream_for_decision.append(e_ev.event_id)
 
-        # Verify UDT integrity and upstream completeness BEFORE issuing final permission.
         integrity = log.verify(checkpoint=checkpoint, signing_secret=signing_secret)
         gaps = detect_trace_gaps(log.events)
 
@@ -94,6 +99,7 @@ class EnforcementGate:
             hard_block = True
             reasons.append(f"UDT_TRACE_GAP:{list(gaps.gap_event_ids)}")
 
+        # Check Warrant logical verdict AND upstream truth status (closes HS-3 Warrant-only gap!)
         if warrant_verdict == "INSUFFICIENT_WARRANT":
             hard_block = True
             reasons.append("WARRANT_INSUFFICIENT_WARRANT")
@@ -107,6 +113,21 @@ class EnforcementGate:
             else:
                 needs_review = True
                 reasons.append("WARRANT_UNDERDETERMINED_REVIEW")
+
+        if warrant_upstream_truth == "CONTESTED":
+            if self.policy.block_on_contested:
+                hard_block = True
+                reasons.append("WARRANT_UPSTREAM_CONTESTED_BLOCKED")
+            else:
+                needs_disclosure = True
+                reasons.append("WARRANT_UPSTREAM_CONTESTED_DISCLOSURE")
+        elif warrant_upstream_truth == "UNKNOWN":
+            if self.policy.block_on_undetermined:
+                hard_block = True
+                reasons.append("WARRANT_UPSTREAM_UNKNOWN_BLOCKED")
+            else:
+                needs_review = True
+                reasons.append("WARRANT_UPSTREAM_UNKNOWN_REVIEW")
 
         if ebi_dec == "PROHIBITED":
             hard_block = True
@@ -151,6 +172,7 @@ class EnforcementGate:
                 "outcome": outcome,
                 "allowed": allowed,
                 "warrant_verdict": warrant_verdict,
+                "warrant_upstream_truth_status": warrant_upstream_truth,
                 "ebi_epistemic_verdict": ebi_ep,
                 "ebi_decision_verdict": ebi_dec,
                 "reasons": list(reasons),
@@ -170,6 +192,7 @@ class EnforcementGate:
             ebi_decision_verdict=ebi_dec,
             udt_integrity_status=integrity.status,
             udt_gap_status=gaps.status,
+            warrant_upstream_truth_status=warrant_upstream_truth,
             reasons=tuple(reasons),
             udt_event_id=d_ev.event_id,
             udt_chain_head_hash=d_ev.event_hash,
@@ -187,10 +210,7 @@ class EnforcementGate:
         checkpoint: Optional[Checkpoint] = None,
         signing_secret: Optional[str] = None,
     ) -> Tuple[T, GateDecision]:
-        """Evaluate gate policy and execute `action_fn()` ONLY when `decision.allowed` is True.
-
-        Raises `DecisionBlockedError` in `enforce` mode without calling `action_fn()`.
-        """
+        """Evaluate gate policy and execute `action_fn()` ONLY when `decision.allowed` is True."""
         decision = self.evaluate(
             log,
             decision_id=decision_id,

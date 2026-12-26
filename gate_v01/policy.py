@@ -1,11 +1,11 @@
-"""GATE v0.1 Policy, Decision Records, and Blocking Exception."""
+"""GATE v0.1.1 Policy, Decision Records, and Blocking Exception."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import FrozenSet, Optional, Tuple
 
-GATE_VERSION = "gate.v0.1"
+GATE_VERSION = "gate.v0.1.1"
 
 GATE_MODES: FrozenSet[str] = frozenset({
     "shadow",
@@ -26,6 +26,7 @@ class GatePolicy:
 
     mode: str = "enforce"  # "shadow" | "enforce"
     block_on_undetermined: bool = False  # True for high-risk irreversible actions
+    block_on_contested: bool = False  # True hard-blocks Warrant upstream CONTESTED even without EBI
     allow_disclosure_in_enforce: bool = False  # True allows REQUIRE_DISCLOSURE to run
 
     def __post_init__(self) -> None:
@@ -47,6 +48,7 @@ class GateDecision:
     ebi_decision_verdict: Optional[str]
     udt_integrity_status: str
     udt_gap_status: str
+    warrant_upstream_truth_status: Optional[str] = None
     reasons: Tuple[str, ...] = field(default_factory=tuple)
     udt_event_id: Optional[str] = None
     udt_chain_head_hash: Optional[str] = None

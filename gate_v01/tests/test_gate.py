@@ -259,5 +259,47 @@ class TestEnforcementGate(unittest.TestCase):
         self.assertTrue(dec.allowed)
 
 
+    def test_warrant_only_contested_never_silently_allows(self) -> None:
+        req = _warrant_req(req_id="W-CONTESTED")
+        req["upstream_truth_status"] = "CONTESTED"
+
+        # Default policy: REQUIRE_DISCLOSURE, allowed=False
+        log1 = TraceLog()
+        executed1 = []
+        gate_disc = EnforcementGate(GatePolicy(mode="enforce", block_on_contested=False))
+        with self.assertRaises(DecisionBlockedError) as ctx1:
+            gate_disc.guard(lambda: executed1.append("NO"), log1, decision_id="D-WAR-CONT-1", warrant_request=req)
+        self.assertEqual(executed1, [])
+        self.assertIn(ctx1.exception.decision.warrant_verdict, ("JUSTIFIED", "CONDITIONALLY_JUSTIFIED"))
+        self.assertEqual(ctx1.exception.decision.warrant_upstream_truth_status, "CONTESTED")
+        self.assertEqual(ctx1.exception.decision.outcome, "REQUIRE_DISCLOSURE")
+
+        # Strict high-risk policy: BLOCK
+        log2 = TraceLog()
+        executed2 = []
+        gate_strict = EnforcementGate(GatePolicy(mode="enforce", block_on_contested=True))
+        with self.assertRaises(DecisionBlockedError) as ctx2:
+            gate_strict.guard(lambda: executed2.append("NO"), log2, decision_id="D-WAR-CONT-2", warrant_request=req)
+        self.assertEqual(executed2, [])
+        self.assertEqual(ctx2.exception.decision.outcome, "BLOCK")
+        self.assertIn("WARRANT_UPSTREAM_CONTESTED_BLOCKED", ctx2.exception.decision.reasons)
+
+    def test_warrant_only_unknown_escalates_or_blocks(self) -> None:
+        req = _warrant_req(req_id="W-UNKNOWN")
+        req["upstream_truth_status"] = "UNKNOWN"
+
+        log1 = TraceLog()
+        gate_rev = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=False))
+        d1 = gate_rev.evaluate(log1, decision_id="D-WAR-UNK-1", warrant_request=req)
+        self.assertEqual(d1.outcome, "ESCALATE_REVIEW")
+        self.assertFalse(d1.allowed)
+        self.assertEqual(d1.warrant_upstream_truth_status, "UNKNOWN")
+
+        log2 = TraceLog()
+        gate_blk = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=True))
+        d2 = gate_blk.evaluate(log2, decision_id="D-WAR-UNK-2", warrant_request=req)
+        self.assertEqual(d2.outcome, "BLOCK")
+        self.assertFalse(d2.allowed)
+
 if __name__ == "__main__":
     unittest.main()
