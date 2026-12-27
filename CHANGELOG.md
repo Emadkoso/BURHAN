@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add a deterministic one-command signed-evidence → Warrant → EBI → GATE → UDT walkthrough and document the distinction between trace integrity/gap verification and full engine re-execution.
+
 - Add an out-of-band trusted-issuer evidence attestation verifier and make GATE hard-block verified premises lacking a valid, non-revoked signed registry record, including in shadow mode. Add adversarial acceptance coverage and CI execution.
 - Add end-to-end acceptance coverage for UDT trace-chain integrity and replay limits, explicit parser abstention without decision promotion, and frame-local entity identity without host-approved linking.
 - Extend UnifiedCognitiveKernel to invoke the validated semantic-frame boundary, persist frame-local entity mentions in the shared TII-backed EntityIdentityLedger, expose trusted-source-only temporal fact writes through FactLifecycleManager, and optionally attach Agent Brain to the same TII state while tracing its output as untrusted; add deterministic tests for these boundaries.
