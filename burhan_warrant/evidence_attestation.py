@@ -47,6 +47,11 @@ def attestation_payload(record: Mapping[str, Any]) -> Dict[str, Any]:
         "polarity": record.get("polarity"),
         "source_authenticated": record.get("source_authenticated"),
         "content_verified": record.get("content_verified"),
+        # Optional request-binding and temporal fields are signed when present.
+        "context_binding": record.get("context_binding"),
+        "issued_at": record.get("issued_at"),
+        "expires_at": record.get("expires_at"),
+        "supersedes_evidence_id": record.get("supersedes_evidence_id"),
     }
 
 
@@ -156,6 +161,39 @@ class HMACEvidenceRegistryVerifier:
             if not hmac.compare_digest(signature, expected):
                 reasons.append("SIGNATURE_INVALID:" + evidence_id)
                 continue
+
+            # A valid signature authenticates the issuer's statement; it does
+            # not authorize reuse for a different transaction or decision.
+            decision = request.get("decision", {})
+            if isinstance(decision, Mapping):
+                requested_binding = decision.get("context_binding")
+                if requested_binding is not None:
+                    record_binding = record.get("context_binding")
+                    if not isinstance(requested_binding, Mapping) or not isinstance(record_binding, Mapping):
+                        reasons.append("EVIDENCE_CONTEXT_BINDING_MISSING:" + evidence_id)
+                        continue
+                    if dict(record_binding) != dict(requested_binding):
+                        reasons.append("EVIDENCE_CONTEXT_BINDING_MISMATCH:" + evidence_id)
+                        continue
+
+                as_of = decision.get("as_of")
+                expires_at = record.get("expires_at")
+                if as_of is not None:
+                    if not isinstance(as_of, str) or not isinstance(expires_at, str):
+                        reasons.append("EVIDENCE_EXPIRY_MISSING_OR_INVALID:" + evidence_id)
+                        continue
+                    try:
+                        from datetime import datetime
+                        as_of_dt = datetime.fromisoformat(as_of.replace("Z", "+00:00"))
+                        expiry_dt = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+                        if as_of_dt.tzinfo is None or expiry_dt.tzinfo is None:
+                            raise ValueError("timestamps must include timezone")
+                    except (TypeError, ValueError, OverflowError):
+                        reasons.append("EVIDENCE_TEMPORAL_METADATA_INVALID:" + evidence_id)
+                        continue
+                    if expiry_dt <= as_of_dt:
+                        reasons.append("EVIDENCE_EXPIRED:" + evidence_id)
+                        continue
 
             if self._kae_kernel is not None:
                 kae_evidence = self._kae_kernel.evidence.get(evidence_id)
