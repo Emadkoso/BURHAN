@@ -313,7 +313,7 @@ def test_agent_brain_uses_shared_tii_and_response_remains_untrusted():
     assert kernel.audit()["agent_brain_attached"] is True
     assert kernel.audit()["udt_event_count"] == 1
     event = kernel.trace.events[-1]
-    assert event.stage == "AGENT_RESPONSE"
+    assert event.stage == "INFERENCE"
     assert event.verdict == "UNKNOWN"
     assert event.payload["model_output_trusted"] is False
 
