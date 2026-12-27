@@ -244,6 +244,14 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> dict:
     }
 
 
+def report_sha256(report: dict) -> str:
+    """Return the canonical SHA-256 digest, excluding its own digest field."""
+    payload = {key: value for key, value in report.items() if key != "report_sha256"}
+    canonical = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
 def render_transcript(report: dict) -> str:
     """Render the exact Gemini exchange and the full per-layer kernel outcomes."""
     probe = report["scenarios"]["04_cross_language_conflict"]["gemini_extraction"]
@@ -478,10 +486,7 @@ def run_suite(model: str, timeout: float) -> dict:
         "overall": "PASS" if all(checks.values()) and all_replays else "FAIL",
         "scenarios": scenarios,
     }
-    canonical = json.dumps(
-        report, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-    report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
+    report["report_sha256"] = report_sha256(report)
     return report
 
 
