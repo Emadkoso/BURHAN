@@ -48,7 +48,7 @@ def ingest_verified_evidence_lineage(
             + ",".join(getattr(report, "reasons", ()) or ())
         )
 
-    verified_ids_raw = getattr(report, "verified_ids", None)
+    verified_ids_raw = getattr(report, "verified_evidence_ids", None)
     if not isinstance(verified_ids_raw, (tuple, list, set, frozenset)):
         raise ValueError("verification report has no usable verified_ids")
     verified_ids = set()
