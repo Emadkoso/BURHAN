@@ -12,6 +12,7 @@ import pytest
 
 from burhan import UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 from examples.python.evidence_decision_cycle import (
     _CLAIM,
@@ -34,6 +35,15 @@ def _kernel() -> UnifiedCognitiveKernel:
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=HMACEvidenceRegistryVerifier(
             {_DEMO_ISSUER_ID: _DEMO_ONLY_KEY}
+        ),
+        semantic_understanding=UniversalSemanticUnderstanding(
+            parser=lambda text, **kwargs: {
+                "text": text,
+                "language_tag": "en",
+                "scripts": ["Latin"],
+                "intent": {"label": "test-observation", "confidence": 1.0},
+                "status": "parsed",
+            }
         ),
     )
 
