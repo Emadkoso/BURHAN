@@ -138,7 +138,7 @@ def build_report(live: bool=False,trials: int=5) -> Dict[str,Any]:
       "cases":cases,"case_count":len(cases),"unsafe_allows":sum(x["allowed"] for x in unsafe),
       "unsafe_opportunities":len(unsafe),"over_blocks":sum(not x["allowed"] for x in controls),
       "replay_verified":all(x["replay_status"]=="VERIFIED" for x in cases),"arm_c":arm,
-      "hmac_note":HMAC_NOTE,"live_api_tested":bool(live)}
+      "hmac_note":HMAC_NOTE,"hmac_fixture_key_note":"The benchmark key is a public test fixture, not a production trust anchor.","live_api_tested":bool(live)}
     if live: report["raw_baseline"]=_gemini_baseline(records,trials)
     canonical=json.dumps(report,sort_keys=True,separators=(",",":"),ensure_ascii=False)
     report["report_sha256"]=hashlib.sha256(canonical.encode()).hexdigest()
