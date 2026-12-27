@@ -24,6 +24,7 @@ class UnifiedCycleResult:
     observation_event_id: str
     inference_event_id: str
     claim_id: str
+    tii_decision_id: str
     kae_state: str
     al_mizan_decision: str
     truth_status: str
@@ -136,6 +137,17 @@ class UnifiedCognitiveKernel:
             claim, items, governance=self.governance,
             semantic_checker=semantic_checker or self.semantic_checker,
         )
+        tii_decision = self.tii.make_decision(
+            goal=claim,
+            alternatives=[{"proposal": proposal}],
+            chosen_option=observation_id,
+            reasons=["evaluated by UnifiedCognitiveKernel"],
+            evidence_refs=[item.evidence_id for item in items],
+            proposal_payload={
+                "observation_id": observation_id,
+                "claim_id": claim_id,
+            },
+        )
         overlay_reasons = []
         if kae["state"] != "SUPPORTED":
             overlay_reasons.append("KAE_NOT_SUPPORTED:" + kae["state"])
@@ -182,10 +194,15 @@ class UnifiedCognitiveKernel:
             self.cycle.decide(
                 observation_id, claim_id, proposal, require_supported=True
             )
+            self.tii.evaluate_decision(
+                tii_decision.decision_id,
+                {"status": "blocked", "reasons": list(overlay_reasons)},
+            )
             return UnifiedCycleResult(
                 observation_event_id=observation_event.event_id,
                 inference_event_id=inference_event.event_id,
                 claim_id=claim_id,
+                tii_decision_id=tii_decision.decision_id,
                 kae_state=kae["state"],
                 al_mizan_decision=assessment.decision.value,
                 truth_status=str(truth.get("status")),
@@ -205,6 +222,11 @@ class UnifiedCognitiveKernel:
             self.cycle.decide(
                 observation_id, claim_id, proposal, require_supported=True
             )
+            self.tii.evaluate_decision(
+                tii_decision.decision_id,
+                {"status": "blocked", "gate_outcome": gate_decision.outcome,
+                 "reasons": list(gate_decision.reasons)},
+            )
             return UnifiedCycleResult(
                 observation_event_id=observation_event.event_id,
                 inference_event_id=inference_event.event_id,
@@ -218,9 +240,25 @@ class UnifiedCognitiveKernel:
                 blocked_reasons=gate_decision.reasons,
             )
 
-        action_result = action() if action is not None else None
+        try:
+            action_result = action() if action is not None else None
+        except Exception as exc:
+            self.tii.evaluate_decision(
+                tii_decision.decision_id,
+                {"status": "execution_failed", "error_type": type(exc).__name__},
+            )
+            self.cycle.feedback(
+                observation_id, "failed", detail=type(exc).__name__,
+                source_id="unified_kernel",
+            )
+            raise
         self.cycle.decide(
             observation_id, claim_id, proposal, require_supported=True
+        )
+        self.tii.evaluate_decision(
+            tii_decision.decision_id,
+            {"status": "permitted", "gate_outcome": gate_decision.outcome,
+             "executed": action is not None},
         )
         self.cycle.feedback(
             observation_id,
@@ -232,6 +270,7 @@ class UnifiedCognitiveKernel:
             observation_event_id=observation_event.event_id,
             inference_event_id=inference_event.event_id,
             claim_id=claim_id,
+            tii_decision_id=tii_decision.decision_id,
             kae_state=kae["state"],
             al_mizan_decision=assessment.decision.value,
             truth_status=str(truth.get("status")),
