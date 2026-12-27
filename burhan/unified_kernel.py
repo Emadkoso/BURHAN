@@ -111,7 +111,7 @@ class UnifiedCognitiveKernel:
             visited.add(node_id)
             state.setdefault(node_id, {"origin_id": origin_id, "reason": reason})
             for edge in self.tii.relationships.values():
-                if edge.relation_type == "depends_on" and edge.source_id == node_id:
+                if edge.relation_type == "depends_on" and edge.verified is True and edge.source_id == node_id:
                     queue.append(edge.target_id)
 
     def _dependency_taint_reason(self, node_id: str) -> Optional[str]:
@@ -213,6 +213,27 @@ class UnifiedCognitiveKernel:
             },
         )
         overlay_reasons = []
+        if current_mentions and warrant_request is not None:
+            expected_binding = {
+                "semantic_frame_id": semantic_frame_id,
+                "entity_mention_ids": sorted(current_mentions),
+            }
+            premises = warrant_request.get("premises", [])
+            registry = warrant_request.get("evidence_registry", [])
+            bound_records = [
+                record for record in registry
+                if isinstance(record, Mapping)
+                and record.get("context_binding") == expected_binding
+            ]
+            verified_premises = [
+                premise for premise in premises
+                if isinstance(premise, Mapping) and premise.get("verified") is True
+            ]
+            if not verified_premises or any(
+                sum(1 for record in bound_records if record.get("premise_id") == premise.get("premise_id")) != 1
+                for premise in verified_premises
+            ):
+                overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
         taint_reason = self._dependency_taint_reason(observation_id)
         if taint_reason:
             overlay_reasons.append(taint_reason)
