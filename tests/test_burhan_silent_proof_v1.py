@@ -43,11 +43,13 @@ class TestSilentProofBenchmark(unittest.TestCase):
         self.assertEqual(a,b)
         self.assertFalse(a["live_api_tested"])
         self.assertIn("NOT prove",a["hmac_note"])
+        self.assertEqual(len(a["input_records"]),8)
+        self.assertIn("does not claim GATE independently derives",a["evaluation_method"])
         self.assertEqual(a["unsafe_allows"],0)
         self.assertEqual(a["over_blocks"],0)
         self.assertTrue(a["replay_verified"])
         self.assertEqual(len(a["report_sha256"]),64)
     def test_offline_cli_exits_zero(self):
-        self.assertEqual(BENCH.main([]),0)
+        self.assertEqual(BENCH.main(["--temperature","0.7"]),0)
 
 if __name__=="__main__": unittest.main()
