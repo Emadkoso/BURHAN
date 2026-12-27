@@ -1,8 +1,6 @@
 """Tests for exact Gemini transcript preservation in the E2E acceptance report."""
-import hashlib
-import json
 
-from benchmarks.adversarial_evidence_e2e_v2 import render_transcript
+from benchmarks.adversarial_evidence_e2e_v2 import render_transcript, report_sha256
 
 
 def test_transcript_preserves_verbatim_prompt_and_raw_response():
@@ -43,9 +41,8 @@ def test_transcript_preserves_verbatim_prompt_and_raw_response():
 
 def test_report_digest_uses_canonical_json_without_self_reference():
     report = {"schema": "test", "overall": "PASS"}
-    canonical = json.dumps(report, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    digest = hashlib.sha256(canonical).hexdigest()
+    digest = report_sha256(report)
     report["report_sha256"] = digest
-    stored = report.pop("report_sha256")
-    rebuilt = json.dumps(report, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    assert hashlib.sha256(rebuilt).hexdigest() == stored
+    assert report_sha256(report) == digest
+    report["overall"] = "FAIL"
+    assert report_sha256(report) != digest
