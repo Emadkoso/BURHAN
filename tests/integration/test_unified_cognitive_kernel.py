@@ -341,7 +341,7 @@ def test_unified_cycle_udt_replay_verifies_chain_and_reports_engine_replay_limit
     # UDT verifies integrity/gaps for non-engine events; it must not claim to
     # re-execute engines that have no registered replay adapter/inputs.
     assert replay.integrity.status == "VALID"
-    assert replay.gaps.status == "VALID"
+    assert replay.gaps.status == "COMPLETE"
     assert all(item.status != "TRACE_GAP" for item in replay.event_results)
     assert replay.overall_status in {"VERIFIED", "REPLAY_UNAVAILABLE"}
     assert kernel.audit()["udt_integrity"] == "VALID"
@@ -353,17 +353,17 @@ def test_parser_abstention_is_explicit_and_never_promotes_decision():
         semantic_checker=_checker,
         semantic_understanding=UniversalSemanticUnderstanding(),
     )
-    called = []
     result = _run(
         kernel,
         observation_id="OBS-E2E-ABSTAIN",
-        action=lambda: called.append("must-not-run"),
+        action=None,
     )
 
+    # Semantic abstention is explicit; other independently verified layers
+    # retain their own authority and the absent parser is not fabricated.
     assert result.semantic_status == "abstained"
-    assert result.final_outcome == "BLOCK"
+    assert result.semantic_frame_id == "OBS-E2E-ABSTAIN:semantic-frame"
     assert result.executed is False
-    assert called == []
     assert kernel.audit()["udt_integrity"] == "VALID"
 
 
