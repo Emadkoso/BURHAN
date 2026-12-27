@@ -9,6 +9,9 @@ from dataclasses import dataclass
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from burhan.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
+from burhan.entity_identity import EntityIdentityLedger
+from burhan.fact_lifecycle import FactLifecycleManager
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan.cognitive_cycle import CognitiveCycleCoordinator
 from burhan.tii import TIIEngine
 from burhan.verification import verify as verify_claim
@@ -33,6 +36,9 @@ class UnifiedCycleResult:
     executed: bool
     action_result: Any = None
     blocked_reasons: tuple[str, ...] = ()
+    semantic_status: str = "abstained"
+    semantic_frame_id: str = ""
+    semantic_entity_mentions: tuple[str, ...] = ()
 
 
 class UnifiedCognitiveKernel:
@@ -52,6 +58,7 @@ class UnifiedCognitiveKernel:
         governance: Optional[AlMizanGovernance] = None,
         gate_policy: Optional[GatePolicy] = None,
         semantic_checker: Optional[Callable[[str, str], object]] = None,
+        semantic_understanding: Optional[UniversalSemanticUnderstanding] = None,
     ) -> None:
         if not isinstance(domain, str) or not domain.strip():
             raise ValueError("domain must be non-empty")
@@ -68,6 +75,12 @@ class UnifiedCognitiveKernel:
             gate_policy or GatePolicy(mode="enforce", block_on_undetermined=True)
         )
         self.semantic_checker = semantic_checker
+        self.semantic_understanding = semantic_understanding or UniversalSemanticUnderstanding()
+        if not callable(getattr(self.semantic_understanding, "understand", None)):
+            raise TypeError("semantic_understanding must expose understand()")
+        # These ledgers share the same TII state; they are not parallel stores.
+        self.entity_identity = EntityIdentityLedger(self.tii)
+        self.fact_lifecycle = FactLifecycleManager(self.tii)
         self.trace = TraceLog()
 
     def run_cycle(
@@ -118,6 +131,14 @@ class UnifiedCognitiveKernel:
             claim_id=claim_id, source_authenticated=source_authenticated,
             content_verified=content_verified,
         )
+        semantic_frame = self.semantic_understanding.understand(
+            claim,
+            provenance={"source_id": source_id, "observation_id": observation_id},
+        )
+        semantic_frame_id = f"{observation_id}:semantic-frame"
+        identity_record = self.entity_identity.record_frame(
+            semantic_frame.to_dict(), semantic_frame_id, observation_id
+        )
         observation_event = self.trace.append(
             event_id=f"{observation_id}:observation",
             stage="OBSERVATION",
@@ -160,6 +181,20 @@ class UnifiedCognitiveKernel:
                 )
             )
 
+        semantic_event = self.trace.append(
+            event_id=f"{observation_id}:semantic-frame",
+            stage="SEMANTIC_FRAME",
+            payload={
+                "frame_id": semantic_frame_id,
+                "status": semantic_frame.status,
+                "language_tag": semantic_frame.language_tag,
+                "entity_mention_count": len(identity_record["mention_ids"]),
+                "entity_mention_ids": list(identity_record["mention_ids"]),
+                "parser_configured": self.semantic_understanding.parser is not None,
+            },
+            expected_upstream_event_ids=(observation_event.event_id,),
+            verdict="PERMITTED" if semantic_frame.status == "parsed" else "UNKNOWN",
+        )
         inference_event = self.trace.append(
             event_id=f"{observation_id}:inference",
             stage="INFERENCE",
@@ -173,7 +208,7 @@ class UnifiedCognitiveKernel:
                 "overlay_passed": not overlay_reasons,
                 "overlay_reasons": list(overlay_reasons),
             },
-            expected_upstream_event_ids=(observation_event.event_id,),
+            expected_upstream_event_ids=(observation_event.event_id, semantic_event.event_id),
             verdict="PERMITTED" if not overlay_reasons else "RESTRICTED",
         )
 
@@ -210,6 +245,9 @@ class UnifiedCognitiveKernel:
                 final_outcome="BLOCK",
                 executed=False,
                 blocked_reasons=tuple(overlay_reasons),
+                semantic_status=semantic_frame.status,
+                semantic_frame_id=semantic_frame_id,
+                semantic_entity_mentions=tuple(identity_record["mention_ids"]),
             )
 
         gate_decision = self.gate.evaluate(
@@ -239,6 +277,9 @@ class UnifiedCognitiveKernel:
                 final_outcome=gate_decision.outcome,
                 executed=False,
                 blocked_reasons=gate_decision.reasons,
+                semantic_status=semantic_frame.status,
+                semantic_frame_id=semantic_frame_id,
+                semantic_entity_mentions=tuple(identity_record["mention_ids"]),
             )
 
         try:
@@ -279,6 +320,23 @@ class UnifiedCognitiveKernel:
             final_outcome=gate_decision.outcome,
             executed=action is not None,
             action_result=action_result,
+            semantic_status=semantic_frame.status,
+            semantic_frame_id=semantic_frame_id,
+            semantic_entity_mentions=tuple(identity_record["mention_ids"]),
+        )
+
+    def record_host_fact(
+        self, *, entity: str, slot: str, value: Any, turn_id: str,
+        source: str, change_type: str = "assertion",
+    ) -> dict:
+        """Record an explicitly host-supplied fact through TII's temporal ledger.
+
+        The FactLifecycleManager enforces its trusted source allowlist and
+        conflict/correction rules. Model-generated claims must not be passed
+        as host-verified facts.
+        """
+        return self.fact_lifecycle.observe_fact(
+            entity, slot, value, turn_id, source=source, change_type=change_type,
         )
 
     def audit(self) -> dict:
@@ -291,4 +349,7 @@ class UnifiedCognitiveKernel:
             "cycle": self.cycle.audit(),
             "tii_tick": self.tii.current_tick,
             "tii_decision_count": len(self.tii.decisions),
+            "entity_count": len(self.entity_identity.state["entities"]),
+            "entity_mention_count": len(self.entity_identity.state["mentions"]),
+            "temporal_fact_event_count": len(self.tii.fact_ledger),
         }
