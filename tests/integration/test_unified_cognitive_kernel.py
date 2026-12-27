@@ -124,6 +124,18 @@ def _checker(claim, quote):
     return "SUPPORTS"
 
 
+def _parsed_semantic_understanding():
+    return UniversalSemanticUnderstanding(
+        parser=lambda text, **kwargs: {
+            "text": text,
+            "language_tag": "en",
+            "scripts": ["Latin"],
+            "intent": {"label": "test_assertion", "confidence": 1.0},
+            "status": "parsed",
+        }
+    )
+
+
 def _run(kernel, **overrides):
     args = dict(
         observation_id="OBS-UNIFIED-1",
@@ -149,6 +161,7 @@ def test_full_cycle_composes_tii_kae_mizan_truth_ebi_warrant_gate_and_udt():
         semantic_checker=_checker,
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=_test_evidence_verifier(),
+        semantic_understanding=_parsed_semantic_understanding(),
     )
     result = _run(kernel)
 
@@ -206,6 +219,7 @@ def test_ebi_prohibited_transition_blocks_action_even_with_supported_evidence():
     kernel = UnifiedCognitiveKernel(
         instance_id="ebi-prohibited",
         semantic_checker=_checker,
+        semantic_understanding=_parsed_semantic_understanding(),
     )
     transition = _ebi_transition()
     invalid_output = replace(
@@ -234,6 +248,7 @@ def test_warrant_scope_mismatch_blocks_action():
     kernel = UnifiedCognitiveKernel(
         instance_id="warrant-scope-mismatch",
         semantic_checker=_checker,
+        semantic_understanding=_parsed_semantic_understanding(),
     )
     warrant = _warrant_request()
     warrant["decision"]["target_scope"] = "dev_staging"
