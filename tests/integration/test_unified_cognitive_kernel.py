@@ -1,5 +1,5 @@
 from burhan.al_mizan import EvidenceItem
-from burhan.unified_kernel import UnifiedCognitiveKernel
+from burhan import UnifiedCognitiveKernel, UnifiedCycleResult
 from burhan_warrant.engine import SCHEMA_VERSION
 from ebi_v01.spec import (
     AuthorityContext,
@@ -133,6 +133,8 @@ def test_full_cycle_composes_tii_kae_mizan_truth_ebi_warrant_gate_and_udt():
     assert audit["udt_integrity"] == "VALID"
     assert audit["cycle"]["cycle_ledger_valid"] is True
     assert audit["cycle"]["evidence"]["ledger_valid"] is True
+    assert audit["tii_decision_count"] == 1
+    assert isinstance(result, UnifiedCycleResult)
 
 
 def test_unverified_kae_observation_blocks_before_gate_or_action():
