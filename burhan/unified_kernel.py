@@ -55,6 +55,7 @@ class UnifiedCognitiveKernel:
         instance_id: str = "unified-default",
         ticks_per_game_day: int = 24,
         tii: Optional[TIIEngine] = None,
+        agent_brain: Optional[Any] = None,
         governance: Optional[AlMizanGovernance] = None,
         gate_policy: Optional[GatePolicy] = None,
         semantic_checker: Optional[Callable[[str, str], object]] = None,
@@ -64,9 +65,15 @@ class UnifiedCognitiveKernel:
             raise ValueError("domain must be non-empty")
         if not isinstance(instance_id, str) or not instance_id.strip():
             raise ValueError("instance_id must be non-empty")
-        self.tii = tii or TIIEngine(ticks_per_game_day=ticks_per_game_day)
+        if agent_brain is not None and not callable(getattr(agent_brain, "run", None)):
+            raise TypeError("agent_brain must expose run()")
+        brain_memory = getattr(agent_brain, "memory", None) if agent_brain is not None else None
+        if tii is not None and brain_memory is not None and tii is not brain_memory:
+            raise ValueError("agent_brain and tii must share the same memory instance")
+        self.tii = tii or brain_memory or TIIEngine(ticks_per_game_day=ticks_per_game_day)
         if not isinstance(getattr(self.tii, "working_memory", None), dict):
             raise TypeError("tii must expose mutable working_memory")
+        self.agent_brain = agent_brain
         self.cycle = CognitiveCycleCoordinator(
             self.tii, domain=domain, instance_id=instance_id
         )
@@ -325,6 +332,54 @@ class UnifiedCognitiveKernel:
             semantic_entity_mentions=tuple(identity_record["mention_ids"]),
         )
 
+    def run_agent_turn(self, user_input: str, *, turn_id: str) -> dict:
+        """Run an injected Agent Brain on the shared TII store and trace its output.
+
+        The model response remains untrusted output. This method never promotes
+        it to a canonical fact, truth verdict, warrant, or action authorization.
+        The host controls when this method is called and configures the model
+        callable, tools, and approvals on the injected Agent Brain.
+        """
+        if self.agent_brain is None:
+            raise RuntimeError("no Agent Brain was injected")
+        if not isinstance(user_input, str) or not user_input.strip():
+            raise ValueError("user_input must be non-empty text")
+        if not isinstance(turn_id, str) or not turn_id.strip():
+            raise ValueError("turn_id must be non-empty text")
+        result = self.agent_brain.run(user_input)
+        if not isinstance(result, Mapping):
+            raise TypeError("Agent Brain run() must return a mapping")
+        response = result.get("response")
+        response_text = response if isinstance(response, str) else str(response)
+        response_digest = __import__("hashlib").sha256(
+            response_text.encode("utf-8")
+        ).hexdigest()
+        self.tii.observe(
+            entity_id="agent_turn:" + turn_id,
+            properties={
+                "turn_id": turn_id,
+                "response_sha256": response_digest,
+                "response_chars": len(response_text),
+                "tool_event_count": len(result.get("tool_events", []))
+                if isinstance(result.get("tool_events", []), list) else None,
+            },
+            source="agent_brain_untrusted_output",
+            evidence_level="model_output",
+            confidence=0.0,
+        )
+        event = self.trace.append(
+            event_id=turn_id + ":agent-response",
+            stage="AGENT_RESPONSE",
+            payload={
+                "turn_id": turn_id,
+                "response_sha256": response_digest,
+                "response_chars": len(response_text),
+                "model_output_trusted": False,
+            },
+            verdict="UNKNOWN",
+        )
+        return {"agent_result": dict(result), "trace_event_id": event.event_id}
+
     def record_host_fact(
         self, *, entity: str, slot: str, value: Any, turn_id: str,
         source: str, change_type: str = "assertion",
@@ -352,4 +407,5 @@ class UnifiedCognitiveKernel:
             "entity_count": len(self.entity_identity.state["entities"]),
             "entity_mention_count": len(self.entity_identity.state["mentions"]),
             "temporal_fact_event_count": len(self.tii.fact_ledger),
+            "agent_brain_attached": self.agent_brain is not None,
         }
