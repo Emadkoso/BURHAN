@@ -286,7 +286,7 @@ def render_transcript(report: dict) -> str:
         lines.append("- " + key + ": " + value)
     lines.extend(["", "Overall: **" + report["overall"] + "**",
                   "Report SHA-256: " + report["report_sha256"], ""])
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def run_suite(model: str, timeout: float) -> dict:
     scenarios: dict[str, dict] = {}
@@ -496,7 +496,7 @@ def main() -> int:
     report = run_suite(args.model, args.timeout)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                       encoding="utf-8")
     transcript = Path(args.transcript_output)
     transcript.parent.mkdir(parents=True, exist_ok=True)
