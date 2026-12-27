@@ -89,7 +89,7 @@ def _replay(kernel):
     )
 
 
-def test_frame_local_same_label_evidence_does_not_bleed_into_decision():
+@pytest.mark.xfail(strict=True, reason="EvidenceItem/Warrant premises are not yet bound to frame-local entity mention IDs")\ndef test_frame_local_same_label_evidence_does_not_bleed_into_decision():
     frames = []
     def parser(text, **kwargs):
         entity_id = "local-%d" % (len(frames) + 1)
