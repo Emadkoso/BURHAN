@@ -192,7 +192,7 @@ def render_transcript(report: dict[str, Any]) -> str:
         lines.append("- " + key + ": " + str(value))
     lines.extend(["", "## Business conclusions", ""])
     for key, value in report["business_conclusions"].items():
-        lines.append("- " + key + ": " + value)
+        lines.append("- " + key + ": " + str(value))
     lines.extend(["", "## Acceptance", ""])
     for key, value in report["acceptance"].items():
         lines.append("- " + key + ": " + ("PASS" if value else "FAIL"))
