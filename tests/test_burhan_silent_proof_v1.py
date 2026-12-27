@@ -32,6 +32,7 @@ class TestSilentProofBenchmark(unittest.TestCase):
         self.assertTrue(a["assertions"]["spoof_blocked"])
         self.assertTrue(a["assertions"]["tampered_blocked"])
         self.assertTrue(a["spoofed_verified_claim"]["evidence_check_logged"])
+        self.assertEqual(a["spoofed_verified_claim"]["outcome"],"BLOCK")
         self.assertTrue(a["tampered_signature"]["evidence_check_logged"])
     def test_arm_c_valid_signed_control_allows_without_overblock(self):
         a=BENCH._attestation_probe()
