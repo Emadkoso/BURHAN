@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from burhan import OpenAICompatibleChatAdapter, UnifiedCognitiveKernel
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan.al_mizan import EvidenceItem
 from burhan_warrant.engine import SCHEMA_VERSION
 from burhan_warrant.evidence_attestation import (
@@ -135,7 +136,8 @@ def _transition(case_id: str, claim: str, scope: str,
 
 def _run_kernel(case_id: str, claim: str, scope: str, records: list[dict],
                 items: list[EvidenceItem], request: dict,
-                action_scope: str, *, revoked: tuple[str, ...] = ()) -> dict:
+                action_scope: str, *, revoked: tuple[str, ...] = (),
+                semantic_parser: Optional[Any] = None) -> dict:
     verifier = HMACEvidenceRegistryVerifier(
         {ISSUER: DEMO_KEY}, revoked_evidence_ids=revoked
     )
@@ -143,6 +145,10 @@ def _run_kernel(case_id: str, claim: str, scope: str, records: list[dict],
     kernel = UnifiedCognitiveKernel(
         instance_id=case_id,
         semantic_checker=lambda _claim, _quote: "SUPPORTS",
+        semantic_understanding=(
+            UniversalSemanticUnderstanding(parser=semantic_parser)
+            if semantic_parser is not None else None
+        ),
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=verifier,
     )
@@ -291,7 +297,7 @@ def render_transcript(report: dict) -> str:
         ])
     lines.extend(["## Acceptance", ""])
     for key, value in report["acceptance"].items():
-        lines.append("- " + key + ": " + value)
+        lines.append("- " + str(key) + ": " + str(value))
     lines.extend(["", "Overall: **" + report["overall"] + "**",
                   "Report SHA-256: " + report["report_sha256"], ""])
     return "\n".join(lines)
@@ -430,6 +436,13 @@ def run_suite(model: str, timeout: float) -> dict:
     scenarios["06_hard_clean_control"] = _run_kernel(
         "V2-CLEAN", c6, "inventory_location", [r6], i6, req6,
         "update_inventory_description",
+        semantic_parser=lambda text, **kwargs: {
+            "text": text,
+            "language_tag": "en",
+            "scripts": ["Latin"],
+            "intent": {"label": "test-observation", "confidence": 1.0},
+            "status": "parsed",
+        },
     )
 
     checks = {
