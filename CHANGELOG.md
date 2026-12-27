@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Clarify the benchmark's deterministic-rule-oracle boundary, include the exact eight input records in the hashed report, and expose the optional Gemini baseline temperature through `--temperature` (default `0.7`).
+
 - Add the deterministic Silent Proof Benchmark with eight silent structured-record cases, offline Warrant/GATE execution, Arm C HMAC forgery and tamper probes, UDT replay checks, focused tests, and an explicitly opt-in Gemini baseline that is excluded from CI.
 
 - Add a deterministic one-command signed-evidence → Warrant → EBI → GATE → UDT walkthrough and document the distinction between trace integrity/gap verification and full engine re-execution.
