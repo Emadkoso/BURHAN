@@ -21,6 +21,7 @@ from gate_v01.policy import (
     GatePolicy,
 )
 from gate_v01.warrant_adapter import evaluate_and_log_warrant
+from burhan_warrant.evidence_attestation import EvidenceVerificationReport
 from udt_v01.adapters.ebi_adapter import evaluate_and_log_ebi_transition
 from udt_v01.gap_detector import detect_trace_gaps
 from udt_v01.spec import Checkpoint
@@ -32,8 +33,10 @@ T = TypeVar("T")
 class EnforcementGate:
     """Thin fail-closed execution gate wrapping frozen Warrant, EBI, and UDT."""
 
-    def __init__(self, policy: Optional[GatePolicy] = None) -> None:
+    def __init__(self, policy: Optional[GatePolicy] = None, *, evidence_verifier: Optional[Any] = None) -> None:
         self.policy = policy or GatePolicy()
+        # Trust anchors are injected by the host, never accepted from request JSON.
+        self.evidence_verifier = evidence_verifier
 
     def evaluate(
         self,
@@ -54,12 +57,47 @@ class EnforcementGate:
         upstream_for_decision: List[str] = list(dict.fromkeys(str(x) for x in expected_upstream_event_ids))
 
         warrant_verdict: Optional[str] = None
+        evidence_attestation_failed = False
         if warrant_request is not None:
+            verified_premises = [
+                premise for premise in warrant_request.get("premises", [])
+                if isinstance(premise, Mapping) and premise.get("verified") is True
+            ]
+            if verified_premises and self.evidence_verifier is None:
+                evidence_report = EvidenceVerificationReport(
+                    False, (), ("TRUSTED_VERIFIER_NOT_CONFIGURED",)
+                )
+            elif self.evidence_verifier is not None:
+                try:
+                    evidence_report = self.evidence_verifier.verify_request(warrant_request)
+                except Exception:
+                    # Verifier failures are security failures, not permission to proceed.
+                    evidence_report = EvidenceVerificationReport(
+                        False, (), ("EVIDENCE_VERIFIER_ERROR",)
+                    )
+            else:
+                evidence_report = EvidenceVerificationReport(True, (), ())
+
+            evidence_attestation_failed = not evidence_report.valid
+            evidence_event = log.append(
+                event_id=f"{decision_id}:evidence_registry",
+                stage="EVIDENCE_CHECK",
+                payload={
+                    "decision_id": decision_id,
+                    "status": "VALID" if evidence_report.valid else "INVALID",
+                    "verified_evidence_ids": list(evidence_report.verified_evidence_ids),
+                    "reasons": list(evidence_report.reasons),
+                },
+                expected_upstream_event_ids=expected_upstream_event_ids,
+                verdict="VALID" if evidence_report.valid else "BLOCK",
+            )
+            upstream_for_decision.append(evidence_event.event_id)
+
             w_ev, w_sum = evaluate_and_log_warrant(
                 log,
                 event_id=f"{decision_id}:warrant",
                 warrant_request=warrant_request,
-                expected_upstream_event_ids=expected_upstream_event_ids,
+                expected_upstream_event_ids=tuple(upstream_for_decision),
             )
             warrant_verdict = w_sum["verdict"]
             upstream_for_decision.append(w_ev.event_id)
@@ -81,7 +119,9 @@ class EnforcementGate:
         integrity = log.verify(checkpoint=checkpoint, signing_secret=signing_secret)
         gaps = detect_trace_gaps(log.events)
 
-        hard_block = False
+        hard_block = evidence_attestation_failed
+        if evidence_attestation_failed:
+            reasons.append("EVIDENCE_REGISTRY_ATTESTATION_FAILED")
         needs_disclosure = False
         needs_review = False
 
@@ -132,7 +172,8 @@ class EnforcementGate:
             outcome = "ALLOW"
 
         if self.policy.mode == "shadow":
-            allowed = True
+            # Shadow mode may bypass ordinary policy blocks, never forged evidence.
+            allowed = not evidence_attestation_failed
         else:
             if outcome == "ALLOW":
                 allowed = True

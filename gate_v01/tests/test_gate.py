@@ -8,11 +8,32 @@ from ebi_v01.spec import (
     InferenceRuleSpec,
 )
 from gate_v01.gate import EnforcementGate
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
+from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel
 from gate_v01.policy import DecisionBlockedError, GatePolicy
 from gate_v01.warrant_adapter import WARRANT_ENGINE_NAME, replay_warrant_event
 from udt_v01.adapters.ebi_adapter import EBI_ADAPTER_ENGINE_NAME, replay_ebi_event
 from udt_v01.hash_chain import TraceLog
 from udt_v01.replay import replay_trace
+
+
+_TEST_ISSUER_KEY = "test-only-issuer-key-never-used-in-production"
+
+
+def _gate(policy: GatePolicy) -> EnforcementGate:
+    kae = KnowledgeAccountabilityKernel()
+    kae.add_evidence(
+        "EV-P1", "P1", "S1",
+        source_authenticated=True,
+        content_verified=True,
+        scope=("production",),
+    )
+    return EnforcementGate(
+        policy,
+        evidence_verifier=HMACEvidenceRegistryVerifier(
+            {"test-issuer": _TEST_ISSUER_KEY}, kae_kernel=kae
+        ),
+    )
 
 
 def _warrant_req(
@@ -32,6 +53,7 @@ def _warrant_req(
             {
                 "premise_id": "P1",
                 "source_id": "S1",
+                "evidence_span": "Trusted test evidence span.",
                 "verified": True,
                 "supports_relation": supports_relation,
                 "scope": scope,
@@ -44,7 +66,23 @@ def _warrant_req(
             "error_cost": 0.5,
             "assumptions": [],
         },
-        "evidence_registry": [],
+        "evidence_registry": [
+            sign_evidence_registry_record(
+                {
+                    "evidence_id": "EV-P1",
+                    "premise_id": "P1",
+                    "source_id": "S1",
+                    "evidence_span": "Trusted test evidence span.",
+                    "verified": True,
+                    "scope": ["production"],
+                    "polarity": "support",
+                    "source_authenticated": True,
+                    "content_verified": True,
+                },
+                issuer_key_id="test-issuer",
+                signing_key=_TEST_ISSUER_KEY,
+            )
+        ],
         "available_tests": [],
     }
 
@@ -108,7 +146,7 @@ class TestEnforcementGate(unittest.TestCase):
         log = TraceLog()
         log.append(event_id="OBS-1", stage="OBSERVATION", payload={"source": "log"})
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         result, dec = gate.guard(
             lambda: (executed.append("RAN"), "ok")[1],
@@ -139,7 +177,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_insufficient_warrant_hard_blocks_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
@@ -157,7 +195,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_unauthorized_ebi_decision_blocks_even_when_warrant_justified(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
@@ -180,7 +218,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_trace_gap_hard_blocks_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
@@ -197,7 +235,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_underdetermined_escalates_or_blocks_by_policy(self) -> None:
         log1 = TraceLog()
         executed1 = []
-        gate_review = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=False))
+        gate_review = _gate(GatePolicy(mode="enforce", block_on_undetermined=False))
         with self.assertRaises(DecisionBlockedError) as ctx1:
             gate_review.guard(
                 lambda: executed1.append("NO"),
@@ -210,7 +248,7 @@ class TestEnforcementGate(unittest.TestCase):
 
         log2 = TraceLog()
         executed2 = []
-        gate_strict = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=True))
+        gate_strict = _gate(GatePolicy(mode="enforce", block_on_undetermined=True))
         with self.assertRaises(DecisionBlockedError) as ctx2:
             gate_strict.guard(
                 lambda: executed2.append("NO"),
@@ -223,7 +261,7 @@ class TestEnforcementGate(unittest.TestCase):
 
     def test_restricted_disclosure_policy(self) -> None:
         log1 = TraceLog()
-        gate_no_disc = EnforcementGate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=False))
+        gate_no_disc = _gate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=False))
         dec1 = gate_no_disc.evaluate(
             log1,
             decision_id="D-DISC-1",
@@ -233,7 +271,7 @@ class TestEnforcementGate(unittest.TestCase):
         self.assertFalse(dec1.allowed)
 
         log2 = TraceLog()
-        gate_disc = EnforcementGate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=True))
+        gate_disc = _gate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=True))
         dec2 = gate_disc.evaluate(
             log2,
             decision_id="D-DISC-2",
@@ -245,7 +283,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_shadow_mode_logs_block_but_allows_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="shadow"))
+        gate = _gate(GatePolicy(mode="shadow"))
 
         result, dec = gate.guard(
             lambda: (executed.append("SHADOW_RAN"), "ran")[1],
