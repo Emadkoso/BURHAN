@@ -231,6 +231,7 @@ class UnifiedCognitiveKernel:
                 observation_event_id=observation_event.event_id,
                 inference_event_id=inference_event.event_id,
                 claim_id=claim_id,
+                tii_decision_id=tii_decision.decision_id,
                 kae_state=kae["state"],
                 al_mizan_decision=assessment.decision.value,
                 truth_status=str(truth.get("status")),
