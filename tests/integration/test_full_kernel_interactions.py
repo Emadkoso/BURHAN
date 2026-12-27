@@ -13,6 +13,7 @@ from burhan import UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
 from burhan.entity_identity import EntityIdentityLedger
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
+from burhan.tii import TIIEngine
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
 from examples.python.evidence_decision_cycle import (
     _CLAIM, _DEMO_ISSUER_ID, _DEMO_ONLY_KEY, _EVIDENCE_SPAN,
@@ -157,6 +158,7 @@ def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_
     kernel.tii.connect("DAG-T1", "depends_on", "DAG-T2", verified=True)
     kernel.tii.connect("DAG-T2", "depends_on", "DAG-T3", verified=True)
     kernel.tii.connect("DAG-T1", "depends_on", "DAG-IND-1", verified=True)
+    kernel.tii.connect("DAG-T2", "depends_on", "DAG-UNVERIFIED-EDGE", verified=False)
     calls = []
 
     t1 = _run(kernel, "DAG-T1", action=lambda: calls.append("T1"))
@@ -166,15 +168,19 @@ def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_
     ], action=lambda: calls.append("T2"))
     t3 = _run(kernel, "DAG-T3", action=lambda: calls.append("T3"))
     independent = _run(kernel, "DAG-IND-1", action=lambda: calls.append("IND-1"))
+    unverified_edge = _run(kernel, "DAG-UNVERIFIED-EDGE", action=lambda: calls.append("UNVERIFIED"))
 
     assert t1.final_outcome == "ALLOW"
     assert t2.final_outcome == "BLOCK"
     assert t3.final_outcome == "BLOCK"
     assert any(reason.startswith("DEPENDENCY_TAINTED:DAG-T2") for reason in t3.blocked_reasons)
     assert independent.final_outcome == "ALLOW"
+    assert unverified_edge.final_outcome == "ALLOW"
     tainted = kernel.tii.working_memory["burhan_dependency_taint_v1"]["tainted"]
     assert set(tainted) == {"DAG-T2", "DAG-T3"}
-    assert calls == ["T1", "IND-1"]
+    restored = TIIEngine.from_dict(kernel.tii.to_dict())
+    assert restored.working_memory["burhan_dependency_taint_v1"]["tainted"] == tainted
+    assert calls == ["T1", "IND-1", "UNVERIFIED"]
 
 
 def test_parser_abstention_never_promotes_to_decision_or_execution():
