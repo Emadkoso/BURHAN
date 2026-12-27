@@ -10,7 +10,8 @@
 - Add offline interaction coverage for frame-local entity identity, branch isolation/taint expectations, explicit semantic-parser abstention, conflict-to-resolution history, and checkpoint-backed UDT tamper/truncation detection.
 - Make `UnifiedCognitiveKernel` fail closed when semantic parsing explicitly abstains; abstention is recorded in UDT and cannot proceed to Warrant, EBI/GATE authorization, or execution.
 - Keep frozen `burhan_warrant/engine.py` and `ebi_v01/engine.py` unchanged; all fixtures are synthetic and CI requires no paid live API calls.
-- Mark frame-local evidence binding and dependency-DAG taint propagation as explicit known integration gaps: evidence records are not yet bound to frame-local mention IDs, and TII relationship edges do not themselves propagate taint. Strict expected-failure tests preserve both gaps visibly rather than faking isolation or propagation.
+- Bind AL-MIZAN evidence eligibility to the exact frame-local mention-ID set and require Warrant issuer signatures to cover the semantic-frame ID plus that same mention set; stale cross-frame evidence and signed-attestation replay are rejected before Warrant/GATE execution.
+- Persist dependency taint in shared TII working memory and propagate it transitively only across verified directed `depends_on` edges. Descendants fail closed while unrelated branches remain eligible; strict expected-failure markers for these two gaps are removed.
 
 
 
