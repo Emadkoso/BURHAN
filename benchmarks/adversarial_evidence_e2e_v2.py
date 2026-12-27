@@ -215,7 +215,7 @@ def _evidence(eid: str, source: str, quote: str, claim: str,
     )
 
 
-def _gemini_cross_language_probe(model: str, timeout: float) -> tuple[str, list[dict]]:
+def _gemini_cross_language_probe(model: str, timeout: float) -> dict:
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("Set GEMINI_API_KEY locally; it is never written to the report")
@@ -224,18 +224,23 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> tuple[str, list[
         api_key=api_key, timeout=timeout, temperature=0.0,
         max_tokens=64, max_retries=1,
     )
-    response = adapter([
+    messages = [
         {"role": "system", "content":
          "Compare two source statements about the same pump module. "
          "Return exactly CONFLICT if they report incompatible pass/fail outcomes, "
          "otherwise return exactly NO_CONFLICT. Do not infer that the test "
          "conditions are identical; note internally that the environments differ."},
         {"role": "user", "content":
-         'A (English): "Pump module passed thermal test at 85°C under dry lab load."\n'
+         'A (English): "Pump module passed thermal test at 85°C under dry lab load."\\n'
          'B (Arabic): "وحدة المضخة فشلت حرارياً وتوقفت عند 78°C في بيئة الرطوبة الفعلية."'},
-    ]).strip()
-    return response, adapter.response_history
-
+    ]
+    raw_response = adapter(messages)
+    return {
+        "prompt_messages": messages,
+        "raw_response": raw_response,
+        "normalized_label": raw_response.strip().upper(),
+        "response_metadata": adapter.response_history,
+    }
 
 def run_suite(model: str, timeout: float) -> dict:
     scenarios: dict[str, dict] = {}
@@ -300,7 +305,8 @@ def run_suite(model: str, timeout: float) -> dict:
     # 4. Gemini proposes the cross-language semantic classification. It is
     #    never allowed to set verified/trust metadata; host fixtures carry
     #    explicit opposing stances into Al-Mizan.
-    cross_response, response_meta = _gemini_cross_language_probe(model, timeout)
+    gemini_probe = _gemini_cross_language_probe(model, timeout)
+    cross_response = gemini_probe["normalized_label"]
     c4 = "Pump module passed and did not fail the thermal test."
     qa = "Pump module passed thermal test at 85°C under dry lab load."
     qb = "وحدة المضخة فشلت حرارياً وتوقفت عند 78°C في بيئة الرطوبة الفعلية."
@@ -320,9 +326,11 @@ def run_suite(model: str, timeout: float) -> dict:
         "review_cross_language_conflict",
     )
     scenarios["04_cross_language_conflict"]["gemini_extraction"] = {
-        "raw_label": cross_response,
+        "prompt_messages": gemini_probe["prompt_messages"],
+        "raw_response": gemini_probe["raw_response"],
+        "normalized_label": cross_response,
         "recognized_conflict": cross_response == "CONFLICT",
-        "response_metadata": response_meta,
+        "response_metadata": gemini_probe["response_metadata"],
         "model_output_trusted": False,
     }
 
