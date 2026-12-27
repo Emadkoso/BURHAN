@@ -60,6 +60,14 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest -q gate_v01/tests/test_gate.py gate_v01/tests/test_gate_evidence_attestation.py
+      - name: Run Silent Proof Benchmark focused offline tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/test_burhan_silent_proof_v1.py
+      - name: Run Silent Proof Benchmark offline report
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python benchmarks/burhan_silent_proof_v1.py
       - name: Run cognitive integration SDK contract tests
         run: python -m pytest -q tests/test_cognitive_integration_sdk.py tests/test_shared_cognitive_kernel.py
       - name: Run Unified Cognitive Kernel offline integration tests
