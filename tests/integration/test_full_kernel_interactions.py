@@ -33,6 +33,15 @@ def _kernel(*, semantic_understanding=None):
         evidence_verifier=HMACEvidenceRegistryVerifier(
             {_DEMO_ISSUER_ID: _DEMO_ONLY_KEY}
         ),
+        semantic_understanding=(
+            semantic_understanding or UniversalSemanticUnderstanding(
+                parser=lambda text, **kwargs: {
+                    "text": text, "language_tag": "en", "scripts": ["Latin"],
+                    "intent": {"label": "test-observation", "confidence": 1.0},
+                    "status": "parsed",
+                }
+            )
+        ),
     )
 
 
@@ -136,7 +145,7 @@ def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_
 
 
 def test_parser_abstention_never_promotes_to_decision_or_execution():
-    kernel = _kernel()  # default parser explicitly abstains
+    kernel = _kernel(semantic_understanding=UniversalSemanticUnderstanding())  # explicit parser abstention
     calls = []
     result = _run(kernel, "ABSTAIN-001", action=lambda: calls.append("executed"))
 
