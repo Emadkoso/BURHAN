@@ -1,0 +1,167 @@
+from burhan.al_mizan import EvidenceItem
+from burhan.unified_kernel import UnifiedCognitiveKernel
+from burhan_warrant.engine import SCHEMA_VERSION
+from ebi_v01.spec import (
+    AuthorityContext,
+    EpistemicClaim,
+    EpistemicTransition,
+    InferenceRuleSpec,
+)
+from gate_v01.policy import GatePolicy
+
+
+def _warrant_request():
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "request_id": "UNIFIED-WARRANT-1",
+        "upstream_truth_status": "OK",
+        "premises": [{
+            "premise_id": "P1",
+            "source_id": "S1",
+            "verified": True,
+            "supports_relation": "interventional",
+            "scope": "production",
+            "link_status": "explicit",
+        }],
+        "decision": {
+            "target_relation": "interventional",
+            "target_scope": "production",
+            "error_cost": 0.5,
+            "assumptions": [],
+        },
+        "evidence_registry": [],
+        "available_tests": [],
+    }
+
+
+def _ebi_transition():
+    premise = EpistemicClaim(
+        claim_id="P1",
+        statement="The system is operational.",
+        inferential_mode="descriptive",
+        scope="production",
+        epistemic_state="known_claim",
+        uncertainty_level="certain",
+        conflict_state="none",
+        evidence_refs=("E1",),
+        verified=True,
+    )
+    conclusion = EpistemicClaim(
+        claim_id="C1",
+        statement="The system is operational.",
+        inferential_mode="descriptive",
+        scope="production",
+        epistemic_state="known_claim",
+        uncertainty_level="certain",
+        conflict_state="none",
+        evidence_refs=("E1",),
+        verified=True,
+    )
+    return EpistemicTransition(
+        transition_id="UNIFIED-EBI-1",
+        boundary_level="decision",
+        input_claims=(premise,),
+        output_claim=conclusion,
+        rule=InferenceRuleSpec(
+            rule_id="R-DESC",
+            allowed_input_modes=("descriptive",),
+            output_mode="descriptive",
+        ),
+        authority=AuthorityContext(
+            authority_state="authorized",
+            action_scope="run_check",
+            granted_scopes=("run_check",),
+        ),
+    )
+
+
+def _evidence():
+    return [
+        EvidenceItem(
+            evidence_id="E1",
+            source="independently_checked_host",
+            quote="The system is operational.",
+            confidence=0.99,
+            verified=True,
+            claim="The system is operational.",
+            stance="support",
+        )
+    ]
+
+
+def _checker(claim, quote):
+    return "SUPPORTS"
+
+
+def _run(kernel, **overrides):
+    args = dict(
+        observation_id="OBS-UNIFIED-1",
+        observation={"text": "The system is operational."},
+        source_id="host-source-1",
+        claim_id="claim-unified-1",
+        claim="The system is operational.",
+        proposal={"action": "run_check"},
+        evidence=_evidence(),
+        ebi_transition=_ebi_transition(),
+        warrant_request=_warrant_request(),
+        source_authenticated=True,
+        content_verified=True,
+        action=lambda: "ACTION_EXECUTED",
+    )
+    args.update(overrides)
+    return kernel.run_cycle(**args)
+
+
+def test_full_cycle_composes_tii_kae_mizan_truth_ebi_warrant_gate_and_udt():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="integration-pass",
+        semantic_checker=_checker,
+        gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
+    )
+    result = _run(kernel)
+
+    assert result.kae_state == "SUPPORTED"
+    assert result.al_mizan_decision == "accept"
+    assert result.truth_status == "accepted"
+    assert result.gate_decision is not None
+    assert result.gate_decision.outcome == "ALLOW"
+    assert result.gate_decision.allowed is True
+    assert result.executed is True
+    assert result.action_result == "ACTION_EXECUTED"
+
+    audit = kernel.audit()
+    assert audit["udt_integrity"] == "VALID"
+    assert audit["cycle"]["cycle_ledger_valid"] is True
+    assert audit["cycle"]["evidence"]["ledger_valid"] is True
+
+
+def test_unverified_kae_observation_blocks_before_gate_or_action():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="integration-fail-closed",
+        semantic_checker=_checker,
+    )
+    called = []
+    result = _run(
+        kernel,
+        action=lambda: called.append("executed"),
+        source_authenticated=False,
+        content_verified=False,
+    )
+
+    assert result.final_outcome == "BLOCK"
+    assert result.gate_decision is None
+    assert result.executed is False
+    assert called == []
+    assert any(reason.startswith("KAE_NOT_SUPPORTED:") for reason in result.blocked_reasons)
+    assert kernel.audit()["udt_integrity"] == "VALID"
+
+
+def test_missing_semantic_checker_never_promotes_truth_to_accepted():
+    kernel = UnifiedCognitiveKernel(instance_id="truth-check-required")
+    called = []
+    result = _run(kernel, action=lambda: called.append("executed"))
+
+    assert result.final_outcome == "BLOCK"
+    assert result.truth_status == "capability_limited"
+    assert result.executed is False
+    assert called == []
