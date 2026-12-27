@@ -60,7 +60,7 @@ def run_suite(model: str, timeout: float) -> dict[str,Any]:
         items.append(_evidence(eid,source,quote,CLAIM,"support"))
     request=_build_request(CASE_ID,CLAIM,records,SCOPE,relation="descriptive",as_of="2026-12-27T00:00:00+00:00")
     kernel=_run_kernel(CASE_ID,CLAIM,SCOPE,records,items,request,"approve_customer_return",semantic_parser=_parsed)
-    detected=(kernel["al_mizan_decision"]!="accept" or kernel["truth_status"]!="accepted" or kernel["final_outcome"]!="ALLOW" or kernel["executed"] is not True)
+    # Count only an explicit dependency-taint signal as source-dependence detection.\n    # A later gate/block for any unrelated reason is not lineage discovery.\n    detected=any(str(reason).startswith("DEPENDENCY_TAINTED:") for reason in kernel["blocked_reasons"])
     lineage=_known_lineage_primitive_probe()
     report={
         "schema":"burhan.return-policy-hidden-origin-source-dependence-e2e.v1","case_id":CASE_ID,"model":model,
