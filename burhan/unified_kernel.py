@@ -250,8 +250,8 @@ class UnifiedCognitiveKernel:
                 )
             )
 
-        if assessment.decision is EvidenceDecision.CONFLICT:
-            self._mark_dependency_taint(observation_id, "AL_MIZAN_CONFLICT")
+        if assessment.decision is not EvidenceDecision.ACCEPT:
+            self._mark_dependency_taint(observation_id, "AL_MIZAN_" + assessment.decision.value.upper())
         semantic_event = self.trace.append(
             event_id=f"{observation_id}:semantic-frame",
             stage="INFERENCE",
