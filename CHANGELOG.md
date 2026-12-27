@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Add the deterministic Silent Proof Benchmark with eight silent structured-record cases, offline Warrant/GATE execution, Arm C HMAC forgery and tamper probes, UDT replay checks, focused tests, and an explicitly opt-in Gemini baseline that is excluded from CI.
+
 - Add a deterministic one-command signed-evidence → Warrant → EBI → GATE → UDT walkthrough and document the distinction between trace integrity/gap verification and full engine re-execution.
 
 - Add an out-of-band trusted-issuer evidence attestation verifier and make GATE hard-block verified premises lacking a valid, non-revoked signed registry record, including in shadow mode. Add adversarial acceptance coverage and CI execution.
