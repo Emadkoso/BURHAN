@@ -64,6 +64,10 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest -q tests/test_adversarial_evidence_v2.py
+      - name: Run EBI scope algebra invariants
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q ebi_v01/tests/test_ebi_invariants.py
       - name: Run Silent Proof Benchmark focused offline tests
         env:
           PYTHONPATH: ${{ github.workspace }}
