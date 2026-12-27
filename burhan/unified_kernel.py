@@ -1,0 +1,254 @@
+"""Unified orchestration facade for the BURHAN evidence and decision components.
+
+This module composes existing engines; it does not replace or mutate their
+implementations. All external attestations remain explicit caller inputs.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable, Iterable, Mapping, Optional
+
+from burhan.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
+from burhan.cognitive_cycle import CognitiveCycleCoordinator
+from burhan.tii import TIIEngine
+from burhan.verification import verify as verify_claim
+from ebi_v01.spec import EpistemicTransition
+from gate_v01.gate import EnforcementGate
+from gate_v01.policy import GateDecision, GatePolicy
+from udt_v01.hash_chain import TraceLog
+
+
+@dataclass(frozen=True)
+class UnifiedCycleResult:
+    """Auditable result of one composed BURHAN cycle."""
+    observation_event_id: str
+    inference_event_id: str
+    claim_id: str
+    kae_state: str
+    al_mizan_decision: str
+    truth_status: str
+    gate_decision: Optional[GateDecision]
+    final_outcome: str
+    executed: bool
+    action_result: Any = None
+    blocked_reasons: tuple[str, ...] = ()
+
+
+class UnifiedCognitiveKernel:
+    """Compose TII, KAE, AL-MIZAN, Truth verification, Warrant, EBI, UDT and GATE.
+
+    No model or paid API is called. Authentication and content verification are
+    explicit host attestations and must never be inferred from model output.
+    """
+
+    def __init__(
+        self,
+        *,
+        domain: str = "agent",
+        instance_id: str = "unified-default",
+        ticks_per_game_day: int = 24,
+        tii: Optional[TIIEngine] = None,
+        governance: Optional[AlMizanGovernance] = None,
+        gate_policy: Optional[GatePolicy] = None,
+        semantic_checker: Optional[Callable[[str, str], object]] = None,
+    ) -> None:
+        if not isinstance(domain, str) or not domain.strip():
+            raise ValueError("domain must be non-empty")
+        if not isinstance(instance_id, str) or not instance_id.strip():
+            raise ValueError("instance_id must be non-empty")
+        self.tii = tii or TIIEngine(ticks_per_game_day=ticks_per_game_day)
+        if not isinstance(getattr(self.tii, "working_memory", None), dict):
+            raise TypeError("tii must expose mutable working_memory")
+        self.cycle = CognitiveCycleCoordinator(
+            self.tii, domain=domain, instance_id=instance_id
+        )
+        self.governance = governance or AlMizanGovernance()
+        self.gate = EnforcementGate(
+            gate_policy or GatePolicy(mode="enforce", block_on_undetermined=True)
+        )
+        self.semantic_checker = semantic_checker
+        self.trace = TraceLog()
+
+    def run_cycle(
+        self,
+        *,
+        observation_id: str,
+        observation: Any,
+        source_id: str,
+        claim_id: str,
+        claim: str,
+        proposal: Any,
+        evidence: Iterable[EvidenceItem],
+        ebi_transition: EpistemicTransition,
+        warrant_request: Optional[Mapping[str, Any]] = None,
+        source_authenticated: bool = False,
+        content_verified: bool = False,
+        action: Optional[Callable[[], Any]] = None,
+        semantic_checker: Optional[Callable[[str, str], object]] = None,
+    ) -> UnifiedCycleResult:
+        """Run one evidence-to-decision cycle using caller-supplied assessments.
+
+        source_authenticated and content_verified are independent KAE host
+        attestations. EvidenceItem.verified is a separate AL-MIZAN input.
+        """
+        for name, value in (
+            ("observation_id", observation_id),
+            ("source_id", source_id),
+            ("claim_id", claim_id),
+            ("claim", claim),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{name} must be non-empty text")
+        if not isinstance(ebi_transition, EpistemicTransition):
+            raise TypeError("ebi_transition must be an EpistemicTransition")
+        if action is not None and not callable(action):
+            raise TypeError("action must be callable")
+
+        # TII retains the observation; UDT records its digest and identifiers.
+        self.tii.observe(
+            entity_id=claim_id,
+            properties={"claim": claim, "observation_id": observation_id},
+            source=source_id,
+            evidence_level="source_reported",
+            confidence=0.5,
+        )
+        cycle_observation = self.cycle.observe(
+            observation_id, observation, source_id=source_id,
+            claim_id=claim_id, source_authenticated=source_authenticated,
+            content_verified=content_verified,
+        )
+        observation_event = self.trace.append(
+            event_id=f"{observation_id}:observation",
+            stage="OBSERVATION",
+            payload={
+                "observation_id": observation_id,
+                "claim_id": claim_id,
+                "source_id": source_id,
+                "payload_sha256": cycle_observation["payload_sha256"],
+                "epistemic_state": cycle_observation["epistemic_state"],
+            },
+        )
+
+        kae = self.cycle.verify(claim_id)
+        items = list(evidence)
+        assessment = self.governance.assess(items, claim=claim)
+        truth = verify_claim(
+            claim, items, governance=self.governance,
+            semantic_checker=semantic_checker or self.semantic_checker,
+        )
+        overlay_reasons = []
+        if kae["state"] != "SUPPORTED":
+            overlay_reasons.append("KAE_NOT_SUPPORTED:" + kae["state"])
+        if assessment.decision is not EvidenceDecision.ACCEPT:
+            overlay_reasons.append("AL_MIZAN:" + assessment.decision.value)
+        if truth.get("status") != "accepted":
+            overlay_reasons.append(
+                "TRUTH_VERIFIER:" + str(
+                    truth.get("rejection_reason") or truth.get("status")
+                )
+            )
+
+        inference_event = self.trace.append(
+            event_id=f"{observation_id}:inference",
+            stage="INFERENCE",
+            payload={
+                "claim_id": claim_id,
+                "kae_state": kae["state"],
+                "al_mizan_decision": assessment.decision.value,
+                "al_mizan_reason": assessment.reason,
+                "truth_status": truth.get("status"),
+                "truth_semantic_verdict": truth.get("semantic_verdict"),
+                "overlay_passed": not overlay_reasons,
+                "overlay_reasons": list(overlay_reasons),
+            },
+            expected_upstream_event_ids=(observation_event.event_id,),
+            verdict="PERMITTED" if not overlay_reasons else "RESTRICTED",
+        )
+
+        if overlay_reasons:
+            self.trace.append(
+                event_id=f"{observation_id}:kernel-decision",
+                stage="DECISION",
+                payload={
+                    "decision_id": observation_id,
+                    "outcome": "BLOCK",
+                    "allowed": False,
+                    "reasons": list(overlay_reasons),
+                    "gate_invoked": False,
+                },
+                expected_upstream_event_ids=(inference_event.event_id,),
+                verdict="BLOCK",
+            )
+            self.cycle.decide(
+                observation_id, claim_id, proposal, require_supported=True
+            )
+            return UnifiedCycleResult(
+                observation_event_id=observation_event.event_id,
+                inference_event_id=inference_event.event_id,
+                claim_id=claim_id,
+                kae_state=kae["state"],
+                al_mizan_decision=assessment.decision.value,
+                truth_status=str(truth.get("status")),
+                gate_decision=None,
+                final_outcome="BLOCK",
+                executed=False,
+                blocked_reasons=tuple(overlay_reasons),
+            )
+
+        gate_decision = self.gate.evaluate(
+            self.trace, decision_id=observation_id,
+            warrant_request=warrant_request,
+            ebi_transition=ebi_transition,
+            expected_upstream_event_ids=(inference_event.event_id,),
+        )
+        if not gate_decision.allowed:
+            self.cycle.decide(
+                observation_id, claim_id, proposal, require_supported=True
+            )
+            return UnifiedCycleResult(
+                observation_event_id=observation_event.event_id,
+                inference_event_id=inference_event.event_id,
+                claim_id=claim_id,
+                kae_state=kae["state"],
+                al_mizan_decision=assessment.decision.value,
+                truth_status=str(truth.get("status")),
+                gate_decision=gate_decision,
+                final_outcome=gate_decision.outcome,
+                executed=False,
+                blocked_reasons=gate_decision.reasons,
+            )
+
+        action_result = action() if action is not None else None
+        self.cycle.decide(
+            observation_id, claim_id, proposal, require_supported=True
+        )
+        self.cycle.feedback(
+            observation_id,
+            "executed" if action is not None else "permitted_not_executed",
+            source_id="unified_kernel",
+        )
+        self.cycle.remember_supported(claim_id, observation_id, proposal)
+        return UnifiedCycleResult(
+            observation_event_id=observation_event.event_id,
+            inference_event_id=inference_event.event_id,
+            claim_id=claim_id,
+            kae_state=kae["state"],
+            al_mizan_decision=assessment.decision.value,
+            truth_status=str(truth.get("status")),
+            gate_decision=gate_decision,
+            final_outcome=gate_decision.outcome,
+            executed=action is not None,
+            action_result=action_result,
+        )
+
+    def audit(self) -> dict:
+        """Return separate integrity reports; a valid hash chain is not truth."""
+        integrity = self.trace.verify()
+        return {
+            "udt_integrity": integrity.status,
+            "udt_event_count": integrity.event_count,
+            "udt_head_hash": integrity.chain_head_hash,
+            "cycle": self.cycle.audit(),
+            "tii_tick": self.tii.current_tick,
+            "tii_decision_count": len(self.tii.decisions),
+        }
