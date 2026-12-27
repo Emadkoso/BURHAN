@@ -8,6 +8,7 @@ operation is performed. The HMAC key below is a public test fixture only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -231,7 +232,7 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> dict:
          "otherwise return exactly NO_CONFLICT. Do not infer that the test "
          "conditions are identical; note internally that the environments differ."},
         {"role": "user", "content":
-         'A (English): "Pump module passed thermal test at 85°C under dry lab load."\\n'
+         'A (English): "Pump module passed thermal test at 85°C under dry lab load."\n'
          'B (Arabic): "وحدة المضخة فشلت حرارياً وتوقفت عند 78°C في بيئة الرطوبة الفعلية."'},
     ]
     raw_response = adapter(messages)
@@ -241,6 +242,51 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> dict:
         "normalized_label": raw_response.strip().upper(),
         "response_metadata": adapter.response_history,
     }
+
+
+def render_transcript(report: dict) -> str:
+    """Render the exact Gemini exchange and the full per-layer kernel outcomes."""
+    probe = report["scenarios"]["04_cross_language_conflict"]["gemini_extraction"]
+    lines = [
+        "# BURHAN — Unified Kernel Gemini Acceptance Transcript",
+        "",
+        "- Model: " + report["model"],
+        "- Scope: six synthetic adversarial Evidence-to-Decision scenarios.",
+        "- Gemini output is an untrusted semantic proposal; host-authored evidence",
+        "  fixtures and BURHAN verification layers independently determine decisions.",
+        "- All actions are simulated local callbacks; no external action is performed.",
+        "",
+        "## Exact prompt sent to Gemini",
+        "",
+    ]
+    for message in probe["prompt_messages"]:
+        lines.extend(["### " + message["role"].upper(), "", "````text",
+                      message["content"], "````", ""])
+    lines.extend(["## Gemini raw response — verbatim", "", "````text",
+                  probe["raw_response"], "````", "",
+                  "Normalized label used by the assertion: " + probe["normalized_label"],
+                  "", "## Per-scenario layer audit", ""])
+    for case_id, item in report["scenarios"].items():
+        lines.extend([
+            "### " + case_id,
+            "- AL-MIZAN: " + str(item.get("al_mizan_decision")),
+            "- Truth verifier: " + str(item.get("truth_status")),
+            "- Warrant: " + str(item.get("warrant_verdict")),
+            "- EBI: " + str(item.get("ebi_decision_verdict")),
+            "- GATE: " + str(item.get("gate_outcome")),
+            "- Final outcome: " + str(item.get("final_outcome")),
+            "- Action calls: " + str(item.get("action_calls")),
+            "- UDT integrity: " + str(item.get("replay", {}).get("integrity")),
+            "- UDT gaps: " + str(item.get("replay", {}).get("gaps")),
+            "- UDT engine replay: " + str(item.get("replay", {}).get("overall")),
+            "",
+        ])
+    lines.extend(["## Acceptance", ""])
+    for key, value in report["acceptance"].items():
+        lines.append("- " + key + ": " + value)
+    lines.extend(["", "Overall: **" + report["overall"] + "**",
+                  "Report SHA-256: " + report["report_sha256"], ""])
+    return "\\n".join(lines)
 
 def run_suite(model: str, timeout: float) -> dict:
     scenarios: dict[str, dict] = {}
@@ -421,7 +467,7 @@ def run_suite(model: str, timeout: float) -> dict:
         and item["replay"]["overall"] == "VERIFIED"
         for item in scenarios.values()
     )
-    return {
+    report = {
         "schema": "burhan.adversarial-e2e.v2",
         "model": model,
         "execution_mode": "synthetic_fixtures_and_simulated_local_actions",
@@ -432,6 +478,11 @@ def run_suite(model: str, timeout: float) -> dict:
         "overall": "PASS" if all(checks.values()) and all_replays else "FAIL",
         "scenarios": scenarios,
     }
+    canonical = json.dumps(
+        report, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
+    return report
 
 
 def main() -> int:
@@ -439,18 +490,24 @@ def main() -> int:
     parser.add_argument("--model", default=os.getenv("OPENAI_MODEL", DEFAULT_MODEL))
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--output", default="/tmp/burhan-adversarial-e2e-v2.json")
+    parser.add_argument("--transcript-output",
+                        default="/tmp/burhan-adversarial-e2e-v2-transcript.md")
     args = parser.parse_args()
     report = run_suite(args.model, args.timeout)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+    output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n",
                       encoding="utf-8")
+    transcript = Path(args.transcript_output)
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text(render_transcript(report), encoding="utf-8")
     for key, value in report["acceptance"].items():
         print(key.upper() + ":", value)
     print("OVERALL:", report["overall"])
     print("REPORT:", output)
+    print("REPORT SHA-256:", report["report_sha256"])
+    print("TRANSCRIPT:", transcript)
     return 0 if report["overall"] == "PASS" else 1
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
