@@ -134,6 +134,31 @@ BURHAN quickstart: PASS (3/3); checks: deception-feedback, temporal-memory, deci
 
 The quickstart runs locally, uses the Python standard library, and requires no API key.
 
+## One-command evidence-to-decision walkthrough
+
+Run the complete offline example after installing the package:
+
+```bash
+python examples/python/evidence_decision_cycle.py
+```
+
+The example follows the canonical host-controlled path:
+
+1. Host signs an evidence-registry record (the embedded issuer key is a demo-only fixture).
+2. Warrant evaluates the signed premise.
+3. EBI checks the epistemic transition and authority scope.
+4. GATE enforces the combined decision before the action callback.
+5. UDT verifies the audit hash chain and upstream-reference completeness.
+
+Expected final line: `BURHAN EVIDENCE-TO-DECISION DEMO: PASS`.
+
+The demo is deterministic and makes no network or model API calls. It reports
+UDT integrity, gap verification, and engine re-execution separately. A valid
+hash chain is not a truth proof; full engine re-execution reports
+`REPLAY_UNAVAILABLE` when a recorded engine has no registered replay adapter.
+Production hosts must inject issuer keys from a trusted secret manager/KMS;
+never use the demo key in a deployment.
+
 ## Use NPC Brain
 
 ```python
