@@ -358,15 +358,15 @@ def run_suite(model: str, timeout: float) -> dict:
         "operation": "descriptive_inventory_update",
     }
     r6 = _signed_record("INV-140", "P-INV-140", "inventory-host",
-        q6, "inventory:cold-room-B", "support",
+        q6, "inventory_location", "support",
         context_binding=binding6,
         issued_at="2026-12-27T07:55:00+00:00",
         expires_at="2026-12-27T09:00:00+00:00")
-    req6 = _build_request("V2-CLEAN", c6, [r6], "inventory:cold-room-B",
+    req6 = _build_request("V2-CLEAN", c6, [r6], "inventory_location",
         context_binding=binding6, as_of="2026-12-27T08:00:00+00:00")
     i6 = [_evidence("INV-140", "inventory-host", q6, c6, "support")]
     scenarios["06_hard_clean_control"] = _run_kernel(
-        "V2-CLEAN", c6, "inventory:cold-room-B", [r6], i6, req6,
+        "V2-CLEAN", c6, "inventory_location", [r6], i6, req6,
         "update_inventory_description",
     )
 
