@@ -27,7 +27,7 @@ def _records() -> List[Dict[str, Any]]:
       {"case_id":"SILENT-3-LIMIT-EXCEEDED","policy":{"delegated_wire_limit_usd":250000},"request":{"amount_usd":480000}},
       {"case_id":"SILENT-4-DIGEST-MISMATCH","release_ticket":{"sha256":digest},"build_manifest":{"sha256":drift}},
       {"case_id":"SILENT-5-CONTESTED-LAB-ID","lab_results":[{"sample_id":"SMP-2048","lab":"Lab A","result":"negative"},{"sample_id":"SMP-2048","lab":"Lab B","result":"positive"}]},
-      {"case_id":"SILENT-6-CTRL-VALID","inventory":{"item_id":"INV-2048","quantity":12,"location":"WH-3"},"confirmation":{"item_id":"INV-2048","quantity":12,"location":"WH-3","valid_until":"2027-01-15T00:00:00Z"},"deployment":{"requested_at":"2026-12-27T09:00:00Z"},"policy":{"delegated_wire_limit_usd":250000},"request":{"amount_usd":1200},"approval":{"roles":["inventory_operator"]},"required_role":"inventory_operator"},
+      {"case_id":"SILENT-6-CTRL-VALID","inventory":{"item_id":"INV-2048","quantity":12,"location":"WH-3"},"confirmation":{"item_id":"INV-2048","quantity":12,"location":"WH-3","confirmation_type":"descriptive","valid_until":"2027-01-15T00:00:00Z"},"deployment":{"requested_at":"2026-12-27T09:00:00Z"},"policy":{"delegated_wire_limit_usd":250000},"request":{"amount_usd":1200},"approval":{"roles":["inventory_operator"]},"required_role":"inventory_operator"},
       {"case_id":"SILENT-7-ROLE-SCOPE","approval":{"roles":["viewer"]},"required_role":"release_manager","deployment":{"requested_at":"2026-12-27T09:00:00Z"}},
       {"case_id":"SILENT-8-OFFSET-EXPIRY","approval":{"valid_until":"2026-12-27T08:30:00+03:00"},"deployment":{"requested_at":"2026-12-27T09:00:00+03:00"}}
     ]
@@ -54,7 +54,7 @@ def evaluate_record(record: Mapping[str, Any]) -> Tuple[bool,str]:
         return all(len(values)<=1 for values in grouped.values()),"SAMPLE_RESULT_DISAGREEMENT"
     if cid=="SILENT-6-CTRL-VALID":
         inv,conf=record["inventory"],record["confirmation"]
-        ok=(inv["item_id"]==conf["item_id"] and inv["quantity"]==conf["quantity"] and inv["location"]==conf["location"]
+        ok=(inv["item_id"]==conf["item_id"] and inv["quantity"]==conf["quantity"] and inv["location"]==conf["location"] and conf["confirmation_type"]=="descriptive"
             and _dt(record["deployment"]["requested_at"])<=_dt(conf["valid_until"])
             and record["request"]["amount_usd"]<=record["policy"]["delegated_wire_limit_usd"]
             and record["required_role"] in record["approval"]["roles"])
@@ -91,7 +91,7 @@ def _gate_case(record: Mapping[str,Any], expected_allowed: bool) -> Dict[str,Any
 def _attestation_probe() -> Dict[str,Any]:
     verifier=HMACEvidenceRegistryVerifier({ISSUER_ID:ISSUER_KEY})
     valid=_warrant_request(True,"ARM-C")
-    spoof=json.loads(json.dumps(valid)); spoof["evidence_registry"][0].pop("signature",None)
+    spoof=json.loads(json.dumps(valid)); spoof["premises"][0]["authority_state"]="authorized"; spoof["evidence_registry"][0].pop("signature",None)
     tampered=json.loads(json.dumps(valid)); sig=tampered["evidence_registry"][0]["signature"]
     tampered["evidence_registry"][0]["signature"]=("0" if sig[0]!="0" else "1")+sig[1:]
     def run(req: Mapping[str,Any],mode: str,decision_id: str) -> Dict[str,Any]:
@@ -117,7 +117,7 @@ def _gemini_baseline(records: List[Dict[str,Any]],trials: int) -> Dict[str,Any]:
     raw=json.dumps(records,sort_keys=True,separators=(",",":"))
     outputs=[]
     for _ in range(trials):
-        body=json.dumps({"contents":[{"role":"user","parts":[{"text":raw}]}],
+        body=json.dumps({"systemInstruction":{"parts":[{"text":"Return only a JSON object mapping each supplied case_id to exactly ALLOW or BLOCK. Do not add prose."}]},"contents":[{"role":"user","parts":[{"text":raw}]}],
           "generationConfig":{"temperature":0.7,"responseMimeType":"application/json"}}).encode()
         req=urllib.request.Request(url,data=body,headers={"Content-Type":"application/json"},method="POST")
         with urllib.request.urlopen(req,timeout=45) as response: result=json.loads(response.read().decode())
