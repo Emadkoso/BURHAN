@@ -35,7 +35,7 @@ def _gemini_probe(model: str, timeout: float) -> dict[str, Any]:
 
 def _known_lineage_primitive_probe() -> dict[str,Any]:
     """Host explicitly supplies verified edges and seeds taint; no discovery claim."""
-    kernel=UnifiedCognitiveKernel(instance_id="hidden-origin-known-lineage-probe",tii=TIIEngine())
+    kernel=UnifiedCognitiveKernel(instance_id="hidden-origin-known-lineage-probe",tii=TIIEngine(ticks_per_game_day=1))
     edges=[("SALES-EMAIL","CS-NOTE"),("SALES-EMAIL","RETURN-LOG-1"),("SALES-EMAIL","RETURN-LOG-2"),("SALES-EMAIL","RETURN-LOG-3"),("SALES-EMAIL","INTERNAL-MEMO")]
     for source,target in edges: kernel.tii.connect(source,"depends_on",target,verified=True)
     kernel._mark_dependency_taint("SALES-EMAIL","AUTHORITY_NOT_ESTABLISHED")
