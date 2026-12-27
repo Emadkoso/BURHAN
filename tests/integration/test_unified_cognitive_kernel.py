@@ -321,3 +321,75 @@ def test_agent_brain_uses_shared_tii_and_response_remains_untrusted():
         UnifiedCognitiveKernel(
             tii=TIIEngine(ticks_per_game_day=24), agent_brain=brain,
         )
+
+
+
+def test_unified_cycle_udt_replay_verifies_chain_and_reports_engine_replay_limits():
+    from udt_v01.replay import replay_trace
+
+    kernel = UnifiedCognitiveKernel(
+        instance_id="e2e-replay",
+        semantic_checker=_checker,
+    )
+    result = _run(kernel, observation_id="OBS-E2E-REPLAY", action=None)
+    assert result.final_outcome == "ALLOW"
+
+    events = kernel.trace.events
+    replay = replay_trace(events)
+
+    # The current unified trace records the complete event chain and references.
+    # UDT verifies integrity/gaps for non-engine events; it must not claim to
+    # re-execute engines that have no registered replay adapter/inputs.
+    assert replay.integrity.status == "VALID"
+    assert replay.gaps.status == "VALID"
+    assert all(item.status != "TRACE_GAP" for item in replay.event_results)
+    assert replay.overall_status in {"VERIFIED", "REPLAY_UNAVAILABLE"}
+    assert kernel.audit()["udt_integrity"] == "VALID"
+
+
+def test_parser_abstention_is_explicit_and_never_promotes_decision():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="e2e-parser-abstention",
+        semantic_checker=_checker,
+        semantic_understanding=UniversalSemanticUnderstanding(),
+    )
+    called = []
+    result = _run(
+        kernel,
+        observation_id="OBS-E2E-ABSTAIN",
+        action=lambda: called.append("must-not-run"),
+    )
+
+    assert result.semantic_status == "abstained"
+    assert result.final_outcome == "BLOCK"
+    assert result.executed is False
+    assert called == []
+    assert kernel.audit()["udt_integrity"] == "VALID"
+
+
+def test_same_entity_label_in_separate_frames_remains_unresolved_without_host_link():
+    def parser(text, *, language_analysis, context):
+        return {
+            "entities": [
+                {"entity_id": "local-entity", "label": "BURHAN", "entity_type": "software"}
+            ],
+            "intent": {"label": "mention", "confidence": 0.8},
+            "confidence": 0.8,
+        }
+
+    kernel = UnifiedCognitiveKernel(
+        instance_id="e2e-no-auto-merge",
+        semantic_checker=_checker,
+        semantic_understanding=UniversalSemanticUnderstanding(parser),
+    )
+    first = _run(kernel, observation_id="OBS-E2E-ENTITY-1", action=None)
+    second = _run(kernel, observation_id="OBS-E2E-ENTITY-2", action=None)
+
+    assert first.semantic_entity_mentions[0] != second.semantic_entity_mentions[0]
+    assert kernel.entity_identity.resolve_mention(
+        first.semantic_entity_mentions[0]
+    )["status"] == "unresolved"
+    assert kernel.entity_identity.resolve_mention(
+        second.semantic_entity_mentions[0]
+    )["status"] == "unresolved"
+    assert kernel.audit()["udt_integrity"] == "VALID"
