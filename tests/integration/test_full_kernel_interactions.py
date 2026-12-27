@@ -5,6 +5,7 @@ All fixtures are synthetic and offline. No provider or paid API is invoked.
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 from typing import Optional
 
 import pytest
@@ -49,7 +50,7 @@ def _kernel(*, semantic_understanding=None):
 def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM, entity_mention_ids=()):
     return EvidenceItem(
         evidence_id=evidence_id,
-        source="offline-independent-host",
+        source="demo-host-source",
         quote=_EVIDENCE_SPAN,
         confidence=0.99,
         verified=True,
@@ -59,14 +60,16 @@ def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM
     )
 
 
-def _frame_warrant_request(observation_id, mention_ids):
+def _frame_warrant_request(observation_id, mention_ids, claim=_CLAIM):
     request = _signed_warrant_request()
     record = dict(request["evidence_registry"][0])
     record.pop("signature", None)
     record["evidence_id"] = observation_id + "-EVIDENCE"
+    record["polarity"] = "support"
     record["context_binding"] = {
         "semantic_frame_id": observation_id + ":semantic-frame",
         "entity_mention_ids": sorted(mention_ids),
+        "claim_sha256": hashlib.sha256(claim.encode("utf-8")).hexdigest(),
     }
     request["evidence_registry"] = [sign_evidence_registry_record(
         record, issuer_key_id=_DEMO_ISSUER_ID, signing_key=_DEMO_ONLY_KEY
