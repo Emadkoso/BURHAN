@@ -66,15 +66,19 @@ def test_verified_lineage_ingestion_creates_edges_and_propagates_host_taint():
     assert result.tainted_origins == ("ORIGIN-ROOT",)
 
 
-def test_invalid_signature_is_rejected_before_tii_mutation():
-    request, verifier = _fixture()
-    request["evidence_registry"][1]["derived_from"] = "ALTERED-AFTER-SIGNING"
-    kernel = _kernel()
+def test_lineage_metadata_tampering_is_rejected_before_tii_mutation():
+    for field_name, record_index, altered_value in (
+        ("derived_from", 1, "ALTERED-PARENT"),
+        ("origin_id", 0, "ALTERED-ORIGIN"),
+    ):
+        request, verifier = _fixture()
+        request["evidence_registry"][record_index][field_name] = altered_value
+        kernel = _kernel()
 
-    with pytest.raises(ValueError, match="verification failed"):
-        ingest_verified_evidence_lineage(kernel, request, verifier)
+        with pytest.raises(ValueError, match="verification failed"):
+            ingest_verified_evidence_lineage(kernel, request, verifier)
 
-    assert not kernel.tii.relationships
+        assert not kernel.tii.relationships
 
 
 def test_unknown_parent_and_duplicate_origin_are_rejected_before_mutation():
