@@ -51,8 +51,8 @@ def _new_kernel(instance_id: str) -> UnifiedCognitiveKernel:
 def _evidence(*, conflict: bool = False) -> list[EvidenceItem]:
     items = [
         EvidenceItem(
-            evidence_id="GEMINI-LIVE-HOST-EVIDENCE-001",
-            source="independent_test_host_fixture",
+            evidence_id="DEMO-EVIDENCE-001",
+            source="demo-host-source",
             quote=_EVIDENCE_SPAN,
             confidence=0.99,
             verified=True,
@@ -125,7 +125,7 @@ def _run_cycle(
                 candidate_claim.encode("utf-8")
             ).hexdigest(),
         },
-        source_id="independent_test_host_fixture",
+        source_id="demo-host-source",
         claim_id=instance_id + ":claim",
         claim=candidate_claim,
         proposal={"candidate_sha256": hashlib.sha256(
