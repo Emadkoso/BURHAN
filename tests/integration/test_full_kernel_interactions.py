@@ -104,7 +104,7 @@ def _replay(kernel):
     )
 
 
-\ndef test_frame_local_same_label_evidence_does_not_bleed_into_decision():
+def test_frame_local_same_label_evidence_does_not_bleed_into_decision():
     frames = []
     def parser(text, **kwargs):
         entity_id = "same-local-id"
@@ -136,6 +136,19 @@ def _replay(kernel):
     assert second.al_mizan_decision == "abstain"
     assert calls == ["A"]
     assert not any(e.event_id == "FRAME-B:warrant" for e in kernel.trace.events)
+
+    # Even correctly scoped AL-MIZAN evidence cannot reuse another frame's
+    # signed Warrant premise/context binding.
+    mention_c = EntityIdentityLedger._mention_id("FRAME-C:semantic-frame", "same-local-id")
+    third = _run(kernel, "FRAME-C",
+                  evidence=[_evidence("FRAME-C-EVIDENCE", entity_mention_ids=(mention_c,))],
+                  warrant_request=_frame_warrant_request("FRAME-A", (mention_a,)),
+                  action=lambda: calls.append("C"))
+    assert third.al_mizan_decision == "accept"
+    assert third.final_outcome == "BLOCK"
+    assert "WARRANT_FRAME_BINDING_MISMATCH" in third.blocked_reasons
+    assert calls == ["A"]
+    assert not any(e.event_id == "FRAME-C:warrant" for e in kernel.trace.events)
 
 
 def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_branch():
