@@ -6,6 +6,7 @@ implementations. All external attestations remain explicit caller inputs.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 from typing import Any, Callable, Iterable, Mapping, Optional
 
 from burhan.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
@@ -351,7 +352,7 @@ class UnifiedCognitiveKernel:
             raise TypeError("Agent Brain run() must return a mapping")
         response = result.get("response")
         response_text = response if isinstance(response, str) else str(response)
-        response_digest = __import__("hashlib").sha256(
+        response_digest = hashlib.sha256(
             response_text.encode("utf-8")
         ).hexdigest()
         self.tii.observe(
