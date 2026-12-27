@@ -1,0 +1,46 @@
+name: Unified Cognitive Kernel Integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "burhan/unified_kernel.py"
+      - "tests/integration/test_unified_cognitive_kernel.py"
+      - "burhan/cognitive_cycle.py"
+      - "burhan/kae_evidence_kernel.py"
+      - "burhan/al_mizan.py"
+      - "burhan/verification.py"
+      - "burhan/tii.py"
+      - "burhan_warrant/**"
+      - "ebi_v01/**"
+      - "gate_v01/**"
+      - "udt_v01/**"
+      - "pyproject.toml"
+      - ".github/workflows/unified-kernel-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unified-kernel:
+    name: Unified kernel offline integration (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install BURHAN and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+          python -m pip install pytest
+      - name: Run unified cognitive kernel integration tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py
