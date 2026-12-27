@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from burhan.al_mizan import EvidenceItem
 from burhan import UnifiedCognitiveKernel, UnifiedCycleResult
 from burhan_warrant.engine import SCHEMA_VERSION
@@ -165,5 +167,57 @@ def test_missing_semantic_checker_never_promotes_truth_to_accepted():
 
     assert result.final_outcome == "BLOCK"
     assert result.truth_status == "capability_limited"
+    assert result.executed is False
+    assert called == []
+
+
+
+def test_ebi_prohibited_transition_blocks_action_even_with_supported_evidence():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="ebi-prohibited",
+        semantic_checker=_checker,
+    )
+    transition = _ebi_transition()
+    invalid_output = replace(
+        transition.output_claim,
+        epistemic_role="hypothesis",
+        declared_as_fact=True,
+    )
+    prohibited = replace(transition, output_claim=invalid_output)
+    called = []
+
+    result = _run(
+        kernel,
+        observation_id="OBS-EBI-PROHIBITED",
+        ebi_transition=prohibited,
+        action=lambda: called.append("executed"),
+    )
+
+    assert result.gate_decision is not None
+    assert result.gate_decision.outcome == "BLOCK"
+    assert result.gate_decision.ebi_decision_verdict == "PROHIBITED"
+    assert result.executed is False
+    assert called == []
+
+
+def test_warrant_scope_mismatch_blocks_action():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="warrant-scope-mismatch",
+        semantic_checker=_checker,
+    )
+    warrant = _warrant_request()
+    warrant["decision"]["target_scope"] = "dev_staging"
+    called = []
+
+    result = _run(
+        kernel,
+        observation_id="OBS-WARRANT-MISMATCH",
+        warrant_request=warrant,
+        action=lambda: called.append("executed"),
+    )
+
+    assert result.gate_decision is not None
+    assert result.gate_decision.warrant_verdict == "INSUFFICIENT_WARRANT"
+    assert result.gate_decision.outcome == "BLOCK"
     assert result.executed is False
     assert called == []
