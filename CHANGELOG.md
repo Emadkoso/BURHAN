@@ -1,3 +1,5 @@
+- Add UDT execution events for successful, failed, and permission-only host outcomes; require complete Warrant/EBI engine replay in the offline evidence-to-decision demo; and add deterministic end-to-end tests for success, evidence conflict, attestation tampering, execution failure, and non-execution.
+
 ## [Unreleased]
 
 - Clarify the benchmark's deterministic-rule-oracle boundary, include the exact eight input records in the hashed report, and expose the optional Gemini baseline temperature through `--temperature` (default `0.7`).
