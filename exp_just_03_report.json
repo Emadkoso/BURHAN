@@ -1,0 +1,418 @@
+{
+  "arabic_10": {
+    "misses": [
+      {
+        "gold": [
+          "OK",
+          "predictive",
+          "human_clinical",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR01",
+        "pred": [
+          "OK",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "dev_staging",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR02",
+        "pred": [
+          "OK",
+          "unspecified",
+          "dev_staging",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "human_clinical",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-AR03",
+        "pred": [
+          "CONTESTED",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR05",
+        "pred": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR09",
+        "pred": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-AR10",
+        "pred": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      }
+    ],
+    "n": 10,
+    "relation_accuracy": 0.7,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 0.4
+  },
+  "english_10": {
+    "misses": [
+      {
+        "gold": [
+          "OK",
+          "predictive",
+          "human_clinical",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN01",
+        "pred": [
+          "OK",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "dev_staging",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN02",
+        "pred": [
+          "OK",
+          "unspecified",
+          "dev_staging",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "human_clinical",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-EN03",
+        "pred": [
+          "CONTESTED",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN05",
+        "pred": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN09",
+        "pred": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-EN10",
+        "pred": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      }
+    ],
+    "n": 10,
+    "relation_accuracy": 0.7,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 0.4
+  },
+  "experiment": "EXP-JUST-03_MESSY_MULTISENTENCE_BILINGUAL",
+  "model": "gemini-3.5-flash-lite",
+  "overall": {
+    "misses": [
+      {
+        "gold": [
+          "OK",
+          "predictive",
+          "human_clinical",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN01",
+        "pred": [
+          "OK",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "dev_staging",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN02",
+        "pred": [
+          "OK",
+          "unspecified",
+          "dev_staging",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "human_clinical",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-EN03",
+        "pred": [
+          "CONTESTED",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN05",
+        "pred": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-EN09",
+        "pred": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-EN10",
+        "pred": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "predictive",
+          "human_clinical",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR01",
+        "pred": [
+          "OK",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "dev_staging",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR02",
+        "pred": [
+          "OK",
+          "unspecified",
+          "dev_staging",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "human_clinical",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-AR03",
+        "pred": [
+          "CONTESTED",
+          "unspecified",
+          "human_clinical",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR05",
+        "pred": [
+          "OK",
+          "interventional",
+          "in_vitro",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "INSUFFICIENT_WARRANT"
+        ],
+        "id": "M-AR09",
+        "pred": [
+          "OK",
+          "interventional",
+          "district_pilot",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      },
+      {
+        "gold": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "CONDITIONALLY_JUSTIFIED"
+        ],
+        "id": "M-AR10",
+        "pred": [
+          "CONTESTED",
+          "interventional",
+          "production",
+          "ambiguous",
+          "UNDERDETERMINED"
+        ]
+      }
+    ],
+    "n": 20,
+    "relation_accuracy": 0.7,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 0.4
+  }
+}

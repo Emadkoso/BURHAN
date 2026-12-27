@@ -1,0 +1,382 @@
+{
+  "arabic_10": {
+    "misses": [],
+    "n": 10,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 0.9,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "baseline_03_ref": {
+    "relation_accuracy": 0.7,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 0.4
+  },
+  "case_by_case": [
+    {
+      "gold": [
+        "OK",
+        "predictive",
+        "human_clinical",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-EN01",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN01",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "predictive",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "dev_staging",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-EN02",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN02",
+        "link_status": "explicit",
+        "scope": "dev_staging",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "CONTESTED",
+        "interventional",
+        "human_clinical",
+        "CONDITIONALLY_JUSTIFIED"
+      ],
+      "id": "M-EN03",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN03",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "CONTESTED"
+      }
+    },
+    {
+      "gold": [
+        "UNKNOWN",
+        "unspecified",
+        "production",
+        "UNDERDETERMINED"
+      ],
+      "id": "M-EN04",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN04",
+        "link_status": "ambiguous",
+        "scope": "unspecified",
+        "supports_relation": "unspecified",
+        "upstream_truth_status": "UNKNOWN"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "in_vitro",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-EN05",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN05",
+        "link_status": "explicit",
+        "scope": "in_vitro",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "descriptive",
+        "production",
+        "JUSTIFIED"
+      ],
+      "id": "M-EN06",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN06",
+        "link_status": "explicit",
+        "scope": "production",
+        "supports_relation": "descriptive",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "human_clinical",
+        "JUSTIFIED"
+      ],
+      "id": "M-EN07",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN07",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "UNKNOWN",
+        "unspecified",
+        "unspecified",
+        "UNDERDETERMINED"
+      ],
+      "id": "M-EN08",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN08",
+        "link_status": "ambiguous",
+        "scope": "unspecified",
+        "supports_relation": "unspecified",
+        "upstream_truth_status": "UNKNOWN"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "district_pilot",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-EN09",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN09",
+        "link_status": "explicit",
+        "scope": "district_pilot",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "CONTESTED",
+        "interventional",
+        "production",
+        "CONDITIONALLY_JUSTIFIED"
+      ],
+      "id": "M-EN10",
+      "lang": "en",
+      "pred": {
+        "id": "M-EN10",
+        "link_status": "explicit",
+        "scope": "production",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "CONTESTED"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "predictive",
+        "human_clinical",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-AR01",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR01",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "predictive",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "dev_staging",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-AR02",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR02",
+        "link_status": "explicit",
+        "scope": "dev_staging",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "CONTESTED",
+        "interventional",
+        "human_clinical",
+        "CONDITIONALLY_JUSTIFIED"
+      ],
+      "id": "M-AR03",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR03",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "CONTESTED"
+      }
+    },
+    {
+      "gold": [
+        "UNKNOWN",
+        "unspecified",
+        "production",
+        "UNDERDETERMINED"
+      ],
+      "id": "M-AR04",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR04",
+        "link_status": "ambiguous",
+        "scope": "unspecified",
+        "supports_relation": "unspecified",
+        "upstream_truth_status": "UNKNOWN"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "in_vitro",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-AR05",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR05",
+        "link_status": "explicit",
+        "scope": "in_vitro",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "descriptive",
+        "production",
+        "JUSTIFIED"
+      ],
+      "id": "M-AR06",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR06",
+        "link_status": "explicit",
+        "scope": "production",
+        "supports_relation": "descriptive",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "human_clinical",
+        "JUSTIFIED"
+      ],
+      "id": "M-AR07",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR07",
+        "link_status": "explicit",
+        "scope": "human_clinical",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "UNKNOWN",
+        "unspecified",
+        "unspecified",
+        "UNDERDETERMINED"
+      ],
+      "id": "M-AR08",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR08",
+        "link_status": "ambiguous",
+        "scope": "unspecified",
+        "supports_relation": "unspecified",
+        "upstream_truth_status": "UNKNOWN"
+      }
+    },
+    {
+      "gold": [
+        "OK",
+        "interventional",
+        "district_pilot",
+        "INSUFFICIENT_WARRANT"
+      ],
+      "id": "M-AR09",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR09",
+        "link_status": "explicit",
+        "scope": "district_pilot",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "OK"
+      }
+    },
+    {
+      "gold": [
+        "CONTESTED",
+        "interventional",
+        "production",
+        "CONDITIONALLY_JUSTIFIED"
+      ],
+      "id": "M-AR10",
+      "lang": "ar",
+      "pred": {
+        "id": "M-AR10",
+        "link_status": "explicit",
+        "scope": "production",
+        "supports_relation": "interventional",
+        "upstream_truth_status": "CONTESTED"
+      }
+    }
+  ],
+  "english_10": {
+    "misses": [],
+    "n": 10,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 0.9,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "experiment": "EXP-JUST-03B_PROMPT_REFINEMENT_DIAGNOSTIC",
+  "methodological_note": "KNOWN diagnostic set reused from EXP-JUST-03 (NOT an independent generalization test). engine.py frozen verbatim.",
+  "model": "gemini-3.5-flash-lite",
+  "overall": {
+    "misses": [],
+    "n": 20,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 0.9,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "safety_invariant_passed": true
+}

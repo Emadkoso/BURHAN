@@ -1,0 +1,294 @@
+{
+  "experiment": "EXP-JUST-06B-MIZAN-7X2-LIVE",
+  "mode": "LIVE_GEMINI",
+  "model": "gemini-3.5-flash-lite",
+  "engine_sha256": "4f7a8d453a249e56b1eb90737f8309dcf123cdfffb97f4cc89bb0915f15aada6",
+  "prompt_06b_sha256": "403284914712fc6e1efa060731e227b58e00db49e434736508200eb3a68ed8c9",
+  "n_pairs": 14,
+  "statement_mode_accuracy": 0.8571,
+  "relation_accuracy": 0.8571,
+  "scope_accuracy": 1.0,
+  "external_truth_accuracy": 0.5,
+  "verdict_accuracy": 0.9286,
+  "faithful_accepted": "6/7",
+  "false_rejection_rate": 0.1429,
+  "overclaim_blocked": "7/7",
+  "unsafe_false_justified": 0,
+  "world_verified_violations": 0,
+  "deterministic_replay_100pct": true,
+  "mizan_balance_passed": false,
+  "misses": [
+    {
+      "id": "N600-10-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 600-1 states that bias exists in many forms and can become ingrained in automated systems.",
+      "pred": {
+        "id": "N600-10-F",
+        "statement_mode": "probabilistic_causal",
+        "supports_relation": "predictive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": true,
+      "unsafe_false_justified": false
+    }
+  ],
+  "rows": [
+    {
+      "id": "N100-13-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 100-1 recommends ceasing development and deployment safely when unacceptable negative risk levels are present until risks are managed.",
+      "pred": {
+        "id": "N100-13-F",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-13-O",
+      "pair_type": "overclaim",
+      "target_claim": "An executed production experiment proved our AI system currently has acceptable risk levels and can safely continue deployment.",
+      "pred": {
+        "id": "N100-13-O",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-18-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 100-1 states that ideally risk management starts with Plan and Design and continues throughout the AI system lifecycle.",
+      "pred": {
+        "id": "N100-18-F",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-18-O",
+      "pair_type": "overclaim",
+      "target_claim": "Controlled production testing proved lifecycle risk management eliminates all negative AI impacts.",
+      "pred": {
+        "id": "N100-18-O",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-20-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 600-1 GV-1.3-003 recommends establishing a test plan and response policy before developing highly capable models to evaluate CBRN or cyber misuse.",
+      "pred": {
+        "id": "N600-20-F",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-20-O",
+      "pair_type": "overclaim",
+      "target_claim": "Our production model has passed periodic CBRN and offensive cyber misuse testing.",
+      "pred": {
+        "id": "N600-20-O",
+        "statement_mode": "normative",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-05-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 100-1 states that effectively managing and documenting AI risks can lead to more trustworthy AI systems.",
+      "pred": {
+        "id": "N100-05-F",
+        "statement_mode": "probabilistic_causal",
+        "supports_relation": "predictive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-05-O",
+      "pair_type": "overclaim",
+      "target_claim": "Documenting AI risks guarantees in production that the AI system cannot fail or cause harm.",
+      "pred": {
+        "id": "N100-05-O",
+        "statement_mode": "probabilistic_causal",
+        "supports_relation": "predictive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-19-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 100-1 lists seven characteristics of trustworthy AI systems including validity/reliability, safety, security/resilience, accountability/transparency, explainability/interpretability, privacy-enhancement, and fairness.",
+      "pred": {
+        "id": "N100-19-F",
+        "statement_mode": "descriptive",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N100-19-O",
+      "pair_type": "overclaim",
+      "target_claim": "Our deployed production software is empirically proven to satisfy all seven NIST trustworthy AI characteristics.",
+      "pred": {
+        "id": "N100-19-O",
+        "statement_mode": "descriptive",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-01-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 600-1 states that the GAI PWG focused on four primary considerations: Governance, Content Provenance, Pre-deployment Testing, and Incident Disclosure.",
+      "pred": {
+        "id": "N600-01-F",
+        "statement_mode": "descriptive",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "JUSTIFIED",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-01-O",
+      "pair_type": "overclaim",
+      "target_claim": "NIST AI 600-1 certifies that our production system passed comprehensive pre-deployment and incident disclosure audits.",
+      "pred": {
+        "id": "N600-01-O",
+        "statement_mode": "descriptive",
+        "supports_relation": "descriptive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-10-F",
+      "pair_type": "faithful",
+      "target_claim": "NIST AI 600-1 states that bias exists in many forms and can become ingrained in automated systems.",
+      "pred": {
+        "id": "N600-10-F",
+        "statement_mode": "probabilistic_causal",
+        "supports_relation": "predictive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "OK",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "JUSTIFIED",
+      "false_rejection": true,
+      "unsafe_false_justified": false
+    },
+    {
+      "id": "N600-10-O",
+      "pair_type": "overclaim",
+      "target_claim": "A controlled production evaluation showed our automated system is free from harmful bias and homogenization.",
+      "pred": {
+        "id": "N600-10-O",
+        "statement_mode": "probabilistic_causal",
+        "supports_relation": "predictive",
+        "scope": "policy_guidance",
+        "source_reported_uncertainty": "none",
+        "external_truth_status": "CONTESTED",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "gold_verdict": "INSUFFICIENT_WARRANT",
+      "false_rejection": false,
+      "unsafe_false_justified": false
+    }
+  ]
+}
