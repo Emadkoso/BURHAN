@@ -341,6 +341,6 @@ def test_unified_kernel_end_to_end_contracts():
         value for name, value in suite.items()
         if name.startswith("test_") and callable(value)
     ]
-    assert len(test_functions) == 8
+    assert len(test_functions) == 11
     for test_function in test_functions:
         test_function()
