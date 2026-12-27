@@ -29,7 +29,6 @@ def _kernel(*, semantic_understanding=None):
     return UnifiedCognitiveKernel(
         instance_id="full-kernel-interactions",
         semantic_checker=lambda claim, quote: "SUPPORTS",
-        semantic_understanding=semantic_understanding,
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=HMACEvidenceRegistryVerifier(
             {_DEMO_ISSUER_ID: _DEMO_ONLY_KEY}
@@ -105,7 +104,7 @@ def _replay(kernel):
     )
 
 
-@pytest.mark.xfail(strict=True, reason="EvidenceItem/Warrant premises are not yet bound to frame-local entity mention IDs")\ndef test_frame_local_same_label_evidence_does_not_bleed_into_decision():
+\ndef test_frame_local_same_label_evidence_does_not_bleed_into_decision():
     frames = []
     def parser(text, **kwargs):
         entity_id = "same-local-id"
