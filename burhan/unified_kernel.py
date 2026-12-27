@@ -252,9 +252,19 @@ class UnifiedCognitiveKernel:
                 for item in scoped_items
             ):
                 overlay_reasons.append("WARRANT_FRAME_EVIDENCE_SET_MISMATCH")
+        # Dependency taint is attached to evidence IDs by the verified lineage
+        # adapter. Inspect every in-scope evidence item; checking only the
+        # observation ID would leave evidence-level taint disconnected from the
+        # decision path.
         taint_reason = self._dependency_taint_reason(observation_id)
         if taint_reason:
             overlay_reasons.append(taint_reason)
+        for item in scoped_items:
+            evidence_taint_reason = self._dependency_taint_reason(item.evidence_id)
+            if evidence_taint_reason:
+                overlay_reasons.append(
+                    "EVIDENCE_LINEAGE_TAINT:" + item.evidence_id + ":" + evidence_taint_reason
+                )
         if semantic_frame.status == "abstained":
             overlay_reasons.append("SEMANTIC_ABSTAINED")
         if kae["state"] != "SUPPORTED":
