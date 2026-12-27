@@ -217,6 +217,7 @@ class UnifiedCognitiveKernel:
             expected_binding = {
                 "semantic_frame_id": semantic_frame_id,
                 "entity_mention_ids": sorted(current_mentions),
+                "claim_sha256": hashlib.sha256(claim.encode("utf-8")).hexdigest(),
             }
             premises = warrant_request.get("premises", [])
             registry = warrant_request.get("evidence_registry", [])
@@ -238,11 +239,15 @@ class UnifiedCognitiveKernel:
                 for premise in verified_premises
             ):
                 overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
-            bound_evidence_ids = {
-                record.get("evidence_id") for record in bound_records
+            records_by_evidence_id = {
+                record.get("evidence_id"): record for record in bound_records
             }
             if not scoped_items or any(
-                item.evidence_id not in bound_evidence_ids for item in scoped_items
+                item.evidence_id not in records_by_evidence_id
+                or item.source != records_by_evidence_id[item.evidence_id].get("source_id")
+                or item.quote != records_by_evidence_id[item.evidence_id].get("evidence_span")
+                or item.stance != records_by_evidence_id[item.evidence_id].get("polarity")
+                for item in scoped_items
             ):
                 overlay_reasons.append("WARRANT_FRAME_EVIDENCE_SET_MISMATCH")
         taint_reason = self._dependency_taint_reason(observation_id)
