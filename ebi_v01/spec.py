@@ -110,6 +110,8 @@ SCOPE_DOMAIN_OF: Mapping[str, str] = {
     "dev_staging": "software_ops",
     "canary_prod": "software_ops",
     "production": "software_ops",
+    # inventory operations are independent of software deployment scopes
+    "inventory_location": "inventory_ops",
     # governance_policy family
     "draft_guidance": "governance_policy",
     "policy_guidance": "governance_policy",
