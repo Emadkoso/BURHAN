@@ -373,6 +373,7 @@ def test_unified_cycle_udt_replay_verifies_chain_and_reports_engine_replay_limit
         instance_id="e2e-replay",
         semantic_checker=_checker,
         evidence_verifier=_test_evidence_verifier(),
+        semantic_understanding=_parsed_semantic_understanding(),
     )
     result = _run(kernel, observation_id="OBS-E2E-REPLAY", action=None)
     assert result.final_outcome == "ALLOW"
