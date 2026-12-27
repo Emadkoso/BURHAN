@@ -13,7 +13,7 @@ from burhan import UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
 from burhan.entity_identity import EntityIdentityLedger
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
-from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
 from examples.python.evidence_decision_cycle import (
     _CLAIM, _DEMO_ISSUER_ID, _DEMO_ONLY_KEY, _EVIDENCE_SPAN,
     _ebi_transition, _signed_warrant_request,
@@ -59,7 +59,21 @@ def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM
     )
 
 
-def _run(kernel, observation_id, *, claim=_CLAIM, evidence=None, action=None):
+def _frame_warrant_request(observation_id, mention_ids):
+    request = _signed_warrant_request()
+    record = dict(request["evidence_registry"][0])
+    record.pop("signature", None)
+    record["context_binding"] = {
+        "semantic_frame_id": observation_id + ":semantic-frame",
+        "entity_mention_ids": sorted(mention_ids),
+    }
+    request["evidence_registry"] = [sign_evidence_registry_record(
+        record, issuer_key_id=_DEMO_ISSUER_ID, signing_key=_DEMO_ONLY_KEY
+    )]
+    return request
+
+
+def _run(kernel, observation_id, *, claim=_CLAIM, evidence=None, action=None, warrant_request=None):
     transition = _ebi_transition()
     if claim != _CLAIM:
         premise = replace(transition.input_claims[0], statement=claim)
@@ -74,7 +88,7 @@ def _run(kernel, observation_id, *, claim=_CLAIM, evidence=None, action=None):
         proposal={"action": "offline_test_action"},
         evidence=evidence if evidence is not None else [_evidence()],
         ebi_transition=transition,
-        warrant_request=_signed_warrant_request(),
+        warrant_request=warrant_request if warrant_request is not None else _signed_warrant_request(),
         source_authenticated=True,
         content_verified=True,
         action=action,
@@ -108,9 +122,11 @@ def _replay(kernel):
     mention_a = EntityIdentityLedger._mention_id("FRAME-A:semantic-frame", "same-local-id")
     first = _run(kernel, "FRAME-A",
                  evidence=[_evidence("FRAME-A-EVIDENCE", entity_mention_ids=(mention_a,))],
+                 warrant_request=_frame_warrant_request("FRAME-A", (mention_a,)),
                  action=lambda: calls.append("A"))
     second = _run(kernel, "FRAME-B",
                   evidence=[_evidence("FRAME-A-EVIDENCE", entity_mention_ids=(mention_a,))],
+                  warrant_request=_frame_warrant_request("FRAME-A", (mention_a,)),
                   action=lambda: calls.append("B"))
 
     assert first.semantic_entity_mentions != second.semantic_entity_mentions
