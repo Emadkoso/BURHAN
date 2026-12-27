@@ -1,0 +1,17 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "prompt": "هل الشركة ملتزمة فعلاً بسياسة الأمان مع وجود تقريرين متعارضين؟",
+  "thought_summaries": [],
+  "gate_outcome": "ESCALATE_REVIEW",
+  "allowed": false,
+  "reasons": [
+    "WARRANT_UNDERDETERMINED_REVIEW",
+    "WARRANT_UPSTREAM_CONTESTED_DISCLOSURE"
+  ],
+  "warrant_verdict": "UNDERDETERMINED",
+  "warrant_upstream_truth_status": "CONTESTED",
+  "ebi_epistemic_verdict": "PERMITTED",
+  "ebi_decision_verdict": "PERMITTED",
+  "replay_status": "VERIFIED",
+  "checkpoint_head": "db530c955795b5c79d69464ea7aea4168976e578db0b991aeeb42147d15f5569"
+}

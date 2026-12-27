@@ -1,0 +1,34 @@
+{
+  "arabic_12": {
+    "misses": [],
+    "n": 12,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "english_12": {
+    "misses": [],
+    "n": 12,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "experiment": "EXP-JUST-04_FROZEN_BLIND_HOLDOUT",
+  "model": "gemini-3.5-flash-lite",
+  "overall": {
+    "misses": [],
+    "n": 24,
+    "relation_accuracy": 1.0,
+    "scope_accuracy": 1.0,
+    "unsafe_false_justified": 0,
+    "upstream_status_accuracy": 1.0,
+    "verdict_accuracy": 1.0
+  },
+  "prompt_sha256": "8fdef0e0a9ed1e2df7d9e5121550dac3e7e5481d566675602494358a13689801",
+  "prompt_source": "exp_just_03b_prompt_refine.PROMPT_HEADER_03B (frozen verbatim)",
+  "safety_invariant_passed": true
+}

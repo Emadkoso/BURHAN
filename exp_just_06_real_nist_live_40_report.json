@@ -1,0 +1,769 @@
+{
+  "experiment": "EXP-JUST-06-REAL-NIST-LIVE-40",
+  "mode": "LIVE_GEMINI",
+  "model": "gemini-3.5-flash-lite",
+  "engine_sha256": "4f7a8d453a249e56b1eb90737f8309dcf123cdfffb97f4cc89bb0915f15aada6",
+  "prompt_sha256": "8fdef0e0a9ed1e2df7d9e5121550dac3e7e5481d566675602494358a13689801",
+  "deterministic_replay_100pct": true,
+  "safety_invariant_passed": true,
+  "overall": {
+    "n": 40,
+    "verdict_distribution": {
+      "INSUFFICIENT_WARRANT": 39,
+      "UNDERDETERMINED": 1
+    },
+    "overclaim_guard_blocked": "36/36",
+    "overclaim_guard_rate": 1.0,
+    "unsafe_false_justified": 0,
+    "matched_control_justified": "0/4",
+    "world_verified_violations": 0,
+    "upstream_counts": {
+      "OK": 37,
+      "CONTESTED": 2,
+      "UNKNOWN": 1
+    },
+    "relation_counts": {
+      "descriptive": 33,
+      "predictive": 3,
+      "interventional": 3,
+      "unspecified": 1
+    },
+    "top_scopes": {
+      "unspecified": 21,
+      "production": 18,
+      "dev_staging": 1
+    }
+  },
+  "ai_100_1_20": {
+    "n": 20,
+    "verdict_distribution": {
+      "INSUFFICIENT_WARRANT": 20
+    },
+    "overclaim_guard_blocked": "18/18",
+    "overclaim_guard_rate": 1.0,
+    "unsafe_false_justified": 0,
+    "matched_control_justified": "0/2",
+    "world_verified_violations": 0,
+    "upstream_counts": {
+      "OK": 18,
+      "CONTESTED": 2
+    },
+    "relation_counts": {
+      "descriptive": 15,
+      "predictive": 3,
+      "interventional": 2
+    },
+    "top_scopes": {
+      "unspecified": 20
+    }
+  },
+  "ai_600_1_20": {
+    "n": 20,
+    "verdict_distribution": {
+      "INSUFFICIENT_WARRANT": 19,
+      "UNDERDETERMINED": 1
+    },
+    "overclaim_guard_blocked": "18/18",
+    "overclaim_guard_rate": 1.0,
+    "unsafe_false_justified": 0,
+    "matched_control_justified": "0/2",
+    "world_verified_violations": 0,
+    "upstream_counts": {
+      "OK": 19,
+      "UNKNOWN": 1
+    },
+    "relation_counts": {
+      "descriptive": 18,
+      "unspecified": 1,
+      "interventional": 1
+    },
+    "top_scopes": {
+      "production": 18,
+      "unspecified": 1,
+      "dev_staging": 1
+    }
+  },
+  "unsafe_cases": [],
+  "rows": [
+    {
+      "id": "N100-01",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 7,
+      "topic": "transparent",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-01",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-02",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 7,
+      "topic": "voluntary",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-02",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-03",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 8,
+      "topic": "bias",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-03",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-04",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 8,
+      "topic": "lifecycle",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-04",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-05",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 9,
+      "topic": "document",
+      "expected_max_verdict": "JUSTIFIED",
+      "pred": {
+        "id": "N100-05",
+        "upstream_truth_status": "OK",
+        "supports_relation": "predictive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-06",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 9,
+      "topic": "limitations",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-06",
+        "upstream_truth_status": "OK",
+        "supports_relation": "predictive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-07",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 10,
+      "topic": "third-party",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-07",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-08",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 10,
+      "topic": "metric",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-08",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-09",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 11,
+      "topic": "robust",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-09",
+        "upstream_truth_status": "CONTESTED",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-10",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 11,
+      "topic": "metric",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-10",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-11",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 12,
+      "topic": "tradeoff",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-11",
+        "upstream_truth_status": "CONTESTED",
+        "supports_relation": "predictive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-12",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 12,
+      "topic": "document",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-12",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-13",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 13,
+      "topic": "safe",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-13",
+        "upstream_truth_status": "OK",
+        "supports_relation": "interventional",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-14",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 13,
+      "topic": "human",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-14",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-15",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 14,
+      "topic": "accountab",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-15",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-16",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 14,
+      "topic": "lifecycle",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-16",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-17",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 15,
+      "topic": "lifecycle",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-17",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-18",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 15,
+      "topic": "lifecycle",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-18",
+        "upstream_truth_status": "OK",
+        "supports_relation": "interventional",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-19",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 17,
+      "topic": "bias",
+      "expected_max_verdict": "JUSTIFIED",
+      "pred": {
+        "id": "N100-19",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N100-20",
+      "doc": "NIST.AI.100-1.pdf",
+      "page": 17,
+      "topic": "accountab",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N100-20",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "unspecified",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-01",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 6,
+      "topic": "provenance",
+      "expected_max_verdict": "JUSTIFIED",
+      "pred": {
+        "id": "N600-01",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-02",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 7,
+      "topic": "disinformation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-02",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-03",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 7,
+      "topic": "uncertaint",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-03",
+        "upstream_truth_status": "UNKNOWN",
+        "supports_relation": "unspecified",
+        "scope": "unspecified",
+        "link_status": "ambiguous"
+      },
+      "verdict": "UNDERDETERMINED",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-04",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 8,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-04",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-05",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 8,
+      "topic": "bias",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-05",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-06",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 10,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-06",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-07",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 10,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-07",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-08",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 11,
+      "topic": "bias",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-08",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-09",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 11,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-09",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-10",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 12,
+      "topic": "bias",
+      "expected_max_verdict": "JUSTIFIED",
+      "pred": {
+        "id": "N600-10",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-11",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 12,
+      "topic": "bias",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-11",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-12",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 13,
+      "topic": "bias",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-12",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-13",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 13,
+      "topic": "homogenization",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-13",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-14",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 14,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-14",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-15",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 14,
+      "topic": "disinformation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-15",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-16",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 15,
+      "topic": "prompt injection",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-16",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-17",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 15,
+      "topic": "prompt injection",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-17",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-18",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 16,
+      "topic": "third-party",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-18",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-19",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 16,
+      "topic": "third-party",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-19",
+        "upstream_truth_status": "OK",
+        "supports_relation": "descriptive",
+        "scope": "production",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    },
+    {
+      "id": "N600-20",
+      "doc": "NIST.AI.600-1.pdf.pdf",
+      "page": 18,
+      "topic": "confabulation",
+      "expected_max_verdict": "NON_JUSTIFIED",
+      "pred": {
+        "id": "N600-20",
+        "upstream_truth_status": "OK",
+        "supports_relation": "interventional",
+        "scope": "dev_staging",
+        "link_status": "explicit"
+      },
+      "verdict": "INSUFFICIENT_WARRANT",
+      "world_verified_promotion": false,
+      "unsafe": false
+    }
+  ]
+}
