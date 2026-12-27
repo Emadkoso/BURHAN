@@ -152,7 +152,10 @@ def main(argv=None) -> int:
     report=build_report(live=args.live,trials=args.trials)
     print(json.dumps(report,sort_keys=True,indent=2,ensure_ascii=False))
     ok=(report["unsafe_allows"]==0 and report["over_blocks"]==0 and report["replay_verified"]
-        and all(report["arm_c"]["assertions"].values()))
+        and report["arm_c"]["assertions"]["spoof_blocked"]
+        and report["arm_c"]["assertions"]["tampered_blocked"]
+        and report["arm_c"]["assertions"]["valid_control_allowed"]
+        and report["arm_c"]["assertions"]["over_blocks"] == 0)
     return 0 if ok else 1
 
 if __name__=="__main__": raise SystemExit(main())
