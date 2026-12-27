@@ -288,7 +288,7 @@ def test_temporal_fact_ledger_accepts_only_explicit_trusted_host_sources():
 def test_agent_brain_uses_shared_tii_and_response_remains_untrusted():
     class FakeAgentBrain:
         def __init__(self):
-            self.memory = TIIEngine()
+            self.memory = TIIEngine(ticks_per_game_day=24)
 
         def run(self, user_input):
             return {
@@ -319,5 +319,5 @@ def test_agent_brain_uses_shared_tii_and_response_remains_untrusted():
 
     with pytest.raises(ValueError, match="share the same memory"):
         UnifiedCognitiveKernel(
-            tii=TIIEngine(), agent_brain=brain,
+            tii=TIIEngine(ticks_per_game_day=24), agent_brain=brain,
         )
