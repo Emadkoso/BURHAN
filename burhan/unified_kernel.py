@@ -93,6 +93,33 @@ class UnifiedCognitiveKernel:
         self.fact_lifecycle = FactLifecycleManager(self.tii)
         self.trace = TraceLog()
 
+    def _dependency_taint_state(self) -> Dict[str, Any]:
+        state = self.tii.working_memory.setdefault("burhan_dependency_taint_v1", {"tainted": {}})
+        if not isinstance(state, dict) or not isinstance(state.get("tainted"), dict):
+            raise RuntimeError("dependency taint state is malformed")
+        return state
+
+    def _mark_dependency_taint(self, origin_id: str, reason: str) -> None:
+        """Persist taint from origin through explicit directed depends_on edges."""
+        state = self._dependency_taint_state()["tainted"]
+        queue = [origin_id]
+        visited = set()
+        while queue:
+            node_id = queue.pop(0)
+            if node_id in visited:
+                continue
+            visited.add(node_id)
+            state.setdefault(node_id, {"origin_id": origin_id, "reason": reason})
+            for edge in self.tii.relationships.values():
+                if edge.relation_type == "depends_on" and edge.verified is True and edge.source_id == node_id:
+                    queue.append(edge.target_id)
+
+    def _dependency_taint_reason(self, node_id: str) -> Optional[str]:
+        entry = self._dependency_taint_state()["tainted"].get(node_id)
+        if entry is None:
+            return None
+        return "DEPENDENCY_TAINTED:%s:%s" % (entry.get("origin_id", "unknown"), entry.get("reason", "contested"))
+
     def run_cycle(
         self,
         *,
@@ -163,9 +190,15 @@ class UnifiedCognitiveKernel:
 
         kae = self.cycle.verify(claim_id)
         items = list(evidence)
-        assessment = self.governance.assess(items, claim=claim)
+        current_mentions = tuple(identity_record["mention_ids"])
+        if current_mentions:
+            current_scope = set(current_mentions)
+            scoped_items = [item for item in items if set(item.entity_mention_ids) == current_scope]
+        else:
+            scoped_items = items
+        assessment = self.governance.assess(scoped_items, claim=claim)
         truth = verify_claim(
-            claim, items, governance=self.governance,
+            claim, scoped_items, governance=self.governance,
             semantic_checker=semantic_checker or self.semantic_checker,
         )
         tii_decision = self.tii.make_decision(
@@ -180,6 +213,50 @@ class UnifiedCognitiveKernel:
             },
         )
         overlay_reasons = []
+        if current_mentions and warrant_request is None:
+            overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
+        if current_mentions and warrant_request is not None:
+            expected_binding = {
+                "semantic_frame_id": semantic_frame_id,
+                "entity_mention_ids": sorted(current_mentions),
+                "claim_sha256": hashlib.sha256(claim.encode("utf-8")).hexdigest(),
+            }
+            premises = warrant_request.get("premises", [])
+            registry = warrant_request.get("evidence_registry", [])
+            if not isinstance(premises, list):
+                premises = []
+            if not isinstance(registry, list):
+                registry = []
+            bound_records = [
+                record for record in registry
+                if isinstance(record, Mapping)
+                and record.get("context_binding") == expected_binding
+            ]
+            verified_premises = [
+                premise for premise in premises
+                if isinstance(premise, Mapping) and premise.get("verified") is True
+            ]
+            if not verified_premises or any(
+                sum(1 for record in bound_records if record.get("premise_id") == premise.get("premise_id")) != 1
+                for premise in verified_premises
+            ):
+                overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
+            records_by_evidence_id = {
+                record.get("evidence_id"): record for record in bound_records
+            }
+            if not scoped_items or any(
+                item.evidence_id not in records_by_evidence_id
+                or item.source != records_by_evidence_id[item.evidence_id].get("source_id")
+                or item.quote != records_by_evidence_id[item.evidence_id].get("evidence_span")
+                or item.stance != records_by_evidence_id[item.evidence_id].get("polarity")
+                for item in scoped_items
+            ):
+                overlay_reasons.append("WARRANT_FRAME_EVIDENCE_SET_MISMATCH")
+        taint_reason = self._dependency_taint_reason(observation_id)
+        if taint_reason:
+            overlay_reasons.append(taint_reason)
+        if semantic_frame.status == "abstained":
+            overlay_reasons.append("SEMANTIC_ABSTAINED")
         if kae["state"] != "SUPPORTED":
             overlay_reasons.append("KAE_NOT_SUPPORTED:" + kae["state"])
         if assessment.decision is not EvidenceDecision.ACCEPT:
@@ -191,6 +268,8 @@ class UnifiedCognitiveKernel:
                 )
             )
 
+        if assessment.decision is not EvidenceDecision.ACCEPT:
+            self._mark_dependency_taint(observation_id, "AL_MIZAN_" + assessment.decision.value.upper())
         semantic_event = self.trace.append(
             event_id=f"{observation_id}:semantic-frame",
             stage="INFERENCE",
@@ -200,6 +279,9 @@ class UnifiedCognitiveKernel:
                 "language_tag": semantic_frame.language_tag,
                 "entity_mention_count": len(identity_record["mention_ids"]),
                 "entity_mention_ids": list(identity_record["mention_ids"]),
+                "evidence_scope_required": bool(identity_record["mention_ids"]),
+                "eligible_scoped_evidence_ids": [item.evidence_id for item in scoped_items],
+                "rejected_unscoped_evidence_ids": [item.evidence_id for item in items if item not in scoped_items],
                 "parser_configured": self.semantic_understanding.parser is not None,
             },
             expected_upstream_event_ids=(observation_event.event_id,),
@@ -267,6 +349,8 @@ class UnifiedCognitiveKernel:
             expected_upstream_event_ids=(inference_event.event_id,),
         )
         if not gate_decision.allowed:
+            if any("EVIDENCE_REGISTRY_ATTESTATION_FAILED" in reason or "WARRANT_INSUFFICIENT_WARRANT" in reason for reason in gate_decision.reasons):
+                self._mark_dependency_taint(observation_id, "GATE_EVIDENCE_REJECTED")
             self.cycle.decide(
                 observation_id, claim_id, proposal, require_supported=True
             )

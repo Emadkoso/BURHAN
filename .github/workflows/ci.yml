@@ -5,7 +5,7 @@ on:
     # Full matrix runs on main; feature branches are validated through pull_request.
     branches: [ main ]
   pull_request:
-    branches: [ main, research/v4-free-model-pilot-dimension-filter, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, fix/input-validation-bool-parity, fix/al-mizan-explicit-evidence-stance, stack/pr2-final-base ]
+    branches: [ main, research/v4-free-model-pilot-dimension-filter, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, fix/input-validation-bool-parity, fix/al-mizan-explicit-evidence-stance, stack/pr2-final-base, feat/full-kernel-integration-v1 ]
 
   workflow_dispatch:
 
@@ -81,7 +81,7 @@ jobs:
       - name: Run Unified Cognitive Kernel offline integration tests
         env:
           PYTHONPATH: ${{ github.workspace }}
-        run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py
+        run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py tests/integration/test_full_kernel_interactions.py
       - name: Verify release version consistency
         run: make check-version
       - name: Require changelog updates for pull requests

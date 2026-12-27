@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### Full-kernel cross-component integration v1
+- Configure the offline signed-evidence demo with an explicit exact-match semantic-parser fixture; unexpected claims abstain, preserving the kernel's fail-closed default without requiring a live model.
+- Add offline interaction coverage for frame-local entity identity, branch isolation/taint expectations, explicit semantic-parser abstention, conflict-to-resolution history, and checkpoint-backed UDT tamper/truncation detection.
+- Make `UnifiedCognitiveKernel` fail closed when semantic parsing explicitly abstains; abstention is recorded in UDT and cannot proceed to Warrant, EBI/GATE authorization, or execution.
+- Keep frozen `burhan_warrant/engine.py` and `ebi_v01/engine.py` unchanged; all fixtures are synthetic and CI requires no paid live API calls.
+- Bind AL-MIZAN evidence eligibility to the exact frame-local mention-ID set and require Warrant issuer signatures to cover the semantic-frame ID, exact mention set, claim digest, evidence ID, source, span, and polarity; stale cross-frame evidence and signed-attestation replay are rejected before Warrant/GATE execution.
+- Persist dependency taint in shared TII working memory and propagate it transitively only across verified directed `depends_on` edges. Descendants fail closed while unrelated branches remain eligible; strict expected-failure markers for these two gaps are removed.
+
+
+
 - Clarify the benchmark's deterministic-rule-oracle boundary, include the exact eight input records in the hashed report, and expose the optional Gemini baseline temperature through `--temperature` (default `0.7`).
 
 - Add the deterministic Silent Proof Benchmark with eight silent structured-record cases, offline Warrant/GATE execution, Arm C HMAC forgery and tamper probes, UDT replay checks, focused tests, and an explicitly opt-in Gemini baseline that is excluded from CI.
