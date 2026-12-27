@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from burhan import UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan_warrant.engine import SCHEMA_VERSION
 from burhan_warrant.evidence_attestation import (
     HMACEvidenceRegistryVerifier,
@@ -29,6 +30,22 @@ _DEMO_ISSUER_ID = "burhan-demo-issuer"
 _DEMO_ONLY_KEY = "offline-demo-key-do-not-use-in-production"
 _CLAIM = "The service health check is passing."
 _EVIDENCE_SPAN = "Host-attested demo observation: service health check passed."
+
+
+def _demo_semantic_parser(text: str, *, language_analysis: dict, context: dict) -> dict:
+    """Exact-match parser fixture for this one fixed offline demonstration.
+
+    This is intentionally not a general language parser. Unexpected claims
+    abstain; production hosts must provide their own validated parser.
+    """
+    if text != _CLAIM:
+        return {"status": "abstained"}
+    return {
+        "intent": {"label": "health_check_status_assertion", "confidence": 1.0},
+        "confidence": 1.0,
+        "confidence_basis": {"parser": "exact-match-offline-demo-fixture"},
+        "status": "parsed",
+    }
 
 
 def _signed_warrant_request() -> dict:
@@ -117,6 +134,9 @@ def run_demo() -> dict:
     kernel = UnifiedCognitiveKernel(
         instance_id="public-evidence-cycle-demo",
         semantic_checker=lambda claim, quote: "SUPPORTS",
+        semantic_understanding=UniversalSemanticUnderstanding(
+            parser=_demo_semantic_parser
+        ),
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=verifier,
     )
