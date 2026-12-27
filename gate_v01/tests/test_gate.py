@@ -181,7 +181,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_unauthorized_ebi_decision_blocks_even_when_warrant_justified(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
@@ -204,7 +204,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_trace_gap_hard_blocks_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
@@ -221,7 +221,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_underdetermined_escalates_or_blocks_by_policy(self) -> None:
         log1 = TraceLog()
         executed1 = []
-        gate_review = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=False))
+        gate_review = _gate(GatePolicy(mode="enforce", block_on_undetermined=False))
         with self.assertRaises(DecisionBlockedError) as ctx1:
             gate_review.guard(
                 lambda: executed1.append("NO"),
@@ -234,7 +234,7 @@ class TestEnforcementGate(unittest.TestCase):
 
         log2 = TraceLog()
         executed2 = []
-        gate_strict = EnforcementGate(GatePolicy(mode="enforce", block_on_undetermined=True))
+        gate_strict = _gate(GatePolicy(mode="enforce", block_on_undetermined=True))
         with self.assertRaises(DecisionBlockedError) as ctx2:
             gate_strict.guard(
                 lambda: executed2.append("NO"),
@@ -247,7 +247,7 @@ class TestEnforcementGate(unittest.TestCase):
 
     def test_restricted_disclosure_policy(self) -> None:
         log1 = TraceLog()
-        gate_no_disc = EnforcementGate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=False))
+        gate_no_disc = _gate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=False))
         dec1 = gate_no_disc.evaluate(
             log1,
             decision_id="D-DISC-1",
@@ -257,7 +257,7 @@ class TestEnforcementGate(unittest.TestCase):
         self.assertFalse(dec1.allowed)
 
         log2 = TraceLog()
-        gate_disc = EnforcementGate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=True))
+        gate_disc = _gate(GatePolicy(mode="enforce", allow_disclosure_in_enforce=True))
         dec2 = gate_disc.evaluate(
             log2,
             decision_id="D-DISC-2",
@@ -269,7 +269,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_shadow_mode_logs_block_but_allows_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="shadow"))
+        gate = _gate(GatePolicy(mode="shadow"))
 
         result, dec = gate.guard(
             lambda: (executed.append("SHADOW_RAN"), "ran")[1],
