@@ -83,7 +83,7 @@ class TestGateSignedEvidenceRegistry(unittest.TestCase):
         self.assertEqual(executed, [])
         self.assertEqual(caught.exception.decision.outcome, "BLOCK")
         self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", caught.exception.decision.reasons)
-        evidence_event = next(e for e in log.events if e.stage == "EVIDENCE_REGISTRY_CHECK")
+        evidence_event = next(e for e in log.events if e.stage == "EVIDENCE_CHECK")
         self.assertEqual(evidence_event.payload["status"], "INVALID")
         self.assertIn("EVIDENCE_RECORD_MISSING_OR_AMBIGUOUS:P-1", evidence_event.payload["reasons"])
 
@@ -99,7 +99,7 @@ class TestGateSignedEvidenceRegistry(unittest.TestCase):
         self.assertEqual(result, "executed")
         self.assertEqual(decision.outcome, "ALLOW")
         self.assertTrue(decision.allowed)
-        evidence_event = next(e for e in log.events if e.stage == "EVIDENCE_REGISTRY_CHECK")
+        evidence_event = next(e for e in log.events if e.stage == "EVIDENCE_CHECK")
         self.assertEqual(evidence_event.payload["status"], "VALID")
         self.assertEqual(evidence_event.payload["verified_evidence_ids"], ["EV-TRUSTED-1"])
 
