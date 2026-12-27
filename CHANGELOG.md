@@ -7,6 +7,7 @@
 ## [Unreleased]
 
 ### Full-kernel cross-component integration v1
+- Configure the offline signed-evidence demo with an explicit exact-match semantic-parser fixture; unexpected claims abstain, preserving the kernel's fail-closed default without requiring a live model.
 - Add offline interaction coverage for frame-local entity identity, branch isolation/taint expectations, explicit semantic-parser abstention, conflict-to-resolution history, and checkpoint-backed UDT tamper/truncation detection.
 - Make `UnifiedCognitiveKernel` fail closed when semantic parsing explicitly abstains; abstention is recorded in UDT and cannot proceed to Warrant, EBI/GATE authorization, or execution.
 - Keep frozen `burhan_warrant/engine.py` and `ebi_v01/engine.py` unchanged; all fixtures are synthetic and CI requires no paid live API calls.
