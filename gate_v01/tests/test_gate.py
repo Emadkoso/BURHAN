@@ -9,6 +9,7 @@ from ebi_v01.spec import (
 )
 from gate_v01.gate import EnforcementGate
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
+from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel
 from gate_v01.policy import DecisionBlockedError, GatePolicy
 from gate_v01.warrant_adapter import WARRANT_ENGINE_NAME, replay_warrant_event
 from udt_v01.adapters.ebi_adapter import EBI_ADAPTER_ENGINE_NAME, replay_ebi_event
@@ -20,9 +21,18 @@ _TEST_ISSUER_KEY = "test-only-issuer-key-never-used-in-production"
 
 
 def _gate(policy: GatePolicy) -> EnforcementGate:
+    kae = KnowledgeAccountabilityKernel()
+    kae.add_evidence(
+        "EV-P1", "P1", "S1",
+        source_authenticated=True,
+        content_verified=True,
+        scope=("production",),
+    )
     return EnforcementGate(
         policy,
-        evidence_verifier=HMACEvidenceRegistryVerifier({"test-issuer": _TEST_ISSUER_KEY}),
+        evidence_verifier=HMACEvidenceRegistryVerifier(
+            {"test-issuer": _TEST_ISSUER_KEY}, kae_kernel=kae
+        ),
     )
 
 
@@ -64,6 +74,10 @@ def _warrant_req(
                     "source_id": "S1",
                     "evidence_span": "Trusted test evidence span.",
                     "verified": True,
+                    "scope": ["production"],
+                    "polarity": "support",
+                    "source_authenticated": True,
+                    "content_verified": True,
                 },
                 issuer_key_id="test-issuer",
                 signing_key=_TEST_ISSUER_KEY,
