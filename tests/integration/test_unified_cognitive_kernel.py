@@ -4,6 +4,7 @@ from dataclasses import replace
 from burhan.al_mizan import EvidenceItem
 from burhan import UnifiedCognitiveKernel, UnifiedCycleResult
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
+from burhan.tii import TIIEngine
 from burhan_warrant.engine import SCHEMA_VERSION
 from ebi_v01.spec import (
     AuthorityContext,
@@ -280,4 +281,43 @@ def test_temporal_fact_ledger_accepts_only_explicit_trusted_host_sources():
         kernel.record_host_fact(
             entity="project", slot="status", value="released",
             turn_id="MODEL-OUTPUT-1", source="model_output",
+        )
+
+
+
+def test_agent_brain_uses_shared_tii_and_response_remains_untrusted():
+    class FakeAgentBrain:
+        def __init__(self):
+            self.memory = TIIEngine()
+
+        def run(self, user_input):
+            return {
+                "response": "The project is released.",
+                "tool_events": [],
+                "input": user_input,
+            }
+
+    brain = FakeAgentBrain()
+    kernel = UnifiedCognitiveKernel(
+        instance_id="agent-brain-shared-memory",
+        tii=brain.memory,
+        agent_brain=brain,
+        semantic_checker=_checker,
+    )
+    result = kernel.run_agent_turn(
+        "What is the project status?", turn_id="AGENT-TURN-1"
+    )
+
+    assert result["agent_result"]["response"] == "The project is released."
+    assert kernel.tii is brain.memory
+    assert kernel.audit()["agent_brain_attached"] is True
+    assert kernel.audit()["udt_event_count"] == 1
+    event = kernel.trace.events[-1]
+    assert event.stage == "AGENT_RESPONSE"
+    assert event.verdict == "UNKNOWN"
+    assert event.payload["model_output_trusted"] is False
+
+    with pytest.raises(ValueError, match="share the same memory"):
+        UnifiedCognitiveKernel(
+            tii=TIIEngine(), agent_brain=brain,
         )
