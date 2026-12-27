@@ -15,7 +15,7 @@ from benchmarks.adversarial_evidence_e2e_v2 import (
     _evidence,
     _signed_record,
 )
-from burhan.evidence_registry import HMACEvidenceRegistryVerifier
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 
 
 def test_signed_origin_metadata_is_not_automatically_used_for_dependence():
