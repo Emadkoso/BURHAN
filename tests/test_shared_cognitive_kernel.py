@@ -327,3 +327,20 @@ def test_robot_uses_host_attested_evidence_but_never_authorizes_execution():
     assert assessment["epistemic_state"] == "SUPPORTED"
     assert assessment["status"] == "advisory_ready"
     assert assessment["execution_authorized"] is False
+
+
+
+def test_unified_kernel_end_to_end_contracts():
+    """Keep the focused unified-cycle suite inside the existing CI test target."""
+    from pathlib import Path
+    from runpy import run_path
+
+    suite_path = Path(__file__).parent / "integration" / "test_unified_cognitive_kernel.py"
+    suite = run_path(str(suite_path))
+    test_functions = [
+        value for name, value in suite.items()
+        if name.startswith("test_") and callable(value)
+    ]
+    assert len(test_functions) == 5
+    for test_function in test_functions:
+        test_function()
