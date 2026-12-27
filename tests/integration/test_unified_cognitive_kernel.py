@@ -6,6 +6,7 @@ from burhan import UnifiedCognitiveKernel, UnifiedCycleResult
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan.tii import TIIEngine
 from burhan_warrant.engine import SCHEMA_VERSION
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
 from ebi_v01.spec import (
     AuthorityContext,
     EpistemicClaim,
@@ -15,8 +16,11 @@ from ebi_v01.spec import (
 from gate_v01.policy import GatePolicy
 
 
-def _warrant_request():
-    return {
+_TEST_ISSUER_KEY = "unified-test-issuer-key-never-used-in-production"
+
+
+def _warrant_request(*, signed=False):
+    request = {
         "schema_version": SCHEMA_VERSION,
         "request_id": "UNIFIED-WARRANT-1",
         "upstream_truth_status": "OK",
@@ -37,6 +41,28 @@ def _warrant_request():
         "evidence_registry": [],
         "available_tests": [],
     }
+    if signed:
+        request["premises"][0]["evidence_span"] = "Host-attested production evidence span."
+        request["evidence_registry"] = [
+            sign_evidence_registry_record(
+                {
+                    "evidence_id": "EV-UNIFIED-P1",
+                    "premise_id": "P1",
+                    "source_id": "S1",
+                    "evidence_span": "Host-attested production evidence span.",
+                    "verified": True,
+                },
+                issuer_key_id="unified-test-issuer",
+                signing_key=_TEST_ISSUER_KEY,
+            )
+        ]
+    return request
+
+
+def _test_evidence_verifier():
+    return HMACEvidenceRegistryVerifier(
+        {"unified-test-issuer": _TEST_ISSUER_KEY}
+    )
 
 
 def _ebi_transition():
@@ -108,7 +134,7 @@ def _run(kernel, **overrides):
         proposal={"action": "run_check"},
         evidence=_evidence(),
         ebi_transition=_ebi_transition(),
-        warrant_request=_warrant_request(),
+        warrant_request=_warrant_request(signed=True),
         source_authenticated=True,
         content_verified=True,
         action=lambda: "ACTION_EXECUTED",
@@ -122,6 +148,7 @@ def test_full_cycle_composes_tii_kae_mizan_truth_ebi_warrant_gate_and_udt():
         instance_id="integration-pass",
         semantic_checker=_checker,
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
+        evidence_verifier=_test_evidence_verifier(),
     )
     result = _run(kernel)
 
@@ -330,6 +357,7 @@ def test_unified_cycle_udt_replay_verifies_chain_and_reports_engine_replay_limit
     kernel = UnifiedCognitiveKernel(
         instance_id="e2e-replay",
         semantic_checker=_checker,
+        evidence_verifier=_test_evidence_verifier(),
     )
     result = _run(kernel, observation_id="OBS-E2E-REPLAY", action=None)
     assert result.final_outcome == "ALLOW"
