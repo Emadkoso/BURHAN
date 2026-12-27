@@ -163,7 +163,7 @@ class TestEnforcementGate(unittest.TestCase):
     def test_insufficient_warrant_hard_blocks_execution(self) -> None:
         log = TraceLog()
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         with self.assertRaises(DecisionBlockedError) as ctx:
             gate.guard(
