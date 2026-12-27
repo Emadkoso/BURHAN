@@ -220,6 +220,10 @@ class UnifiedCognitiveKernel:
             }
             premises = warrant_request.get("premises", [])
             registry = warrant_request.get("evidence_registry", [])
+            if not isinstance(premises, list):
+                premises = []
+            if not isinstance(registry, list):
+                registry = []
             bound_records = [
                 record for record in registry
                 if isinstance(record, Mapping)
@@ -234,6 +238,13 @@ class UnifiedCognitiveKernel:
                 for premise in verified_premises
             ):
                 overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
+            bound_evidence_ids = {
+                record.get("evidence_id") for record in bound_records
+            }
+            if not scoped_items or any(
+                item.evidence_id not in bound_evidence_ids for item in scoped_items
+            ):
+                overlay_reasons.append("WARRANT_FRAME_EVIDENCE_SET_MISMATCH")
         taint_reason = self._dependency_taint_reason(observation_id)
         if taint_reason:
             overlay_reasons.append(taint_reason)
