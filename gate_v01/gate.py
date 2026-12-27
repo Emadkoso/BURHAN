@@ -89,8 +89,6 @@ class EnforcementGate:
                     "reasons": list(evidence_report.reasons),
                 },
                 expected_upstream_event_ids=expected_upstream_event_ids,
-                engine_name="burhan_evidence_registry_verifier",
-                engine_version="hmac-sha256.v1",
                 verdict="VALID" if evidence_report.valid else "BLOCK",
             )
             upstream_for_decision.append(evidence_event.event_id)
