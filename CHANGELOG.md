@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Extend UnifiedCognitiveKernel to invoke the validated semantic-frame boundary, persist frame-local entity mentions in the shared TII-backed EntityIdentityLedger, and expose trusted-source-only temporal fact writes through FactLifecycleManager; add tests for parser-backed identity flow, abstention boundaries, and conflict preservation.
 - Add an opt-in UnifiedCognitiveKernel facade composing TII observation/decision lifecycle, KAE evidence verification, AL-MIZAN, semantic Truth verification, Warrant, EBI, UDT and GATE; add offline integration tests and package the required top-level modules. The facade preserves fail-closed host attestations and does not invoke paid model APIs.
 - Prevent Warrant Engine v1 from returning unconditional `JUSTIFIED` when upstream truth is `CONTESTED` or `UNKNOWN`; preserve the upstream state and add regression coverage.
 - Add official-schema offline `LongMemEval` adapter (`burhan_core/longmemeval_burhan_core_adapter.py`) over `BurhanKernel` with deterministic bitemporal slot lookup, BM25 retrieval, integrity verification, strict abstention, and a 5-item schema smoke test.
