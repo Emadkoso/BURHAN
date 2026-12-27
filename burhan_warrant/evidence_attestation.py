@@ -35,7 +35,7 @@ def attestation_payload(record: Mapping[str, Any]) -> Dict[str, Any]:
         raise ValueError("evidence_span must be a non-empty string")
     if not isinstance(issuer_key_id, str) or not issuer_key_id.strip():
         raise ValueError("issuer_key_id must be a non-empty string")
-    return {
+    payload = {
         "schema": ATTESTATION_SCHEMA,
         "evidence_id": record.get("evidence_id"),
         "premise_id": record.get("premise_id"),
@@ -47,12 +47,15 @@ def attestation_payload(record: Mapping[str, Any]) -> Dict[str, Any]:
         "polarity": record.get("polarity"),
         "source_authenticated": record.get("source_authenticated"),
         "content_verified": record.get("content_verified"),
-        # Optional request-binding and temporal fields are signed when present.
-        "context_binding": record.get("context_binding"),
-        "issued_at": record.get("issued_at"),
-        "expires_at": record.get("expires_at"),
-        "supersedes_evidence_id": record.get("supersedes_evidence_id"),
     }
+    # Preserve v1 signatures: optional fields enter the signed payload only
+    # when the issuer explicitly supplied them.
+    for field_name in (
+        "context_binding", "issued_at", "expires_at", "supersedes_evidence_id"
+    ):
+        if field_name in record:
+            payload[field_name] = record[field_name]
+    return payload
 
 
 def sign_evidence_registry_record(record: Mapping[str, Any], *, issuer_key_id: str, signing_key: Any) -> Dict[str, Any]:
