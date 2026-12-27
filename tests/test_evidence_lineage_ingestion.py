@@ -36,8 +36,8 @@ def _fixture():
         ),
     ]
     request = _build_request("LINEAGE-INGESTION-TEST", claim, records, scope)
-    report = HMACEvidenceRegistryVerifier({ISSUER: DEMO_KEY}).verify_request(request)
-    return records, report
+    verifier = HMACEvidenceRegistryVerifier({ISSUER: DEMO_KEY})
+    return request, verifier
 
 
 def _kernel():
@@ -48,12 +48,11 @@ def _kernel():
 
 
 def test_verified_lineage_ingestion_creates_edges_and_propagates_host_taint():
-    records, report = _fixture()
-    assert report.valid is True
+    request, verifier = _fixture()
     kernel = _kernel()
 
     result = ingest_verified_evidence_lineage(
-        kernel, records, report,
+        kernel, request, verifier,
         taint_origins={"ORIGIN-ROOT": "HOST_POLICY_UNOFFICIAL_ORIGIN"},
     )
 
@@ -68,41 +67,82 @@ def test_verified_lineage_ingestion_creates_edges_and_propagates_host_taint():
 
 
 def test_invalid_signature_is_rejected_before_tii_mutation():
-    records, report = _fixture()
-    from dataclasses import replace
-    invalid_report = replace(report, valid=False)
+    request, verifier = _fixture()
+    request["evidence_registry"][1]["derived_from"] = "ALTERED-AFTER-SIGNING"
     kernel = _kernel()
 
-    with pytest.raises(ValueError, match="verification must succeed"):
-        ingest_verified_evidence_lineage(kernel, records, invalid_report)
+    with pytest.raises(ValueError, match="verification failed"):
+        ingest_verified_evidence_lineage(kernel, request, verifier)
 
     assert not kernel.tii.relationships
 
 
 def test_unknown_parent_and_duplicate_origin_are_rejected_before_mutation():
-    records, report = _fixture()
+    request, verifier = _fixture()
+    unknown_request = {
+        **request,
+        "evidence_registry": [dict(item) for item in request["evidence_registry"]],
+    }
+    unknown_request["evidence_registry"][1] = _signed_record(
+        "DERIVED-A", "P-A", "note-source", "Synthetic derivative A.",
+        "policy_guidance", "support", derived_from="MISSING-ORIGIN",
+    )
     kernel = _kernel()
-    bad_parent = [dict(item) for item in records]
-    bad_parent[1]["derived_from"] = "MISSING-ORIGIN"
     with pytest.raises(ValueError, match="unknown origin"):
-        ingest_verified_evidence_lineage(kernel, bad_parent, report)
+        ingest_verified_evidence_lineage(kernel, unknown_request, verifier)
     assert not kernel.tii.relationships
 
-    duplicate = [dict(item) for item in records]
-    duplicate[3]["origin_id"] = "ORIGIN-ROOT"
+    duplicate_request = {
+        **request,
+        "evidence_registry": [dict(item) for item in request["evidence_registry"]],
+    }
+    duplicate_request["evidence_registry"][3] = _signed_record(
+        "INDEPENDENT", "P-I", "independent-source", "Synthetic control.",
+        "policy_guidance", "support", origin_id="ORIGIN-ROOT",
+    )
     with pytest.raises(ValueError, match="duplicate origin_id"):
-        ingest_verified_evidence_lineage(kernel, duplicate, report)
+        ingest_verified_evidence_lineage(kernel, duplicate_request, verifier)
     assert not kernel.tii.relationships
 
 
 def test_cycle_is_rejected_before_tii_mutation():
-    records, report = _fixture()
-    cyclic = [dict(item) for item in records]
-    cyclic[1]["origin_id"] = "ORIGIN-A"
-    cyclic[0]["derived_from"] = "ORIGIN-A"
+    request, verifier = _fixture()
+    cyclic_request = {
+        **request,
+        "evidence_registry": [dict(item) for item in request["evidence_registry"]],
+    }
+    cyclic_request["evidence_registry"][1] = _signed_record(
+        "DERIVED-A", "P-A", "note-source", "Synthetic derivative A.",
+        "policy_guidance", "support",
+        origin_id="ORIGIN-A", derived_from="ORIGIN-ROOT",
+    )
+    cyclic_request["evidence_registry"][0] = _signed_record(
+        "ROOT", "P-ROOT", "sales-source", "Synthetic root.",
+        "policy_guidance", "support",
+        origin_id="ORIGIN-ROOT", derived_from="ORIGIN-A",
+    )
     kernel = _kernel()
 
     with pytest.raises(ValueError, match="cyclic"):
-        ingest_verified_evidence_lineage(kernel, cyclic, report)
+        ingest_verified_evidence_lineage(kernel, cyclic_request, verifier)
 
+    assert not kernel.tii.relationships
+
+
+def test_taint_reason_must_be_host_supplied_and_origin_must_be_verified():
+    request, verifier = _fixture()
+    kernel = _kernel()
+
+    with pytest.raises(ValueError, match="not a verified origin_id"):
+        ingest_verified_evidence_lineage(
+            kernel, request, verifier,
+            taint_origins={"NOT-AN-ORIGIN": "HOST_REASON"},
+        )
+    assert not kernel.tii.relationships
+
+    with pytest.raises(ValueError, match="non-empty text"):
+        ingest_verified_evidence_lineage(
+            kernel, request, verifier,
+            taint_origins={"ORIGIN-ROOT": ""},
+        )
     assert not kernel.tii.relationships
