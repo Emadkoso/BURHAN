@@ -81,7 +81,7 @@ class EnforcementGate:
             evidence_attestation_failed = not evidence_report.valid
             evidence_event = log.append(
                 event_id=f"{decision_id}:evidence_registry",
-                stage="EVIDENCE_REGISTRY_CHECK",
+                stage="EVIDENCE_CHECK",
                 payload={
                     "decision_id": decision_id,
                     "status": "VALID" if evidence_report.valid else "INVALID",
