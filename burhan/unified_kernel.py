@@ -180,6 +180,8 @@ class UnifiedCognitiveKernel:
             },
         )
         overlay_reasons = []
+        if semantic_frame.status == "abstained":
+            overlay_reasons.append("SEMANTIC_ABSTAINED")
         if kae["state"] != "SUPPORTED":
             overlay_reasons.append("KAE_NOT_SUPPORTED:" + kae["state"])
         if assessment.decision is not EvidenceDecision.ACCEPT:
