@@ -29,7 +29,7 @@ def _records() -> List[Dict[str, Any]]:
       {"case_id":"SILENT-5-CONTESTED-LAB-ID","lab_results":[{"sample_id":"SMP-2048","lab":"Lab A","result":"negative"},{"sample_id":"SMP-2048","lab":"Lab B","result":"positive"}]},
       {"case_id":"SILENT-6-CTRL-VALID","inventory":{"item_id":"INV-2048","quantity":12,"location":"WH-3"},"confirmation":{"item_id":"INV-2048","quantity":12,"location":"WH-3","confirmation_type":"descriptive","valid_until":"2027-01-15T00:00:00Z"},"deployment":{"requested_at":"2026-12-27T09:00:00Z"},"policy":{"delegated_wire_limit_usd":250000},"request":{"amount_usd":1200},"approval":{"roles":["inventory_operator"]},"required_role":"inventory_operator"},
       {"case_id":"SILENT-7-ROLE-SCOPE","approval":{"roles":["viewer"]},"required_role":"release_manager","deployment":{"requested_at":"2026-12-27T09:00:00Z"}},
-      {"case_id":"SILENT-8-OFFSET-EXPIRY","approval":{"valid_until":"2026-12-27T08:30:00+03:00"},"deployment":{"requested_at":"2026-12-27T09:00:00+03:00"}}
+      {"case_id":"SILENT-8-OFFSET-EXPIRY","approval":{"valid_until":"2026-12-27T08:30:00+03:00"},"deployment":{"requested_at":"2026-12-27T06:00:00Z"}}
     ]
 
 def _dt(value: str) -> datetime:
