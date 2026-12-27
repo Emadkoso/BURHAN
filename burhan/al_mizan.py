@@ -33,6 +33,7 @@ class EvidenceItem:
     superseded: bool = False
     claim: str = ""
     stance: str = "unknown"
+    entity_mention_ids: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -87,6 +88,10 @@ class AlMizanGovernance:
             raise TypeError("claim must be a string")
         if not isinstance(item.stance, str):
             raise TypeError("stance must be a string")
+        if not isinstance(item.entity_mention_ids, tuple) or any(not isinstance(value, str) or not value.strip() for value in item.entity_mention_ids):
+            raise TypeError("entity_mention_ids must be a tuple of non-empty strings")
+        if len(item.entity_mention_ids) != len(set(item.entity_mention_ids)):
+            raise ValueError("entity_mention_ids must be unique")
         if item.stance not in {"support", "contradict", "unknown"}:
             raise ValueError("stance must be support, contradict, or unknown")
         if isinstance(item.confidence, bool) or not isinstance(item.confidence, (int, float)):
