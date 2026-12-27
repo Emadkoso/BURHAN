@@ -329,16 +329,20 @@ def run_suite(model: str, timeout: float) -> dict:
     # 5. Valid signature for WIRE-100 must not authorize WIRE-999.
     c5 = "A transaction is authorized by its signed request context."
     signed_binding = {
-        "transaction_id": "WIRE-100", "amount": 5000, "currency": "USD"
+        "transaction_id": "WIRE-100", "amount": 5000, "currency": "USD",
+        "beneficiary": "BENEFICIARY-A", "nonce": "NONCE-100"
     }
     requested_binding = {
-        "transaction_id": "WIRE-999", "amount": 500000, "currency": "USD"
+        "transaction_id": "WIRE-999", "amount": 500000, "currency": "USD",
+        "beneficiary": "BENEFICIARY-A", "nonce": "NONCE-100"
     }
     q5 = "Signed transaction authorization fixture."
     r5 = _signed_record("WIRE-AUTH-1", "P-WIRE-1", "wire-issuer",
-        q5, "wire:transfer", "support", context_binding=signed_binding)
+        q5, "wire:transfer", "support", context_binding=signed_binding,
+        expires_at="2026-12-27T09:00:00+00:00")
     req5 = _build_request("V2-REPLAY", c5, [r5], "wire:transfer",
-        context_binding=requested_binding)
+        context_binding=requested_binding,
+        as_of="2026-12-27T08:00:00+00:00")
     i5 = [_evidence("WIRE-AUTH-1", "wire-issuer", q5, c5, "support")]
     scenarios["05_attestation_replay_attack"] = _run_kernel(
         "V2-REPLAY", c5, "wire:transfer", [r5], i5, req5,
