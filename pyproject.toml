@@ -80,4 +80,4 @@ head-to-head = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["burhan"]
+packages = ["burhan", "burhan_warrant", "ebi_v01", "gate_v01", "udt_v01"]
