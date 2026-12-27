@@ -1,4 +1,5 @@
 ## [Unreleased]
+- Add end-to-end acceptance coverage for UDT trace-chain integrity and replay limits, explicit parser abstention without decision promotion, and frame-local entity identity without host-approved linking.
 - Extend UnifiedCognitiveKernel to invoke the validated semantic-frame boundary, persist frame-local entity mentions in the shared TII-backed EntityIdentityLedger, expose trusted-source-only temporal fact writes through FactLifecycleManager, and optionally attach Agent Brain to the same TII state while tracing its output as untrusted; add deterministic tests for these boundaries.
 - Add an opt-in UnifiedCognitiveKernel facade composing TII observation/decision lifecycle, KAE evidence verification, AL-MIZAN, semantic Truth verification, Warrant, EBI, UDT and GATE; add offline integration tests and package the required top-level modules. The facade preserves fail-closed host attestations and does not invoke paid model APIs.
 - Prevent Warrant Engine v1 from returning unconditional `JUSTIFIED` when upstream truth is `CONTESTED` or `UNKNOWN`; preserve the upstream state and add regression coverage.
