@@ -8,11 +8,22 @@ from ebi_v01.spec import (
     InferenceRuleSpec,
 )
 from gate_v01.gate import EnforcementGate
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier, sign_evidence_registry_record
 from gate_v01.policy import DecisionBlockedError, GatePolicy
 from gate_v01.warrant_adapter import WARRANT_ENGINE_NAME, replay_warrant_event
 from udt_v01.adapters.ebi_adapter import EBI_ADAPTER_ENGINE_NAME, replay_ebi_event
 from udt_v01.hash_chain import TraceLog
 from udt_v01.replay import replay_trace
+
+
+_TEST_ISSUER_KEY = "test-only-issuer-key-never-used-in-production"
+
+
+def _gate(policy: GatePolicy) -> EnforcementGate:
+    return EnforcementGate(
+        policy,
+        evidence_verifier=HMACEvidenceRegistryVerifier({"test-issuer": _TEST_ISSUER_KEY}),
+    )
 
 
 def _warrant_req(
@@ -32,6 +43,7 @@ def _warrant_req(
             {
                 "premise_id": "P1",
                 "source_id": "S1",
+                "evidence_span": "Trusted test evidence span.",
                 "verified": True,
                 "supports_relation": supports_relation,
                 "scope": scope,
@@ -44,7 +56,19 @@ def _warrant_req(
             "error_cost": 0.5,
             "assumptions": [],
         },
-        "evidence_registry": [],
+        "evidence_registry": [
+            sign_evidence_registry_record(
+                {
+                    "evidence_id": "EV-P1",
+                    "premise_id": "P1",
+                    "source_id": "S1",
+                    "evidence_span": "Trusted test evidence span.",
+                    "verified": True,
+                },
+                issuer_key_id="test-issuer",
+                signing_key=_TEST_ISSUER_KEY,
+            )
+        ],
         "available_tests": [],
     }
 
@@ -108,7 +132,7 @@ class TestEnforcementGate(unittest.TestCase):
         log = TraceLog()
         log.append(event_id="OBS-1", stage="OBSERVATION", payload={"source": "log"})
         executed = []
-        gate = EnforcementGate(GatePolicy(mode="enforce"))
+        gate = _gate(GatePolicy(mode="enforce"))
 
         result, dec = gate.guard(
             lambda: (executed.append("RAN"), "ok")[1],
