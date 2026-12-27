@@ -213,6 +213,8 @@ class UnifiedCognitiveKernel:
             },
         )
         overlay_reasons = []
+        if current_mentions and warrant_request is None:
+            overlay_reasons.append("WARRANT_FRAME_BINDING_MISMATCH")
         if current_mentions and warrant_request is not None:
             expected_binding = {
                 "semantic_frame_id": semantic_frame_id,
