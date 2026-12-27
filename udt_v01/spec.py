@@ -24,6 +24,7 @@ STAGES: FrozenSet[str] = frozenset({
     "WARRANT_CHECK",
     "EVIDENCE_CHECK",
     "DECISION",
+    "EXECUTION",
 })
 
 INTEGRITY_STATUSES: FrozenSet[str] = frozenset({
@@ -49,7 +50,7 @@ class TraceEvent:
     event_id: str
     seq: int
     timestamp_utc: str
-    stage: str  # OBSERVATION | INFERENCE | EBI_CHECK | WARRANT_CHECK | EVIDENCE_CHECK | DECISION
+    stage: str  # OBSERVATION | INFERENCE | EBI_CHECK | WARRANT_CHECK | EVIDENCE_CHECK | DECISION | EXECUTION
     expected_upstream_event_ids: Tuple[str, ...]
     observed_upstream_event_ids: Tuple[str, ...]
     missing_upstream_event_ids: Tuple[str, ...]
