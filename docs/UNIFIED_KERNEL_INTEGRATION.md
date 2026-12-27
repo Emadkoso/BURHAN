@@ -8,7 +8,7 @@ by the default BURHAN runtime.
 
 The current composed path is:
 
-`Observation → TII + CognitiveCycle/KAE → AL-MIZAN → Truth Verification → Warrant + EBI → UDT/GATE → optional host action → feedback/memory`
+`Observation → TII + CognitiveCycle/KAE → semantic frame → entity-mention ledger → AL-MIZAN → Truth Verification → Warrant + EBI → UDT/GATE → optional host action → feedback/memory`
 
 ## Trust boundaries
 
@@ -17,6 +17,16 @@ The current composed path is:
 - `EvidenceItem.verified` is a separate AL-MIZAN host assertion.
 - The semantic checker evaluates only whether a supplied quote supports the
   exact claim. It does not authenticate the source or establish objective truth.
+- Universal Semantic Understanding is invoked for each claim. Without a host
+  parser it explicitly returns an abstained frame; language metadata is not
+  represented as proof of semantic understanding.
+- Parsed frame-local mentions are persisted through EntityIdentityLedger.
+  Similar labels are not auto-merged into canonical entities; linking and
+  merging remain explicit host decisions.
+- FactLifecycleManager shares the same TII state and exposes
+  `record_host_fact()`. Only its explicit trusted source classes can write
+  canonical facts; model output is not a trusted source. Conflicts remain
+  `conflict_unconfirmed` until an explicit correction is supplied.
 - Without a semantic checker, Truth Verification returns
   `capability_limited` and the facade blocks.
 - Warrant, EBI, and GATE are evaluated using their existing implementations.
@@ -47,6 +57,8 @@ python -m pytest -q tests/integration/test_unified_cognitive_kernel.py
 
 The tests cover:
 - a permitted end-to-end path;
+- semantic-frame persistence and entity mention linkage into the shared TII state;
+- temporal fact writes with trusted-source enforcement and conflict preservation;
 - fail-closed KAE/source-attestation behavior;
 - missing semantic verification;
 - EBI prohibition blocking an action;
@@ -56,8 +68,7 @@ These tests use deterministic local fixtures and do not call paid model APIs.
 
 ## Current boundary
 
-This integration does not yet compose every BURHAN subsystem. Agent Brain,
-multilingual semantic understanding, entity identity, temporal knowledge
-revision, embodied adapters, MCP/tool registry, and cross-runtime execution
-still need explicit adapters and dedicated integration tests before claiming
+This integration does not yet compose every BURHAN subsystem. Agent Brain model invocation and approval lifecycle, canonical entity linking,
+embodied adapters, MCP/tool registry, and cross-runtime execution still need
+explicit adapters and dedicated integration tests before claiming
 a complete unified runtime.
