@@ -11,6 +11,7 @@ import pytest
 
 from burhan import UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
+from burhan.entity_identity import EntityIdentityLedger
 from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 from examples.python.evidence_decision_cycle import (
@@ -45,7 +46,7 @@ def _kernel(*, semantic_understanding=None):
     )
 
 
-def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM):
+def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM, entity_mention_ids=()):
     return EvidenceItem(
         evidence_id=evidence_id,
         source="offline-independent-host",
@@ -54,6 +55,7 @@ def _evidence(evidence_id="DEMO-EVIDENCE-001", *, stance="support", claim=_CLAIM
         verified=True,
         claim=claim,
         stance=stance,
+        entity_mention_ids=entity_mention_ids,
     )
 
 
@@ -92,8 +94,8 @@ def _replay(kernel):
 @pytest.mark.xfail(strict=True, reason="EvidenceItem/Warrant premises are not yet bound to frame-local entity mention IDs")\ndef test_frame_local_same_label_evidence_does_not_bleed_into_decision():
     frames = []
     def parser(text, **kwargs):
-        entity_id = "local-%d" % (len(frames) + 1)
-        frames.append(entity_id)
+        entity_id = "same-local-id"
+        frames.append(text)
         return {
             "text": text, "language_tag": "en", "scripts": ["Latin"],
             "entities": [{"entity_id": entity_id, "label": "Mercury",
@@ -103,11 +105,12 @@ def _replay(kernel):
 
     kernel = _kernel(semantic_understanding=UniversalSemanticUnderstanding(parser=parser))
     calls = []
-    first = _run(kernel, "FRAME-A", claim="Mercury device A is online.",
-                 evidence=[_evidence("FRAME-A-EVIDENCE", claim="Mercury device A is online.")],
+    mention_a = EntityIdentityLedger._mention_id("FRAME-A:semantic-frame", "same-local-id")
+    first = _run(kernel, "FRAME-A",
+                 evidence=[_evidence("FRAME-A-EVIDENCE", entity_mention_ids=(mention_a,))],
                  action=lambda: calls.append("A"))
-    second = _run(kernel, "FRAME-B", claim="Mercury device B is online.",
-                  evidence=[_evidence("FRAME-A-EVIDENCE", claim="Mercury device A is online.")],
+    second = _run(kernel, "FRAME-B",
+                  evidence=[_evidence("FRAME-A-EVIDENCE", entity_mention_ids=(mention_a,))],
                   action=lambda: calls.append("B"))
 
     assert first.semantic_entity_mentions != second.semantic_entity_mentions
@@ -120,13 +123,12 @@ def _replay(kernel):
     assert not any(e.event_id == "FRAME-B:warrant" for e in kernel.trace.events)
 
 
-@pytest.mark.xfail(strict=True, reason="UnifiedCognitiveKernel has no dependency-DAG taint propagation contract yet")
 def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_branch():
     kernel = _kernel()
     # Represent the branch topology in the shared TII graph.
-    kernel.tii.connect("T1", "depends_on", "T2", verified=True)
-    kernel.tii.connect("T2", "depends_on", "T3", verified=True)
-    kernel.tii.connect("T1", "branches_to", "IND-1", verified=True)
+    kernel.tii.connect("DAG-T1", "depends_on", "DAG-T2", verified=True)
+    kernel.tii.connect("DAG-T2", "depends_on", "DAG-T3", verified=True)
+    kernel.tii.connect("DAG-T1", "depends_on", "DAG-IND-1", verified=True)
     calls = []
 
     t1 = _run(kernel, "DAG-T1", action=lambda: calls.append("T1"))
@@ -140,7 +142,10 @@ def test_branching_dag_taint_blocks_descendant_without_overblocking_independent_
     assert t1.final_outcome == "ALLOW"
     assert t2.final_outcome == "BLOCK"
     assert t3.final_outcome == "BLOCK"
+    assert any(reason.startswith("DEPENDENCY_TAINTED:DAG-T2") for reason in t3.blocked_reasons)
     assert independent.final_outcome == "ALLOW"
+    tainted = kernel.tii.working_memory["burhan_dependency_taint_v1"]["tainted"]
+    assert set(tainted) == {"DAG-T2", "DAG-T3"}
     assert calls == ["T1", "IND-1"]
 
 
