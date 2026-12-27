@@ -51,7 +51,10 @@ def attestation_payload(record: Mapping[str, Any]) -> Dict[str, Any]:
     # Preserve v1 signatures: optional fields enter the signed payload only
     # when the issuer explicitly supplied them.
     for field_name in (
-        "context_binding", "issued_at", "expires_at", "supersedes_evidence_id"
+        "context_binding", "issued_at", "expires_at", "supersedes_evidence_id",
+        # Lineage metadata must be authenticated: otherwise an attacker could
+        # rewrite source-dependency declarations without invalidating HMAC.
+        "origin_id", "derived_from",
     ):
         if field_name in record:
             payload[field_name] = record[field_name]
