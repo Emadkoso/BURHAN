@@ -60,6 +60,10 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest -q gate_v01/tests/test_gate.py gate_v01/tests/test_gate_evidence_attestation.py
+      - name: Run adversarial Evidence-to-Decision v2 regression tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/test_adversarial_evidence_v2.py
       - name: Run Silent Proof Benchmark focused offline tests
         env:
           PYTHONPATH: ${{ github.workspace }}
