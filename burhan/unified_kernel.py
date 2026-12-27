@@ -61,6 +61,7 @@ class UnifiedCognitiveKernel:
         gate_policy: Optional[GatePolicy] = None,
         semantic_checker: Optional[Callable[[str, str], object]] = None,
         semantic_understanding: Optional[UniversalSemanticUnderstanding] = None,
+        evidence_verifier: Optional[Any] = None,
     ) -> None:
         if not isinstance(domain, str) or not domain.strip():
             raise ValueError("domain must be non-empty")
@@ -80,7 +81,8 @@ class UnifiedCognitiveKernel:
         )
         self.governance = governance or AlMizanGovernance()
         self.gate = EnforcementGate(
-            gate_policy or GatePolicy(mode="enforce", block_on_undetermined=True)
+            gate_policy or GatePolicy(mode="enforce", block_on_undetermined=True),
+            evidence_verifier=evidence_verifier,
         )
         self.semantic_checker = semantic_checker
         self.semantic_understanding = semantic_understanding or UniversalSemanticUnderstanding()
