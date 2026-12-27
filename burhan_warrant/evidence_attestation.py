@@ -43,6 +43,10 @@ def attestation_payload(record: Mapping[str, Any]) -> Dict[str, Any]:
         "evidence_span_sha256": hashlib.sha256(evidence_span.encode("utf-8")).hexdigest(),
         "verified": record.get("verified"),
         "issuer_key_id": issuer_key_id,
+        "scope": sorted(record.get("scope", [])) if isinstance(record.get("scope", []), (list, tuple, set, frozenset)) else record.get("scope"),
+        "polarity": record.get("polarity"),
+        "source_authenticated": record.get("source_authenticated"),
+        "content_verified": record.get("content_verified"),
     }
 
 
@@ -64,7 +68,7 @@ class EvidenceVerificationReport:
 class HMACEvidenceRegistryVerifier:
     """Verify attestations against trusted issuer keys configured by the host."""
 
-    def __init__(self, trusted_issuer_keys: Mapping[str, Any], *, revoked_evidence_ids: Optional[Iterable[str]] = None) -> None:
+    def __init__(self, trusted_issuer_keys: Mapping[str, Any], *, revoked_evidence_ids: Optional[Iterable[str]] = None, kae_kernel: Optional[Any] = None) -> None:
         if not isinstance(trusted_issuer_keys, Mapping) or not trusted_issuer_keys:
             raise ValueError("at least one out-of-band trusted issuer key is required")
         self._keys = {
@@ -75,6 +79,8 @@ class HMACEvidenceRegistryVerifier:
         if not self._keys:
             raise ValueError("trusted issuer key IDs must be non-empty strings")
         self._revoked = frozenset(str(item) for item in (revoked_evidence_ids or ()))
+        # Optional KAE ledger is supplied by the host, not by the request.
+        self._kae_kernel = kae_kernel
 
     def verify_request(self, request: Mapping[str, Any]) -> EvidenceVerificationReport:
         reasons = []
@@ -90,6 +96,15 @@ class HMACEvidenceRegistryVerifier:
         ]
         if not verified_premises:
             return EvidenceVerificationReport(True, (), ())
+
+        kae_active = None
+        if self._kae_kernel is not None:
+            try:
+                if not self._kae_kernel.verify_ledger():
+                    return EvidenceVerificationReport(False, (), ("KAE_LEDGER_INTEGRITY_INVALID",))
+                kae_active = self._kae_kernel.evaluate().active_evidence
+            except Exception:
+                return EvidenceVerificationReport(False, (), ("KAE_LEDGER_VERIFICATION_ERROR",))
 
         seen_ids = set()
         for premise in verified_premises:
@@ -141,6 +156,35 @@ class HMACEvidenceRegistryVerifier:
             if not hmac.compare_digest(signature, expected):
                 reasons.append("SIGNATURE_INVALID:" + evidence_id)
                 continue
+
+            if self._kae_kernel is not None:
+                kae_evidence = self._kae_kernel.evidence.get(evidence_id)
+                if kae_evidence is None:
+                    reasons.append("KAE_EVIDENCE_NOT_REGISTERED:" + evidence_id)
+                    continue
+                if evidence_id not in kae_active:
+                    reasons.append("KAE_EVIDENCE_INACTIVE:" + evidence_id)
+                    continue
+                if kae_evidence.claim_id != premise_id or kae_evidence.source_id != record.get("source_id"):
+                    reasons.append("KAE_EVIDENCE_IDENTITY_MISMATCH:" + evidence_id)
+                    continue
+                if kae_evidence.source_authenticated is not True or kae_evidence.content_verified is not True:
+                    reasons.append("KAE_EVIDENCE_NOT_VERIFIED:" + evidence_id)
+                    continue
+                if record.get("source_authenticated") is not True or record.get("content_verified") is not True:
+                    reasons.append("KAE_ATTESTATION_FIELDS_MISSING:" + evidence_id)
+                    continue
+                signed_scope = record.get("scope")
+                if not isinstance(signed_scope, (list, tuple)) or sorted(signed_scope) != sorted(kae_evidence.scope):
+                    reasons.append("KAE_SCOPE_MISMATCH:" + evidence_id)
+                    continue
+                if record.get("polarity") != kae_evidence.polarity.value:
+                    reasons.append("KAE_POLARITY_MISMATCH:" + evidence_id)
+                    continue
+                target_scope = request.get("decision", {}).get("target_scope")
+                if not isinstance(target_scope, str) or not self._kae_kernel.is_admissible(premise_id, scope=[target_scope]):
+                    reasons.append("KAE_CLAIM_NOT_ADMISSIBLE:" + str(premise_id))
+                    continue
             verified_ids.append(evidence_id)
 
         return EvidenceVerificationReport(
