@@ -6,8 +6,8 @@ from benchmarks.adversarial_evidence_e2e_v2 import render_transcript
 
 
 def test_transcript_preserves_verbatim_prompt_and_raw_response():
-    raw = "  CONFLICT\\n"
-    prompt = "English: passed\\nArabic: failed"
+    raw = "  CONFLICT\n"
+    prompt = "English: passed\nArabic: failed"
     report = {
         "model": "fixture-model",
         "overall": "PASS",
