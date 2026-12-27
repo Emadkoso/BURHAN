@@ -1,3 +1,9 @@
+- Add a dedicated `inventory_ops` scope family with a generic `inventory_location` scope; bind the clean-control fixture consistently across its signed evidence, request, and EBI claims while retaining the concrete room in context binding. Extend scope-algebra invariants and run them in CI.
+
+- Add six adversarial Evidence-to-Decision v2 scenarios covering signed-but-wrong-scope evidence, majority-vote conflict preservation, expired attestations, Gemini-proposed cross-language conflict extraction, transaction-context replay binding, and a same-scope clean control. Extend HMAC payload binding to optional operation context and expiry metadata; add deterministic regression tests. All actions in the harness are simulated and no live provider call is made in CI.
+
+- Add UDT execution events for successful, failed, and permission-only host outcomes; require complete Warrant/EBI engine replay in the offline evidence-to-decision demo; and add deterministic end-to-end tests for success, evidence conflict, attestation tampering, execution failure, and non-execution.
+
 ## [Unreleased]
 
 - Clarify the benchmark's deterministic-rule-oracle boundary, include the exact eight input records in the hashed report, and expose the optional Gemini baseline temperature through `--temperature` (default `0.7`).

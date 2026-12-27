@@ -55,6 +55,8 @@ class TestEBIInvariants(unittest.TestCase):
             ("human_clinical", "policy_guidance"),
             ("policy_guidance", "executed_compliance"),
             ("production", "executed_compliance"),
+            ("inventory_location", "local_unit"),
+            ("inventory_location", "production"),
         ]
         for a, b in pairs:
             self.assertFalse(scope_contains(a, b))
@@ -69,6 +71,8 @@ class TestEBIInvariants(unittest.TestCase):
         self.assertEqual(scope_meet(["human_clinical", "animal_study"]), "animal_study")
         self.assertIsNone(scope_meet([]))
         self.assertIsNone(scope_meet(["production", "unspecified"]))
+        self.assertEqual(scope_meet(["inventory_location", "inventory_location"]), "inventory_location")
+        self.assertIsNone(scope_meet(["inventory_location", "local_unit"]))
 
     def test_unknown_state_forbids_ordinal_uncertainty_level(self) -> None:
         bad = EpistemicClaim(

@@ -20,6 +20,8 @@ from ebi_v01.spec import (
     InferenceRuleSpec,
 )
 from gate_v01.policy import GatePolicy
+from gate_v01.warrant_adapter import WARRANT_ENGINE_NAME, replay_warrant_event
+from udt_v01.adapters.ebi_adapter import EBI_ADAPTER_ENGINE_NAME, replay_ebi_event
 from udt_v01.replay import replay_trace
 
 
@@ -144,7 +146,13 @@ def run_demo() -> dict:
     )
 
     audit = kernel.audit()
-    replay = replay_trace(kernel.trace.events)
+    replay = replay_trace(
+        kernel.trace.events,
+        engine_replayers={
+            WARRANT_ENGINE_NAME: replay_warrant_event,
+            EBI_ADAPTER_ENGINE_NAME: replay_ebi_event,
+        },
+    )
     if result.final_outcome != "ALLOW" or not result.executed:
         raise RuntimeError(
             "Demo did not reach ALLOW: " + repr(result.blocked_reasons)
@@ -153,8 +161,13 @@ def run_demo() -> dict:
         raise RuntimeError("UDT hash-chain integrity failed")
     if replay.integrity.status != "VALID" or replay.gaps.status != "COMPLETE":
         raise RuntimeError("UDT integrity or upstream-gap verification failed")
+    if replay.overall_status != "VERIFIED":
+        raise RuntimeError(
+            "UDT engine replay did not verify: " + repr(replay.reasons)
+        )
 
     return {
+        "kernel": kernel,
         "result": result,
         "audit": audit,
         "replay": replay,
@@ -173,11 +186,7 @@ def main() -> int:
     print("UDT HASH CHAIN:", report["audit"]["udt_integrity"])
     print("UDT UPSTREAM GAPS:", replay.gaps.status)
     print("UDT ENGINE REPLAY:", replay.overall_status)
-    if replay.overall_status != "VERIFIED":
-        print(
-            "NOTE: integrity and gap checks passed; full engine re-execution "
-            "requires replay adapters for every recorded engine."
-        )
+    print("UDT EXECUTION EVENTS:", sum(1 for event in report["kernel"].trace.events if event.stage == "EXECUTION"))
     print("BURHAN EVIDENCE-TO-DECISION DEMO: PASS")
     return 0
 

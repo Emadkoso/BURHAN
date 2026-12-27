@@ -295,6 +295,18 @@ class UnifiedCognitiveKernel:
         try:
             action_result = action() if action is not None else None
         except Exception as exc:
+            self.trace.append(
+                event_id=f"{observation_id}:execution",
+                stage="EXECUTION",
+                payload={
+                    "decision_id": observation_id,
+                    "status": "FAILED",
+                    "action_requested": True,
+                    "error_type": type(exc).__name__,
+                },
+                expected_upstream_event_ids=(gate_decision.udt_event_id,),
+                verdict="EXECUTION_FAILED",
+            )
             self.tii.evaluate_decision(
                 tii_decision.decision_id,
                 {"status": "execution_failed", "error_type": type(exc).__name__},
@@ -304,6 +316,18 @@ class UnifiedCognitiveKernel:
                 source_id="unified_kernel",
             )
             raise
+        self.trace.append(
+            event_id=f"{observation_id}:execution",
+            stage="EXECUTION",
+            payload={
+                "decision_id": observation_id,
+                "status": "SUCCEEDED" if action is not None else "PERMITTED_NOT_EXECUTED",
+                "action_requested": action is not None,
+                "result_type": type(action_result).__name__ if action_result is not None else None,
+            },
+            expected_upstream_event_ids=(gate_decision.udt_event_id,),
+            verdict="PERMITTED",
+        )
         self.cycle.decide(
             observation_id, claim_id, proposal, require_supported=True
         )
