@@ -1,14 +1,15 @@
 """Verified evidence-lineage ingestion into the shared TII relationship graph.
 
 This adapter consumes only lineage fields covered by a successful evidence
-registry verification report. It establishes declared dependency edges; it
-does not discover unstated relationships or validate the truth/authority of
-the underlying claims.
+registry verification of the exact request snapshot. It establishes declared
+dependency edges; it does not discover unstated relationships or validate
+the truth/authority of the underlying claims.
 """
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any, Mapping
 
 
 @dataclass(frozen=True)
@@ -23,20 +24,31 @@ class LineageIngestionResult:
 
 def ingest_verified_evidence_lineage(
     kernel: Any,
-    records: Sequence[Mapping[str, Any]],
-    verification_report: Any,
+    request: Mapping[str, Any],
+    verifier: Any,
     *,
     taint_origins: Mapping[str, str] | None = None,
 ) -> LineageIngestionResult:
-    """Map signed origin_id/derived_from declarations to verified TII edges.
+    """Verify one immutable request snapshot, then map its signed lineage to TII.
 
     `taint_origins` is an explicit host policy decision keyed by origin_id.
-    A reason is never inferred from source_authority or model output. The
-    registry signature authenticates the declared metadata, not its truth.
+    A reason is never inferred from source_authority or model output. A valid
+    signature authenticates the issuer's declared metadata, not its truth.
     """
-    if not getattr(verification_report, "valid", False):
-        raise ValueError("evidence registry verification must succeed before lineage ingestion")
-    verified_ids_raw = getattr(verification_report, "verified_ids", None)
+    if not isinstance(request, Mapping):
+        raise TypeError("request must be a mapping")
+    if not callable(getattr(verifier, "verify_request", None)):
+        raise TypeError("verifier must expose verify_request()")
+    # Verify the exact deep-copied request whose records are consumed below.
+    snapshot = copy.deepcopy(dict(request))
+    report = verifier.verify_request(snapshot)
+    if not getattr(report, "valid", False):
+        raise ValueError(
+            "evidence registry verification failed: "
+            + ",".join(getattr(report, "reasons", ()) or ())
+        )
+
+    verified_ids_raw = getattr(report, "verified_ids", None)
     if not isinstance(verified_ids_raw, (tuple, list, set, frozenset)):
         raise ValueError("verification report has no usable verified_ids")
     verified_ids = set()
@@ -46,9 +58,10 @@ def ingest_verified_evidence_lineage(
         if evidence_id in verified_ids:
             raise ValueError("verification report contains duplicate evidence IDs")
         verified_ids.add(evidence_id)
-    if not isinstance(records, (list, tuple)):
-        raise TypeError("records must be a list or tuple of evidence mappings")
 
+    records = snapshot.get("evidence_registry")
+    if not isinstance(records, list):
+        raise ValueError("request evidence_registry must be a list")
     by_evidence_id: dict[str, Mapping[str, Any]] = {}
     for record in records:
         if not isinstance(record, Mapping):
@@ -64,7 +77,7 @@ def ingest_verified_evidence_lineage(
     if missing:
         raise ValueError("verified evidence records missing: " + ",".join(sorted(missing)))
 
-    # Only records actually covered by the verification report may participate.
+    # Only records actually covered by this verification report may participate.
     verified_records = {
         evidence_id: by_evidence_id[evidence_id] for evidence_id in verified_ids
     }
@@ -89,7 +102,9 @@ def ingest_verified_evidence_lineage(
             raise ValueError("derived_from must be non-empty text when supplied")
         parent_evidence_id = origins.get(parent_origin)
         if parent_evidence_id is None:
-            raise ValueError("derived_from references an unverified or unknown origin: " + parent_origin)
+            raise ValueError(
+                "derived_from references an unverified or unknown origin: " + parent_origin
+            )
         if parent_evidence_id == evidence_id:
             raise ValueError("self-referential evidence lineage is not allowed")
         adjacency[parent_evidence_id].append(evidence_id)
@@ -116,7 +131,7 @@ def ingest_verified_evidence_lineage(
     if taint_origins is None:
         taint_origins = {}
     if not isinstance(taint_origins, Mapping):
-        raise TypeError("taint_origins must be a mapping of origin IDs to host-authored reasons")
+        raise TypeError("taint_origins must map origin IDs to host-authored reasons")
     taint_plan: list[tuple[str, str]] = []
     for origin_id, reason in taint_origins.items():
         evidence_id = origins.get(origin_id)
@@ -126,9 +141,13 @@ def ingest_verified_evidence_lineage(
             raise ValueError("host taint reason must be non-empty text")
         taint_plan.append((evidence_id, reason))
 
-    # All structural validation completes before the first TII mutation.
-    if not hasattr(kernel, "tii") or not hasattr(kernel.tii, "connect"):
+    if not hasattr(kernel, "tii") or not callable(getattr(kernel.tii, "connect", None)):
         raise TypeError("kernel must expose a TII engine with connect()")
+    marker = getattr(kernel, "_mark_dependency_taint", None)
+    if taint_plan and not callable(marker):
+        raise TypeError("kernel does not expose dependency-taint propagation")
+
+    # All verification and structural validation completes before first mutation.
     edges = []
     for parent_id, child_id in declared_edges:
         edges.append(kernel.tii.connect(
@@ -139,14 +158,11 @@ def ingest_verified_evidence_lineage(
             verified=True,
         ))
     for evidence_id, reason in taint_plan:
-        marker = getattr(kernel, "_mark_dependency_taint", None)
-        if not callable(marker):
-            raise TypeError("kernel does not expose dependency-taint propagation")
         marker(evidence_id, reason)
 
     return LineageIngestionResult(
         edges=tuple(edges),
         verified_evidence_ids=tuple(sorted(verified_ids)),
         origin_to_evidence=dict(origins),
-        tainted_origins=tuple(sorted(origin_id for origin_id, _ in taint_origins.items())),
+        tainted_origins=tuple(sorted(origin_id for origin_id in taint_origins)),
     )
