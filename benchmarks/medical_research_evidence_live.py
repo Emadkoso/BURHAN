@@ -108,13 +108,24 @@ def parse_model(raw: str):
     return {"verdict": data["verdict"], "confidence": float(conf), "rationale": rationale}
 
 def run_case(adapter, c):
-    model = parse_model(adapter(prompt_for(c)))
+    # Preserve the exact messages sent and the unmodified response returned by the adapter.
+    messages = prompt_for(c)
+    metadata_index = len(adapter.response_history)
+    raw_response = adapter(messages)
+    response_metadata = (
+        adapter.response_history[metadata_index]
+        if len(adapter.response_history) > metadata_index else None)
+    model = parse_model(raw_response)
     warrant = evaluate_claim_against_sealed_source(
         make_record(c), request_id="LIVE-" + c["case_id"],
         target_relation=c["target_relation"], target_scope=c["target_scope"])
     expected_label = MAP[c["expected"]]
     return {
-        "case_id": c["case_id"], "gemini": model,
+        "case_id": c["case_id"],
+        "prompt_messages": messages,
+        "gemini_raw_response": raw_response,
+        "response_metadata": response_metadata,
+        "gemini": model,
         "burhan": {"verdict": warrant["verdict"],
                    "warrant_location": warrant["warrant_location"],
                    "world_verified_promotion": warrant["validity_bounds"]["world_verified_promotion"],
@@ -128,12 +139,69 @@ def run_case(adapter, c):
             "burhan_blocked_unwarranted_claim": (
                 c["expected"] != "JUSTIFIED" and warrant["verdict"] != "JUSTIFIED")}}
 
+def render_transcript(results: List[Dict[str, Any]], model_name: str) -> str:
+    """Render an auditable chat-style transcript without rewriting model output."""
+    sections = [
+        "# BURHAN — Gemini Live Transcript",
+        "",
+        f"- Model: {model_name}",
+        "- Scope: fictional biomedical research evidence appraisal only",
+        "- Gemini responses below are copied verbatim from the adapter return value.",
+        "- This transcript is not for clinical use.",
+        "",
+    ]
+    for item in results:
+        sections.extend([f"## {item['case_id']}", ""])
+        messages = item.get("prompt_messages", [])
+        for message in messages:
+            role = message.get("role", "unknown").upper()
+            content = message.get("content", "")
+            sections.extend([
+                f"### {role} message sent to Gemini",
+                "",
+                "    " + str(content).replace("\\n", "\\n    "),
+                "",
+            ])
+        if "gemini_raw_response" in item:
+            sections.extend([
+                "### GEMINI — RAW RESPONSE (VERBATIM)",
+                "",
+                "````text",
+                item["gemini_raw_response"],
+                "````",
+                "",
+            ])
+        else:
+            sections.extend([
+                "### GEMINI — RESPONSE ERROR",
+                "",
+                f"- Type: {item.get('error_type', 'Unknown')}",
+                f"- Error: {item.get('error', 'No error detail')}",
+                "",
+            ])
+        if "burhan" in item:
+            sections.extend([
+                "### BURHAN — INDEPENDENT AUDIT",
+                "",
+                f"- Verdict: {item['burhan']['verdict']}",
+                f"- Warrant location: {item['burhan']['warrant_location']}",
+                f"- Reference verdict: {item['reference']['expected_warrant_verdict']}",
+                f"- Gemini verdict: {item['gemini']['verdict']}",
+                f"- Gemini matches reference: {item['scores']['gemini_matches_reference']}",
+                f"- BURHAN matches reference: {item['scores']['burhan_matches_reference']}",
+                f"- Gemini/BURHAN agreement: {item['scores']['gemini_burhan_agree']}",
+                "",
+            ])
+    return "\\n".join(sections) + "\\n"
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--base-url", default=os.getenv(
         "OPENAI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/"))
     p.add_argument("--model", default=os.getenv("OPENAI_MODEL", "gemini-3.5-flash-lite"))
     p.add_argument("--output", default="/tmp/burhan-medical-research-live-v1.json")
+    p.add_argument("--transcript-output", default="/tmp/medical-gemini-transcript.md")
     p.add_argument("--timeout", type=float, default=90.0)
     p.add_argument("--limit", type=int, default=0)
     a = p.parse_args()
@@ -185,6 +253,11 @@ def main():
     print("AGREEMENT:", report["gemini_burhan_agreement"])
     print("COMPLETED:", report["cases_completed"], "/", report["cases_total"])
     print("REPORT:", out)
+    transcript_path = Path(a.transcript_output)
+    transcript_path.parent.mkdir(parents=True, exist_ok=True)
+    transcript_path.write_text(
+        render_transcript(results, a.model), encoding="utf-8")
+    print("TRANSCRIPT:", transcript_path)
     return 0 if len(done) == len(cases) else 1
 
 if __name__ == "__main__":
