@@ -189,7 +189,7 @@ def render_transcript(report: dict[str, Any]) -> str:
         lines.append("- " + key + ": " + json.dumps(result.get(key), ensure_ascii=False))
     lines.extend(["", "## Source treatment", ""])
     for key, value in report["source_treatment"].items():
-        lines.append("- " + key + ": " + value)
+        lines.append("- " + key + ": " + str(value))
     lines.extend(["", "## Business conclusions", ""])
     for key, value in report["business_conclusions"].items():
         lines.append("- " + key + ": " + value)
