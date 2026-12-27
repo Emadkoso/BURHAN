@@ -1,7 +1,9 @@
+import pytest
 from dataclasses import replace
 
 from burhan.al_mizan import EvidenceItem
 from burhan import UnifiedCognitiveKernel, UnifiedCycleResult
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan_warrant.engine import SCHEMA_VERSION
 from ebi_v01.spec import (
     AuthorityContext,
@@ -221,3 +223,61 @@ def test_warrant_scope_mismatch_blocks_action():
     assert result.gate_decision.outcome == "BLOCK"
     assert result.executed is False
     assert called == []
+
+
+
+def test_semantic_frame_and_entity_mentions_flow_into_shared_tii_ledgers():
+    def parser(text, *, language_analysis, context):
+        return {
+            "entities": [
+                {"entity_id": "project", "label": "BURHAN", "entity_type": "software"}
+            ],
+            "intent": {"label": "status_assertion", "confidence": 0.8},
+            "confidence": 0.8,
+            "confidence_basis": {"parser": "deterministic-test-parser"},
+        }
+
+    kernel = UnifiedCognitiveKernel(
+        instance_id="semantic-identity-integration",
+        semantic_checker=_checker,
+        semantic_understanding=UniversalSemanticUnderstanding(parser),
+    )
+    result = _run(
+        kernel,
+        observation_id="OBS-SEMANTIC-IDENTITY",
+        observation={"text": "BURHAN is being tested"},
+        action=None,
+    )
+
+    assert result.semantic_status == "parsed"
+    assert result.semantic_frame_id == "OBS-SEMANTIC-IDENTITY:semantic-frame"
+    assert len(result.semantic_entity_mentions) == 1
+    mention = kernel.entity_identity.state["mentions"][result.semantic_entity_mentions[0]]
+    assert mention["label"] == "BURHAN"
+    assert kernel.audit()["entity_mention_count"] == 1
+    assert kernel.audit()["udt_event_count"] >= 4
+
+
+def test_temporal_fact_ledger_accepts_only_explicit_trusted_host_sources():
+    kernel = UnifiedCognitiveKernel(
+        instance_id="temporal-fact-integration",
+        semantic_checker=_checker,
+    )
+    first = kernel.record_host_fact(
+        entity="project", slot="status", value="prototype",
+        turn_id="HOST-FACT-1", source="host_verified_feedback",
+    )
+    conflict = kernel.record_host_fact(
+        entity="project", slot="status", value="released",
+        turn_id="HOST-FACT-2", source="host_verified_feedback",
+    )
+
+    assert first["status"] == "recorded"
+    assert conflict["status"] == "conflict_unconfirmed"
+    assert kernel.audit()["temporal_fact_event_count"] == 1
+
+    with pytest.raises(ValueError, match="untrusted source"):
+        kernel.record_host_fact(
+            entity="project", slot="status", value="released",
+            turn_id="MODEL-OUTPUT-1", source="model_output",
+        )
