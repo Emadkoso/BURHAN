@@ -5,6 +5,7 @@ from burhan_warrant.evidence_attestation import (
     HMACEvidenceRegistryVerifier,
     sign_evidence_registry_record,
 )
+from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel, Polarity
 from gate_v01.gate import EnforcementGate
 from gate_v01.policy import DecisionBlockedError, GatePolicy
 from udt_v01.hash_chain import TraceLog
@@ -22,6 +23,10 @@ def _request():
             "source_id": "SRC-1",
             "evidence_span": span,
             "verified": True,
+            "scope": ["production"],
+            "polarity": "support",
+            "source_authenticated": True,
+            "content_verified": True,
         },
         issuer_key_id="issuer-test",
         signing_key=ISSUER_KEY,
@@ -130,6 +135,56 @@ class TestGateSignedEvidenceRegistry(unittest.TestCase):
         with self.assertRaises(DecisionBlockedError) as caught:
             gate.guard(lambda: self.fail("unconfigured trust must not execute"), TraceLog(),
                        decision_id="D-NO-VERIFIER", warrant_request=_request())
+        self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", caught.exception.decision.reasons)
+
+
+    def test_gate_requires_the_signed_record_to_exist_as_active_admissible_kae_evidence(self):
+        request = _request()
+        kae = KnowledgeAccountabilityKernel()
+        kae.add_evidence(
+            "EV-TRUSTED-1", "P-1", "SRC-1",
+            source_authenticated=True, content_verified=True, scope=("production",),
+        )
+        verifier = HMACEvidenceRegistryVerifier(
+            {"issuer-test": ISSUER_KEY}, kae_kernel=kae
+        )
+        gate = EnforcementGate(GatePolicy(mode="enforce"), evidence_verifier=verifier)
+        result, decision = gate.guard(
+            lambda: "executed", TraceLog(), decision_id="D-KAE-BACKED",
+            warrant_request=request,
+        )
+        self.assertEqual(result, "executed")
+        self.assertEqual(decision.outcome, "ALLOW")
+
+    def test_signed_record_without_corresponding_kae_entry_is_blocked(self):
+        request = _request()
+        verifier = HMACEvidenceRegistryVerifier(
+            {"issuer-test": ISSUER_KEY}, kae_kernel=KnowledgeAccountabilityKernel()
+        )
+        gate = EnforcementGate(GatePolicy(mode="enforce"), evidence_verifier=verifier)
+        with self.assertRaises(DecisionBlockedError) as caught:
+            gate.guard(lambda: self.fail("missing KAE record must not execute"),
+                       TraceLog(), decision_id="D-KAE-MISSING", warrant_request=request)
+        self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", caught.exception.decision.reasons)
+
+    def test_kae_conflict_prevents_evidence_from_authorizing_gate(self):
+        request = _request()
+        kae = KnowledgeAccountabilityKernel()
+        kae.add_evidence(
+            "EV-TRUSTED-1", "P-1", "SRC-1",
+            source_authenticated=True, content_verified=True, scope=("production",),
+        )
+        kae.add_evidence(
+            "EV-REFUTE-1", "P-1", "SRC-REFUTE", polarity=Polarity.REFUTE,
+            source_authenticated=True, content_verified=True, scope=("production",),
+        )
+        verifier = HMACEvidenceRegistryVerifier(
+            {"issuer-test": ISSUER_KEY}, kae_kernel=kae
+        )
+        gate = EnforcementGate(GatePolicy(mode="enforce"), evidence_verifier=verifier)
+        with self.assertRaises(DecisionBlockedError) as caught:
+            gate.guard(lambda: self.fail("KAE conflict must not execute"),
+                       TraceLog(), decision_id="D-KAE-CONFLICT", warrant_request=request)
         self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", caught.exception.decision.reasons)
 
     def test_evidence_attestation_failure_cannot_be_bypassed_in_shadow_mode(self):
