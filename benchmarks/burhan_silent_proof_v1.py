@@ -144,7 +144,7 @@ def build_report(live: bool=False,trials: int=5) -> Dict[str,Any]:
     report["report_sha256"]=hashlib.sha256(canonical.encode()).hexdigest()
     return report
 
-def main(argv: Iterable[str]|None=None) -> int:
+def main(argv=None) -> int:
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live",action="store_true",help="explicitly run optional Gemini baseline")
     parser.add_argument("--trials",type=int,default=5); args=parser.parse_args(argv)
