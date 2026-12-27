@@ -191,7 +191,7 @@ class UnifiedCognitiveKernel:
 
         semantic_event = self.trace.append(
             event_id=f"{observation_id}:semantic-frame",
-            stage="SEMANTIC_FRAME",
+            stage="INFERENCE",
             payload={
                 "frame_id": semantic_frame_id,
                 "status": semantic_frame.status,
@@ -370,7 +370,7 @@ class UnifiedCognitiveKernel:
         )
         event = self.trace.append(
             event_id=turn_id + ":agent-response",
-            stage="AGENT_RESPONSE",
+            stage="INFERENCE",
             payload={
                 "turn_id": turn_id,
                 "response_sha256": response_digest,
