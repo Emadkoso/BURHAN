@@ -1,6 +1,7 @@
 from burhan.al_mizan import AlMizanGovernance, EvidenceDecision, EvidenceItem
 from burhan_warrant.engine import SCHEMA_VERSION, evaluate_warrant
 from burhan_warrant.evidence_attestation import (
+    ATTESTATION_SCHEMA,
     HMACEvidenceRegistryVerifier,
     sign_evidence_registry_record,
 )
@@ -52,6 +53,47 @@ def _request(record, *, binding=None, as_of=None):
         "evidence_registry": [record],
         "available_tests": [],
     }
+
+
+def test_legacy_v1_attestation_signature_remains_compatible():
+    import hashlib
+    import hmac
+    import json
+
+    record = {
+        "evidence_id": "E-1",
+        "premise_id": "P-1",
+        "source_id": "source-1",
+        "evidence_span": "Host-verified test fixture.",
+        "verified": True,
+        "issuer_key_id": ISSUER,
+        "scope": ["adult:18-65"],
+    }
+    legacy_payload = {
+        "schema": ATTESTATION_SCHEMA,
+        "evidence_id": "E-1",
+        "premise_id": "P-1",
+        "source_id": "source-1",
+        "evidence_span_sha256": hashlib.sha256(
+            record["evidence_span"].encode("utf-8")
+        ).hexdigest(),
+        "verified": True,
+        "issuer_key_id": ISSUER,
+        "scope": ["adult:18-65"],
+        "polarity": None,
+        "source_authenticated": None,
+        "content_verified": None,
+    }
+    canonical = json.dumps(
+        legacy_payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8")
+    record["signature"] = hmac.new(
+        KEY.encode("utf-8"), canonical, hashlib.sha256
+    ).hexdigest()
+    report = HMACEvidenceRegistryVerifier({ISSUER: KEY}).verify_request(
+        _request(record)
+    )
+    assert report.valid is True
 
 
 def test_valid_hmac_cannot_be_replayed_across_transaction_context():
