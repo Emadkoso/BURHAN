@@ -6,6 +6,7 @@ AL-MIZAN, Truth Verifier, Warrant, EBI, GATE and UDT implementations.
 from __future__ import annotations
 
 from copy import deepcopy
+from typing import Optional
 
 import pytest
 
@@ -37,7 +38,7 @@ def _kernel() -> UnifiedCognitiveKernel:
     )
 
 
-def _evidence(*, second_stance: str | None = None) -> list[EvidenceItem]:
+def _evidence(*, second_stance: Optional[str] = None) -> list[EvidenceItem]:
     items = [
         EvidenceItem(
             evidence_id="DEMO-EVIDENCE-001",
