@@ -63,6 +63,7 @@ def _frame_warrant_request(observation_id, mention_ids):
     request = _signed_warrant_request()
     record = dict(request["evidence_registry"][0])
     record.pop("signature", None)
+    record["evidence_id"] = observation_id + "-EVIDENCE"
     record["context_binding"] = {
         "semantic_frame_id": observation_id + ":semantic-frame",
         "entity_mention_ids": sorted(mention_ids),
