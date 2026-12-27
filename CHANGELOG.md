@@ -665,3 +665,11 @@
 - Require configured durable KAE storage for signed-evidence admission, serialize in-process ledger access, persist atomically, and roll back in-memory admission if persistence fails.
 - Correct MCP context-compaction query forwarding and document single-writer, restart-verification, and raw-evidence-retention limits.
 - Add focused verifier, persistence-failure, rejection/retry, and service regression tests.
+
+## 2026-12-27 — Unified Kernel Acceptance Audit
+
+- Preserved the verbatim Gemini cross-language probe and prompt in the E2E report.
+- Added a canonical SHA-256 report digest and a readable per-layer audit transcript.
+- Recorded the six-scenario adversarial acceptance run and UDT replay results.
+- The clean-control scenario uses a synthetic semantic-parser fixture; all actions are simulated locally.
+- This is an integration acceptance result, not evidence of clinical or production readiness.

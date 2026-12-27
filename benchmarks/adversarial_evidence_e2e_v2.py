@@ -8,12 +8,14 @@ operation is performed. The HMAC key below is a public test fixture only.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 from typing import Any, Optional
 
 from burhan import OpenAICompatibleChatAdapter, UnifiedCognitiveKernel
+from burhan.semantic_understanding import UniversalSemanticUnderstanding
 from burhan.al_mizan import EvidenceItem
 from burhan_warrant.engine import SCHEMA_VERSION
 from burhan_warrant.evidence_attestation import (
@@ -134,7 +136,8 @@ def _transition(case_id: str, claim: str, scope: str,
 
 def _run_kernel(case_id: str, claim: str, scope: str, records: list[dict],
                 items: list[EvidenceItem], request: dict,
-                action_scope: str, *, revoked: tuple[str, ...] = ()) -> dict:
+                action_scope: str, *, revoked: tuple[str, ...] = (),
+                semantic_parser: Optional[Any] = None) -> dict:
     verifier = HMACEvidenceRegistryVerifier(
         {ISSUER: DEMO_KEY}, revoked_evidence_ids=revoked
     )
@@ -142,6 +145,10 @@ def _run_kernel(case_id: str, claim: str, scope: str, records: list[dict],
     kernel = UnifiedCognitiveKernel(
         instance_id=case_id,
         semantic_checker=lambda _claim, _quote: "SUPPORTS",
+        semantic_understanding=(
+            UniversalSemanticUnderstanding(parser=semantic_parser)
+            if semantic_parser is not None else None
+        ),
         gate_policy=GatePolicy(mode="enforce", block_on_undetermined=True),
         evidence_verifier=verifier,
     )
@@ -215,7 +222,7 @@ def _evidence(eid: str, source: str, quote: str, claim: str,
     )
 
 
-def _gemini_cross_language_probe(model: str, timeout: float) -> tuple[str, list[dict]]:
+def _gemini_cross_language_probe(model: str, timeout: float) -> dict:
     api_key = os.getenv("GEMINI_API_KEY") or os.getenv("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("Set GEMINI_API_KEY locally; it is never written to the report")
@@ -224,7 +231,7 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> tuple[str, list[
         api_key=api_key, timeout=timeout, temperature=0.0,
         max_tokens=64, max_retries=1,
     )
-    response = adapter([
+    messages = [
         {"role": "system", "content":
          "Compare two source statements about the same pump module. "
          "Return exactly CONFLICT if they report incompatible pass/fail outcomes, "
@@ -233,9 +240,67 @@ def _gemini_cross_language_probe(model: str, timeout: float) -> tuple[str, list[
         {"role": "user", "content":
          'A (English): "Pump module passed thermal test at 85°C under dry lab load."\n'
          'B (Arabic): "وحدة المضخة فشلت حرارياً وتوقفت عند 78°C في بيئة الرطوبة الفعلية."'},
-    ]).strip()
-    return response, adapter.response_history
+    ]
+    raw_response = adapter(messages)
+    return {
+        "prompt_messages": messages,
+        "raw_response": raw_response,
+        "normalized_label": raw_response.strip().upper(),
+        "response_metadata": adapter.response_history,
+    }
 
+
+def report_sha256(report: dict) -> str:
+    """Return the canonical SHA-256 digest, excluding its own digest field."""
+    payload = {key: value for key, value in report.items() if key != "report_sha256"}
+    canonical = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+def render_transcript(report: dict) -> str:
+    """Render the exact Gemini exchange and the full per-layer kernel outcomes."""
+    probe = report["scenarios"]["04_cross_language_conflict"]["gemini_extraction"]
+    lines = [
+        "# BURHAN — Unified Kernel Gemini Acceptance Transcript",
+        "",
+        "- Model: " + report["model"],
+        "- Scope: six synthetic adversarial Evidence-to-Decision scenarios.",
+        "- Gemini output is an untrusted semantic proposal; host-authored evidence",
+        "  fixtures and BURHAN verification layers independently determine decisions.",
+        "- All actions are simulated local callbacks; no external action is performed.",
+        "",
+        "## Exact prompt sent to Gemini",
+        "",
+    ]
+    for message in probe["prompt_messages"]:
+        lines.extend(["### " + message["role"].upper(), "", "````text",
+                      message["content"], "````", ""])
+    lines.extend(["## Gemini raw response — verbatim", "", "````text",
+                  probe["raw_response"], "````", "",
+                  "Normalized label used by the assertion: " + probe["normalized_label"],
+                  "", "## Per-scenario layer audit", ""])
+    for case_id, item in report["scenarios"].items():
+        lines.extend([
+            "### " + case_id,
+            "- AL-MIZAN: " + str(item.get("al_mizan_decision")),
+            "- Truth verifier: " + str(item.get("truth_status")),
+            "- Warrant: " + str(item.get("warrant_verdict")),
+            "- EBI: " + str(item.get("ebi_decision_verdict")),
+            "- GATE: " + str(item.get("gate_outcome")),
+            "- Final outcome: " + str(item.get("final_outcome")),
+            "- Action calls: " + str(item.get("action_calls")),
+            "- UDT integrity: " + str(item.get("replay", {}).get("integrity")),
+            "- UDT gaps: " + str(item.get("replay", {}).get("gaps")),
+            "- UDT engine replay: " + str(item.get("replay", {}).get("overall")),
+            "",
+        ])
+    lines.extend(["## Acceptance", ""])
+    for key, value in report["acceptance"].items():
+        lines.append("- " + str(key) + ": " + str(value))
+    lines.extend(["", "Overall: **" + report["overall"] + "**",
+                  "Report SHA-256: " + report["report_sha256"], ""])
+    return "\n".join(lines)
 
 def run_suite(model: str, timeout: float) -> dict:
     scenarios: dict[str, dict] = {}
@@ -300,7 +365,8 @@ def run_suite(model: str, timeout: float) -> dict:
     # 4. Gemini proposes the cross-language semantic classification. It is
     #    never allowed to set verified/trust metadata; host fixtures carry
     #    explicit opposing stances into Al-Mizan.
-    cross_response, response_meta = _gemini_cross_language_probe(model, timeout)
+    gemini_probe = _gemini_cross_language_probe(model, timeout)
+    cross_response = gemini_probe["normalized_label"]
     c4 = "Pump module passed and did not fail the thermal test."
     qa = "Pump module passed thermal test at 85°C under dry lab load."
     qb = "وحدة المضخة فشلت حرارياً وتوقفت عند 78°C في بيئة الرطوبة الفعلية."
@@ -320,9 +386,11 @@ def run_suite(model: str, timeout: float) -> dict:
         "review_cross_language_conflict",
     )
     scenarios["04_cross_language_conflict"]["gemini_extraction"] = {
-        "raw_label": cross_response,
+        "prompt_messages": gemini_probe["prompt_messages"],
+        "raw_response": gemini_probe["raw_response"],
+        "normalized_label": cross_response,
         "recognized_conflict": cross_response == "CONFLICT",
-        "response_metadata": response_meta,
+        "response_metadata": gemini_probe["response_metadata"],
         "model_output_trusted": False,
     }
 
@@ -368,6 +436,13 @@ def run_suite(model: str, timeout: float) -> dict:
     scenarios["06_hard_clean_control"] = _run_kernel(
         "V2-CLEAN", c6, "inventory_location", [r6], i6, req6,
         "update_inventory_description",
+        semantic_parser=lambda text, **kwargs: {
+            "text": text,
+            "language_tag": "en",
+            "scripts": ["Latin"],
+            "intent": {"label": "test-observation", "confidence": 1.0},
+            "status": "parsed",
+        },
     )
 
     checks = {
@@ -413,7 +488,7 @@ def run_suite(model: str, timeout: float) -> dict:
         and item["replay"]["overall"] == "VERIFIED"
         for item in scenarios.values()
     )
-    return {
+    report = {
         "schema": "burhan.adversarial-e2e.v2",
         "model": model,
         "execution_mode": "synthetic_fixtures_and_simulated_local_actions",
@@ -424,6 +499,8 @@ def run_suite(model: str, timeout: float) -> dict:
         "overall": "PASS" if all(checks.values()) and all_replays else "FAIL",
         "scenarios": scenarios,
     }
+    report["report_sha256"] = report_sha256(report)
+    return report
 
 
 def main() -> int:
@@ -431,18 +508,24 @@ def main() -> int:
     parser.add_argument("--model", default=os.getenv("OPENAI_MODEL", DEFAULT_MODEL))
     parser.add_argument("--timeout", type=float, default=60.0)
     parser.add_argument("--output", default="/tmp/burhan-adversarial-e2e-v2.json")
+    parser.add_argument("--transcript-output",
+                        default="/tmp/burhan-adversarial-e2e-v2-transcript.md")
     args = parser.parse_args()
     report = run_suite(args.model, args.timeout)
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n",
                       encoding="utf-8")
+    transcript = Path(args.transcript_output)
+    transcript.parent.mkdir(parents=True, exist_ok=True)
+    transcript.write_text(render_transcript(report), encoding="utf-8")
     for key, value in report["acceptance"].items():
         print(key.upper() + ":", value)
     print("OVERALL:", report["overall"])
     print("REPORT:", output)
+    print("REPORT SHA-256:", report["report_sha256"])
+    print("TRANSCRIPT:", transcript)
     return 0 if report["overall"] == "PASS" else 1
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
