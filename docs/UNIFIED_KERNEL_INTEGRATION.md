@@ -17,6 +17,7 @@ The current composed path is:
 - `EvidenceItem.verified` is a separate AL-MIZAN host assertion.
 - The semantic checker evaluates only whether a supplied quote supports the
   exact claim. It does not authenticate the source or establish objective truth.
+- An injected Agent Brain may run against the same TII instance; its response digest is traced as UNKNOWN and is never promoted to a fact or authorization.
 - Universal Semantic Understanding is invoked for each claim. Without a host
   parser it explicitly returns an abstained frame; language metadata is not
   represented as proof of semantic understanding.
@@ -68,7 +69,9 @@ These tests use deterministic local fixtures and do not call paid model APIs.
 
 ## Current boundary
 
-This integration does not yet compose every BURHAN subsystem. Agent Brain model invocation and approval lifecycle, canonical entity linking,
-embodied adapters, MCP/tool registry, and cross-runtime execution still need
-explicit adapters and dedicated integration tests before claiming
+This integration does not yet compose every BURHAN subsystem. Agent Brain is attached through an optional shared-TII adapter and its output is
+traced as untrusted; provider-specific model execution and approval lifecycle
+remain host-configured. Canonical entity linking, embodied adapters,
+MCP/tool registry, and cross-runtime execution still need explicit adapters
+and dedicated integration tests before claiming
 a complete unified runtime.
