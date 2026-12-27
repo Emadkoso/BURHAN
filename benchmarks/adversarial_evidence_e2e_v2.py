@@ -11,7 +11,7 @@ import argparse
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 from burhan import OpenAICompatibleChatAdapter, UnifiedCognitiveKernel
 from burhan.al_mizan import EvidenceItem
@@ -56,8 +56,8 @@ def _signed_record(evidence_id: str, premise_id: str, source_id: str,
 
 def _build_request(case_id: str, claim: str, records: list[dict],
                    scope: str, relation: str = "descriptive",
-                   context_binding: dict | None = None,
-                   as_of: str | None = None) -> dict:
+                   context_binding: Optional[dict] = None,
+                   as_of: Optional[str] = None) -> dict:
     premises = []
     for index, record in enumerate(records, 1):
         premises.append({
