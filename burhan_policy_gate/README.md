@@ -24,7 +24,7 @@ export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"merchant-policy":"replace-with-out-of
 python -m policy_gate.server
 ~~~
 
-The API listens on `127.0.0.1:8080` by default. Configure `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB` to change the bind address, port, and SQLite file.
+The API listens on `127.0.0.1:8080` by default; open the interactive manager demo at `http://localhost:8080/`. Configure `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB` to change the bind address, port, and SQLite file.
 
 ## API
 
