@@ -23,11 +23,11 @@ KAE, the existing Universal Agent Brain, or the Live Demo.
 | Core engineering | Architecture and implementation |
 | Research and evaluation | Research and benchmark design |
 | Adversarial testing | Threat modeling and adversarial testing |
-| Evidence and provenance | Evidence review and provenance audit |
+| Evidence and provenance | Evidence review, provenance audit, and high-risk independent review |
 | Integration and runtime | Integration and runtime validation |
 | Documentation | Documentation and developer experience |
 | Independent review | Independent review and code review |
-| Security | Security review and threat modeling |
+| Security | Security review, threat modeling, and critical-risk independent review |
 | Release and quality | Release validation and quality assurance |
 
 The roster is deterministic. Increasing from 10 to 100 preserves existing
