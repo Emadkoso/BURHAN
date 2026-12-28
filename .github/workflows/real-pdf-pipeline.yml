@@ -1,0 +1,31 @@
+name: Real PDF pipeline
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pdf-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install
+        run: |
+          pip install -e '.[ingestion]'
+          pip install pytest
+      - name: Fetch pinned public PDFs
+        run: |
+          mkdir -p /tmp/burhan-pdf
+          curl -fL --retry 3 https://arxiv.org/pdf/1706.03762v7 -o /tmp/burhan-pdf/1706.03762v7.pdf
+          curl -fL --retry 3 https://pubs.usgs.gov/tm/09/a6.0/tm9a6.0.pdf -o /tmp/burhan-pdf/tm9a6.0.pdf
+          echo 'bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697  /tmp/burhan-pdf/1706.03762v7.pdf' | sha256sum -c -
+          echo '09dc49f7e772989faff49bf8d1b2d3e5fd416ab278ee8cdd694ce010d2b5a7c0  /tmp/burhan-pdf/tm9a6.0.pdf' | sha256sum -c -
+      - name: Test actual PDF ingestion and decision
+        env:
+          BURHAN_PDF_DIR: /tmp/burhan-pdf
+          PYTHONPATH: .
+        run: python -m pytest -q burhan_policy_gate/tests/test_real_pdf_pipeline.py
