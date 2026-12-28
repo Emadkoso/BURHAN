@@ -1,3 +1,7 @@
+## Unreleased — Premium Live Demo UI
+
+- Redesign the Policy Gate landing page with a responsive dark visual system, evidence pipeline, scenario cards, and structured audit display. Preserve existing server-side engines and receipt verification.
+
 ## 2026-12-28 — BURHAN Policy Gate landing page and quickstart
 
 - Rewrite the root README as a complete first-visit guide covering the evidence and decision boundary, four Policy Packs, local Python and Docker quickstarts, HTTP API, architecture, repository map, and explicit security and assurance limits.
