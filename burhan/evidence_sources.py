@@ -132,10 +132,13 @@ class HTTPJSONSourceConnector:
                     declared = response.headers.get("content-length")
                     if declared is not None:
                         try:
-                            if int(declared) > self.max_bytes:
-                                raise EvidenceSourceError("API response exceeds configured byte limit")
+                            declared_size = int(declared)
                         except ValueError as exc:
                             raise EvidenceSourceError("API Content-Length is invalid") from exc
+                        if declared_size < 0:
+                            raise EvidenceSourceError("API Content-Length is invalid")
+                        if declared_size > self.max_bytes:
+                            raise EvidenceSourceError("API response exceeds configured byte limit")
                     chunks = []
                     total = 0
                     for chunk in response.iter_bytes():
