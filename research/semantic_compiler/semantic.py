@@ -32,9 +32,13 @@ def parse(s):
         a, neg, op, b = m.groups()
         if op == "أصغر":
             a, b = b, a
+        if a == b:
+            return None  # Self-comparison is outside this prototype.
         return Claim("age_gt", a, b, bool(neg), attribution, modality)
     m = re.fullmatch(rf"عمر ({name}) (?:يتجاوز|أكبر من) عمر ({name})", s)
     if m:
+        if m.group(1) == m.group(2):
+            return None
         return Claim("age_gt", *m.groups(), False, attribution, modality)
     return None
 
