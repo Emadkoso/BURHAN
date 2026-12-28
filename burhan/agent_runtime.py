@@ -43,9 +43,10 @@ class SQLiteAuditJournal:
     def __init__(self, path: str) -> None:
         if not isinstance(path, str) or not path.strip():
             raise RuntimeJournalError("journal path must be a non-empty string")
-        self.path = str(Path(path))
-        if self.path != ":memory:":
-            Path(self.path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        if path == ":memory:":
+            raise RuntimeJournalError("a file-backed journal path is required for durable auditing")
+        self.path = str(Path(path).expanduser().resolve())
+        Path(self.path).parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.RLock()
         try:
             with self._connect() as db:
@@ -158,7 +159,7 @@ class SQLiteAuditJournal:
             "event_count": len(rows),
             "integrity_valid": valid,
             "head_hash": stored_head,
-            "persistent": self.path != ":memory:",
+            "persistent": True,
             "independent_checkpoint": False,
             "mode": "sqlite_hash_chain",
         }
@@ -199,8 +200,8 @@ class AgentRuntime:
     ) -> None:
         if not isinstance(workers, Mapping) or not workers:
             raise RuntimeConfigurationError("at least one role worker must be registered")
-        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
-            raise RuntimeConfigurationError("max_workers must be a positive integer")
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or not 1 <= max_workers <= 100:
+            raise RuntimeConfigurationError("max_workers must be between 1 and 100")
         normalized: Dict[str, Callable[[Dict[str, Any]], Mapping[str, Any]]] = {}
         for role, worker in workers.items():
             if not isinstance(role, str) or not role.strip() or not callable(worker):
@@ -246,6 +247,10 @@ class AgentRuntime:
             self.journal.append("worker_unavailable", {
                 "task_id": task_id, "agent_id": agent["agent_id"], "role": role,
             })
+            with self._governance_lock:
+                self.governance.release_failed_assignment(
+                    task_id, agent["agent_id"], "no worker registered for role " + role
+                )
             raise RuntimeConfigurationError("no worker registered for assigned role: " + role)
         self.journal.append("worker_started", {
             "task_id": task_id, "agent_id": agent["agent_id"], "role": role,
@@ -275,10 +280,18 @@ class AgentRuntime:
             })
             return submitted
         except Exception as exc:
+            with self._governance_lock:
+                current = self.governance.tasks.get(task_id, {})
+                if current.get("status") == "assigned" and current.get("assigned_agent") == agent["agent_id"]:
+                    self.governance.release_failed_assignment(
+                        task_id, agent["agent_id"],
+                        "%s: %s" % (type(exc).__name__, str(exc)),
+                    )
             self.journal.append("worker_failed", {
                 "task_id": task_id, "agent_id": agent["agent_id"],
                 "error_type": type(exc).__name__,
                 "error": str(exc)[:500],
+                "requeued": True,
             })
             raise
 
