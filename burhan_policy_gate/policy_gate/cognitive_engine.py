@@ -37,6 +37,7 @@ class CognitivePolicyEngine:
         digest = request_digest(request)
         binding = self.resolve(digest)
         state = "UNKNOWN"
+        ledger_head = None
         if (binding is not None and binding.request_hash == digest
                 and binding.claim_id and binding.scope
                 and binding.kernel.verify_ledger()):
@@ -44,6 +45,7 @@ class CognitivePolicyEngine:
             snapshot = KnowledgeAccountabilityKernel.from_json(
                 binding.kernel.to_json(), max_paths=binding.kernel.max_paths)
             state = snapshot.state(binding.claim_id, scope=binding.scope).value
+            ledger_head = snapshot.events[-1].event_hash if snapshot.events else None
 
         # A fresh per-request TII journal avoids cross-request state leakage.
         # This is a decision record, not an independent truth oracle.
@@ -59,7 +61,8 @@ class CognitivePolicyEngine:
             alternatives=[{"option": "ALLOW"}, {"option": "BLOCK"}],
             chosen_option=decision["decision"],
             reasons=list(decision["reason_codes"]),
-            proposal_payload={"request_hash": digest, "kae_state": state},
+            proposal_payload={"request_hash": digest, "kae_state": state,
+                              "kae_ledger_head": ledger_head},
             actor="cognitive_policy_gate",
         )
         decision["kae_state"] = state
