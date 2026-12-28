@@ -38,9 +38,11 @@ identities and adds nine further members to each role family.
 1. Create a task with explicit required capabilities and risk.
 2. Assign it only to an eligible agent with available capacity.
 3. The assigned agent submits a summary, at least one evidence reference,
-   changed paths, and an explicit test status.
+   changed paths, and an explicit test status. These references and the test
+   status are declarations, not independent verification.
 4. A separate agent with `independent_review` reviews the result. Self-review
-   is rejected. Failed tests cannot be accepted.
+   is rejected. Code-changing results cannot be accepted unless the declared
+   test status is `passed`; the reviewer/host must still verify the test evidence.
 5. Overlapping changed paths among active submitted tasks create a conflict.
    A configured host authorization callback must resolve the conflict; no
    majority vote or agent self-approval is used. The non-selected task can be
@@ -97,8 +99,9 @@ governance.record_merge("policy-audit-001", "authenticated-owner", True)
 
 ## Security and evidence boundaries
 
-- Agent IDs and capabilities are assigned by the host-side roster. This module
-  does not authenticate a worker or prove which model produced a result.
+- Agent IDs and capabilities are assigned by the host-side roster. The host
+  must authenticate worker and reviewer identities before calling this API;
+  this module does not authenticate a worker or prove which model produced a result.
 - The `host_authorizer(actor, action)` callback must consult the host's real
   authenticated identity and authorization policy. A caller-provided string
   alone is not authentication.
@@ -109,8 +112,9 @@ governance.record_merge("policy-audit-001", "authenticated-owner", True)
 - The audit is an in-memory SHA-256 hash chain. It is not persistent, has no
   independently retained checkpoint, and does not prove the truth of recorded
   claims. Report it as `in_memory_hash_chain`, not durable UDT verification.
-- The initial implementation is synchronous and process-local. It is not a
-  distributed scheduler, transaction coordinator, or exactly-once executor.
+- The initial implementation is synchronous and process-local. The host must
+  serialize mutations; the class is not thread-safe. It is not a distributed
+  scheduler, transaction coordinator, or exactly-once executor.
 - `accepted` means independent workflow review accepted the submitted
   artifact under this module's checks. It does not mean a real-world claim is
   true, production-ready, or safe for consequential use.
@@ -121,8 +125,9 @@ governance.record_merge("policy-audit-001", "authenticated-owner", True)
 
 The accompanying tests specify roster scaling, capability routing, evidence
 reference requirements, self-review rejection, failed-test rejection,
-host-controlled merge approval, changed-path conflict detection, host conflict
-resolution and requeue, and hash-chain consistency.
+host-controlled merge approval, fail-closed test-status gating, defensive state
+views, changed-path conflict detection, host conflict resolution and requeue,
+and hash-chain consistency.
 
 A passing unit test establishes only the behavior exercised by that test.
 Live model-worker orchestration, distributed concurrency, persistent audit
