@@ -4,7 +4,10 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from burhan_warrant.engine import ALLOWED_UPSTREAM_STATUS
+from burhan_warrant.engine import (
+    ALLOWED_ASSUMPTION_STATUS, ALLOWED_LINK_STATUS, ALLOWED_RELATIONS,
+    ALLOWED_UPSTREAM_STATUS,
+)
 from ebi_v01.spec import (
     BOUNDARY_LEVELS, CONFLICT_STATES, EPISTEMIC_STATES, INFERENTIAL_MODES,
     EPISSTEMIC_ROLES, SCOPE_DOMAIN_OF, UNCERTAINTY_LEVELS,
@@ -56,6 +59,9 @@ def domains_payload() -> dict[str, Any]:
         for key, value in PACKS.items()
     ], "native_abi": {
         "warrant_upstream_truth_status": sorted(ALLOWED_UPSTREAM_STATUS),
+        "warrant_relation": sorted(ALLOWED_RELATIONS),
+        "warrant_link_status": sorted(ALLOWED_LINK_STATUS),
+        "warrant_assumption_status": sorted(ALLOWED_ASSUMPTION_STATUS),
         "ebi_epistemic_role": sorted(EPISSTEMIC_ROLES),
         "ebi_inferential_mode": sorted(INFERENTIAL_MODES),
         "ebi_epistemic_state": sorted(EPISTEMIC_STATES),
