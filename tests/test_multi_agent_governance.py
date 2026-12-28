@@ -1,0 +1,115 @@
+import pytest
+
+from burhan.multi_agent_governance import GovernanceError, MultiAgentGovernance
+
+
+def test_initial_roster_has_ten_distinct_governed_roles():
+    control = MultiAgentGovernance()
+    roster = control.roster()
+    assert roster["agent_count"] == 10
+    assert len(roster["role_counts"]) == 10
+    assert len({agent["agent_id"] for agent in roster["agents"]}) == 10
+
+
+def test_roster_scales_to_one_hundred_without_replacing_identities():
+    control = MultiAgentGovernance()
+    original = set(control.agents)
+    roster = control.scale_roster(100)
+    assert roster["agent_count"] == 100
+    assert original.issubset(set(control.agents))
+    assert set(roster["role_counts"].values()) == {10}
+
+
+def test_roster_cannot_exceed_one_hundred_or_shrink():
+    control = MultiAgentGovernance()
+    with pytest.raises(GovernanceError):
+        control.scale_roster(101)
+    with pytest.raises(GovernanceError):
+        control.scale_roster(9)
+
+
+def test_capability_routing_assigns_eligible_agent_only():
+    control = MultiAgentGovernance()
+    control.create_task("security-1", "Threat review", ["security_review"])
+    task = control.assign_task("security-1")
+    assert control.agents[task["assigned_agent"]]["role"] == "security_reviewer"
+
+
+def test_agents_cannot_self_assign_work_outside_their_capabilities():
+    control = MultiAgentGovernance()
+    control.create_task("docs-1", "Write guide", ["documentation"])
+    with pytest.raises(GovernanceError):
+        control.assign_task("docs-1", agent_id="core_engineer-001")
+
+
+def test_result_requires_evidence_and_independent_review():
+    control = MultiAgentGovernance()
+    control.create_task("impl-1", "Implement feature", ["implementation"])
+    task = control.assign_task("impl-1")
+    author = task["assigned_agent"]
+    with pytest.raises(GovernanceError):
+        control.submit_result("impl-1", author, "Done", [])
+    control.submit_result("impl-1", author, "Implemented", ["commit:abc123"], ["src/new.py"], "passed")
+    with pytest.raises(GovernanceError):
+        control.review_result("impl-1", author, "accept", ["looks good"])
+    reviewer = "independent_reviewer-001"
+    accepted = control.review_result("impl-1", reviewer, "accept", ["diff reviewed", "tests passed"])
+    assert accepted["status"] == "accepted"
+    assert accepted["assigned_agent"] != accepted["reviewer"]
+
+
+def test_failed_tests_cannot_be_accepted():
+    control = MultiAgentGovernance()
+    control.create_task("test-fail", "Failing change", ["implementation"])
+    task = control.assign_task("test-fail")
+    control.submit_result(
+        "test-fail", task["assigned_agent"], "Implemented",
+        ["commit:deadbeef"], ["src/failing.py"], "failed",
+    )
+    with pytest.raises(GovernanceError):
+        control.review_result(
+            "test-fail", "independent_reviewer-001", "accept", ["approve anyway"],
+        )
+
+
+def test_merge_requires_independent_acceptance_and_host_approval():
+    control = MultiAgentGovernance()
+    control.create_task("release-1", "Release change", ["implementation"])
+    task = control.assign_task("release-1")
+    control.submit_result(
+        "release-1", task["assigned_agent"], "Ready",
+        ["commit:cafe123"], ["src/release.py"], "passed",
+    )
+    control.review_result(
+        "release-1", "independent_reviewer-001", "accept", ["reviewed"],
+    )
+    with pytest.raises(GovernanceError):
+        control.authorize_merge("release-1", "agent-1", False)
+    authorized = control.authorize_merge("release-1", "repository-owner", True)
+    assert authorized["status"] == "merge_authorized"
+    merged = control.record_merge("release-1", "repository-owner", True)
+    assert merged["status"] == "merged"
+
+
+def test_overlapping_active_changes_are_flagged_as_conflict():
+    control = MultiAgentGovernance(agent_count=20)
+    control.create_task("task-a", "Change A", ["implementation"])
+    control.create_task("task-b", "Change B", ["implementation"])
+    a = control.assign_task("task-a")
+    b = control.assign_task("task-b")
+    control.submit_result("task-a", a["assigned_agent"], "A", ["commit:a"], ["shared.py"])
+    result = control.submit_result("task-b", b["assigned_agent"], "B", ["commit:b"], ["shared.py"])
+    assert result["status"] == "conflict"
+    assert control.tasks["task-a"]["status"] == "conflict"
+    with pytest.raises(GovernanceError):
+        control.review_result("task-b", "independent_reviewer-001", "accept", ["ok"])
+
+
+def test_audit_hash_chain_is_valid_and_reports_non_persistence():
+    control = MultiAgentGovernance()
+    control.create_task("audit-1", "Audit", ["documentation"])
+    audit = control.audit()
+    assert audit["integrity_valid"] is True
+    assert audit["event_count"] == 2
+    assert audit["persistent"] is False
+    assert audit["independent_checkpoint"] is False
