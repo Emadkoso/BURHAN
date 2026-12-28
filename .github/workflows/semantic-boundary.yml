@@ -1,0 +1,24 @@
+name: Semantic boundary probe
+on:
+  push:
+    branches: ['test/external-pdf-benchmark']
+    paths: ['experiments/semantic_boundary.py', '.github/workflows/semantic-boundary.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install 'pypdf>=5,<7'
+      - run: python experiments/semantic_boundary.py
+        env:
+          PYTHONPATH: .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-boundary-report
+          path: semantic-boundary-report.json
