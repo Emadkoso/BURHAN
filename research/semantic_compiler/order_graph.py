@@ -8,13 +8,17 @@ class OrderGraph:
             raise ValueError("explicit shared context required")
         self.context = context
         self.edges = {}
+        self.negative = {}
 
     def add(self, text, evidence_id):
         if not evidence_id:
             raise ValueError("evidence_id required")
         c = parse(text)
-        if c is None or c.negated or c.attribution or c.modality != "asserted":
+        if c is None or c.attribution or c.modality != "asserted":
             return False
+        if c.negated:
+            self.negative.setdefault((c.left, c.right), []).append(evidence_id)
+            return True
         self.edges.setdefault(c.left, []).append((c.right, evidence_id))
         return True
 
@@ -46,10 +50,19 @@ class OrderGraph:
                 back = self.path(right, left)
                 if back is not None:
                     return {"status": "INCONSISTENT", "evidence": [eid] + back}
+        for (left, right), ids in self.negative.items():
+            positive = self.path(left, right)
+            if positive is not None:
+                return {"status": "INCONSISTENT", "evidence": [ids[0]] + positive}
         forward = self.path(c.left, c.right)
         reverse = self.path(c.right, c.left)
         if forward is not None:
             return {"status": "REFUTED" if c.negated else "SUPPORTED", "evidence": forward}
-        if reverse is not None and not c.negated:
+        explicit_negative = self.negative.get((c.left, c.right))
+        if explicit_negative:
+            return {"status": "SUPPORTED" if c.negated else "REFUTED", "evidence": [explicit_negative[0]]}
+        if reverse is not None and c.negated:
+            return {"status": "SUPPORTED", "evidence": reverse}
+        if reverse is not None and not c.negated)
             return {"status": "REFUTED", "evidence": reverse}
         return {"status": "UNKNOWN"}
