@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add document-derived title claim regression fixtures for the cognitive gate (not PDF ingestion).
+
 - Test cognitive conflict receipts and rejection of client-supplied trusted bindings over HTTP.
 
 - Document optional cognitive gate activation and host trust boundaries.
