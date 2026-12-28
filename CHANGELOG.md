@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add experimental page-preserving document claim and conflict candidate audits, optional semantic and evidence adapters, and bounded PDF ingestion. These do not independently verify truth or provide exhaustive semantic coverage.
+
 - Add opt-in CI integration test for pinned public PDF ingestion through registry, KAE, policy gate and TII; test host pins content, not publisher identity.
 
 - Add document-derived title claim regression fixtures for the cognitive gate (not PDF ingestion).
