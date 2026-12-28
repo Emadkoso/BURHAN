@@ -1,3 +1,10 @@
+## Unreleased — Governed Agent Runtime
+
+- Add a host-controlled runtime that invokes explicitly injected role workers through the multi-agent governance kernel; bound concurrent execution to 1–100 workers and preserve deterministic result ordering.
+- Add a durable SQLite append-only SHA-256 event journal with event-chain and stored-head verification; document that full-database privileged rewrites remain outside this integrity guarantee.
+- Fail closed for missing workers and malformed evidence-bearing outputs, journal execution failures, and release failed assignments back to the queue for host-controlled retry.
+- Keep model/provider credentials, arbitrary tools, review approval, merge authority, and repository write capabilities outside worker callables. Governance task state remains process-local; the journal does not claim restart recovery.
+
 ## Unreleased — Multi-Agent Governance Kernel
 
 - Add a provider-neutral multi-agent control plane with ten specialized role families, deterministic roster scaling up to 100 agent identities, capability-based task assignment, evidence-bearing result submission, risk-tiered independent review (including provenance and security review for high/critical work), host-authorized conflict resolution and merge approval, and an in-memory hash-chain audit with head verification. Agent identities are not live model workers; external execution, persistent audit, and distributed scheduling remain host responsibilities.
