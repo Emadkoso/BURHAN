@@ -1,3 +1,5 @@
+- Add the executive Policy Gate demo UI with server-side evidence signing, allow/conflict/unknown/tampered scenarios, live receipt verification, and HTTP coverage. The demo uses the existing policy engine and receipt store; it does not execute refunds or payments.
+
 - Add the stdlib-only BURHAN Policy Gate v0.1.0 refund/return/dispute adapter with Warrant and EBI decision boundaries, HMAC-authenticated SQLite WAL receipts, replay verification, HTTP endpoints, offline demo, tests, Docker packaging, and deployment/security limitations. The adapter records decisions only; it does not execute refunds or payments. Frozen Warrant and EBI engines remain unchanged.
 
 - Add a dedicated `inventory_ops` scope family with a generic `inventory_location` scope; bind the clean-control fixture consistently across its signed evidence, request, and EBI claims while retaining the concrete room in context binding. Extend scope-algebra invariants and run them in CI.
