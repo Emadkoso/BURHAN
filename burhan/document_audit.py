@@ -42,6 +42,8 @@ def audit_pages(pages: Sequence[str], *, max_claims=2000):
         raise ValueError("max_claims must be positive")
     claims = []
     page_status = []
+    skipped_short = 0
+    skipped_questions = 0
     for page, text in enumerate(pages, 1):
         if not isinstance(text, str):
             raise TypeError("each page must be text")
@@ -52,7 +54,11 @@ def audit_pages(pages: Sequence[str], *, max_claims=2000):
             left = len(raw) - len(raw.lstrip())
             right = len(raw.rstrip())
             sentence = raw[left:right]
-            if len(_WORD.findall(sentence)) < 4 or sentence.endswith(("?", "؟")):
+            if sentence.endswith(("?", "؟")):
+                skipped_questions += 1
+                continue
+            if len(_WORD.findall(sentence)) < 4:
+                skipped_short += 1
                 continue
             if len(claims) >= max_claims:
                 raise ValueError("claim limit exceeded; split the document")
@@ -77,6 +83,10 @@ def audit_pages(pages: Sequence[str], *, max_claims=2000):
                     "requires_review": True})
     return {"version": "document-audit-baseline-1", "pages": page_status,
             "claims": [asdict(c) for c in claims], "conflicts": conflicts,
+            "coverage": {"candidate_count": len(claims),
+                         "skipped_short_segments": skipped_short,
+                         "skipped_question_segments": skipped_questions,
+                         "exhaustive": False},
             "evidence_status": "not_verified",
             "limitations": ["heuristic sentence candidates, not exhaustive",
                             "citation markers are not verified evidence",
