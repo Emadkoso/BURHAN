@@ -245,3 +245,20 @@ def test_audit_detects_head_hash_mismatch():
     control.create_task("tamper-head", "Audit head", ["documentation"])
     control._head_hash = "f" * 64
     assert control.audit()["integrity_valid"] is False
+
+
+def test_high_risk_rejects_duplicate_review_domain_from_second_agent():
+    control = MultiAgentGovernance(agent_count=20)
+    control.create_task("duplicate-domain", "High risk", ["implementation"], risk="high")
+    task = control.assign_task("duplicate-domain")
+    control.submit_result(
+        "duplicate-domain", task["assigned_agent"], "Changed code",
+        ["commit:domain"], ["src/domain.py"], "passed",
+    )
+    control.review_result(
+        "duplicate-domain", "independent_reviewer-001", "accept", ["first review"],
+    )
+    with pytest.raises(GovernanceError):
+        control.review_result(
+            "duplicate-domain", "independent_reviewer-002", "accept", ["duplicate domain"],
+        )
