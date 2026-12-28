@@ -1,6 +1,6 @@
 """Adversarial regression suite; generated cases are NOT a blind benchmark."""
 import unittest
-from semantic import parse, compare
+from .semantic import parse, compare
 
 class AdversarialTests(unittest.TestCase):
     def test_generated_cases(self):
