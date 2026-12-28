@@ -310,6 +310,15 @@ class AgentRuntime:
                 )
             raise
 
+
+    def scale_roster(self, target_count: int) -> Dict[str, Any]:
+        """Scale agent identities through the durable host-controlled runtime facade."""
+        with self._governance_lock:
+            roster = self.governance.scale_roster(target_count)
+            self._persist_governance()
+        self.journal.append("roster_scaled", {"agent_count": roster["agent_count"]})
+        return roster
+
     def create_task(
         self,
         task_id: str,
