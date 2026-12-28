@@ -56,11 +56,11 @@ class HTTPDocumentSourceConnector(HTTPJSONSourceConnector):
             raise EvidenceSourceError("Empty document")
         if media_type == "application/pdf" and not raw.startswith(b"%PDF-"):
             raise EvidenceSourceError("Invalid PDF signature")
-        if media_type != "application/pdf" and not raw.startswith(b"PK\\x03\\x04"):
+        if media_type != "application/pdf" and not raw.startswith(b"PK\x03\x04"):
             raise EvidenceSourceError("Invalid DOCX signature")
         # Bind event identity to URL (including query) and content without
         # persisting query parameters or credentials.
-        digest = hashlib.sha256(url.encode("utf-8") + b"\\0" + raw).hexdigest()
+        digest = hashlib.sha256(url.encode("utf-8") + b"\0" + raw).hexdigest()
         return EvidenceSourcePayload(raw, {
             "source_id": self.source_id,
             "source_event_id": "sha256:" + digest,
