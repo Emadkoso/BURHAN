@@ -1,4 +1,4 @@
-# BURHAN Policy Gate — Deterministic Pre-Execution Policy & Evidence Gate for AI Agents
+# BURHAN — Policy Gate & Evidence Infrastructure (v2.0.0)
 
 AI agents can propose refunds, returns, and dispute actions without reliably preserving the evidence and policy conditions behind those proposals. BURHAN Policy Gate is a local, deterministic HTTP boundary that evaluates structured claims through BURHAN's existing Warrant, EBI, and GATE modules, then stores a signed, replayable decision receipt before a host application considers execution.
 
