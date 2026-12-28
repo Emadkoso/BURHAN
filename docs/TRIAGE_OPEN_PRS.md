@@ -29,7 +29,7 @@ Snapshot: 2026-12-28. This report is an advisory classification of the 13 open P
 
 ## Fix CI
 
-No open PR was assigned exclusively to this category from the metadata available in this snapshot. #309 is listed under Keep / Finish Next because its integration/replay scope is strategically relevant; its non-mergeable state and pending validation should be addressed before completion.
+| [#309](https://github.com/Emadkoso/BURHAN/pull/309) | End-to-end integration v1: unified cycle, execution audit, and deterministic replay | The observed PR metadata reported it as non-mergeable and its validation was pending; resolve the mergeability/CI blockers before completion. |
 
 ## Candidate to Close / Superseded
 
