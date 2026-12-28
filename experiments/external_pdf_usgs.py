@@ -7,7 +7,7 @@ from burhan.evidence_extractors import extract_text
 from burhan.evidence_store import SQLiteEvidenceStore
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 
-URL = "https://pubs.usgs.gov/tm/09/a6.0/tm9a6.0.pdf"
+URL = "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         raise ValueError("redirects forbidden")
@@ -18,9 +18,9 @@ with opener.open(URL, timeout=45) as response:
 assert raw.startswith(b"%PDF-") and len(raw) <= 10 * 1024 * 1024
 digest = hashlib.sha256(raw).hexdigest()
 extracted = extract_text(raw, "application/pdf")
-span = "field parameters"
+span = "Risk Management Framework"
 assert span in extracted, "expected phrase not extracted"
-source = dict(source_id="usgs-pubs", source_event_id="sha256:"+digest,
+source = dict(source_id="nist-pubs", source_event_id="sha256:"+digest,
               source_uri=URL, media_type="application/pdf")
 key = b"test-only-external-pdf-issuer-key"
 with tempfile.TemporaryDirectory() as tmp:
