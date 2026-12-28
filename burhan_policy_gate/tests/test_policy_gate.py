@@ -193,6 +193,15 @@ class PolicyGateHTTPTests(unittest.TestCase):
         self.assertEqual(body["gate_outcome"], "BLOCK")
         self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", body["reason_codes"])
 
+    def test_missing_evidence_attestation_is_blocked_at_gate(self) -> None:
+        request = sample_request("refund-missing-attestation")
+        del request["warrant_request"]["evidence_registry"][0]["signature"]
+        body = self.post_json(request)
+        self.assertEqual(body["decision"], "BLOCK")
+        self.assertTrue(body["gate_invoked"])
+        self.assertFalse(body["attestation_valid"])
+        self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", body["reason_codes"])
+
     def test_receipt_hit_and_404_miss(self) -> None:
         created = self.post_json(sample_request("refund-receipt"))
         receipt_id = created["receipt_id"]
