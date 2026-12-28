@@ -42,6 +42,7 @@ class MultiAgentGovernance:
 
     Agent slots are identities and capability assignments, not running LLMs.
     A host application must supply model workers and retain execution authority.
+    Mutating calls are process-local and must be serialized by the host.
     """
 
     ACTIVE_STATUSES = frozenset(("assigned", "review_required", "conflict"))
@@ -259,6 +260,8 @@ class MultiAgentGovernance:
         reason_list = [str(reason) for reason in reasons]
         if not reason_list or any(not reason.strip() for reason in reason_list):
             raise GovernanceError("review reasons are required")
+        if verdict == "accept" and task["result"]["changed_paths"] and task["result"]["test_status"] != "passed":
+            raise GovernanceError("code-changing results require a passed test status before acceptance")
         if task["result"]["test_status"] == "failed" and verdict == "accept":
             raise GovernanceError("failed tests cannot receive an acceptance verdict")
         task["reviewer"] = reviewer_id
