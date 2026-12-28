@@ -86,6 +86,7 @@ def create_server(
             created_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
             receipt = receipt_store.save({
                 "receipt_id": receipt_id,
+                **{key: result[key] for key in ("kae_state", "tii_decision_id", "tii_journal") if key in result},
                 "decision": result["decision"],
                 "policy_version": result["policy_version"],
                 "domain": result.get("domain", "refunds"),
