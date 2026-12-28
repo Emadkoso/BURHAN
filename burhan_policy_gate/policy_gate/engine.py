@@ -115,9 +115,25 @@ class RefundPolicyEngine:
         policy_version = request.get("policy_version", "refund-policy.v1")
         if not isinstance(policy_version, str) or not policy_version.strip():
             raise ValueError("policy_version must be a non-empty string")
-        warrant_request = request.get("warrant_request")
-        if not isinstance(warrant_request, dict):
+        case = request.get("case")
+        if not isinstance(case, Mapping):
+            raise ValueError("case is required and must be an object")
+        if case.get("request_type") not in {"refund", "return", "dispute"}:
+            raise ValueError("case.request_type must be refund, return, or dispute")
+        for field_name in ("transaction_id", "policy_id"):
+            value = case.get(field_name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError("case.%s is required" % field_name)
+        amount = case.get("requested_amount_minor")
+        if amount is not None and (isinstance(amount, bool) or not isinstance(amount, int) or amount < 0):
+            raise ValueError("case.requested_amount_minor must be a non-negative integer")
+        currency = case.get("currency")
+        if amount is not None and (not isinstance(currency, str) or len(currency) != 3 or not currency.isalpha() or currency.upper() != currency):
+            raise ValueError("case.currency must be a three-letter uppercase code when amount is supplied")
+        warrant_request_raw = request.get("warrant_request")
+        if not isinstance(warrant_request_raw, dict):
             raise ValueError("warrant_request is required and must be an object")
+        warrant_request = dict(warrant_request_raw)
         if warrant_request.get("upstream_truth_status", "OK") not in ALLOWED_UPSTREAM_STATUS:
             raise ValueError("warrant_request.upstream_truth_status must be OK, UNKNOWN, or CONTESTED")
         transition_raw = request.get("ebi_transition")
@@ -127,6 +143,18 @@ class RefundPolicyEngine:
         request_hash = hashlib.sha256(
             json.dumps(dict(request), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         ).hexdigest()
+        context_binding = {
+            "request_type": str(case["request_type"]),
+            "transaction_id": str(case["transaction_id"]),
+            "policy_id": str(case["policy_id"]),
+        }
+        warrant_decision = warrant_request.get("decision")
+        if not isinstance(warrant_decision, dict):
+            raise ValueError("warrant_request.decision is required and must be an object")
+        supplied_binding = warrant_decision.get("context_binding")
+        if supplied_binding is not None and dict(supplied_binding) != context_binding:
+            raise ValueError("warrant decision context_binding does not match case")
+        warrant_request["decision"] = dict(warrant_decision, context_binding=context_binding)
 
         upstream = warrant_request.get("upstream_truth_status", "OK")
         claims = list(transition.input_claims) + [transition.output_claim]
@@ -207,6 +235,7 @@ class RefundPolicyEngine:
             "gate_invoked": gate_invoked,
             "reason_codes": list(dict.fromkeys(reasons)),
             "policy_version": policy_version,
+            "case": dict(case),
             "request_hash": request_hash,
             "warrant_upstream_truth_status": upstream,
             "warrant_verdict": warrant_verdict,
