@@ -220,6 +220,7 @@ class MultiAgentGovernance:
         evidence_refs: Sequence[str],
         changed_paths: Sequence[str] = (),
         test_status: str = "not_run",
+        evidence_verification: Optional[Mapping[str, Any]] = None,
     ) -> Dict[str, Any]:
         task = self._task(task_id)
         if task["status"] != "assigned" or task["assigned_agent"] != agent_id:
@@ -235,6 +236,10 @@ class MultiAgentGovernance:
             "evidence_refs": refs,
             "changed_paths": paths,
             "test_status": test_status,
+            "evidence_verification": (
+                deepcopy(dict(evidence_verification))
+                if evidence_verification is not None else None
+            ),
         }
         overlaps = []
         for other_id, other in self._tasks.items():
@@ -259,6 +264,9 @@ class MultiAgentGovernance:
         self._record("result_submitted", {
             "task_id": task_id, "agent_id": agent_id, "evidence_refs": refs,
             "changed_paths": paths, "test_status": test_status,
+            "evidence_verified": bool(
+                evidence_verification and evidence_verification.get("verified") is True
+            ),
             "status": task["status"],
         })
         return deepcopy(task)
