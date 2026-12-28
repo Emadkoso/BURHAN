@@ -24,11 +24,11 @@ ROLE_CATALOG: Tuple[AgentRole, ...] = (
     AgentRole("core_engineer", "Core Engineering", ("architecture", "implementation")),
     AgentRole("researcher", "Research and Evaluation", ("research", "benchmark_design")),
     AgentRole("adversarial_tester", "Adversarial Testing", ("threat_modeling", "adversarial_testing")),
-    AgentRole("evidence_auditor", "Evidence and Provenance", ("evidence_review", "provenance_audit")),
+    AgentRole("evidence_auditor", "Evidence and Provenance", ("evidence_review", "provenance_audit", "independent_review")),
     AgentRole("integrator", "Integration and Runtime", ("integration", "runtime_validation")),
     AgentRole("documentarian", "Documentation", ("documentation", "developer_experience")),
     AgentRole("independent_reviewer", "Independent Review", ("independent_review", "code_review")),
-    AgentRole("security_reviewer", "Security", ("security_review", "threat_modeling")),
+    AgentRole("security_reviewer", "Security", ("security_review", "threat_modeling", "independent_review")),
     AgentRole("release_engineer", "Release and Quality", ("release_validation", "quality_assurance")),
 )
 
@@ -159,6 +159,7 @@ class MultiAgentGovernance:
             "reviewer": None,
             "result": None,
             "review": None,
+            "reviews": [],
             "merge_authorized_by": None,
             "merged_by": None,
         }
@@ -255,25 +256,52 @@ class MultiAgentGovernance:
             raise GovernanceError("reviewer lacks independent_review capability")
         if reviewer_id == task["assigned_agent"]:
             raise GovernanceError("an agent cannot independently review its own work")
+        required_roles = {
+            "low": ("independent_reviewer",),
+            "medium": ("independent_reviewer",),
+            "high": ("independent_reviewer", "evidence_auditor"),
+            "critical": ("independent_reviewer", "evidence_auditor", "security_reviewer"),
+        }[task["risk"]]
+        if reviewer["role"] not in required_roles:
+            raise GovernanceError(
+                "reviewer role %s is not required or authorized for %s-risk review"
+                % (reviewer["role"], task["risk"])
+            )
+        if any(item["reviewer"] == reviewer_id for item in task["reviews"]):
+            raise GovernanceError("a reviewer may submit only one review per task")
         if verdict not in ("accept", "reject", "request_changes"):
             raise GovernanceError("verdict must be accept, reject, or request_changes")
-        reason_list = [str(reason) for reason in reasons]
-        if not reason_list or any(not reason.strip() for reason in reason_list):
-            raise GovernanceError("review reasons are required")
+        reason_list = self._normalize_strings(reasons, "review reasons", required=True)
         if verdict == "accept" and task["result"]["changed_paths"] and task["result"]["test_status"] != "passed":
             raise GovernanceError("code-changing results require a passed test status before acceptance")
         if task["result"]["test_status"] == "failed" and verdict == "accept":
             raise GovernanceError("failed tests cannot receive an acceptance verdict")
+
+        review = {
+            "reviewer": reviewer_id,
+            "reviewer_role": reviewer["role"],
+            "verdict": verdict,
+            "reasons": reason_list,
+        }
+        task["reviews"].append(review)
         task["reviewer"] = reviewer_id
-        task["review"] = {"verdict": verdict, "reasons": reason_list}
-        task["status"] = {
-            "accept": "accepted",
-            "reject": "rejected",
-            "request_changes": "changes_requested",
-        }[verdict]
+        task["review"] = deepcopy(review)
+        if verdict == "reject":
+            task["status"] = "rejected"
+        elif verdict == "request_changes":
+            task["status"] = "changes_requested"
+        else:
+            completed_roles = {item["reviewer_role"] for item in task["reviews"]}
+            task["status"] = (
+                "accepted" if set(required_roles).issubset(completed_roles)
+                else "review_required"
+            )
         self._record("independent_review_completed", {
             "task_id": task_id, "reviewer_id": reviewer_id,
+            "reviewer_role": reviewer["role"], "risk": task["risk"],
+            "required_review_roles": list(required_roles),
             "verdict": verdict, "reasons": reason_list,
+            "status": task["status"],
         })
         return deepcopy(task)
 
@@ -328,6 +356,7 @@ class MultiAgentGovernance:
         task["reviewer"] = None
         task["result"] = None
         task["review"] = None
+        task["reviews"] = []
         self._record("task_requeued_by_host", {
             "task_id": task_id, "host_actor": host_actor,
         })
@@ -442,6 +471,7 @@ class MultiAgentGovernance:
                 valid = False
                 break
             previous = event["event_hash"]
+        valid = valid and previous == self._head_hash
         return {
             "event_count": len(self._events),
             "integrity_valid": valid,
