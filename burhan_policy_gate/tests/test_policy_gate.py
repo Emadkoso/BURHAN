@@ -340,6 +340,14 @@ class PolicyGateHTTPTests(unittest.TestCase):
                     self.assertEqual(stored["domain"], domain)
                     self.assertTrue(stored["integrity_valid"])
 
+
+    def test_custom_demo_uses_generic_structured_pack(self) -> None:
+        receipt = self.post_demo("allow", "custom")
+        self.assertEqual(receipt["domain"], "custom")
+        self.assertEqual(receipt["decision"], "ALLOW")
+        self.assertEqual(receipt["policy_version"], "custom-policy.v1")
+        self.assertTrue(receipt["integrity_valid"] if "integrity_valid" in receipt else receipt["hmac_sig"])
+
     def test_decide_defaults_to_refunds_domain(self) -> None:
         body = self.post_json(sample_request("refund-default-domain"))
         self.assertEqual(body["domain"], "refunds")
