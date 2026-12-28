@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 import tempfile
 import threading
@@ -22,8 +23,8 @@ from policy_gate.store import ReceiptStore
 
 
 ISSUER = "local-test-issuer"
-KEY = "local-test-evidence-key-do-not-use-in-production-32bytes"
-RECEIPT_SECRET = "local-test-receipt-secret-32-bytes-minimum"
+KEY = secrets.token_hex(32)
+RECEIPT_SECRET = secrets.token_hex(32)
 
 
 def sample_request(request_id: str = "refund-test-001") -> dict:
