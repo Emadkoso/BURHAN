@@ -51,6 +51,12 @@ class SQLiteEvidenceStore:
                     "revoked_at TEXT NOT NULL, "
                     "FOREIGN KEY(evidence_id) REFERENCES evidence_records(evidence_id))"
                 )
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS evidence_ingestion_events ("
+                    "source_event_id TEXT PRIMARY KEY, evidence_id TEXT NOT NULL UNIQUE, "
+                    "created_at TEXT NOT NULL, "
+                    "FOREIGN KEY(evidence_id) REFERENCES evidence_records(evidence_id))"
+                )
         except sqlite3.Error as exc:
             raise EvidenceStoreError("could not initialize SQLite evidence store") from exc
 
@@ -91,9 +97,20 @@ class SQLiteEvidenceStore:
                         "VALUES(?, ?, ?, ?)",
                         (record["evidence_id"], encoded, digest, now),
                     )
+                    source_event_id = record.get("source_event_id")
+                    if source_event_id is not None:
+                        if not isinstance(source_event_id, str) or not source_event_id.strip():
+                            raise EvidenceStoreError("source_event_id must be a non-empty string")
+                        db.execute(
+                            "INSERT INTO evidence_ingestion_events(source_event_id, evidence_id, created_at) "
+                            "VALUES(?, ?, ?)",
+                            (source_event_id, record["evidence_id"], now),
+                        )
                     db.commit()
             except sqlite3.IntegrityError as exc:
-                raise EvidenceStoreError("evidence_id already exists; records are immutable") from exc
+                raise EvidenceStoreError(
+                    "evidence_id or source_event_id already exists; evidence records are immutable and ingestion is replay-protected"
+                ) from exc
             except sqlite3.Error as exc:
                 raise EvidenceStoreError("could not persist evidence record") from exc
         return {"evidence_id": record["evidence_id"], "record_hash": digest, "created_at": now}
@@ -183,20 +200,40 @@ class SQLiteEvidenceStore:
                     revocations = db.execute(
                         "SELECT evidence_id, reason, revoked_at FROM evidence_revocations ORDER BY evidence_id"
                     ).fetchall()
+                    event_rows = db.execute(
+                        "SELECT source_event_id, evidence_id FROM evidence_ingestion_events ORDER BY source_event_id"
+                    ).fetchall()
             except sqlite3.Error as exc:
                 raise EvidenceStoreError("could not audit evidence registry") from exc
-        invalid = [
-            evidence_id for evidence_id, encoded, digest in records
-            if self._digest(encoded) != digest
-        ]
+        invalid = []
+        expected_events = {}
+        for evidence_id, encoded, digest in records:
+            if self._digest(encoded) != digest:
+                invalid.append(evidence_id)
+                continue
+            try:
+                decoded = json.loads(encoded)
+            except (TypeError, ValueError):
+                invalid.append(evidence_id)
+                continue
+            source_event_id = decoded.get("source_event_id") if isinstance(decoded, dict) else None
+            if source_event_id is not None:
+                expected_events[source_event_id] = evidence_id
         record_ids = {row[0] for row in records}
         orphaned = [row[0] for row in revocations if row[0] not in record_ids]
+        actual_events = {row[0]: row[1] for row in event_rows}
+        replay_index_mismatches = sorted(
+            event_id for event_id in set(expected_events) | set(actual_events)
+            if expected_events.get(event_id) != actual_events.get(event_id)
+        )
         return {
-            "integrity_valid": not invalid and not orphaned,
+            "integrity_valid": not invalid and not orphaned and not replay_index_mismatches,
             "record_count": len(records),
             "revoked_count": len(revocations),
+            "ingestion_event_count": len(event_rows),
             "invalid_record_ids": invalid,
             "orphaned_revocations": orphaned,
+            "replay_index_mismatches": replay_index_mismatches,
             "persistent": True,
             "independent_checkpoint": False,
         }
