@@ -136,3 +136,6 @@ def test_conflict_requires_host_authorized_resolution_not_agent_vote():
     resolved = control.resolve_conflict("left", "right", "repository-owner", "left")
     assert resolved["kept_task"]["status"] == "review_required"
     assert resolved["changes_requested_task"]["status"] == "changes_requested"
+    requeued = control.requeue_task("right", "repository-owner")
+    assert requeued["status"] == "queued"
+    assert requeued["assigned_agent"] is None
