@@ -19,7 +19,12 @@ def canonical_json(value: Mapping[str, Any]) -> bytes:
 
 def load_receipt_secret(*, allow_ephemeral: bool = False) -> tuple[bytes, bool]:
     raw = os.environ.get("BURHAN_ATTESTATION_SECRET")
-    ephemeral_allowed = allow_ephemeral and os.environ.get("BURHAN_ALLOW_EPHEMERAL_SECRET") == "1"
+    local_mode = os.environ.get("BURHAN_ENV", "").lower() in {"local", "test", "demo"}
+    ephemeral_allowed = (
+        allow_ephemeral
+        and local_mode
+        and os.environ.get("BURHAN_ALLOW_EPHEMERAL_SECRET") == "1"
+    )
     if raw is None:
         if ephemeral_allowed:
             return secrets.token_bytes(32), True
