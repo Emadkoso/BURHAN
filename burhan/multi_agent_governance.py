@@ -316,6 +316,22 @@ class MultiAgentGovernance:
             "resolution": "host_selected_winner",
         }
 
+    def requeue_task(self, task_id: str, host_actor: str) -> Dict[str, Any]:
+        """Return a changes-requested task to the queue after host authorization."""
+        task = self._task(task_id)
+        if task["status"] != "changes_requested":
+            raise GovernanceError("only changes-requested tasks can be requeued")
+        self._require_host_authority(host_actor, "requeue_task")
+        task["status"] = "queued"
+        task["assigned_agent"] = None
+        task["reviewer"] = None
+        task["result"] = None
+        task["review"] = None
+        self._record("task_requeued_by_host", {
+            "task_id": task_id, "host_actor": host_actor,
+        })
+        return deepcopy(task)
+
     def authorize_merge(self, task_id: str, host_actor: str, approved: bool) -> Dict[str, Any]:
         task = self._task(task_id)
         if task["status"] != "accepted":
