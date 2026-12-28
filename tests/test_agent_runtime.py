@@ -109,6 +109,8 @@ def test_missing_role_worker_fails_closed_and_is_audited(tmp_path):
         runtime.run_task("impl-missing")
     events = runtime.journal.events()
     assert events[-1]["event_type"] == "worker_unavailable"
+    assert runtime.governance.tasks["impl-missing"]["status"] == "queued"
+    assert runtime.governance.tasks["impl-missing"]["assigned_agent"] is None
 
 
 def test_worker_failure_is_audited_and_re_raised(tmp_path):
@@ -119,6 +121,8 @@ def test_worker_failure_is_audited_and_re_raised(tmp_path):
     with pytest.raises(RuntimeError, match="worker offline"):
         runtime.run_task("docs-broken")
     assert runtime.journal.events()[-1]["event_type"] == "worker_failed"
+    assert runtime.governance.tasks["docs-broken"]["status"] == "queued"
+    assert runtime.governance.tasks["docs-broken"]["assigned_agent"] is None
 
 
 def test_worker_output_without_evidence_is_rejected(tmp_path):
