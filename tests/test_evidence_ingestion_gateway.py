@@ -64,6 +64,10 @@ def test_gateway_authenticates_extracts_signs_and_persists(tmp_path):
     assert record["source_authenticated"] is True
     assert record["content_verified"] is True
     assert record["source_event_id"] == SOURCE["source_event_id"]
+    audit = store.audit()
+    assert audit["ingestion_event_count"] == 1
+    assert audit["replay_index_mismatches"] == []
+    assert audit["integrity_valid"] is True
 
     request = {
         "premises": [{
@@ -155,3 +159,22 @@ def test_payload_size_limit_is_enforced(tmp_path):
     with pytest.raises(EvidenceIngestionError, match="max_bytes"):
         ingest(gateway)
     assert store.audit()["record_count"] == 0
+
+
+
+def test_replay_index_tampering_is_reported_by_audit(tmp_path):
+    import sqlite3
+
+    path = str(tmp_path / "evidence.sqlite3")
+    store = SQLiteEvidenceStore(path)
+    ingest(make_gateway(store))
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "UPDATE evidence_ingestion_events SET source_event_id=? WHERE evidence_id=?",
+            ("altered-event-id", "evidence-42"),
+        )
+    audit = store.audit()
+    assert audit["integrity_valid"] is False
+    assert set(audit["replay_index_mismatches"]) == {
+        SOURCE["source_event_id"], "altered-event-id"
+    }
