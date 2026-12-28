@@ -8,6 +8,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -125,8 +126,11 @@ class PolicyGateHTTPTests(unittest.TestCase):
                 self.assertEqual(response.status, expected)
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
-            self.assertEqual(exc.code, expected)
-            return json.loads(exc.read().decode("utf-8"))
+            try:
+                self.assertEqual(exc.code, expected)
+                return json.loads(exc.read().decode("utf-8"))
+            finally:
+                exc.close()
 
     def post_json(self, body: dict, expected: int = 200) -> dict:
         request = Request(
@@ -140,8 +144,11 @@ class PolicyGateHTTPTests(unittest.TestCase):
                 self.assertEqual(response.status, expected)
                 return json.loads(response.read().decode("utf-8"))
         except HTTPError as exc:
-            self.assertEqual(exc.code, expected)
-            return json.loads(exc.read().decode("utf-8"))
+            try:
+                self.assertEqual(exc.code, expected)
+                return json.loads(exc.read().decode("utf-8"))
+            finally:
+                exc.close()
 
     def test_health(self) -> None:
         body = self.get_json("/health")
@@ -215,6 +222,22 @@ class PolicyGateHTTPTests(unittest.TestCase):
         missing = self.get_json("/receipt/not-a-real-receipt", expected=404)
         self.assertEqual(missing["error"], "receipt_not_found")
 
+    def test_concurrent_decisions_persist_unique_signed_receipts(self) -> None:
+        request_ids = ["refund-concurrent-%02d" % index for index in range(10)]
+        requests = [sample_request(request_id) for request_id in request_ids]
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            receipts = list(pool.map(self.post_json, requests))
+
+        receipt_ids = [receipt["receipt_id"] for receipt in receipts]
+        self.assertEqual(len(receipt_ids), 10)
+        self.assertEqual(len(set(receipt_ids)), 10)
+        for receipt in receipts:
+            self.assertEqual(receipt["decision"], "ALLOW")
+            self.assertTrue(receipt["hmac_sig"])
+            self.assertTrue(
+                self.store.get(receipt["receipt_id"])["integrity_valid"]
+            )
+
     def test_deterministic_repeat_run(self) -> None:
         request = sample_request("refund-deterministic")
         first = self.post_json(request)
@@ -229,8 +252,12 @@ class PolicyGateHTTPTests(unittest.TestCase):
         )
         with self.assertRaises(HTTPError) as caught:
             urlopen(request, timeout=5)
-        self.assertEqual(caught.exception.code, 400)
-        self.assertEqual(json.loads(caught.exception.read())["error"], "malformed_json")
+        error = caught.exception
+        try:
+            self.assertEqual(error.code, 400)
+            self.assertEqual(json.loads(error.read())["error"], "malformed_json")
+        finally:
+            error.close()
 
     def test_missing_required_fields_returns_400(self) -> None:
         body = self.post_json({"request_id": "missing-fields"}, expected=400)
