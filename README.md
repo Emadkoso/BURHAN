@@ -1,210 +1,206 @@
 # BURHAN — Policy Gate & Evidence Infrastructure (v2.0.0)
 
-AI agents can propose refunds, returns, and dispute actions without reliably preserving the evidence and policy conditions behind those proposals. BURHAN Policy Gate is a local, deterministic HTTP boundary that evaluates structured claims through BURHAN's existing Warrant, EBI, and GATE modules, then stores a signed, replayable decision receipt before a host application considers execution.
+BURHAN is an **evidence and decision gate for high-stakes AI workflows**. It helps a host application decide whether a proposed action is supported by supplied evidence and configured policy before the host considers execution. This first product surface is a local HTTP service with an interactive Web Demo, four versioned Policy Packs, and persisted decision receipts.
 
-It is an integration layer over existing modules—not a replacement reasoning engine, a hosted model, or an autonomous payment/refund executor.
+AI agents can produce plausible proposals while losing track of the evidence, uncertainty, conflicts, or authority behind them. BURHAN addresses that boundary: it evaluates **structured claims and evidence** through the repository's existing Warrant, EBI, and GATE engines; preserves distinct UNKNOWN and CONTESTED states; and records a replayable UDT trace with a separately signed receipt. Deterministic, fail-closed checks make the decision path inspectable and prevent missing or invalid required evidence from being silently treated as permission.
 
-## Start here: 5-minute quickstart
+BURHAN is an integration and enforcement layer—not a replacement reasoning model, a truth oracle, a hosted AI service, or an autonomous executor. A host application remains responsible for its own authorization and external actions.
 
-### 1. Requirements and trust configuration
+## Start here: download, run, and try it
 
-Python 3.9+ is sufficient. The service uses only the Python standard library.
+### 1. Requirements and download
 
-Configure a receipt-signing secret and a separate trusted evidence-issuer key. Use your own values; never put production secrets in source control, request JSON, or issue comments.
+- Python 3.9+ for the local service and tests.
+- Docker (optional) for the container path.
+- No third-party Python packages and no external frontend dependencies; the Web Demo is plain HTML, CSS, and vanilla JavaScript.
+- Run from the repository root.
 
-~~~sh
+```sh
+git clone https://github.com/Emadkoso/BURHAN.git
+cd BURHAN
+```
+
+### 2. Configure local trust keys
+
+The service uses **two separate secrets**. Set them before starting the server; replace the examples with securely generated values. Do not commit real keys or place them in request JSON.
+
+```sh
 export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
 export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
-export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"merchant-policy":"replace-with-a-separate-issuer-secret"}'
-~~~
+export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"local-demo-issuer":"replace-with-a-separate-issuer-secret"}'
+```
 
-The first secret signs the service's decision receipts. The second is passed to the existing Warrant evidence-registry verifier.
+- `BURHAN_ATTESTATION_SECRET` signs stored decision receipts. It must be at least 32 UTF-8 bytes.
+- `BURHAN_EVIDENCE_ISSUER_KEYS_JSON` is a JSON object mapping trusted evidence issuer IDs to their shared HMAC keys. Warrant uses these keys to verify evidence-registry records. Provision issuer keys out of band.
+- The Web Demo's `POST /demo/run` signs synthetic example evidence on the server. It needs a configured evidence issuer key; the browser never receives that key.
+- Do not enable ephemeral receipt secrets for durable or production receipts. An ephemeral key cannot verify receipts after the process restarts.
 
-### 2. Run the offline demo
+### 3. Run with Python
 
-~~~sh
-python examples/refund_policy_demo.py
-~~~
-
-The demo uses synthetic local evidence and exercises three paths: ALLOW, upstream conflict/unknown BLOCK, and tampered evidence-attestation BLOCK. It makes no paid API calls.
-
-### 3. Start the HTTP service
-
-~~~sh
+```sh
+export BURHAN_POLICY_GATE_HOST=127.0.0.1
+export BURHAN_POLICY_GATE_PORT=8080
 python -m policy_gate.server
-~~~
+```
 
-The default address is `http://127.0.0.1:8080`; open the interactive manager demo at `http://localhost:8080/`. Verify health:
+Open the Web Demo at **http://127.0.0.1:8080/**. The server defaults to host `127.0.0.1`, port `8080`, and database file `burhan-policy-gate.sqlite3`. Optional configuration: `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB`.
 
-~~~sh
-curl -s http://127.0.0.1:8080/health
-~~~
+### 4. Or run with Docker
 
-### 4. Submit a policy decision
+Build from the repository root; the Dockerfile sets `BURHAN_POLICY_GATE_HOST=0.0.0.0`, `PYTHONPATH`, and exposes container port 8080.
 
-Create `request.json` with the API contract below: `request_id`, a Warrant v1 `warrant_request`, and an EBI `ebi_transition`. The Warrant request must contain its signed `evidence_registry`; its signature must be produced by a trusted issuer, not by the agent making the request.
-
-~~~sh
-curl -s -X POST http://127.0.0.1:8080/decide \
-  -H 'Content-Type: application/json' \
-  --data-binary @request.json | tee response.json
-~~~
-
-The response includes `decision`, native `gate_outcome`, distinct Warrant/EBI states, reason codes, replay status, receipt ID, and receipt HMAC signature.
-
-### 5. Retrieve the persisted receipt
-
-~~~sh
-RECEIPT_ID=$(python -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
-curl -s "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
-~~~
-
-A missing receipt returns HTTP 404. A retrieved receipt includes `integrity_valid`, which verifies its receipt HMAC.
-
-### Docker
-
-Build from the repository root:
-
-~~~sh
+```sh
 docker build -f burhan_policy_gate/Dockerfile -t burhan-policy-gate .
 docker run --rm -p 8080:8080 \
   -e BURHAN_ATTESTATION_SECRET \
   -e BURHAN_EVIDENCE_ISSUER_KEYS_JSON \
   burhan-policy-gate
-~~~
+```
 
-Provide the environment variables securely through your deployment platform. Do not bake secrets into the image.
+The two environment variables must already be exported in the shell or supplied securely by your container platform. Do not bake secrets into the image. Open **http://127.0.0.1:8080/**.
 
-## API contract
+### 5. Try the live Web Demo
+
+The UI loads the versioned registry from `GET /domains`. Select any pack and run the four synthetic scenarios:
+
+- **allow** — valid synthetic signed evidence.
+- **conflict** — upstream evidence conflict; the adapter blocks before GATE.
+- **unknown** — upstream evidence is unknown; it remains distinct from conflict and blocks before GATE.
+- **tampered** — corrupted evidence signature; GATE blocks it.
+
+The demo signs synthetic evidence server-side and stores a receipt for each completed run. Use **Verify Receipt** to fetch the stored receipt and check its receipt HMAC. Demo scenarios are fixtures for exercising the integration; they do not validate real legal, medical, merchant, or research claims.
+
+## Supported Policy Packs
+
+The packs are declarative, versioned adapters over the same native Warrant, EBI, GATE, and UDT interfaces. Their keys are the exact `domain` values accepted by the API.
+
+| Domain key | Policy Pack | Intended use | Boundary / disclaimer |
+|---|---|---|---|
+| `refunds` | Refunds & Disputes | Refund, return, and payment-dispute policy checks | Operational policy check only; not financial, legal, or consumer-rights advice |
+| `legal_compliance` | Legal & Compliance | Contract-clause, delegated-authority, and policy-conflict consistency checks | Decision-support / contract policy check only. **NOT legal advice** |
+| `medical_research` | Medical Research Evidence | Research-claim evidence and source-attestation consistency checks | Research evidence consistency check only. **NOT clinical diagnosis or medical advice** |
+| `custom` | Custom / Enterprise | Generic structured claim/evidence checks using caller-supplied native Warrant and EBI fields | Generic evidence and policy consistency check; results depend on supplied inputs and configured trust anchors |
+
+The `custom` pack is a generic adapter, not a configurable policy authoring console or an enterprise certification.
+
+## Integrate via HTTP API
+
+Base URL for the default local configuration: `http://127.0.0.1:8080`.
 
 ### `GET /health`
 
-Returns service version, default policy version, and SQLite WAL storage health. A degraded store returns HTTP 503.
+Returns service version, default policy version, SQLite WAL storage status, and whether the receipt key is ephemeral. A degraded store returns HTTP 503.
+
+```sh
+curl -i http://127.0.0.1:8080/health
+```
+
+### `GET /domains`
+
+Returns the four domain keys, policy versions, descriptions, disclaimers, scenario keys, and native ABI enum values.
+
+```sh
+curl -s http://127.0.0.1:8080/domains
+```
 
 ### `POST /decide`
 
-Request shape:
+Submit a JSON object containing `request_id`, an optional `domain` (defaults to `refunds`), an optional `policy_version`, a structured `case`, a Warrant v1 `warrant_request`, and an EBI `ebi_transition`.
 
-~~~json
-{
-  "request_id": "refund-123",
-  "policy_version": "refund-policy.v1",
-  "case": {
-    "request_type": "refund",
-    "transaction_id": "order-123",
-    "policy_id": "merchant-returns-v1",
-    "requested_amount_minor": 2500,
-    "currency": "USD"
-  },
-  "warrant_request": {
-    "schema_version": "warrant.v1",
-    "request_id": "refund-123",
-    "upstream_truth_status": "OK",
-    "premises": [],
-    "decision": {
-      "target_relation": "descriptive",
-      "target_scope": "policy_guidance",
-      "error_cost": 0.2,
-      "assumptions": []
-    },
-    "evidence_registry": [],
-    "available_tests": []
-  },
-  "ebi_transition": {
-    "transition_id": "refund-123-transition",
-    "boundary_level": "claim",
-    "input_claims": [],
-    "output_claim": {}
-  }
-}
-~~~
+```sh
+curl -s -X POST http://127.0.0.1:8080/decide \
+  -H 'Content-Type: application/json' \
+  --data-binary @request.json | tee response.json
+```
 
-The empty arrays/objects above are placeholders, not a valid decision request. Supply actual Warrant ABI premises and evidence records and the EBI claim fields defined in `ebi_v01/spec.py`. Sign each applicable evidence record with a `context_binding` matching the case `request_type`, `transaction_id`, and `policy_id`; the service binds those fields into the Warrant verifier request. The service deliberately does not invent missing evidence or infer policy facts.
+`request.json` must contain complete native Warrant and EBI structures; empty placeholder arrays and objects are not a valid request. Warrant premises and evidence records must use the actual ABI fields. Each applicable signed evidence record must carry a `context_binding` matching the case's `request_type`, `transaction_id`, and `policy_id`. The signature must come from a configured trusted issuer, not from the requesting agent. Refund request types are `refund`, `return`, and `dispute`; non-refund packs require a non-empty domain-specific request type.
 
-The HTTP/product `decision` is `ALLOW` or `BLOCK`. The native GATE outcome remains separately visible as `gate_outcome`: `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, or `BLOCK`. A disclosure/review outcome is not silently represented as permission to execute. When an upstream state is short-circuited before GATE, `gate_invoked` is false and `gate_outcome` is null; this avoids presenting an adapter-level block as a native GATE verdict.
+The response preserves separate product `decision` (`ALLOW` or `BLOCK`), native `gate_outcome`, Warrant and EBI states, reason codes, replay status, domain, policy version, receipt ID, and receipt signature. A disclosure or review outcome is not silently converted into permission to execute. When UNKNOWN or CONTESTED states short-circuit before GATE, `gate_invoked` is false and `gate_outcome` is null.
 
-### State preservation
+### `GET /receipt/{receipt_id}`
 
-- Warrant upstream truth is one of `OK`, `UNKNOWN`, or `CONTESTED`.
-- EBI `epistemic_state` includes `unknown`; its `conflict_state` is independently `none` or `contested`.
-- EBI decision verdict is `PERMITTED`, `RESTRICTED`, `PROHIBITED`, or `UNDETERMINED`.
-- GATE outcomes retain their native vocabulary.
+Fetch a stored receipt and its `integrity_valid` result. Unknown IDs return HTTP 404.
 
-Warrant upstream UNKNOWN/CONTESTED and EBI unknown/contested claim states are recorded and short-circuited before GATE. The service preserves separate reason codes and response fields; UNKNOWN is not relabeled as conflict.
+```sh
+RECEIPT_ID=$(python3 -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
+curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
+```
+
+### Demo endpoint
+
+The UI calls `POST /demo/run` with `{"domain":"medical_research","scenario":"allow"}` (replace values as needed). Supported domains are `refunds`, `legal_compliance`, `medical_research`, and `custom`; supported scenarios are `allow`, `conflict`, `unknown`, and `tampered`. Synthetic evidence is signed server-side.
 
 ## Architecture
 
-~~~text
-Input Claim + Evidence
+```text
+Structured Claim + Evidence
           |
           v
-       Warrant  ---- validates warrant structure, evidence relation and scope
+Warrant  — request ABI, premise/evidence relation and scope
           |
           v
-         EBI   ---- checks epistemic transition, uncertainty, conflict and authority
+EBI      — epistemic state, uncertainty, conflict and authority
           |
           v
-        GATE   ---- enforces evidence attestation and policy
+GATE     — enforcement policy and evidence-attestation checks
           |
           v
-  UDT Replayable Receipt
+UDT      — event trace, replay and integrity checks
           |
           v
- SQLite WAL + receipt HMAC
-~~~
+SQLite WAL receipt + HMAC-SHA256 receipt signature
+```
 
-For upstream UNKNOWN/CONTESTED or EBI unknown/contested states, the adapter records Warrant and EBI evaluations and short-circuits before GATE. Otherwise it passes the original structured requests to the real `EnforcementGate`. UDT replay uses the real `replay_trace`, UDT's EBI replayer, and explicitly registers `gate_v01.warrant_adapter.replay_warrant_event` at the adapter layer.
+For upstream Warrant UNKNOWN/CONTESTED or EBI unknown/contested claim states, the adapter records the evaluations and short-circuits before GATE. Otherwise, the original structured requests are passed to the real `EnforcementGate`. UDT replay uses the real `replay_trace`, UDT's EBI replayer, and the adapter's explicit Warrant replay registration.
 
 ## Repository map
 
-### Product front door
+| Path | What it contains |
+|---|---|
+| `burhan_policy_gate/` | **Start Here**: HTTP server, versioned policy packs, Web Demo, receipt storage, Dockerfile, and E2E tests |
+| `burhan_warrant/` | Warrant ABI, evidence-registry attestation verifier, and frozen Warrant evaluator |
+| `ebi_v01/` | Boundary Integrity Engine and epistemic / authority state model |
+| `gate_v01/` | Enforcement policy, Warrant adapter, and `EnforcementGate` |
+| `udt_v01/` | Event schema, hash chain, gap detection, and deterministic engine replay |
+| `burhan/` | Broader cognitive kernel, memory, evidence, orchestration, and unified-kernel integration |
+| `examples/` | Local examples, including `refund_policy_demo.py` |
+| `integrations/`, `apps/` | Host, protocol, and application integrations |
+| `tests/` | Repository-level regression and integration tests |
+| `benchmarks/`, `research/`, `results/` | Experiments and retained evaluation artifacts; not product guarantees |
+| `docs/` | Architecture, API, compatibility, rights, and engineering documentation |
 
-- `burhan_policy_gate/` — **Start Here** for the refund/return/dispute HTTP wedge, receipt storage, Docker image, and E2E tests.
-- `examples/refund_policy_demo.py` — local no-paid-API demonstration of allow, upstream block, and tampered-attestation block.
-- `docs/TRIAGE_OPEN_PRS.md` — read-only snapshot and dependency-aware triage of open PRs.
+For current open-PR triage, see [docs/TRIAGE_OPEN_PRS.md](docs/TRIAGE_OPEN_PRS.md). For the service-specific API, trust configuration, and replay notes, see [burhan_policy_gate/README.md](burhan_policy_gate/README.md).
 
-### Core evidence and decision layers
+## Honest limits and safety notice
 
-- `burhan_warrant/` — Warrant request ABI, evidence registry attestation, and frozen warrant evaluator.
-- `ebi_v01/` — Boundary Integrity Engine and explicit epistemic/authority state model.
-- `gate_v01/` — enforcement policy, Warrant adapter, and `EnforcementGate`.
-- `udt_v01/` — event schema, hash chain, gap detection, and deterministic engine replay.
-- `burhan/` — broader cognitive kernel, memory, evidence, orchestration, and unified-kernel integration.
+### What the current implementation does
 
-### Integrations, tests, and research
+- Runs deterministic checks locally over **structured inputs** using the repository's real Warrant, EBI, GATE, and UDT components.
+- Preserves UNKNOWN and CONTESTED as distinct states and exposes native engine outcomes separately from the adapter's ALLOW/BLOCK decision.
+- Verifies evidence-registry records using the configured Warrant `HMACEvidenceRegistryVerifier`.
+- Fails closed for required missing or invalid evidence attestation and for configured upstream unknown/conflict paths.
+- Persists receipts in SQLite WAL and signs each receipt with HMAC-SHA256.
+- Runs the browser demo without third-party frontend dependencies; the browser does not receive issuer or receipt secrets.
 
-- `integrations/` — host and protocol integrations, including MCP.
-- `apps/` — application and workspace surfaces.
-- `tests/` — repository-level regression and integration tests.
-- `benchmarks/`, `research/`, `results/` — experiments, protocols, and retained evaluation artifacts; not product guarantees.
-- `docs/` — architecture, API, compatibility, rights, and engineering documentation.
+### What is not included or not proven
 
-## Honest boundaries
+- **Structured-input boundary:** BURHAN does not independently establish that supplied facts are true, extract hidden model thoughts, inspect private chain-of-thought, or infer missing evidence. UDT records declared inputs, checks, verdicts, and replay data. A valid signature authenticates a statement from a configured key; it does not prove the statement is true or that the issuer is legally authoritative.
+- **HMAC-SHA256, not Ed25519:** evidence-registry verification and receipt signing use shared-secret HMAC mechanisms. HMAC authenticates data among parties holding the shared key; it is not asymmetric third-party PKI and does not provide Ed25519 public-key verification or non-repudiation.
+- **UDT tail truncation:** the SHA-256 hash chain can detect internal mutation and reordering, but cannot reliably detect removal of the final event(s) unless a trace is compared with an independently retained trusted UDT Checkpoint (head hash and event count, optionally signed). This service does not yet provision or independently retain that external checkpoint.
+- **No external assurance claim:** this release does not claim regulatory certification, clinical validation, legal approval, independent third-party audit, or production security certification.
+- **No external execution:** the service does not issue refunds, move money, file legal documents, make clinical decisions, or trigger payment operations. The host application remains responsible for authorization and any consequential action.
+- **Operational hardening remains deployment-specific:** production use requires secure key provisioning and rotation, access control, durable backups, monitoring, policy review, and external checkpoint retention.
 
-### What this release provides
-
-- Deterministic, local HTTP decisions over structured Warrant and EBI inputs.
-- Evidence-registry signature verification through the existing `HMACEvidenceRegistryVerifier`, with trust keys supplied by the host.
-- Fail-closed GATE handling when evidence attestation is missing, invalid, or the trusted verifier is not configured for verified premises.
-- Distinct UNKNOWN and CONTESTED states and explicit native engine verdict fields.
-- UDT hash-chain integrity, upstream-reference checks, and replay of both Warrant and EBI events.
-- SQLite WAL receipt persistence and a separate HMAC-SHA256 signature for each receipt.
-
-### What it does not yet guarantee
-
-- It does not extract hidden model thoughts or private chain-of-thought. UDT records declared inputs, checks, verdicts, and replay data.
-- It does not prove that a signed evidence statement is true or that its issuer is legally authoritative. A valid signature authenticates a statement from a configured key.
-- HMAC-SHA256 proves integrity only among parties sharing a secret. It is not asymmetric third-party PKI and does not offer Ed25519 public-key verification.
-- A SHA-256 hash chain detects internal mutation, deletion, and reordering, but cannot reliably detect tail truncation without comparing the trace to an externally retained trusted UDT Checkpoint (head hash and event count, optionally signed). This service does not yet provision or independently retain external checkpoints.
-- SQLite WAL and append-only triggers are not a tamper-proof remote audit service. Production deployments need durable backups, access controls, secret rotation, and external checkpoint retention.
-- This service does not execute refunds, returns, chargebacks, or payment operations. The host application remains responsible for authorization, user experience, and any external action.
-- The refund-policy wedge is a technical integration surface, not legal advice or proof that any specific merchant policy is applicable.
+Legal and medical packs are narrow evidence-consistency / decision-support adapters. They are **not** legal advice, clinical diagnosis, or medical advice. Do not use their demo scenarios as proof of a real-world legal or clinical conclusion.
 
 ## Run tests
 
-~~~sh
+From the repository root:
+
+```sh
+make check-version
 python3 -m unittest discover -s burhan_policy_gate/tests -v
 python3 examples/refund_policy_demo.py
-~~~
+```
 
-The tests are standard-library HTTP end-to-end tests. They are not a substitute for deployment-specific threat modeling, trusted-key provisioning, external checkpoint retention, or review of the actual policy rules.
+The Policy Gate tests are standard-library HTTP end-to-end tests. Passing tests do not replace deployment-specific threat modeling, review of actual policy rules, trusted-key provisioning, or external UDT checkpoint retention.

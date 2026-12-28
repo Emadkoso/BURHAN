@@ -151,11 +151,28 @@ class PolicyGateHTTPTests(unittest.TestCase):
             finally:
                 exc.close()
 
-    def test_root_serves_html_demo(self) -> None:
+    def test_root_serves_complete_demo_guide_without_secret_leaks(self) -> None:
         with urlopen(self.base + "/", timeout=5) as response:
             self.assertEqual(response.status, 200)
             self.assertIn("text/html", response.headers.get("Content-Type", ""))
-            self.assertIn(b"Evidence &amp; Decision Gate for High-Stakes AI", response.read())
+            html = response.read()
+        for section in (
+            b"Evidence &amp; Decision Gate for High-Stakes AI",
+            b"How It Works",
+            b"Supported Policy Packs",
+            b"Download &amp; Run Locally",
+            b"Integrate via API",
+            b"Honest Boundaries &amp; Safety Notice",
+            b"legal_compliance",
+            b"medical_research",
+            b"BURHAN_ATTESTATION_SECRET",
+            b"BURHAN_EVIDENCE_ISSUER_KEYS_JSON",
+            b"HMAC-SHA256",
+            b"UDT tail-truncation caveat",
+        ):
+            self.assertIn(section, html)
+        self.assertNotIn(RECEIPT_SECRET.encode("utf-8"), html)
+        self.assertNotIn(KEY.encode("utf-8"), html)
 
     def post_demo(self, scenario: str, domain: str = "refunds") -> dict:
         request = Request(
