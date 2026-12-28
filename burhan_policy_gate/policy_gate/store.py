@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -14,9 +15,10 @@ class ReceiptStore:
         self.path = str(path)
         self.secret = secret
         Path(self.path).parent.mkdir(parents=True, exist_ok=True)
-        with self._connect() as db:
-            db.execute("PRAGMA journal_mode=WAL")
-            db.execute("""
+        with closing(self._connect()) as db:
+            with db:
+                db.execute("PRAGMA journal_mode=WAL")
+                db.execute("""
                 CREATE TABLE IF NOT EXISTS receipts (
                     receipt_id TEXT PRIMARY KEY,
                     decision TEXT NOT NULL,
@@ -30,13 +32,13 @@ class ReceiptStore:
                     receipt_json TEXT NOT NULL
                 )
             """)
-            db.execute("""
+                db.execute("""
                 CREATE TRIGGER IF NOT EXISTS receipts_no_update
                 BEFORE UPDATE ON receipts BEGIN
                     SELECT RAISE(ABORT, 'receipt store is append-only');
                 END
             """)
-            db.execute("""
+                db.execute("""
                 CREATE TRIGGER IF NOT EXISTS receipts_no_delete
                 BEFORE DELETE ON receipts BEGIN
                     SELECT RAISE(ABORT, 'receipt store is append-only');
@@ -65,8 +67,9 @@ class ReceiptStore:
         data = dict(receipt)
         data["hmac_sig"] = sign_receipt(self.signed_fields(data), self.secret)
         data["receipt_json"] = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-        with self._connect() as db:
-            db.execute(
+        with closing(self._connect()) as db:
+            with db:
+                db.execute(
                 """INSERT INTO receipts
                 (receipt_id, decision, policy_version, created_at, request_hash,
                  udt_trace_json, replay_status, attestation_valid, hmac_sig, receipt_json)
@@ -82,7 +85,7 @@ class ReceiptStore:
         return data
 
     def get(self, receipt_id: str) -> Optional[dict[str, Any]]:
-        with self._connect() as db:
+        with closing(self._connect()) as db:
             row = db.execute("SELECT * FROM receipts WHERE receipt_id = ?", (receipt_id,)).fetchone()
         if row is None:
             return None
@@ -93,7 +96,7 @@ class ReceiptStore:
 
     def health(self) -> bool:
         try:
-            with self._connect() as db:
+            with closing(self._connect()) as db:
                 db.execute("SELECT 1 FROM receipts LIMIT 1").fetchone()
                 mode = db.execute("PRAGMA journal_mode").fetchone()[0]
             return str(mode).lower() == "wal"
