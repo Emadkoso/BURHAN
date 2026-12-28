@@ -4,6 +4,7 @@ import os
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.request import Request, urlopen
 
 from test_policy_gate import sample_request, ISSUER, KEY, RECEIPT_SECRET
@@ -17,6 +18,10 @@ from policy_gate.store import ReceiptStore
 
 class CognitiveHTTPTests(unittest.TestCase):
     def setUp(self):
+        # Isolated test-only signing key; production configuration remains fail-closed.
+        env = patch.dict(os.environ, {"BURHAN_ATTESTATION_SECRET": RECEIPT_SECRET})
+        env.start()
+        self.addCleanup(env.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.store = ReceiptStore(self.temp.name + "/receipts.db", RECEIPT_SECRET.encode())
         self.request = sample_request()
