@@ -15,6 +15,7 @@ from burhan_warrant.evidence_attestation import (
 )
 from .attestation import load_receipt_secret
 from .engine import RefundPolicyEngine
+from .cognitive_engine import CognitivePolicyEngine
 from .packs import PACKS, build_demo_request, domains_payload
 from .store import ReceiptStore
 
@@ -55,13 +56,17 @@ def create_server(
     db_path: Optional[str] = None,
     engine: Optional[RefundPolicyEngine] = None,
     store: Optional[ReceiptStore] = None,
+    trusted_binding_resolver=None,
 ) -> ThreadingHTTPServer:
     secret, ephemeral = load_receipt_secret(allow_ephemeral=True)
     receipt_store = store or ReceiptStore(
         db_path or os.environ.get("BURHAN_POLICY_GATE_DB", "burhan-policy-gate.sqlite3"),
         secret,
     )
-    policy_engine = engine or RefundPolicyEngine(_evidence_verifier_from_env())
+    base_engine = engine or RefundPolicyEngine(_evidence_verifier_from_env())
+    # Cognitive mode is explicit: only the host may supply a trusted resolver.
+    policy_engine = (CognitivePolicyEngine(base_engine, trusted_binding_resolver)
+                     if trusted_binding_resolver is not None else base_engine)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BURHAN-Policy-Gate/0.1.0"
