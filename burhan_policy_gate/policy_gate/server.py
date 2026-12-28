@@ -143,9 +143,7 @@ def create_server(
                     self._send(404, {"error": "receipt_not_found"})
                     return
                 receipt.pop("receipt_json", None)
-                if path == "/demo/run":
-                receipt["disclaimer"] = PACKS[receipt.get("domain", "refunds")]["disclaimer"]
-            self._send(200, receipt)
+                self._send(200, receipt)
                 return
             self._send(404, {"error": "not_found"})
 
