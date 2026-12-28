@@ -104,6 +104,7 @@ def sample_request(request_id: str = "refund-test-001") -> dict:
 class PolicyGateHTTPTests(unittest.TestCase):
     def setUp(self) -> None:
         os.environ["BURHAN_ATTESTATION_SECRET"] = RECEIPT_SECRET
+        os.environ["BURHAN_EVIDENCE_ISSUER_KEYS_JSON"] = json.dumps({ISSUER: KEY})
         self.temp = tempfile.TemporaryDirectory()
         self.db_path = str(Path(self.temp.name) / "receipts.sqlite3")
         verifier = HMACEvidenceRegistryVerifier({ISSUER: KEY})
@@ -149,6 +150,44 @@ class PolicyGateHTTPTests(unittest.TestCase):
                 return json.loads(exc.read().decode("utf-8"))
             finally:
                 exc.close()
+
+    def test_root_serves_html_demo(self) -> None:
+        with urlopen(self.base + "/", timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            self.assertIn("text/html", response.headers.get("Content-Type", ""))
+            self.assertIn(b"Stop Unauthorized AI Refunds Before They Happen", response.read())
+
+    def post_demo(self, scenario: str) -> dict:
+        request = Request(
+            self.base + "/demo/run",
+            data=json.dumps({"scenario": scenario}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(request, timeout=5) as response:
+            self.assertEqual(response.status, 200)
+            return json.loads(response.read().decode("utf-8"))
+
+    def test_demo_allow_conflict_and_tampered_receipts_without_secret_leak(self) -> None:
+        for scenario, expected_gate, expected_invoked in (
+            ("allow", "ALLOW", True),
+            ("conflict", None, False),
+            ("tampered", "BLOCK", True),
+        ):
+            receipt = self.post_demo(scenario)
+            self.assertTrue(receipt["receipt_id"])
+            self.assertEqual(receipt["replay_status"], "VERIFIED")
+            if scenario == "allow":
+                self.assertEqual(receipt["decision"], "ALLOW")
+            else:
+                self.assertEqual(receipt["decision"], "BLOCK")
+            self.assertEqual(receipt["gate_outcome"], expected_gate)
+            self.assertEqual(receipt["gate_invoked"], expected_invoked)
+            encoded = json.dumps(receipt)
+            self.assertNotIn(RECEIPT_SECRET, encoded)
+            self.assertNotIn(KEY, encoded)
+            stored = self.get_json("/receipt/" + receipt["receipt_id"])
+            self.assertTrue(stored["integrity_valid"])
 
     def test_health(self) -> None:
         body = self.get_json("/health")
