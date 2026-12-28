@@ -1,211 +1,203 @@
-# BURHAN — Evidence-Centered Cognitive Infrastructure (v2.0.0)
+# BURHAN Policy Gate — Deterministic Pre-Execution Policy & Evidence Gate for AI Agents
 
-**A model-independent cognitive architecture for applications that need persistent memory, structured beliefs, evidence-aware reasoning, inspectable decisions, and feedback-driven revision.**
+AI agents can propose refunds, returns, and dispute actions without reliably preserving the evidence and policy conditions behind those proposals. BURHAN Policy Gate is a local, deterministic HTTP boundary that evaluates structured claims through BURHAN's existing Warrant, EBI, and GATE modules, then stores a signed, replayable decision receipt before a host application considers execution.
 
-BURHAN brings together reusable cognitive components for AI agents, game NPCs, and robotics-oriented applications. It makes key parts of an intelligent system explicit and inspectable: observations, memory, beliefs, evidence, uncertainty, decisions, execution feedback, and revision.
+It is an integration layer over existing modules—not a replacement reasoning engine, a hosted model, or an autonomous payment/refund executor.
 
-**Core design principle:** the cognitive layer structures information and proposes decisions; the host application retains control of execution.
+## Start here: 5-minute quickstart
 
-- **Current release:** v2.0.0
-- **Project lineage:** SENTIENCE → BURHAN
-- **Repository:** [Emadkoso/BURHAN](https://github.com/Emadkoso/BURHAN)
-- **Digital experience:** [BURHAN — Interactive Architecture Overview](https://burhan-digital-experience.netlify.app/)
-- **License information:** [Licensing and rights overview](#licensing-and-rights-overview)
+### 1. Requirements and trust configuration
 
----
+Python 3.9+ is sufficient. The service uses only the Python standard library.
 
-## The idea
+Configure a receipt-signing secret and a separate trusted evidence-issuer key. Use your own values; never put production secrets in source control, request JSON, or issue comments.
 
-Modern intelligent applications combine models, prompts, memory stores, tools, policies, and application-specific logic. BURHAN provides a reusable software architecture for the cognitive work around those elements.
+~~~sh
+export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
+export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
+export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"merchant-policy":"replace-with-a-separate-issuer-secret"}'
+~~~
 
-Its central engineering idea is to connect memory, belief management, evidence evaluation, decision lifecycles, tool coordination, and feedback through explicit interfaces and inspectable state.
+The first secret signs the service's decision receipts. The second is passed to the existing Warrant evidence-registry verifier.
 
-The architecture is designed to support multiple model providers and application environments while keeping environment-specific execution under host control.
+### 2. Run the offline demo
 
-## Architecture at a glance
+~~~sh
+python examples/refund_policy_demo.py
+~~~
 
-| Layer | Core capabilities |
-|---|---|
-| **NPC Brain** | Structured observations, beliefs, memory, planning, decision lifecycle, uncertainty, and feedback for game entities. |
-| **Agent Brain** | Persistent agent memory, retrieval, fact correction, planning, bounded tool orchestration, approvals, and audit records around a host-provided model. |
-| **TII 2.0** | Cognitive continuity and memory-oriented architecture for retaining, restoring, and revising information over time. |
-| **AL-MIZAN** | Evidence-oriented reasoning principles for distinguishing supported claims, contradiction, uncertainty, and insufficient evidence. |
-| **Truth Verifier** | Adapter-based claim evaluation with TRUE / FALSE / UNKNOWN outcomes within its implemented evidence scopes. |
-| **Discovery Core** | Research and experimentation components for exploring hypotheses and evaluating candidate outcomes. |
-| **QMS-METHQAL and CIM** | Measurement, quality, and computational research components with individual specifications and reproducible tests. |
-| **Robotics and engine bridges** | Interfaces connecting cognitive components to external environments while leaving execution authority with the host. |
-| **BURHAN MCP** | Local stdio MCP interface exposing selected memory and evidence operations to compatible host applications. |
+The demo uses synthetic local evidence and exercises three paths: ALLOW, upstream conflict/unknown BLOCK, and tampered evidence-attestation BLOCK. It makes no paid API calls.
 
-## The shared cognitive cycle
+### 3. Start the HTTP service
 
-1. **Observe** — receive structured information from the host environment.
-2. **Remember** — retain relevant information and temporal context.
-3. **Represent** — maintain beliefs or state with uncertainty and provenance where supported.
-4. **Evaluate** — compare claims with available evidence and identify conflicts.
-5. **Decide** — produce an inspectable decision or action proposal.
-6. **Execute externally** — the host application validates and performs the action.
-7. **Review** — receive feedback, record outcomes, and revise information.
+~~~sh
+python -m policy_gate.server
+~~~
 
-## Architectural strengths
+The default address is `http://127.0.0.1:8080`. Verify health:
 
-### Model-independent cognitive layer
-Agent Brain is designed around a model supplied by the host. Memory and orchestration components are separated from model inference, enabling provider adapters and host-controlled model selection.
+~~~sh
+curl -s http://127.0.0.1:8080/health
+~~~
 
-### Explicit decision and execution boundary
-NPC Brain and the integration architecture separate decision proposals from execution authority. The game, simulator, robot stack, or host application remains responsible for carrying out actions.
+### 4. Submit a policy decision
 
-### Persistent and revisable memory
-BURHAN includes persistent memory, retrieval, correction, supersession, temporal context, and history-oriented components. Information can be represented as structured records rather than only accumulated as raw conversation text.
+Create `request.json` with the API contract below: `request_id`, a Warrant v1 `warrant_request`, and an EBI `ebi_transition`. The Warrant request must contain its signed `evidence_registry`; its signature must be produced by a trusted issuer, not by the agent making the request.
 
-### Evidence-aware reasoning
-AL-MIZAN and Truth Verifier provide explicit structures for evidence, contradiction, uncertainty, and UNKNOWN outcomes. This makes the basis of a decision easier to inspect.
+~~~sh
+curl -s -X POST http://127.0.0.1:8080/decide \
+  -H 'Content-Type: application/json' \
+  --data-binary @request.json | tee response.json
+~~~
 
-### Cross-environment engineering
-The repository brings together Python, C++17/native interfaces, C# integration paths, Unity and Godot bridges, robotics-oriented simulations, and MCP connectivity.
+The response includes `decision`, native `gate_outcome`, distinct Warrant/EBI states, reason codes, replay status, receipt ID, and receipt HMAC signature.
 
-### Reproducible engineering workflows
-The project includes automated tests, benchmark harnesses, research protocols, CI workflows, and retained evaluation reports. These make implementation behavior and evaluation methods inspectable.
+### 5. Retrieve the persisted receipt
 
-## Demonstrated capabilities and engineering evidence
+~~~sh
+RECEIPT_ID=$(python -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
+curl -s "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
+~~~
 
-The repository contains executable implementations, automated tests, integration samples, and workload-specific evaluation artifacts.
+A missing receipt returns HTTP 404. A retrieved receipt includes `integrity_valid`, which verifies its receipt HMAC.
 
-- **Unity demonstration:** an owner-run Unity 2021.3.45f1 demonstration reported 15/15 NPC goals, 15/15 keys, and zero failures. A separate Unity Editor demonstration exercised a three-NPC scenario through completion.
-- **Godot demonstration:** an owner-run three-NPC sample demonstrated the documented bridge in a running Godot environment.
-- **Agent Brain evaluation:** deterministic task suites exercise memory, retrieval, corrections, tool orchestration, and feedback-transfer workflows.
-- **Truth Verifier evaluation:** synthetic conformance suites exercise adapter verdict behavior, including TRUE, FALSE, and UNKNOWN outcomes.
-- **CIM research:** reproducible hidden-topology and negative-control workflows exercise computational imbalance-propagation hypotheses.
-- **Robotics-oriented work:** simulation suites exercise ground-robot and humanoid-oriented software paths.
-- **Runtime quality:** CI covers supported Python versions, integration contracts, regression tests, and distribution smoke checks.
+### Docker
 
-For protocols, exact metrics, configurations, and run artifacts, consult the linked research and evaluation records rather than relying on summary claims.
+Build from the repository root:
+
+~~~sh
+docker build -f burhan_policy_gate/Dockerfile -t burhan-policy-gate .
+docker run --rm -p 8080:8080 \
+  -e BURHAN_ATTESTATION_SECRET \
+  -e BURHAN_EVIDENCE_ISSUER_KEYS_JSON \
+  burhan-policy-gate
+~~~
+
+Provide the environment variables securely through your deployment platform. Do not bake secrets into the image.
+
+## API contract
+
+### `GET /health`
+
+Returns service version, default policy version, and SQLite WAL storage health. A degraded store returns HTTP 503.
+
+### `POST /decide`
+
+Request shape:
+
+~~~json
+{
+  "request_id": "refund-123",
+  "policy_version": "refund-policy.v1",
+  "warrant_request": {
+    "schema_version": "warrant.v1",
+    "request_id": "refund-123",
+    "upstream_truth_status": "OK",
+    "premises": [],
+    "decision": {
+      "target_relation": "descriptive",
+      "target_scope": "policy_guidance",
+      "error_cost": 0.2,
+      "assumptions": []
+    },
+    "evidence_registry": [],
+    "available_tests": []
+  },
+  "ebi_transition": {
+    "transition_id": "refund-123-transition",
+    "boundary_level": "claim",
+    "input_claims": [],
+    "output_claim": {}
+  }
+}
+~~~
+
+The empty arrays/objects above are placeholders, not a valid decision request. Supply actual Warrant ABI premises and evidence records and the EBI claim fields defined in `ebi_v01/spec.py`. The service deliberately does not invent missing evidence or infer policy facts.
+
+The HTTP/product `decision` is `ALLOW` or `BLOCK`. The native GATE outcome remains separately visible as `gate_outcome`: `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, or `BLOCK`. A disclosure/review outcome is not silently represented as permission to execute.
+
+### State preservation
+
+- Warrant upstream truth is one of `OK`, `UNKNOWN`, or `CONTESTED`.
+- EBI `epistemic_state` includes `unknown`; its `conflict_state` is independently `none` or `contested`.
+- EBI decision verdict is `PERMITTED`, `RESTRICTED`, `PROHIBITED`, or `UNDETERMINED`.
+- GATE outcomes retain their native vocabulary.
+
+Warrant upstream UNKNOWN/CONTESTED and EBI unknown/contested claim states are recorded and short-circuited before GATE. The service preserves separate reason codes and response fields; UNKNOWN is not relabeled as conflict.
+
+## Architecture
+
+~~~text
+Input Claim + Evidence
+          |
+          v
+       Warrant  ---- validates warrant structure, evidence relation and scope
+          |
+          v
+         EBI   ---- checks epistemic transition, uncertainty, conflict and authority
+          |
+          v
+        GATE   ---- enforces evidence attestation and policy
+          |
+          v
+  UDT Replayable Receipt
+          |
+          v
+ SQLite WAL + receipt HMAC
+~~~
+
+For upstream UNKNOWN/CONTESTED or EBI unknown/contested states, the adapter records Warrant and EBI evaluations and short-circuits before GATE. Otherwise it passes the original structured requests to the real `EnforcementGate`. UDT replay uses the real `replay_trace`, UDT's EBI replayer, and explicitly registers `gate_v01.warrant_adapter.replay_warrant_event` at the adapter layer.
 
 ## Repository map
 
-The repository separates the primary `burhan/` package, engine bridges, external integrations, benchmarks, evaluation suites, research, retained results, and documentation. See the [Repository Map](docs/REPOSITORY_MAP.md) for directory ownership and cleanup boundaries.
+### Product front door
 
-## Install
+- `burhan_policy_gate/` — **Start Here** for the refund/return/dispute HTTP wedge, receipt storage, Docker image, and E2E tests.
+- `examples/refund_policy_demo.py` — local no-paid-API demonstration of allow, upstream block, and tampered-attestation block.
+- `docs/TRIAGE_OPEN_PRS.md` — read-only snapshot and dependency-aware triage of open PRs.
 
-Requires Python 3.9+. Install the current source directly from GitHub:
+### Core evidence and decision layers
 
-```bash
-python -m pip install "git+https://github.com/Emadkoso/BURHAN.git@main"
-```
+- `burhan_warrant/` — Warrant request ABI, evidence registry attestation, and frozen warrant evaluator.
+- `ebi_v01/` — Boundary Integrity Engine and explicit epistemic/authority state model.
+- `gate_v01/` — enforcement policy, Warrant adapter, and `EnforcementGate`.
+- `udt_v01/` — event schema, hash chain, gap detection, and deterministic engine replay.
+- `burhan/` — broader cognitive kernel, memory, evidence, orchestration, and unified-kernel integration.
 
-## Standalone core distributions
+### Integrations, tests, and research
 
-The repository includes a platform-specific standalone bundle workflow for
-Linux x86_64 and Windows x86_64. Each bundle combines the pure-Python wheel
-with the matching C++17 native NPC library and an installer that verifies
-native loading and the dependency-free quickstart.
+- `integrations/` — host and protocol integrations, including MCP.
+- `apps/` — application and workspace surfaces.
+- `tests/` — repository-level regression and integration tests.
+- `benchmarks/`, `research/`, `results/` — experiments, protocols, and retained evaluation artifacts; not product guarantees.
+- `docs/` — architecture, API, compatibility, rights, and engineering documentation.
 
-See [Standalone Core Bundles](release/standalone/README.md). The workflow
-produces downloadable CI artifacts; this does not mean a GitHub Release or
-commercially cleared customer package has been published. macOS is not included.
+## Honest boundaries
 
-## Developer platform
+### What this release provides
 
-Install the package and use the developer CLI:
+- Deterministic, local HTTP decisions over structured Warrant and EBI inputs.
+- Evidence-registry signature verification through the existing `HMACEvidenceRegistryVerifier`, with trust keys supplied by the host.
+- Fail-closed GATE handling when evidence attestation is missing, invalid, or the trusted verifier is not configured for verified premises.
+- Distinct UNKNOWN and CONTESTED states and explicit native engine verdict fields.
+- UDT hash-chain integrity, upstream-reference checks, and replay of both Warrant and EBI events.
+- SQLite WAL receipt persistence and a separate HMAC-SHA256 signature for each receipt.
 
-```bash
-burhan demo
-burhan doctor
-burhan doctor --json
-```
+### What it does not yet guarantee
 
-The diagnostic command reports the local Python runtime, optional native-core
-availability, and quickstart status. See the [Developer Platform Guide](docs/DEVELOPER_PLATFORM.md)
-for the supported integration surfaces, host responsibilities, and compatibility boundaries.
+- It does not extract hidden model thoughts or private chain-of-thought. UDT records declared inputs, checks, verdicts, and replay data.
+- It does not prove that a signed evidence statement is true or that its issuer is legally authoritative. A valid signature authenticates a statement from a configured key.
+- HMAC-SHA256 proves integrity only among parties sharing a secret. It is not asymmetric third-party PKI and does not offer Ed25519 public-key verification.
+- A SHA-256 hash chain detects internal mutation, deletion, and reordering, but cannot reliably detect tail truncation without comparing the trace to an externally retained trusted UDT Checkpoint (head hash and event count, optionally signed). This service does not yet provision or independently retain external checkpoints.
+- SQLite WAL and append-only triggers are not a tamper-proof remote audit service. Production deployments need durable backups, access controls, secret rotation, and external checkpoint retention.
+- This service does not execute refunds, returns, chargebacks, or payment operations. The host application remains responsible for authorization, user experience, and any external action.
+- The refund-policy wedge is a technical integration surface, not legal advice or proof that any specific merchant policy is applicable.
 
-For a single host-facing API across Agent Brain, NPC Brain, and embodied runtimes,
-see the [Cognitive Integration SDK](docs/COGNITIVE_INTEGRATION_SDK.md).
+## Run tests
 
-## Run the quickstart
+~~~sh
+python3 -m unittest discover -s burhan_policy_gate/tests -v
+python3 examples/refund_policy_demo.py
+~~~
 
-```bash
-python -c "from burhan.quickstart import run_demo; print(run_demo())"
-```
-
-Expected output:
-
-```text
-BURHAN quickstart: PASS (3/3); checks: deception-feedback, temporal-memory, decision-audit
-```
-
-The quickstart runs locally, uses the Python standard library, and requires no API key.
-
-## One-command evidence-to-decision walkthrough
-
-Run the complete offline example after installing the package:
-
-```bash
-python examples/python/evidence_decision_cycle.py
-```
-
-The example follows the canonical host-controlled path:
-
-1. Host signs an evidence-registry record (the embedded issuer key is a demo-only fixture).
-2. Warrant evaluates the signed premise.
-3. EBI checks the epistemic transition and authority scope.
-4. GATE enforces the combined decision before the action callback.
-5. UDT verifies the audit hash chain and upstream-reference completeness.
-
-Expected final line: `BURHAN EVIDENCE-TO-DECISION DEMO: PASS`.
-
-The demo is deterministic and makes no network or model API calls. It reports
-UDT integrity, gap verification, and engine re-execution separately. A valid
-hash chain is not a truth proof; full engine re-execution reports
-`REPLAY_UNAVAILABLE` when a recorded engine has no registered replay adapter.
-Production hosts must inject issuer keys from a trusted secret manager/KMS;
-never use the demo key in a deployment.
-
-## Use NPC Brain
-
-```python
-from burhan import NPCBrain
-
-brain = NPCBrain(ticks_per_game_day=86400, seed=0)
-# Adapt structured game observations to the NPC runtime.
-# The host game executes the returned command.
-```
-
-See the [API Reference](docs/API_REFERENCE.md) and [Architecture](docs/ARCHITECTURE.md).
-
-## MCP integration
-
-BURHAN includes a local stdio MCP server that exposes selected PortableMemorySDK memory and evidence operations to MCP-compatible host applications.
-
-- [MCP installation, configuration, and tool reference](integrations/burhan-mcp/README.md)
-- The host application supplies model inference and controls tool-call approval.
-
-## Engine integrations
-
-- **Unity:** package, bridge, existing-NPC sample, and portable C# tests.
-- **Godot:** GDExtension and GDScript bridge with a documented typed integration path.
-
-See [Unity Developer Onboarding](docs/UNITY_DEVELOPER_ONBOARDING.md), [Godot Existing NPC Tutorial](docs/community/GODOT_EXISTING_NPC_TUTORIAL.md), and the [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md).
-
-## Evidence and research library
-
-- [Head-to-head evaluation protocol](docs/HEAD_TO_HEAD_PROTOCOL.md)
-- [CIM research and reproducible experiments](research/cim/)
-- [Benchmark protocols and evaluation code](benchmarks/)
-- [Retained benchmark report and artifacts](results/REPORT.md)
-- [Project status and architecture documentation](docs/)
-- [Release history](release/)
-
-Each subsystem has its own implementation, interface, test scope, and evidence record. Consult those records for exact configurations and results.
-
-## Licensing and rights overview
-
-The root project and Python package declare MIT for project-owned material. Individual components, third-party dependencies, and separately noticed files may have their own terms. Review [Rights Audit](docs/RIGHTS_AUDIT.md) and the applicable notices before redistribution or commercial commitments.
-
----
-
-## Project vision
-
-BURHAN aims to make cognitive infrastructure reusable and inspectable across intelligent applications.
-
-Its defining architectural direction connects **memory, beliefs, evidence, decisions, external execution, and feedback** through software components that can be tested, integrated, and evaluated independently.
-
-The result is a foundation for building systems whose cognitive state and decision processes are explicit parts of the engineering design.
+The tests are standard-library HTTP end-to-end tests. They are not a substitute for deployment-specific threat modeling, trusted-key provisioning, external checkpoint retention, or review of the actual policy rules.
