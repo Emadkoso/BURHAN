@@ -206,7 +206,7 @@ def test_critical_risk_requires_three_distinct_review_domains():
     )
     with pytest.raises(GovernanceError):
         control.review_result(
-            "critical-risk", "security_reviewer-001", "accept", ["security only"],
+            "critical-risk", "documentarian-001", "accept", ["not an authorized reviewer"],
         )
     control.review_result(
         "critical-risk", "independent_reviewer-001", "accept", ["independent diff review"],
