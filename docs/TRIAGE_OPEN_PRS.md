@@ -1,6 +1,6 @@
 # Read-only triage of open pull requests
 
-Snapshot: 2026-12-28. This report is an advisory classification of the 13 open PRs observed in `Emadkoso/BURHAN`. No PR was closed, edited, rebased, or merged as part of this triage. Re-check status and CI before acting.
+Snapshot: 2026-12-28. This report is an advisory classification of the 14 open PRs observed in `Emadkoso/BURHAN`. No PR was closed, edited, rebased, or merged as part of this triage. Re-check status and CI before acting.
 
 ## Keep / Finish Next
 
@@ -29,7 +29,7 @@ Snapshot: 2026-12-28. This report is an advisory classification of the 13 open P
 
 ## Fix CI
 
-| [#309](https://github.com/Emadkoso/BURHAN/pull/309) | End-to-end integration v1: unified cycle, execution audit, and deterministic replay | The observed PR metadata reported it as non-mergeable and its validation was pending; resolve the mergeability/CI blockers before completion. |
+
 
 ## Candidate to Close / Superseded
 
