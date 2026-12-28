@@ -17,7 +17,7 @@ def connector(handler, max_bytes=1024):
 
 @pytest.mark.parametrize("media,raw", [
     ("application/pdf", b"%PDF-1.4 sample"),
-    ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", b"PK\\x03\\x04sample"),
+    ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", b"PK\x03\x04sample"),
 ])
 def test_document_fetch(media, raw):
     url = "https://docs.example/report?token=secret"
@@ -27,7 +27,7 @@ def test_document_fetch(media, raw):
     result = connector(handler).fetch(url)
     assert result.raw_bytes == raw
     assert result.source["source_uri"] == "https://docs.example/report"
-    assert result.source["source_event_id"] == "sha256:" + hashlib.sha256(url.encode() + b"\\0" + raw).hexdigest()
+    assert result.source["source_event_id"] == "sha256:" + hashlib.sha256(url.encode() + b"\0" + raw).hexdigest()
     assert "secret" not in repr(result.source)
 
 
