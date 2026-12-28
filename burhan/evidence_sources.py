@@ -153,7 +153,7 @@ class HTTPJSONSourceConnector:
             raise EvidenceSourceError("HTTPS API retrieval failed") from exc
         if not raw_bytes:
             raise EvidenceSourceError("API returned an empty response body")
-        event_digest = hashlib.sha256(canonical_uri.encode("utf-8") + b"\0" + raw_bytes).hexdigest()
+        event_digest = hashlib.sha256(url.encode("utf-8") + b"\0" + raw_bytes).hexdigest()
         source = {
             "source_id": self.source_id,
             "source_event_id": "sha256:" + event_digest,
