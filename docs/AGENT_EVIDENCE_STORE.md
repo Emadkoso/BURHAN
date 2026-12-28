@@ -17,6 +17,8 @@ GATE evaluates it against a host-generated UTC `as_of` time.
 
 ## Host configuration
 
+Worker-provided evidence references are opaque IDs only; they are never interpreted as filesystem paths, URLs, SQL fragments, or trust-store selectors.
+
 1. Provision issuer signing keys outside the repository and create a
    host-configured `HMACEvidenceRegistryVerifier` with the corresponding
    verification keys.
