@@ -23,6 +23,16 @@ class DocumentSemanticAuditTests(unittest.TestCase):
         self.assertEqual(len(r["semantic_reasoning"]["conflicts"]), 1)
         self.assertEqual(r["semantic_frames"][1]["provenance"]["page"], 2)
 
+    def test_evidence_reaches_full_pipeline(self):
+        from burhan.al_mizan import EvidenceItem
+        from burhan.verification import SemanticVerdict
+        claim = "The sample contains useful data."
+        item = EvidenceItem("e1", "source", claim, 0.99, True, claim=claim, stance="support")
+        r = analyze_document([claim], evidence_by_claim={"C1": [item]},
+                             semantic_checker=lambda c, q: SemanticVerdict.SUPPORTS)
+        self.assertEqual(r["claim_verifications"][0]["verification"]["status"], "accepted")
+        self.assertEqual(r["semantic_status"], "unavailable")
+
     def test_chunk_limit_and_provenance(self):
         r = analyze_document(["abcdefghij"], chunk_chars=5)
         self.assertEqual([f["provenance"]["start"] for f in r["semantic_frames"]], [0, 5])
