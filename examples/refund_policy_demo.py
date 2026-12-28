@@ -24,6 +24,7 @@ ISSUER_KEY = secrets.token_hex(32)
 
 
 def make_request(request_id: str) -> dict:
+    binding = {"request_type": "refund", "transaction_id": "demo-order-1001", "policy_id": "merchant-returns-v1"}
     evidence = sign_evidence_registry_record(
         {
             "evidence_id": "refund-policy-evidence",
@@ -31,6 +32,7 @@ def make_request(request_id: str) -> dict:
             "source_id": "merchant-policy",
             "evidence_span": "Refunds are accepted within the published return window.",
             "verified": True,
+            "context_binding": binding,
         },
         issuer_key_id=ISSUER,
         signing_key=ISSUER_KEY,
@@ -51,6 +53,7 @@ def make_request(request_id: str) -> dict:
     return {
         "request_id": request_id,
         "policy_version": "refund-policy.v1",
+        "case": dict(binding, requested_amount_minor=2500, currency="USD"),
         "warrant_request": {
             "schema_version": "warrant.v1",
             "request_id": request_id,
