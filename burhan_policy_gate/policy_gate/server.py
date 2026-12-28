@@ -107,25 +107,29 @@ def create_server(
 
             receipt_id = str(uuid.uuid4())
             created_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-            receipt = receipt_store.save({
-                "receipt_id": receipt_id,
-                "decision": result["decision"],
-                "policy_version": result["policy_version"],
-                "created_at": created_at,
-                "request_hash": result["request_hash"],
-                "udt_trace_json": json.dumps(result["udt_trace"], sort_keys=True, separators=(",", ":"), ensure_ascii=False),
-                "replay_status": result["replay_status"],
-                "attestation_valid": result["attestation_valid"],
-                "reason_codes": result["reason_codes"],
-                "gate_outcome": result["gate_outcome"],
-                "gate_invoked": result["gate_invoked"],
-                "warrant_upstream_truth_status": result["warrant_upstream_truth_status"],
-                "warrant_verdict": result["warrant_verdict"],
-                "ebi_epistemic_state": result["ebi_epistemic_state"],
-                "ebi_conflict_state": result["ebi_conflict_state"],
-                "ebi_epistemic_verdict": result["ebi_epistemic_verdict"],
-                "ebi_decision_verdict": result["ebi_decision_verdict"],
-            })
+            try:
+                receipt = receipt_store.save({
+                    "receipt_id": receipt_id,
+                    "decision": result["decision"],
+                    "policy_version": result["policy_version"],
+                    "created_at": created_at,
+                    "request_hash": result["request_hash"],
+                    "udt_trace_json": json.dumps(result["udt_trace"], sort_keys=True, separators=(",", ":"), ensure_ascii=False),
+                    "replay_status": result["replay_status"],
+                    "attestation_valid": result["attestation_valid"],
+                    "reason_codes": result["reason_codes"],
+                    "gate_outcome": result["gate_outcome"],
+                    "gate_invoked": result["gate_invoked"],
+                    "warrant_upstream_truth_status": result["warrant_upstream_truth_status"],
+                    "warrant_verdict": result["warrant_verdict"],
+                    "ebi_epistemic_state": result["ebi_epistemic_state"],
+                    "ebi_conflict_state": result["ebi_conflict_state"],
+                    "ebi_epistemic_verdict": result["ebi_epistemic_verdict"],
+                    "ebi_decision_verdict": result["ebi_decision_verdict"],
+                })
+            except Exception:
+                self._send(503, {"error": "receipt_persistence_failed", "decision": "BLOCK"})
+                return
             receipt.pop("receipt_json", None)
             self._send(200, receipt)
 
