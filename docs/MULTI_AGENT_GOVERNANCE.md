@@ -43,7 +43,8 @@ identities and adds nine further members to each role family.
    is rejected. Failed tests cannot be accepted.
 5. Overlapping changed paths among active submitted tasks create a conflict.
    A configured host authorization callback must resolve the conflict; no
-   majority vote or agent self-approval is used.
+   majority vote or agent self-approval is used. The non-selected task can be
+   requeued only through a separate host-authorized operation.
 6. Only a host-authorized operation can authorize merge. Recording a merge
    outcome is separate from performing the merge itself.
 
@@ -120,8 +121,8 @@ governance.record_merge("policy-audit-001", "authenticated-owner", True)
 
 The accompanying tests specify roster scaling, capability routing, evidence
 reference requirements, self-review rejection, failed-test rejection,
-host-controlled merge approval, changed-path conflict detection, conflict
-resolution, and hash-chain consistency.
+host-controlled merge approval, changed-path conflict detection, host conflict
+resolution and requeue, and hash-chain consistency.
 
 A passing unit test establishes only the behavior exercised by that test.
 Live model-worker orchestration, distributed concurrency, persistent audit
