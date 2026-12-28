@@ -475,6 +475,74 @@ class MultiAgentGovernance:
         self._events.append(body)
         self._head_hash = digest
 
+
+    def export_state(self) -> Dict[str, Any]:
+        """Return a JSON-safe snapshot of governance state, including its audit chain."""
+        return {
+            "schema_version": 1,
+            "max_agents": self.max_agents,
+            "max_active_tasks_per_agent": self.max_active_tasks_per_agent,
+            "agents": deepcopy(self._agents),
+            "tasks": deepcopy(self._tasks),
+            "conflicts": deepcopy(self._conflicts),
+            "events": deepcopy(self._events),
+            "head_hash": self._head_hash,
+        }
+
+    @classmethod
+    def from_state(
+        cls,
+        state: Dict[str, Any],
+        host_authorizer: Optional[Callable[[str, str], bool]] = None,
+    ) -> "MultiAgentGovernance":
+        """Restore a validated snapshot; host authority is injected, never persisted."""
+        if not isinstance(state, dict) or state.get("schema_version") != 1:
+            raise GovernanceError("unsupported or malformed governance snapshot")
+        max_agents = state.get("max_agents")
+        active_limit = state.get("max_active_tasks_per_agent")
+        agents = state.get("agents")
+        tasks = state.get("tasks")
+        conflicts = state.get("conflicts")
+        events = state.get("events")
+        head_hash = state.get("head_hash")
+        if isinstance(max_agents, bool) or not isinstance(max_agents, int) or not 1 <= max_agents <= 100:
+            raise GovernanceError("invalid max_agents in governance snapshot")
+        if isinstance(active_limit, bool) or not isinstance(active_limit, int) or active_limit < 1:
+            raise GovernanceError("invalid active-task limit in governance snapshot")
+        if not isinstance(agents, dict) or not 1 <= len(agents) <= max_agents:
+            raise GovernanceError("invalid agent roster in governance snapshot")
+        if not isinstance(tasks, dict) or not isinstance(conflicts, list) or not isinstance(events, list):
+            raise GovernanceError("invalid task, conflict, or event collection in governance snapshot")
+        if not isinstance(head_hash, str) or len(head_hash) != 64:
+            raise GovernanceError("invalid governance audit head")
+        valid_roles = {role.key for role in ROLE_CATALOG}
+        for agent_id, agent in agents.items():
+            if (not isinstance(agent_id, str) or not isinstance(agent, dict)
+                    or agent.get("agent_id") != agent_id or agent.get("role") not in valid_roles
+                    or not isinstance(agent.get("capabilities"), list)
+                    or any(not isinstance(item, str) or not item for item in agent["capabilities"])):
+                raise GovernanceError("invalid agent entry in governance snapshot")
+        for task_id, task in tasks.items():
+            if (not isinstance(task_id, str) or not isinstance(task, dict)
+                    or task.get("task_id") != task_id or task.get("status") not in cls.TASK_STATUSES
+                    or task.get("risk") not in ("low", "medium", "high", "critical")):
+                raise GovernanceError("invalid task entry in governance snapshot")
+            assigned = task.get("assigned_agent")
+            if assigned is not None and assigned not in agents:
+                raise GovernanceError("task references an unknown assigned agent")
+        restored = cls.__new__(cls)
+        restored.max_agents = max_agents
+        restored.max_active_tasks_per_agent = active_limit
+        restored._host_authorizer = host_authorizer
+        restored._agents = deepcopy(agents)
+        restored._tasks = deepcopy(tasks)
+        restored._conflicts = deepcopy(conflicts)
+        restored._events = deepcopy(events)
+        restored._head_hash = head_hash
+        if not restored.audit()["integrity_valid"]:
+            raise GovernanceError("governance snapshot audit chain failed verification")
+        return restored
+
     def audit(self) -> Dict[str, Any]:
         previous = "0" * 64
         valid = True
