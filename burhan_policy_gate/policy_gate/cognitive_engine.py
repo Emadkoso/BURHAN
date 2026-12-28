@@ -40,7 +40,10 @@ class CognitivePolicyEngine:
         if (binding is not None and binding.request_hash == digest
                 and binding.claim_id and binding.scope
                 and binding.kernel.verify_ledger()):
-            state = binding.kernel.state(binding.claim_id, scope=binding.scope).value
+            # Rebuild from the verified event log rather than trusting mutable indexes.
+            snapshot = KnowledgeAccountabilityKernel.from_json(
+                binding.kernel.to_json(), max_paths=binding.kernel.max_paths)
+            state = snapshot.state(binding.claim_id, scope=binding.scope).value
 
         # A fresh per-request TII journal avoids cross-request state leakage.
         # This is a decision record, not an independent truth oracle.
