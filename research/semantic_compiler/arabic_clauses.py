@@ -37,6 +37,8 @@ class Clause:
 
 def analyze(text, *, same_subject=False):
     """Return clauses or None; never silently discard an unparsed sentence."""
+    if any(c in text for c in "?؟!"):  # Questions/exclamations are not assertions.
+        return None
     parts = re.split(r"[.؛]", text.strip().rstrip(".؛"))
     out = []
     previous = None
