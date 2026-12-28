@@ -40,9 +40,9 @@ PACKS = {
     },
     "custom": {
         "version": "custom-policy.v1",
-        "description": "Generic structured claim/evidence adapter for POST /decide.",
+        "description": "Generic structured claim/evidence adapter for POST /decide using caller-supplied native EBI/Warrant fields.",
         "disclaimer": "Generic evidence and policy consistency check; outcomes depend on supplied structured inputs and configured trust anchors.",
-        "scope": "unspecified",
+        "scope": "policy_guidance",
         "request_type": "custom_policy_check",
         "policy_id": "demo-custom-policy-v1",
     },
