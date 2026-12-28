@@ -19,31 +19,31 @@ class ReceiptStore:
             with db:
                 db.execute("PRAGMA journal_mode=WAL")
                 db.execute("""
-                CREATE TABLE IF NOT EXISTS receipts (
-                    receipt_id TEXT PRIMARY KEY,
-                    decision TEXT NOT NULL,
-                    policy_version TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    request_hash TEXT NOT NULL,
-                    udt_trace_json TEXT NOT NULL,
-                    replay_status TEXT NOT NULL,
-                    attestation_valid INTEGER,
-                    hmac_sig TEXT NOT NULL,
-                    receipt_json TEXT NOT NULL
-                )
-            """)
+                    CREATE TABLE IF NOT EXISTS receipts (
+                        receipt_id TEXT PRIMARY KEY,
+                        decision TEXT NOT NULL,
+                        policy_version TEXT NOT NULL,
+                        created_at TEXT NOT NULL,
+                        request_hash TEXT NOT NULL,
+                        udt_trace_json TEXT NOT NULL,
+                        replay_status TEXT NOT NULL,
+                        attestation_valid INTEGER,
+                        hmac_sig TEXT NOT NULL,
+                        receipt_json TEXT NOT NULL
+                    )
+                """)
                 db.execute("""
-                CREATE TRIGGER IF NOT EXISTS receipts_no_update
-                BEFORE UPDATE ON receipts BEGIN
-                    SELECT RAISE(ABORT, 'receipt store is append-only');
-                END
-            """)
+                    CREATE TRIGGER IF NOT EXISTS receipts_no_update
+                    BEFORE UPDATE ON receipts BEGIN
+                        SELECT RAISE(ABORT, 'receipt store is append-only');
+                    END
+                """)
                 db.execute("""
-                CREATE TRIGGER IF NOT EXISTS receipts_no_delete
-                BEFORE DELETE ON receipts BEGIN
-                    SELECT RAISE(ABORT, 'receipt store is append-only');
-                END
-            """)
+                    CREATE TRIGGER IF NOT EXISTS receipts_no_delete
+                    BEFORE DELETE ON receipts BEGIN
+                        SELECT RAISE(ABORT, 'receipt store is append-only');
+                    END
+                """)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10.0)
@@ -52,8 +52,7 @@ class ReceiptStore:
 
     @staticmethod
     def signed_fields(receipt: Mapping[str, Any]) -> dict[str, Any]:
-        # Bind every public receipt field, not only the core database columns.
-        # Internal serialization and signature fields are excluded to avoid recursion.
+        # Bind every public receipt field; exclude only recursive/internal fields.
         return {
             key: value for key, value in receipt.items()
             if key not in {"hmac_sig", "receipt_json", "integrity_valid"}
@@ -62,32 +61,37 @@ class ReceiptStore:
     def save(self, receipt: Mapping[str, Any]) -> dict[str, Any]:
         data = dict(receipt)
         data["hmac_sig"] = sign_receipt(self.signed_fields(data), self.secret)
-        data["receipt_json"] = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        data["receipt_json"] = json.dumps(
+            data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
         with closing(self._connect()) as db:
             with db:
                 db.execute(
-                """INSERT INTO receipts
-                (receipt_id, decision, policy_version, created_at, request_hash,
-                 udt_trace_json, replay_status, attestation_valid, hmac_sig, receipt_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    data["receipt_id"], data["decision"], data["policy_version"],
-                    data["created_at"], data["request_hash"], data["udt_trace_json"],
-                    data["replay_status"],
-                    None if data.get("attestation_valid") is None else int(bool(data["attestation_valid"])),
-                    data["hmac_sig"], data["receipt_json"],
-                ),
-            )
+                    """INSERT INTO receipts
+                    (receipt_id, decision, policy_version, created_at, request_hash,
+                     udt_trace_json, replay_status, attestation_valid, hmac_sig, receipt_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        data["receipt_id"], data["decision"], data["policy_version"],
+                        data["created_at"], data["request_hash"], data["udt_trace_json"],
+                        data["replay_status"],
+                        None if data.get("attestation_valid") is None else int(bool(data["attestation_valid"])),
+                        data["hmac_sig"], data["receipt_json"],
+                    ),
+                )
         return data
 
     def get(self, receipt_id: str) -> Optional[dict[str, Any]]:
         with closing(self._connect()) as db:
-            row = db.execute("SELECT * FROM receipts WHERE receipt_id = ?", (receipt_id,)).fetchone()
+            row = db.execute(
+                "SELECT * FROM receipts WHERE receipt_id = ?", (receipt_id,)
+            ).fetchone()
         if row is None:
             return None
         data = json.loads(row["receipt_json"])
-        valid = verify_receipt(self.signed_fields(data), data.get("hmac_sig", ""), self.secret)
-        data["integrity_valid"] = valid
+        data["integrity_valid"] = verify_receipt(
+            self.signed_fields(data), data.get("hmac_sig", ""), self.secret
+        )
         return data
 
     def health(self) -> bool:
