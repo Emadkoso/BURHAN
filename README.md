@@ -34,7 +34,7 @@ The demo uses synthetic local evidence and exercises three paths: ALLOW, upstrea
 python -m policy_gate.server
 ~~~
 
-The default address is `http://127.0.0.1:8080`. Verify health:
+The default address is `http://127.0.0.1:8080`; open the interactive manager demo at `http://localhost:8080/`. Verify health:
 
 ~~~sh
 curl -s http://127.0.0.1:8080/health
