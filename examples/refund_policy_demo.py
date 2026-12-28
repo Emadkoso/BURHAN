@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 import tempfile
 import threading
@@ -19,8 +20,7 @@ from policy_gate.server import create_server
 from policy_gate.store import ReceiptStore
 
 ISSUER = "demo-merchant"
-ISSUER_KEY = "local-only-demo-evidence-key-32-bytes-minimum"
-RECEIPT_KEY = "local-only-demo-receipt-secret-32-bytes-minimum"
+ISSUER_KEY = secrets.token_hex(32)
 
 
 def make_request(request_id: str) -> dict:
@@ -94,7 +94,7 @@ def post(base: str, payload: dict) -> dict:
 
 
 def main() -> int:
-    os.environ.setdefault("BURHAN_ATTESTATION_SECRET", RECEIPT_KEY)
+    os.environ.setdefault("BURHAN_ATTESTATION_SECRET", secrets.token_hex(32))
     with tempfile.TemporaryDirectory() as tmp:
         verifier = HMACEvidenceRegistryVerifier({ISSUER: ISSUER_KEY})
         engine = RefundPolicyEngine(verifier)
