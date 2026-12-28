@@ -24,6 +24,7 @@
 - [Temporal Knowledge Ledger](TEMPORAL_KNOWLEDGE_LEDGER.md) — bitemporal fact events, correction history, and persistence contract.
 - [API Reference](API_REFERENCE.md) — public API contracts.
 - [Universal Agent Brain](UNIVERSAL_AGENT_BRAIN.md) — model adapter, memory, tools, approvals, and persistence.
+- [Multi-Agent Governance Kernel](MULTI_AGENT_GOVERNANCE.md) — role-based agent roster, bounded task assignment, independent review, host authorization, and audit limits.
 - [Agent Brain Evaluation Protocol](AGENT_BRAIN_EVALUATION_PROTOCOL.md) — evaluation design and acceptance criteria.
 - [Compatibility Matrix](COMPATIBILITY_MATRIX.md) — supported targets and validation evidence.
 - [Known Limitations](KNOWN_LIMITATIONS.md) — runtime, compatibility, and evidence limits.
