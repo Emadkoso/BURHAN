@@ -62,7 +62,7 @@ A Warrant upstream UNKNOWN/CONTESTED or an EBI unknown/contested claim is logged
 
 The evidence registry HMAC is verified by `burhan_warrant.evidence_attestation.HMACEvidenceRegistryVerifier`. The separate receipt HMAC-SHA256 authenticates the persisted decision receipt for parties sharing the receipt secret. HMAC is not asymmetric third-party PKI and does not provide Ed25519 public verification.
 
-UDT replay calls the real `replay_trace` and explicitly registers `gate_v01.warrant_adapter.replay_warrant_event` alongside UDT's built-in EBI replayer. Neither frozen engine nor `udt_v01/replay.py` is modified.
+The repository-native `gate_v01.warrant_adapter.evaluate_and_log_warrant` invokes `burhan_warrant.engine.evaluate_warrant`, and `udt_v01.adapters.ebi_adapter.evaluate_and_log_ebi_transition` invokes `ebi_v01.engine.evaluate_transition`; GATE uses these same adapters. UDT replay calls the real `replay_trace` and explicitly registers `gate_v01.warrant_adapter.replay_warrant_event` alongside UDT's built-in EBI replayer. Neither frozen engine nor `udt_v01/replay.py` is modified.
 
 SQLite uses WAL mode and append-only update/delete triggers. UDT's SHA-256 hash chain detects internal tampering and reordering. It cannot reliably detect removal of the final event(s) unless the stored trace is checked against an externally retained trusted UDT `Checkpoint` (head hash and event count, optionally signed). This service does not yet provision or independently retain such external checkpoints; therefore it does not claim tail-truncation protection.
 
