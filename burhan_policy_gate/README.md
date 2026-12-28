@@ -11,7 +11,7 @@ Set two distinct trust configurations:
 - `BURHAN_EVIDENCE_ISSUER_KEYS_JSON`: JSON object mapping trusted evidence issuer IDs to shared HMAC keys. This is passed to the existing `HMACEvidenceRegistryVerifier`; keys must be provisioned out of band and never supplied in request JSON.
 - `BURHAN_ATTESTATION_SECRET`: separate secret for signing stored decision receipts. At least 32 UTF-8 bytes. It is not an evidence-issuer key.
 
-The receipt key can be generated ephemerally only when `BURHAN_ALLOW_EPHEMERAL_SECRET=1` is explicitly set. This is suitable only for local demos/tests; receipts signed with a random key cannot be verified after process restart. Normal mode fails closed if the receipt secret is missing or too short.
+The receipt key can be generated ephemerally only when both `BURHAN_ENV=local` (or `test`/`demo`) and `BURHAN_ALLOW_EPHEMERAL_SECRET=1` are explicitly set. This is suitable only for local demos/tests; receipts signed with a random key cannot be verified after process restart. Normal mode fails closed if the receipt secret is missing or too short.
 
 ## Run locally
 
