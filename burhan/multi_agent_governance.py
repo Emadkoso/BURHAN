@@ -190,6 +190,28 @@ class MultiAgentGovernance:
         })
         return deepcopy(task)
 
+    def release_failed_assignment(
+        self, task_id: str, agent_id: str, reason: str
+    ) -> Dict[str, Any]:
+        """Release a failed worker assignment for an explicit host-controlled retry."""
+        task = self._task(task_id)
+        if task["status"] != "assigned" or task["assigned_agent"] != agent_id:
+            raise GovernanceError("only the currently assigned worker can be released")
+        if not isinstance(reason, str) or not reason.strip():
+            raise GovernanceError("failure reason is required")
+        task["status"] = "queued"
+        task["assigned_agent"] = None
+        task["result"] = None
+        task["reviewer"] = None
+        task["review"] = None
+        task["reviews"] = []
+        task["execution_attempts"] = task.get("execution_attempts", 0) + 1
+        self._record("failed_assignment_released", {
+            "task_id": task_id, "agent_id": agent_id,
+            "attempt": task["execution_attempts"], "reason": reason[:500],
+        })
+        return deepcopy(task)
+
     def submit_result(
         self,
         task_id: str,
