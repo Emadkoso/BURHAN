@@ -269,6 +269,8 @@ class MultiAgentGovernance:
             )
         if any(item["reviewer"] == reviewer_id for item in task["reviews"]):
             raise GovernanceError("a reviewer may submit only one review per task")
+        if any(item["reviewer_role"] == reviewer["role"] for item in task["reviews"]):
+            raise GovernanceError("each required review domain may be represented only once")
         if verdict not in ("accept", "reject", "request_changes"):
             raise GovernanceError("verdict must be accept, reject, or request_changes")
         reason_list = self._normalize_strings(reasons, "review reasons", required=True)
