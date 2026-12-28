@@ -51,6 +51,12 @@ class SQLiteEvidenceStore:
                     "revoked_at TEXT NOT NULL, "
                     "FOREIGN KEY(evidence_id) REFERENCES evidence_records(evidence_id))"
                 )
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS evidence_ingestion_events ("
+                    "source_event_id TEXT PRIMARY KEY, evidence_id TEXT NOT NULL UNIQUE, "
+                    "created_at TEXT NOT NULL, "
+                    "FOREIGN KEY(evidence_id) REFERENCES evidence_records(evidence_id))"
+                )
         except sqlite3.Error as exc:
             raise EvidenceStoreError("could not initialize SQLite evidence store") from exc
 
@@ -91,9 +97,20 @@ class SQLiteEvidenceStore:
                         "VALUES(?, ?, ?, ?)",
                         (record["evidence_id"], encoded, digest, now),
                     )
+                    source_event_id = record.get("source_event_id")
+                    if source_event_id is not None:
+                        if not isinstance(source_event_id, str) or not source_event_id.strip():
+                            raise EvidenceStoreError("source_event_id must be a non-empty string")
+                        db.execute(
+                            "INSERT INTO evidence_ingestion_events(source_event_id, evidence_id, created_at) "
+                            "VALUES(?, ?, ?)",
+                            (source_event_id, record["evidence_id"], now),
+                        )
                     db.commit()
             except sqlite3.IntegrityError as exc:
-                raise EvidenceStoreError("evidence_id already exists; records are immutable") from exc
+                raise EvidenceStoreError(
+                    "evidence_id or source_event_id already exists; evidence records are immutable and ingestion is replay-protected"
+                ) from exc
             except sqlite3.Error as exc:
                 raise EvidenceStoreError("could not persist evidence record") from exc
         return {"evidence_id": record["evidence_id"], "record_hash": digest, "created_at": now}
