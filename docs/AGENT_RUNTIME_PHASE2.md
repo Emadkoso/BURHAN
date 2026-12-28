@@ -8,8 +8,9 @@ work, validate evidence-bearing worker results, and write a durable SQLite
 hash-chain audit journal.
 
 It does **not** instantiate language models, provide API credentials, grant
-workers arbitrary tools, approve reviews, merge repository changes, or persist
-the complete governance task state.
+workers arbitrary tools, approve reviews, or merge repository changes. Governance
+roster, task lifecycle, conflicts, and the governance event chain are persisted
+as an atomic SQLite snapshot.
 
 ## Quick start
 
@@ -65,9 +66,15 @@ The journal is durable, but it is **not tamper-proof**. A privileged actor who
 can rewrite the complete database can recompute the chain. No independently
 retained checkpoint or remote append-only witness is implemented yet.
 
-Governance task/roster state remains process-local. Restart recovery, replay
-into the governance kernel, distributed locking, multi-host scheduling, and
-external checkpointing are intentionally out of scope for this phase.
+Governance state is saved transactionally in a singleton SQLite snapshot after
+each runtime-mediated mutation. On restart the runtime verifies the snapshot
+digest, validates its schema, and verifies the embedded governance hash chain
+before restoring tasks and roster. Host-authorization callbacks are never
+serialized: the host must inject them again when constructing the runtime.
+The digest detects accidental corruption, but it is not a signature and cannot
+protect against a privileged actor who can rewrite the database and recompute
+the digest. Distributed locking, multi-host scheduling, and independent external
+checkpointing remain out of scope.
 
 ## Security model
 
@@ -81,7 +88,7 @@ external checkpointing are intentionally out of scope for this phase.
 
 ## Validation
 
-Focused tests cover durable journal reopen, payload/head tampering, missing
-workers, worker exceptions, evidence-required outputs, risk-tiered review,
-bounded parallel execution, partial batch failures, and the non-persistence
-boundary for governance task state.
+Focused tests cover durable journal reopen, governance restart recovery,
+snapshot tampering, host-authorizer reinjection, missing workers, worker
+exceptions, evidence-required outputs, risk-tiered review, bounded parallel
+execution, and partial batch failures.
