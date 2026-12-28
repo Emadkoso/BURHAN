@@ -267,6 +267,7 @@ class AgentRuntime:
         journal_path: str,
         governance: Optional[MultiAgentGovernance] = None,
         max_workers: int = 10,
+        evidence_bridge: Optional[Any] = None,
     ) -> None:
         if not isinstance(workers, Mapping) or not workers:
             raise RuntimeConfigurationError("at least one role worker must be registered")
@@ -289,6 +290,9 @@ class AgentRuntime:
                 persisted_state, host_authorizer=getattr(seed_governance, "_host_authorizer", None)
             )
         self.max_workers = max_workers
+        if evidence_bridge is not None and not callable(getattr(evidence_bridge, "verify_result", None)):
+            raise RuntimeConfigurationError("evidence_bridge must provide verify_result()")
+        self.evidence_bridge = evidence_bridge
         self._workers = normalized
         self._governance_lock = threading.RLock()
         self.journal.append("runtime_initialized", {
@@ -370,10 +374,22 @@ class AgentRuntime:
             evidence_refs = output["evidence_refs"]
             changed_paths = output.get("changed_paths", [])
             test_status = output.get("test_status", "not_run")
+            evidence_verification = None
+            if self.evidence_bridge is not None:
+                evidence_verification = self.evidence_bridge.verify_result(
+                    task=task,
+                    worker_output=dict(output),
+                    decision_id=task_id,
+                )
+                if not isinstance(evidence_verification, Mapping) or evidence_verification.get("verified") is not True:
+                    raise RuntimeConfigurationError(
+                        "worker evidence did not pass native BURHAN verification"
+                    )
             with self._governance_lock:
                 submitted = self.governance.submit_result(
                     task_id, agent["agent_id"], summary, evidence_refs,
                     changed_paths, test_status,
+                    evidence_verification=evidence_verification,
                 )
                 self._persist_governance()
             self.journal.append("worker_result_submitted", {
@@ -382,6 +398,12 @@ class AgentRuntime:
                 "evidence_refs": submitted["result"]["evidence_refs"],
                 "changed_paths": submitted["result"]["changed_paths"],
                 "test_status": submitted["result"]["test_status"],
+                "evidence_verified": bool(
+                    (submitted["result"].get("evidence_verification") or {}).get("verified")
+                ),
+                "evidence_replay_status": (
+                    (submitted["result"].get("evidence_verification") or {}).get("replay_status")
+                ),
             })
             return submitted
         except Exception as exc:
