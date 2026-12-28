@@ -1,3 +1,7 @@
+## Unreleased
+
+- Add a host-controlled evidence verification bridge for governed agent results, integrating signed registry verification, native Warrant/EBI/GATE evaluation, and UDT engine replay. Preserve host-only trust anchors and independent governance review.
+
 ## Unreleased — Persistent Governed Agent State
 
 - Persist the governance roster, task lifecycle, conflict records, and governance hash-chain snapshot atomically in SQLite; restore and verify them when the runtime restarts.
