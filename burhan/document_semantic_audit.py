@@ -10,12 +10,14 @@ from .semantic_reasoning import SemanticReasoner
 
 
 def analyze_document(pages, *, parser=None, reasoner=None, language_hint=None,
-                     chunk_chars=6000, max_chunks=500, max_claims=2000):
+                     chunk_chars=6000, max_chunks=500, max_claims=2000,
+                     evidence_by_claim=None, semantic_checker=None):
     if type(chunk_chars) is not int or not 1 <= chunk_chars <= 12000:
         raise ValueError("chunk_chars must be between 1 and 12000")
     if type(max_chunks) is not int or max_chunks < 1:
         raise ValueError("max_chunks must be positive")
-    report = audit_with_evidence(pages, max_claims=max_claims)
+    report = audit_with_evidence(pages, evidence_by_claim=evidence_by_claim,
+                                 semantic_checker=semantic_checker, max_claims=max_claims)
     # Preflight the limit: never return a silently truncated document.
     chunks = []
     for page, text in enumerate(pages, 1):
