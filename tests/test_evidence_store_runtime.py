@@ -254,7 +254,7 @@ def test_runtime_requeues_revoked_or_missing_evidence(tmp_path):
         evidence_bridge=make_bridge(store),
     )
     runtime.create_task("runtime-revoked", "Revoked evidence", ["documentation"])
-    with pytest.raises(RuntimeConfigurationError, match="could not resolve"):
+    with pytest.raises(RuntimeConfigurationError, match="could not be resolved"):
         runtime.run_task("runtime-revoked")
     assert runtime.governance.tasks["runtime-revoked"]["status"] == "queued"
     event_types = [event["event_type"] for event in runtime.journal.events()]
