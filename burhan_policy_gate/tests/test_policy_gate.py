@@ -161,6 +161,8 @@ class PolicyGateHTTPTests(unittest.TestCase):
         request["ebi_transition"]["output_claim"]["conflict_state"] = "contested"
         body = self.post_json(request)
         self.assertEqual(body["decision"], "BLOCK")
+        self.assertFalse(body["gate_invoked"])
+        self.assertIsNone(body["gate_outcome"])
         self.assertIn("WARRANT_UPSTREAM_CONTESTED", body["reason_codes"])
         self.assertIn("EBI_CONFLICT_STATE_CONTESTED", body["reason_codes"])
         self.assertEqual(body["replay_status"], "VERIFIED")
@@ -187,6 +189,8 @@ class PolicyGateHTTPTests(unittest.TestCase):
         self.assertEqual(body["decision"], "BLOCK")
         self.assertEqual(body["gate_outcome"], "BLOCK")
         self.assertFalse(body["attestation_valid"])
+        self.assertTrue(body["gate_invoked"])
+        self.assertEqual(body["gate_outcome"], "BLOCK")
         self.assertIn("EVIDENCE_REGISTRY_ATTESTATION_FAILED", body["reason_codes"])
 
     def test_receipt_hit_and_404_miss(self) -> None:
