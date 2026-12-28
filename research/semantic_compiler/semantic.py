@@ -16,6 +16,8 @@ def normalize(s):
     return " ".join(s.strip().strip(".؟!؛").split())
 
 def parse(s):
+    if any(c in s for c in "?؟"):
+        return None
     s = normalize(s)
     attribution = ""
     m = re.fullmatch(r"قال (\S+) إن (.+)", s)
