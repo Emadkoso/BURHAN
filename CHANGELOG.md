@@ -1,5 +1,12 @@
 ## Unreleased
 
+## Unreleased — Evidence source-to-registry pipeline v1
+- Add a host-orchestrated pipeline that connects configured source connectors to the existing Evidence Ingestion Gateway without bypassing source authentication, extraction, exact-span checks, signing, expiry, replay protection, or persistence.
+- Return signed-record metadata and digests without exposing fetched raw bytes; propagate fetch and admission failures without registry writes.
+- Add offline end-to-end pipeline tests for successful native HMAC verification, fetch failure, malformed connector payload, and source-authentication rejection.
+- Document host configuration and retain explicit limits: no crawler/scheduler, no semantic truth verification, and no network sandbox.
+
+
 - Add bounded PDF and DOCX extraction, canonical JSON/text extractors, and an exact-host-allowlisted HTTPS JSON API connector with redirect rejection, response-size limits, secret-safe provenance, and an end-to-end signed evidence ingestion test. Keep all parser/network dependencies optional through the `ingestion` extra.
 
 - Add a host-controlled evidence ingestion gateway that authenticates source identity, extracts supplied bytes through trusted host callbacks, checks cited spans, signs content hashes and provenance, enforces expiry and size limits, and blocks replayed source-event IDs atomically in SQLite.
