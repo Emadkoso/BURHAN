@@ -114,7 +114,7 @@ Request shape:
 
 The empty arrays/objects above are placeholders, not a valid decision request. Supply actual Warrant ABI premises and evidence records and the EBI claim fields defined in `ebi_v01/spec.py`. The service deliberately does not invent missing evidence or infer policy facts.
 
-The HTTP/product `decision` is `ALLOW` or `BLOCK`. The native GATE outcome remains separately visible as `gate_outcome`: `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, or `BLOCK`. A disclosure/review outcome is not silently represented as permission to execute.
+The HTTP/product `decision` is `ALLOW` or `BLOCK`. The native GATE outcome remains separately visible as `gate_outcome`: `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, or `BLOCK`. A disclosure/review outcome is not silently represented as permission to execute. When an upstream state is short-circuited before GATE, `gate_invoked` is false and `gate_outcome` is null; this avoids presenting an adapter-level block as a native GATE verdict.
 
 ### State preservation
 
