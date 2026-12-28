@@ -200,6 +200,9 @@ class SQLiteEvidenceStore:
                     revocations = db.execute(
                         "SELECT evidence_id, reason, revoked_at FROM evidence_revocations ORDER BY evidence_id"
                     ).fetchall()
+                    event_rows = db.execute(
+                        "SELECT source_event_id, evidence_id FROM evidence_ingestion_events ORDER BY source_event_id"
+                    ).fetchall()
             except sqlite3.Error as exc:
                 raise EvidenceStoreError("could not audit evidence registry") from exc
         invalid = []
@@ -218,13 +221,6 @@ class SQLiteEvidenceStore:
                 expected_events[source_event_id] = evidence_id
         record_ids = {row[0] for row in records}
         orphaned = [row[0] for row in revocations if row[0] not in record_ids]
-        try:
-            with self._connect() as db:
-                event_rows = db.execute(
-                    "SELECT source_event_id, evidence_id FROM evidence_ingestion_events ORDER BY source_event_id"
-                ).fetchall()
-        except sqlite3.Error as exc:
-            raise EvidenceStoreError("could not audit ingestion replay index") from exc
         actual_events = {row[0]: row[1] for row in event_rows}
         replay_index_mismatches = sorted(
             event_id for event_id in set(expected_events) | set(actual_events)
