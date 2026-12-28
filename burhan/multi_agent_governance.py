@@ -274,6 +274,47 @@ class MultiAgentGovernance:
         })
         return deepcopy(task)
 
+    def resolve_conflict(
+        self,
+        task_a: str,
+        task_b: str,
+        host_actor: str,
+        keep_task_id: str,
+    ) -> Dict[str, Any]:
+        """Resolve an explicit path collision using a host decision, never a vote."""
+        first = self._task(task_a)
+        second = self._task(task_b)
+        if not isinstance(host_actor, str) or not host_actor.strip():
+            raise GovernanceError("a host actor identity is required")
+        if keep_task_id not in (task_a, task_b):
+            raise GovernanceError("keep_task_id must identify one side of the conflict")
+        pair = None
+        for conflict in self.conflicts:
+            if conflict["status"] == "unresolved" and {
+                conflict["task_a"], conflict["task_b"]
+            } == {task_a, task_b}:
+                pair = conflict
+                break
+        if pair is None or first["status"] != "conflict" or second["status"] != "conflict":
+            raise GovernanceError("no matching unresolved conflict exists")
+        discard_id = task_b if keep_task_id == task_a else task_a
+        keep = self._task(keep_task_id)
+        discard = self._task(discard_id)
+        pair["status"] = "resolved_by_host"
+        pair["resolution"] = "keep:" + keep_task_id
+        keep["status"] = "review_required"
+        discard["status"] = "changes_requested"
+        self._record("path_conflict_resolved_by_host", {
+            "task_a": task_a, "task_b": task_b,
+            "keep_task_id": keep_task_id, "discard_task_id": discard_id,
+            "host_actor": host_actor,
+        })
+        return {
+            "kept_task": deepcopy(keep),
+            "changes_requested_task": deepcopy(discard),
+            "resolution": "host_selected_winner",
+        }
+
     def authorize_merge(self, task_id: str, host_actor: str, approved: bool) -> Dict[str, Any]:
         task = self._task(task_id)
         if task["status"] != "accepted":
