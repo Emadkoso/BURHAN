@@ -1,0 +1,151 @@
+"""Stdlib HTTP API for BURHAN Policy Gate."""
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Optional
+from urllib.parse import urlsplit
+
+from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
+from .attestation import load_receipt_secret
+from .engine import RefundPolicyEngine
+from .store import ReceiptStore
+
+
+def _evidence_verifier_from_env() -> Optional[HMACEvidenceRegistryVerifier]:
+    raw = os.environ.get("BURHAN_EVIDENCE_ISSUER_KEYS_JSON")
+    if not raw:
+        return None
+    try:
+        keys = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("BURHAN_EVIDENCE_ISSUER_KEYS_JSON is not valid JSON") from exc
+    if not isinstance(keys, dict):
+        raise RuntimeError("BURHAN_EVIDENCE_ISSUER_KEYS_JSON must be a JSON object")
+    return HMACEvidenceRegistryVerifier(keys)
+
+
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8080,
+    *,
+    db_path: Optional[str] = None,
+    engine: Optional[RefundPolicyEngine] = None,
+    store: Optional[ReceiptStore] = None,
+) -> ThreadingHTTPServer:
+    secret, ephemeral = load_receipt_secret(allow_ephemeral=True)
+    receipt_store = store or ReceiptStore(
+        db_path or os.environ.get("BURHAN_POLICY_GATE_DB", "burhan-policy-gate.sqlite3"),
+        secret,
+    )
+    policy_engine = engine or RefundPolicyEngine(_evidence_verifier_from_env())
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "BURHAN-Policy-Gate/0.1.0"
+
+        def _send(self, status: int, body: dict[str, Any]) -> None:
+            payload = json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def do_GET(self) -> None:
+            path = urlsplit(self.path).path
+            if path == "/health":
+                healthy = receipt_store.health()
+                self._send(200 if healthy else 503, {
+                    "status": "ok" if healthy else "degraded",
+                    "version": "0.1.0",
+                    "policy_version": "refund-policy.v1",
+                    "storage": "wal-ready" if healthy else "unavailable",
+                    "receipt_key_ephemeral": ephemeral,
+                })
+                return
+            prefix = "/receipt/"
+            if path.startswith(prefix):
+                receipt_id = path[len(prefix):]
+                if not receipt_id or "/" in receipt_id:
+                    self._send(404, {"error": "receipt_not_found"})
+                    return
+                receipt = receipt_store.get(receipt_id)
+                if receipt is None:
+                    self._send(404, {"error": "receipt_not_found"})
+                    return
+                receipt.pop("receipt_json", None)
+                self._send(200, receipt)
+                return
+            self._send(404, {"error": "not_found"})
+
+        def do_POST(self) -> None:
+            if urlsplit(self.path).path != "/decide":
+                self._send(404, {"error": "not_found"})
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length <= 0 or length > 1_000_000:
+                    raise ValueError("request body must be between 1 and 1000000 bytes")
+                raw = self.rfile.read(length)
+                body = json.loads(raw.decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("request body must be a JSON object")
+                result = policy_engine.decide(body)
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self._send(400, {"error": "malformed_json"})
+                return
+            except (KeyError, TypeError, ValueError) as exc:
+                self._send(400, {"error": "invalid_request", "detail": str(exc)})
+                return
+            except Exception:
+                # Unexpected engine or verifier errors fail closed without leaking internals.
+                self._send(503, {"error": "decision_unavailable", "decision": "BLOCK"})
+                return
+
+            receipt_id = str(uuid.uuid4())
+            created_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            receipt = receipt_store.save({
+                "receipt_id": receipt_id,
+                "decision": result["decision"],
+                "policy_version": result["policy_version"],
+                "created_at": created_at,
+                "request_hash": result["request_hash"],
+                "udt_trace_json": json.dumps(result["udt_trace"], sort_keys=True, separators=(",", ":"), ensure_ascii=False),
+                "replay_status": result["replay_status"],
+                "attestation_valid": result["attestation_valid"],
+                "reason_codes": result["reason_codes"],
+                "gate_outcome": result["gate_outcome"],
+                "warrant_upstream_truth_status": result["warrant_upstream_truth_status"],
+                "warrant_verdict": result["warrant_verdict"],
+                "ebi_epistemic_state": result["ebi_epistemic_state"],
+                "ebi_conflict_state": result["ebi_conflict_state"],
+                "ebi_epistemic_verdict": result["ebi_epistemic_verdict"],
+                "ebi_decision_verdict": result["ebi_decision_verdict"],
+            })
+            receipt.pop("receipt_json", None)
+            self._send(200, receipt)
+
+        def log_message(self, _format: str, *_args: Any) -> None:
+            return
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def main() -> None:
+    host = os.environ.get("BURHAN_POLICY_GATE_HOST", "127.0.0.1")
+    port = int(os.environ.get("BURHAN_POLICY_GATE_PORT", "8080"))
+    server = create_server(host, port)
+    print("BURHAN Policy Gate listening on http://%s:%s" % (host, port))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()
