@@ -160,7 +160,7 @@ def test_run_many_respects_bound_and_returns_input_order(tmp_path):
 
     runtime = make_runtime(
         tmp_path, workers={"documentarian": bounded_worker}, max_workers=2,
-        governance=MultiAgentGovernance(agent_count=20),
+        governance=MultiAgentGovernance(agent_count=30),
     )
     for index in range(6):
         runtime.create_task("task-%d" % index, "Task", ["documentation"])
