@@ -15,6 +15,7 @@ from burhan_warrant.evidence_attestation import (
 )
 from .attestation import load_receipt_secret
 from .engine import RefundPolicyEngine
+from .packs import PACKS, build_demo_request, domains_payload
 from .store import ReceiptStore
 
 
@@ -38,94 +39,13 @@ def _evidence_verifier_from_env() -> Optional[HMACEvidenceRegistryVerifier]:
     return HMACEvidenceRegistryVerifier(keys) if keys else None
 
 
-def _demo_request(scenario: str) -> dict[str, Any]:
+def _demo_request(domain: str, scenario: str) -> dict[str, Any]:
     """Build synthetic evidence and sign it on the server, never in the browser."""
     keys = _evidence_issuer_keys_from_env()
     if not keys:
         raise ValueError("The local demo requires a configured evidence issuer key")
     issuer_id = sorted(keys)[0]
-    signing_key = keys[issuer_id]
-    request_id = "demo-" + uuid.uuid4().hex
-    binding = {
-        "request_type": "refund",
-        "transaction_id": "demo-order-1001",
-        "policy_id": "demo-merchant-returns-v1",
-    }
-    span = "Refund permitted within the documented return window."
-    record = sign_evidence_registry_record(
-        {
-            "evidence_id": "demo-evidence-" + uuid.uuid4().hex,
-            "premise_id": "demo-premise-1",
-            "source_id": "demo-merchant-policy",
-            "evidence_span": span,
-            "verified": True,
-            "context_binding": binding,
-        },
-        issuer_key_id=issuer_id,
-        signing_key=signing_key,
-    )
-    if scenario == "tampered":
-        record["signature"] = "0" * 64
-    upstream = "CONTESTED" if scenario == "conflict" else "UNKNOWN" if scenario == "unknown" else "OK"
-    state = "unknown" if scenario == "unknown" else "known_claim"
-    conflict = "contested" if scenario == "conflict" else "none"
-    return {
-        "request_id": request_id,
-        "policy_version": "refund-policy.v1",
-        "case": dict(binding, requested_amount_minor=2500, currency="USD"),
-        "warrant_request": {
-            "schema_version": "warrant.v1",
-            "request_id": request_id,
-            "upstream_truth_status": upstream,
-            "premises": [{
-                "premise_id": "demo-premise-1",
-                "source_id": "demo-merchant-policy",
-                "verified": True,
-                "supports_relation": "descriptive",
-                "scope": "policy_guidance",
-                "link_status": "explicit",
-                "evidence_span": span,
-            }],
-            "decision": {
-                "target_relation": "descriptive",
-                "target_scope": "policy_guidance",
-                "error_cost": 0.2,
-                "assumptions": [],
-            },
-            "evidence_registry": [record],
-            "available_tests": [],
-        },
-        "ebi_transition": {
-            "transition_id": request_id + "-transition",
-            "boundary_level": "claim",
-            "input_claims": [{
-                "claim_id": "demo-input-claim",
-                "statement": "The signed policy evidence states the return window.",
-                "epistemic_role": "supported_claim",
-                "inferential_mode": "descriptive",
-                "scope": "policy_guidance",
-                "epistemic_state": state,
-                "uncertainty_level": "not_applicable" if state == "unknown" else "certain",
-                "conflict_state": conflict,
-                "evidence_refs": [record["evidence_id"]],
-                "declared_as_fact": True,
-                "verified": True,
-            }],
-            "output_claim": {
-                "claim_id": "demo-refund-eligibility",
-                "statement": "The supplied evidence supports the requested policy check.",
-                "epistemic_role": "supported_claim",
-                "inferential_mode": "descriptive",
-                "scope": "policy_guidance",
-                "epistemic_state": state,
-                "uncertainty_level": "not_applicable" if state == "unknown" else "certain",
-                "conflict_state": conflict,
-                "evidence_refs": [record["evidence_id"]],
-                "declared_as_fact": True,
-                "verified": True,
-            },
-        },
-    }
+    return build_demo_request(domain, scenario, issuer_id, keys[issuer_id])
 
 
 def create_server(
@@ -168,6 +88,8 @@ def create_server(
                 "receipt_id": receipt_id,
                 "decision": result["decision"],
                 "policy_version": result["policy_version"],
+                "domain": result.get("domain", "refunds"),
+                "disclaimer": PACKS.get(result.get("domain", "refunds"), PACKS["refunds"])["disclaimer"],
                 "case": result["case"],
                 "created_at": created_at,
                 "request_hash": result["request_hash"],
@@ -197,6 +119,9 @@ def create_server(
                     return
                 self._send_html(200, html)
                 return
+            if path == "/domains":
+                self._send(200, domains_payload())
+                return
             if path == "/health":
                 healthy = receipt_store.health()
                 self._send(200 if healthy else 503, {
@@ -218,7 +143,9 @@ def create_server(
                     self._send(404, {"error": "receipt_not_found"})
                     return
                 receipt.pop("receipt_json", None)
-                self._send(200, receipt)
+                if path == "/demo/run":
+                receipt["disclaimer"] = PACKS[receipt.get("domain", "refunds")]["disclaimer"]
+            self._send(200, receipt)
                 return
             self._send(404, {"error": "not_found"})
 
@@ -237,11 +164,13 @@ def create_server(
                     raise ValueError("request body must be a JSON object")
                 if path == "/demo/run":
                     scenario = body.get("scenario")
-                    if scenario not in {"allow", "conflict", "unknown", "tampered"}:
-                        raise ValueError("scenario must be allow, conflict, unknown, or tampered")
-                    request = _demo_request(scenario)
+                    domain = body.get("domain", "refunds")
+                    if not isinstance(domain, str) or domain not in PACKS:
+                        raise ValueError("domain must be one of: " + ", ".join(PACKS))
+                    request = _demo_request(domain, scenario)
                 else:
-                    request = body
+                    request = dict(body)
+                    request.setdefault("domain", "refunds")
                 result = policy_engine.decide(request)
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send(400, {"error": "malformed_json"})
