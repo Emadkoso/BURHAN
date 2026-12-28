@@ -52,15 +52,11 @@ class ReceiptStore:
 
     @staticmethod
     def signed_fields(receipt: Mapping[str, Any]) -> dict[str, Any]:
+        # Bind every public receipt field, not only the core database columns.
+        # Internal serialization and signature fields are excluded to avoid recursion.
         return {
-            "receipt_id": receipt["receipt_id"],
-            "decision": receipt["decision"],
-            "policy_version": receipt["policy_version"],
-            "created_at": receipt["created_at"],
-            "request_hash": receipt["request_hash"],
-            "udt_trace_json": receipt["udt_trace_json"],
-            "replay_status": receipt["replay_status"],
-            "attestation_valid": receipt.get("attestation_valid"),
+            key: value for key, value in receipt.items()
+            if key not in {"hmac_sig", "receipt_json", "integrity_valid"}
         }
 
     def save(self, receipt: Mapping[str, Any]) -> dict[str, Any]:
