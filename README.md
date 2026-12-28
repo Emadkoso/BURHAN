@@ -89,6 +89,13 @@ Request shape:
 {
   "request_id": "refund-123",
   "policy_version": "refund-policy.v1",
+  "case": {
+    "request_type": "refund",
+    "transaction_id": "order-123",
+    "policy_id": "merchant-returns-v1",
+    "requested_amount_minor": 2500,
+    "currency": "USD"
+  },
   "warrant_request": {
     "schema_version": "warrant.v1",
     "request_id": "refund-123",
@@ -112,7 +119,7 @@ Request shape:
 }
 ~~~
 
-The empty arrays/objects above are placeholders, not a valid decision request. Supply actual Warrant ABI premises and evidence records and the EBI claim fields defined in `ebi_v01/spec.py`. The service deliberately does not invent missing evidence or infer policy facts.
+The empty arrays/objects above are placeholders, not a valid decision request. Supply actual Warrant ABI premises and evidence records and the EBI claim fields defined in `ebi_v01/spec.py`. Sign each applicable evidence record with a `context_binding` matching the case `request_type`, `transaction_id`, and `policy_id`; the service binds those fields into the Warrant verifier request. The service deliberately does not invent missing evidence or infer policy facts.
 
 The HTTP/product `decision` is `ALLOW` or `BLOCK`. The native GATE outcome remains separately visible as `gate_outcome`: `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, or `BLOCK`. A disclosure/review outcome is not silently represented as permission to execute. When an upstream state is short-circuited before GATE, `gate_invoked` is false and `gate_outcome` is null; this avoids presenting an adapter-level block as a native GATE verdict.
 
