@@ -1,0 +1,19 @@
+name: Cognitive policy gate tests
+on:
+  push:
+    branches: [feat/decision-gate-kae-tii]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run adapter tests
+        env:
+          PYTHONPATH: burhan_policy_gate:.
+        run: python -m unittest discover -s burhan_policy_gate/tests -p 'test_cognitive*.py' -v

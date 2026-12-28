@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add experimental host-bound KAE/TII decision gate adapter and HTTP integration tests; require authenticated claim support without overriding base policy blocks. Keep the adapter opt-in pending validation.
+
 - Add bounded, host-allowlisted HTTPS PDF/DOCX source retrieval with redirect rejection, format signature checks and content-bound event IDs. DNS pinning and persistent version history remain out of scope; hosts must enforce network egress policy.
 
 ## Unreleased — Evidence source-to-registry pipeline v1
