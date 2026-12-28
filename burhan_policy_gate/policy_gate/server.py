@@ -112,6 +112,7 @@ def create_server(
                     "receipt_id": receipt_id,
                     "decision": result["decision"],
                     "policy_version": result["policy_version"],
+                    "case": result["case"],
                     "created_at": created_at,
                     "request_hash": result["request_hash"],
                     "udt_trace_json": json.dumps(result["udt_trace"], sort_keys=True, separators=(",", ":"), ensure_ascii=False),
