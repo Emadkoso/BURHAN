@@ -1,7 +1,8 @@
-"""BURHAN Causal Executable Intelligence foundation.
+"""BURHAN Causal Executable Intelligence package.
 
-This package contains isolated contracts and orchestration primitives. It does not
-modify or replace the existing BURHAN epistemic kernel, memory, or tool runtime.
+CEI coordinates model-independent reasoning, controlled execution, and
+evidence-gated learning. Its learning ledger records proposals without
+conflating execution verification with objective truth.
 """
 from burhan.cei.contracts import (
     EPISTEMIC_STATUSES, ExecutionEvidence, ExperimentPlan, Hypothesis,
@@ -44,6 +45,11 @@ from burhan.cei.execution_fabric import (
     append_execution_event, build_independent_verification,
     evaluate_preflight, execution_request_fingerprint, issue_execution_permit,
 )
+from burhan.cei.learning import (
+    LEARNING_DECISIONS, UNRESOLVED_DECISIONS,
+    LearningDecision, LearningFollowUpTarget, LearningLedger, LearningCycle,
+    evaluate_learning_update,
+)
 
 __all__ = [
     "EPISTEMIC_STATUSES", "ExecutionEvidence", "ExperimentPlan",
@@ -69,4 +75,7 @@ __all__ = [
     "IndependentVerification", "PreflightCheck", "PreflightReview",
     "append_execution_event", "build_independent_verification",
     "evaluate_preflight", "execution_request_fingerprint", "issue_execution_permit",
+    "LEARNING_DECISIONS", "UNRESOLVED_DECISIONS", "LearningDecision",
+    "LearningFollowUpTarget", "LearningLedger", "LearningCycle",
+    "evaluate_learning_update",
 ]

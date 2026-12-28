@@ -476,6 +476,78 @@ class TIIEngine:
         self._enforce_limits()
         return node
 
+    def record_cei_supported_knowledge(self, unit: Any) -> KnowledgeNode:
+        """Project one accepted CEI knowledge unit without overwriting prior facts.
+
+        CEI provenance and epistemic status are retained as explicit properties.
+        TII's generic confidence field is kept neutral and is not a truth score.
+        """
+        from burhan.cei.contracts import KnowledgeStateUnit
+
+        if not isinstance(unit, KnowledgeStateUnit):
+            raise TypeError("unit must be KnowledgeStateUnit")
+        if (
+            unit.epistemic_status != "SUPPORTED"
+            or not unit.provenance_refs
+            or not unit.supporting_evidence
+            or unit.contradicting_evidence
+        ):
+            raise ValueError("only conflict-free SUPPORTED CEI units may enter TII")
+        node_id = "cei-knowledge:" + unit.unit_id
+        properties = {
+            "subject": unit.subject,
+            "predicate": unit.predicate,
+            "object_value": unit.object_value,
+            "epistemic_status": unit.epistemic_status,
+            "scope": unit.scope,
+            "valid_from": unit.valid_from,
+            "valid_until": unit.valid_until,
+            "observed_at": unit.observed_at,
+            "provenance_refs": list(unit.provenance_refs),
+            "supporting_evidence": list(unit.supporting_evidence),
+            "revision_of": unit.revision_of,
+        }
+        existing = self.knowledge_nodes.get(node_id)
+        if existing is not None:
+            if existing.properties != properties:
+                raise ValueError("CEI knowledge projection collision; refusing overwrite")
+            return existing
+
+        now = time.time()
+        observed_sequence = self.next_sequence()
+        ingested_sequence = self.next_sequence()
+        evidence = Evidence(
+            source="cei_learning_ledger",
+            evidence_level="supported",
+            confidence=0.5,
+            observed_at=now,
+            ingested_at=now,
+            observed_tick=self.current_tick,
+            observed_sequence=observed_sequence,
+            ingested_tick=self.current_tick,
+            ingested_sequence=ingested_sequence,
+        )
+        evidence_key = f"evidence-{ingested_sequence}"
+        self.evidence_memory[evidence_key] = evidence
+        node = KnowledgeNode(
+            node_id=node_id,
+            node_type="CEI_KNOWLEDGE_UNIT",
+            properties=properties,
+            evidence=[evidence],
+            confidence=0.5,
+            created_at=now,
+            updated_at=now,
+            created_tick=self.current_tick,
+            created_sequence=self.next_sequence(),
+            updated_tick=self.current_tick,
+            updated_sequence=self.next_sequence(),
+        )
+        self.knowledge_nodes[node_id] = node
+        self.semantic_memory[node_id] = node
+        self._record_event("cei_learning_accepted", node_id, properties, evidence, now)
+        self._enforce_limits()
+        return node
+
     def connect(
         self,
         source_id: str,
