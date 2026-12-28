@@ -5,7 +5,7 @@ import pytest
 from burhan.multi_agent_governance import GovernanceError, MultiAgentGovernance
 from burhan.agent_runtime import (
     AgentRuntime, BatchExecutionError, RuntimeConfigurationError,
-    RuntimeJournalError, SQLiteAuditJournal,
+    RuntimeJournalError, RuntimeGovernanceStoreError, SQLiteAuditJournal,
 )
 
 
@@ -199,7 +199,50 @@ def test_runtime_requires_callable_workers(tmp_path):
         make_runtime(tmp_path, workers={"documentarian": "not-callable"})
 
 
-def test_task_state_is_not_claimed_to_be_persistent(tmp_path):
+
+def test_governance_tasks_and_roster_survive_runtime_restart(tmp_path):
+    workers = {"documentarian": docs_worker}
+    first = make_runtime(tmp_path, workers=workers)
+    first.governance.scale_roster(20)
+    first.create_task("restart-task", "Survive restart", ["documentation"])
+    completed = first.run_task("restart-task")
+    assert completed["status"] == "review_required"
+
+    second = make_runtime(tmp_path, workers=workers)
+    restored = second.governance.tasks["restart-task"]
+    assert second.governance.roster()["agent_count"] == 20
+    assert restored["status"] == "review_required"
+    assert restored["result"]["summary"] == "Documentation artifact prepared"
+    assert second.governance.audit()["integrity_valid"] is True
+    assert second.audit()["governance_state_persistent"] is True
+
+
+def test_governance_state_store_fails_closed_on_snapshot_tampering(tmp_path):
+    runtime = make_runtime(tmp_path)
+    runtime.create_task("tamper-task", "Tamper", ["documentation"])
+    with sqlite3.connect(runtime.journal.path) as db:
+        db.execute(
+            "UPDATE governance_state SET snapshot_json=? WHERE singleton=1",
+            ('{"schema_version":1}',),
+        )
+    with pytest.raises(RuntimeGovernanceStoreError):
+        make_runtime(tmp_path)
+
+
+def test_host_authorizer_is_not_serialized_and_must_be_reinjected(tmp_path):
+    authorizer = lambda actor, action: actor == "host" and action == "authorize_merge"
+    first = make_runtime(
+        tmp_path, governance=MultiAgentGovernance(host_authorizer=authorizer)
+    )
+    assert "host_authorizer" not in first.governance.export_state()
+    second = make_runtime(
+        tmp_path, governance=MultiAgentGovernance(host_authorizer=authorizer)
+    )
+    assert second.governance._host_authorizer is authorizer
+
+
+def test_task_state_and_audit_are_persistent(tmp_path):
     runtime = make_runtime(tmp_path)
     assert runtime.audit()["persistent"] is True
+    assert runtime.audit()["governance_state_persistent"] is True
     assert runtime.governance.audit()["persistent"] is False
