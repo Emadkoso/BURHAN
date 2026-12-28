@@ -58,6 +58,7 @@ from burhan.evidence_ingestion import EvidenceIngestionError, EvidenceIngestionG
 from burhan.evidence_store import EvidenceStoreError, SQLiteEvidenceStore
 from burhan.evidence_extractors import EvidenceExtractionError, extract_text
 from burhan.evidence_sources import EvidenceSourceError, EvidenceSourcePayload, HTTPJSONSourceConnector
+from burhan.evidence_pipeline import EvidencePipelineError, EvidenceSourceIngestionPipeline
 
 __all__ = [
     "UnifiedCognitiveKernel", "UnifiedCycleResult",
@@ -66,6 +67,7 @@ __all__ = [
     "EvidenceStoreError", "SQLiteEvidenceStore",
     "EvidenceExtractionError", "extract_text", "EvidenceSourceError",
     "EvidenceSourcePayload", "HTTPJSONSourceConnector",
+    "EvidencePipelineError", "EvidenceSourceIngestionPipeline",
     "CognitiveEvidenceKernel", "CognitiveCycleCoordinator", "CognitiveIntegrationSDK", "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
