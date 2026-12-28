@@ -4,12 +4,12 @@ Source PDFs: arXiv 1706.03762v7 and USGS TM 9-A6.0 v1.1.
 Only short title excerpts are included; hashes identify the local source copies.
 """
 import unittest
+from test_policy_gate import ISSUER, KEY  # initializes package import path
 from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel, Polarity
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 from policy_gate.cognitive_engine import CognitivePolicyEngine, TrustedBinding, request_digest
 from policy_gate.engine import RefundPolicyEngine
 from policy_gate.packs import build_demo_request
-from test_policy_gate import ISSUER, KEY
 
 DOCUMENTS = (
     ("1706.03762v7.pdf", "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697", "Attention Is All You Need"),
