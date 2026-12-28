@@ -1,9 +1,16 @@
+## Unreleased — Persistent Governed Agent State
+
+- Persist the governance roster, task lifecycle, conflict records, and governance hash-chain snapshot atomically in SQLite; restore and verify them when the runtime restarts.
+- Keep host-authorization callbacks out of serialized state and require the host to inject them again at startup.
+- Fail closed on malformed or tampered snapshots and roll in-memory governance back to the last durable snapshot when a state commit fails.
+- Add restart-recovery and corruption regression tests; document that a local snapshot digest is not an external signature and does not protect against privileged full-database rewrites.
+
 ## Unreleased — Governed Agent Runtime
 
 - Add a host-controlled runtime that invokes explicitly injected role workers through the multi-agent governance kernel; bound concurrent execution to 1–100 workers and preserve deterministic result ordering.
 - Add a durable SQLite append-only SHA-256 event journal with event-chain and stored-head verification; document that full-database privileged rewrites remain outside this integrity guarantee.
 - Fail closed for missing workers and malformed evidence-bearing outputs, journal execution failures, and release failed assignments back to the queue for host-controlled retry.
-- Keep model/provider credentials, arbitrary tools, review approval, merge authority, and repository write capabilities outside worker callables. Governance task state remains process-local; the journal does not claim restart recovery.
+- Keep model/provider credentials, arbitrary tools, review approval, merge authority, and repository write capabilities outside worker callables. Governance state is persisted in SQLite and restored with snapshot and event-chain verification.
 
 ## Unreleased — Multi-Agent Governance Kernel
 
