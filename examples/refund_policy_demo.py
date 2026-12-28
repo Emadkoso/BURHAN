@@ -1,4 +1,4 @@
-"""Three local refund-policy signatures; no paid API or network dependency."""
+"""Three local refund-policy signatures; no paid API or external network dependency."""
 from __future__ import annotations
 
 import json
