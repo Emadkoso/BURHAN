@@ -40,12 +40,6 @@ classifiers = [
 ]
 dependencies = []
 
-ingestion = [
-  "httpx>=0.24",
-  "pypdf>=4,<6",
-  "python-docx>=1.1,<2",
-]
-
 web = [
   "fastapi>=0.110",
   "uvicorn[standard]>=0.27",
@@ -56,6 +50,11 @@ web = [
 burhan = "burhan.cli:main"
 
 [project.optional-dependencies]
+ingestion = [
+  "httpx>=0.24",
+  "pypdf>=4,<6",
+  "python-docx>=1.1,<2",
+]
 web = [
   "fastapi>=0.110",
   "uvicorn[standard]>=0.27",
