@@ -73,7 +73,9 @@ def test_failed_tests_cannot_be_accepted():
 
 
 def test_merge_requires_independent_acceptance_and_host_approval():
-    control = MultiAgentGovernance()
+    control = MultiAgentGovernance(
+        host_authorizer=lambda actor, action: actor == "repository-owner"
+    )
     control.create_task("release-1", "Release change", ["implementation"])
     task = control.assign_task("release-1")
     control.submit_result(
@@ -92,7 +94,10 @@ def test_merge_requires_independent_acceptance_and_host_approval():
 
 
 def test_overlapping_active_changes_are_flagged_as_conflict():
-    control = MultiAgentGovernance(agent_count=20)
+    control = MultiAgentGovernance(
+        agent_count=20,
+        host_authorizer=lambda actor, action: actor == "repository-owner",
+    )
     control.create_task("task-a", "Change A", ["implementation"])
     control.create_task("task-b", "Change B", ["implementation"])
     a = control.assign_task("task-a")
@@ -113,3 +118,21 @@ def test_audit_hash_chain_is_valid_and_reports_non_persistence():
     assert audit["event_count"] == 2
     assert audit["persistent"] is False
     assert audit["independent_checkpoint"] is False
+
+
+def test_conflict_requires_host_authorized_resolution_not_agent_vote():
+    control = MultiAgentGovernance(
+        agent_count=20,
+        host_authorizer=lambda actor, action: actor == "repository-owner",
+    )
+    control.create_task("left", "Left change", ["implementation"])
+    control.create_task("right", "Right change", ["implementation"])
+    left = control.assign_task("left")
+    right = control.assign_task("right")
+    control.submit_result("left", left["assigned_agent"], "Left", ["commit:left"], ["same.py"])
+    control.submit_result("right", right["assigned_agent"], "Right", ["commit:right"], ["same.py"])
+    with pytest.raises(GovernanceError):
+        control.resolve_conflict("left", "right", "untrusted-agent", "left")
+    resolved = control.resolve_conflict("left", "right", "repository-owner", "left")
+    assert resolved["kept_task"]["status"] == "review_required"
+    assert resolved["changes_requested_task"]["status"] == "changes_requested"
