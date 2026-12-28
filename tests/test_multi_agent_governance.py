@@ -172,3 +172,76 @@ def test_code_changes_with_unverified_test_status_cannot_be_accepted(test_status
         control.review_result(
             task_id, "independent_reviewer-001", "accept", ["approve"],
         )
+
+
+
+def test_high_risk_requires_independent_and_evidence_reviews():
+    control = MultiAgentGovernance()
+    control.create_task("high-risk", "High risk change", ["implementation"], risk="high")
+    task = control.assign_task("high-risk")
+    control.submit_result(
+        "high-risk", task["assigned_agent"], "Changed code",
+        ["commit:high"], ["src/high.py"], "passed",
+    )
+    first = control.review_result(
+        "high-risk", "independent_reviewer-001", "accept", ["diff inspected"],
+    )
+    assert first["status"] == "review_required"
+    with pytest.raises(GovernanceError):
+        control.authorize_merge("high-risk", "repository-owner", True)
+    final = control.review_result(
+        "high-risk", "evidence_auditor-001", "accept", ["evidence references checked"],
+    )
+    assert final["status"] == "accepted"
+    assert len(final["reviews"]) == 2
+
+
+def test_critical_risk_requires_three_distinct_review_domains():
+    control = MultiAgentGovernance()
+    control.create_task("critical-risk", "Critical change", ["implementation"], risk="critical")
+    task = control.assign_task("critical-risk")
+    control.submit_result(
+        "critical-risk", task["assigned_agent"], "Changed code",
+        ["commit:critical"], ["src/critical.py"], "passed",
+    )
+    with pytest.raises(GovernanceError):
+        control.review_result(
+            "critical-risk", "security_reviewer-001", "accept", ["security only"],
+        )
+    control.review_result(
+        "critical-risk", "independent_reviewer-001", "accept", ["independent diff review"],
+    )
+    control.review_result(
+        "critical-risk", "evidence_auditor-001", "accept", ["provenance review"],
+    )
+    final = control.review_result(
+        "critical-risk", "security_reviewer-001", "accept", ["security review"],
+    )
+    assert final["status"] == "accepted"
+    assert {item["reviewer_role"] for item in final["reviews"]} == {
+        "independent_reviewer", "evidence_auditor", "security_reviewer",
+    }
+
+
+def test_risk_review_cannot_be_reused_by_the_same_reviewer():
+    control = MultiAgentGovernance()
+    control.create_task("duplicate-review", "Review once", ["documentation"], risk="high")
+    task = control.assign_task("duplicate-review")
+    control.submit_result(
+        "duplicate-review", task["assigned_agent"], "Docs", ["commit:docs"],
+        ["docs/guide.md"], "passed",
+    )
+    control.review_result(
+        "duplicate-review", "independent_reviewer-001", "accept", ["first review"],
+    )
+    with pytest.raises(GovernanceError):
+        control.review_result(
+            "duplicate-review", "independent_reviewer-001", "accept", ["duplicate review"],
+        )
+
+
+def test_audit_detects_head_hash_mismatch():
+    control = MultiAgentGovernance()
+    control.create_task("tamper-head", "Audit head", ["documentation"])
+    control._head_hash = "f" * 64
+    assert control.audit()["integrity_valid"] is False
