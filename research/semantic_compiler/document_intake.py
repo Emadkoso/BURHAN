@@ -5,7 +5,7 @@ from .document_audit import audit_document
 
 def audit_text(text, scope):
     """One claim per line. Explicit question mark denotes a query.
-    Only bare, supported, asserted positive age comparisons become premises.
+    Only bare, supported, asserted age comparisons become premises.
     All other lines remain unassigned; no claim of document completeness.
     Caller must supply a single shared age context.
     """
@@ -21,7 +21,7 @@ def audit_text(text, scope):
             roles[n] = "query"
         else:
             c = parse(s)
-            if c is not None and not c.negated and not c.attribution and c.modality == "asserted":
+            if c is not None and not c.attribution and c.modality == "asserted":
                 roles[n] = "premise"
     # Strip question punctuation for parsing without changing source offsets.
     # Audit uses original lines, so evaluate query via a separate normalized copy.
