@@ -107,7 +107,7 @@ class HTTPJSONSourceConnector:
         return parsed, canonical_uri
 
     def fetch(self, url: str) -> EvidenceSourcePayload:
-        parsed, canonical_uri = self._validate_url(url)
+        _, canonical_uri = self._validate_url(url)
         try:
             import httpx
         except ImportError as exc:
