@@ -1,9 +1,9 @@
-"Host-controlled ingestion gateway for byte-backed evidence.
+"""Host-controlled ingestion gateway for byte-backed evidence.
 
 The gateway never downloads URLs, trusts worker-supplied verification flags,
 or accepts signing keys from request data. Hosts provide source-authentication
 and content-extraction callbacks and keep issuer keys outside the repository.
-"
+"""
 from __future__ import annotations
 
 import hashlib
@@ -19,14 +19,14 @@ class EvidenceIngestionError(ValueError):
 
 
 class EvidenceIngestionGateway:
-    "Authenticate a source, extract supplied bytes, attest, and persist evidence.
+    """Authenticate a source, extract supplied bytes, attest, and persist evidence.
 
     source_authenticator is trusted host code. It receives a copied source
     descriptor and must return a mapping with authenticated=True and the
     matching source_id only after checking the source through host policy.
     content_extractor is trusted host code that extracts text from supplied
     bytes; this class does not fetch URLs or parse arbitrary paths.
-    "
+    """
 
     def __init__(
         self,
