@@ -122,6 +122,10 @@ class EvidenceVerificationBridge:
             evidence_report = self._verifier.verify_request(warrant_request)
         except Exception as exc:
             raise EvidenceResolutionError("host evidence verification raised an error") from exc
+        if not evidence_report.valid:
+            reasons.extend(
+                reason for reason in evidence_report.reasons if reason not in reasons
+            )
 
         return EvidenceBridgeReport(
             verified=bool(
