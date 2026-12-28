@@ -78,3 +78,22 @@ python3 -m unittest discover -s burhan_policy_gate/tests -v
 ~~~
 
 The demo uses synthetic local fixtures and no paid model/API calls. Tests use only the standard library.
+
+## Optional KAE/TII cognitive gate
+
+The HTTP server uses the base policy engine by default. The KAE/TII adapter is
+host-wired, not enabled by the default CLI. A host may pass a
+`trusted_binding_resolver` to `create_server`; it must resolve the canonical
+request digest to a host-controlled `TrustedBinding` containing a KAE kernel,
+claim ID and scope. Never derive trusted bindings or authentication flags from
+untrusted request JSON. With a resolver installed, missing, mismatched,
+unverified or conflicting bindings block the decision. KAE support cannot
+override a block from the base engine. TII records the decision; it does not
+independently establish truth. The signed receipt includes the KAE state and
+TII journal when cognitive mode is enabled. The default CLI and demo do not
+claim to exercise this optional mode.
+
+The integration tests in `tests/test_cognitive_engine.py` and
+`tests/test_cognitive_http.py` exercise host-wired mode with synthetic trusted
+fixtures. Production deployment requires a separately reviewed source of trusted
+bindings and evidence; the adapter alone does not provision one.
