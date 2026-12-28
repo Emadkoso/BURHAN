@@ -1,3 +1,8 @@
+## Unreleased — Multi-Agent Governance Kernel
+
+- Add a provider-neutral multi-agent control plane with ten specialized role families, deterministic roster scaling up to 100 agent identities, capability-based task assignment, evidence-bearing result submission, independent review, host-authorized conflict resolution and merge approval, and an in-memory hash-chain audit. Agent identities are not live model workers; external execution, persistent audit, and distributed scheduling remain host responsibilities.
+- Add focused governance tests to the default Agent Brain test target and document the module's explicit trust and execution boundaries.
+
 ## Unreleased — Premium Live Demo UI
 
 - Redesign the Policy Gate landing page with a responsive dark visual system, evidence pipeline, scenario cards, and structured audit display. Preserve existing server-side engines and receipt verification.
