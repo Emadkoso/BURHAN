@@ -41,7 +41,7 @@ with tempfile.TemporaryDirectory() as tmp:
         try:
             gateway.ingest(raw, **dict(kwargs, **overrides))
             failures[name] = False
-        except ValueError:
+        except (ValueError, RuntimeError):
             failures[name] = True
     assert all(failures.values()), failures
     assert store.audit()["integrity_valid"]
