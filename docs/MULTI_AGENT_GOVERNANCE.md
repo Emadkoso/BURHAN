@@ -40,9 +40,12 @@ identities and adds nine further members to each role family.
 3. The assigned agent submits a summary, at least one evidence reference,
    changed paths, and an explicit test status. These references and the test
    status are declarations, not independent verification.
-4. A separate agent with `independent_review` reviews the result. Self-review
-   is rejected. Code-changing results cannot be accepted unless the declared
-   test status is `passed`; the reviewer/host must still verify the test evidence.
+4. Risk determines the required independent review domains: low/medium require
+   an independent reviewer; high requires an independent reviewer plus an
+   evidence/provenance auditor; critical additionally requires a security
+   reviewer. Reviewers must be distinct, and self-review is rejected.
+   Code-changing results cannot be accepted unless the declared test status is
+   `passed`; the reviewer/host must still verify the underlying test evidence.
 5. Overlapping changed paths among active submitted tasks create a conflict.
    A configured host authorization callback must resolve the conflict; no
    majority vote or agent self-approval is used. The non-selected task can be
@@ -111,7 +114,8 @@ governance.record_merge("policy-audit-001", "authenticated-owner", True)
   structured inputs and trust configuration.
 - The audit is an in-memory SHA-256 hash chain. It is not persistent, has no
   independently retained checkpoint, and does not prove the truth of recorded
-  claims. Report it as `in_memory_hash_chain`, not durable UDT verification.
+  claims. Its verifier checks event links and the stored head hash; this still
+  does not protect against a fully compromised host process. Report it as `in_memory_hash_chain`, not durable UDT verification.
 - The initial implementation is synchronous and process-local. The host must
   serialize mutations; the class is not thread-safe. It is not a distributed
   scheduler, transaction coordinator, or exactly-once executor.
@@ -127,7 +131,8 @@ The accompanying tests specify roster scaling, capability routing, evidence
 reference requirements, self-review rejection, failed-test rejection,
 host-controlled merge approval, fail-closed test-status gating, defensive state
 views, changed-path conflict detection, host conflict resolution and requeue,
-and hash-chain consistency.
+and hash-chain consistency including head-hash mismatch detection. Risk-tiered
+review requirements are exercised for high- and critical-risk changes.
 
 A passing unit test establishes only the behavior exercised by that test.
 Live model-worker orchestration, distributed concurrency, persistent audit
