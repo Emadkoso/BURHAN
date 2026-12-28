@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Test cognitive conflict receipts and rejection of client-supplied trusted bindings over HTTP.
+
 - Document optional cognitive gate activation and host trust boundaries.
 
 - Add experimental host-bound KAE/TII decision gate adapter and HTTP integration tests; require authenticated claim support without overriding base policy blocks. Keep the adapter opt-in pending validation.

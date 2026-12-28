@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.request import Request, urlopen
 
 from test_policy_gate import sample_request, ISSUER, KEY, RECEIPT_SECRET
-from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel
+from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel, Polarity
 from burhan_warrant.evidence_attestation import HMACEvidenceRegistryVerifier
 from policy_gate.cognitive_engine import TrustedBinding, request_digest
 from policy_gate.engine import RefundPolicyEngine
@@ -77,6 +77,38 @@ class CognitiveHTTPTests(unittest.TestCase):
         self.assertEqual(result["decision"], "BLOCK")
         self.assertEqual(result["kae_state"], "UNKNOWN")
 
+
+
+    def test_conflicting_evidence_is_blocked_and_recorded(self):
+        kernel = KnowledgeAccountabilityKernel()
+        kernel.add_evidence("support", "claim", "source-a", source_authenticated=True,
+                            content_verified=True, scope=["scope"])
+        kernel.add_evidence("refute", "claim", "source-b", polarity=Polarity.REFUTE,
+                            source_authenticated=True, content_verified=True, scope=["scope"])
+        kernel.add_justification("js", "claim", evidence_ids=["support"],
+                                 rule_id="rs", scope=["scope"])
+        kernel.add_justification("jr", "claim", evidence_ids=["refute"],
+                                 polarity=Polarity.REFUTE, rule_id="rr", scope=["scope"])
+        self.bindings[self.digest] = TrustedBinding(self.digest, kernel, "claim", ("scope",))
+        result = self.post()
+        self.assertEqual(result["decision"], "BLOCK")
+        self.assertEqual(result["kae_state"], "CONFLICT")
+        self.assertIn("KAE_CONFLICT", result["reason_codes"])
+        with urlopen(self.url + "/receipt/" + result["receipt_id"], timeout=5) as response:
+            saved = json.load(response)
+        self.assertTrue(saved["integrity_valid"])
+        self.assertEqual(saved["kae_state"], "CONFLICT")
+        self.assertEqual(saved["tii_journal"], result["tii_journal"])
+        self.assertEqual(saved["request_hash"], self.digest)
+
+    def test_client_cannot_supply_trusted_binding(self):
+        self.request["trusted_binding"] = {
+            "claim_id": "claim", "source_authenticated": True,
+            "content_verified": True, "kae_state": "SUPPORTED",
+        }
+        result = self.post()
+        self.assertEqual(result["decision"], "BLOCK")
+        self.assertEqual(result["kae_state"], "UNKNOWN")
 
 if __name__ == "__main__":
     unittest.main()
