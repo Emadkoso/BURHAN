@@ -64,15 +64,17 @@ class MultiAgentGovernance:
             raise GovernanceError("max_agents must be an integer")
         if agent_count < 1 or max_agents < 1 or agent_count > max_agents or max_agents > 100:
             raise GovernanceError("agent_count must be 1..max_agents and max_agents cannot exceed 100")
-        if isinstance(max_active_tasks_per_agent, bool) or max_active_tasks_per_agent < 1:
+        if (isinstance(max_active_tasks_per_agent, bool)
+                or not isinstance(max_active_tasks_per_agent, int)
+                or max_active_tasks_per_agent < 1):
             raise GovernanceError("max_active_tasks_per_agent must be a positive integer")
 
         self.max_agents = max_agents
         self.max_active_tasks_per_agent = max_active_tasks_per_agent
         self._host_authorizer = host_authorizer
-        self.agents: Dict[str, Dict[str, Any]] = {}
-        self.tasks: Dict[str, Dict[str, Any]] = {}
-        self.conflicts: List[Dict[str, str]] = []
+        self._agents: Dict[str, Dict[str, Any]] = {}
+        self._tasks: Dict[str, Dict[str, Any]] = {}
+        self._conflicts: List[Dict[str, str]] = []
         self._events: List[Dict[str, Any]] = []
         self._head_hash = "0" * 64
 
@@ -80,7 +82,7 @@ class MultiAgentGovernance:
             role = ROLE_CATALOG[index % len(ROLE_CATALOG)]
             sequence = 1 + index // len(ROLE_CATALOG)
             agent_id = "%s-%03d" % (role.key, sequence)
-            self.agents[agent_id] = {
+            self._agents[agent_id] = {
                 "agent_id": agent_id,
                 "role": role.key,
                 "title": role.title,
@@ -136,15 +138,15 @@ class MultiAgentGovernance:
     ) -> Dict[str, Any]:
         if not isinstance(task_id, str) or not task_id.strip():
             raise GovernanceError("task_id is required")
-        if task_id in self.tasks:
+        if task_id in self._tasks:
             raise GovernanceError("task_id already exists")
         if not isinstance(title, str) or not title.strip():
             raise GovernanceError("title is required")
         if risk not in ("low", "medium", "high", "critical"):
             raise GovernanceError("risk must be low, medium, high, or critical")
-        capabilities = sorted(set(required_capabilities or ()))
-        if not capabilities or any(not isinstance(item, str) or not item for item in capabilities):
-            raise GovernanceError("at least one valid required capability is required")
+        capabilities = self._normalize_strings(
+            required_capabilities, "required_capabilities", required=True
+        )
         self.tasks[task_id] = {
             "task_id": task_id,
             "title": title,
@@ -200,12 +202,8 @@ class MultiAgentGovernance:
             raise GovernanceError("only the assigned agent may submit a result")
         if not isinstance(summary, str) or not summary.strip():
             raise GovernanceError("a non-empty result summary is required")
-        refs = sorted(set(evidence_refs or ()))
-        if not refs or any(not isinstance(ref, str) or not ref.strip() for ref in refs):
-            raise GovernanceError("at least one evidence reference is required")
-        paths = sorted(set(changed_paths or ()))
-        if any(not isinstance(path, str) or not path.strip() for path in paths):
-            raise GovernanceError("changed paths must be non-empty strings")
+        refs = self._normalize_strings(evidence_refs, "evidence_refs", required=True)
+        paths = self._normalize_strings(changed_paths, "changed_paths", required=False)
         if test_status not in ("not_run", "passed", "failed", "blocked"):
             raise GovernanceError("invalid test_status")
         task["result"] = {
@@ -225,7 +223,7 @@ class MultiAgentGovernance:
         if overlaps:
             task["status"] = "conflict"
             for overlap in overlaps:
-                self.conflicts.append({
+                self._conflicts.append({
                     "task_a": task_id, "task_b": overlap["task_id"],
                     "paths": ",".join(overlap["paths"]), "status": "unresolved",
                 })
@@ -366,6 +364,35 @@ class MultiAgentGovernance:
             raise GovernanceError("host authorization callback is not configured")
         if self._host_authorizer(host_actor, action) is not True:
             raise GovernanceError("host authorization denied")
+
+    @property
+    def agents(self) -> Dict[str, Dict[str, Any]]:
+        """Return a defensive copy; workers must not mutate the host roster."""
+        return deepcopy(self._agents)
+
+    @property
+    def tasks(self) -> Dict[str, Dict[str, Any]]:
+        """Return a defensive copy of task state."""
+        return deepcopy(self._tasks)
+
+    @property
+    def conflicts(self) -> List[Dict[str, str]]:
+        """Return a defensive copy of conflict state."""
+        return deepcopy(self._conflicts)
+
+    @staticmethod
+    def _normalize_strings(values: Sequence[str], label: str, required: bool) -> List[str]:
+        if values is None or isinstance(values, (str, bytes)):
+            raise GovernanceError("%s must be a sequence of strings" % label)
+        try:
+            items = list(values)
+        except TypeError:
+            raise GovernanceError("%s must be a sequence of strings" % label)
+        if required and not items:
+            raise GovernanceError("%s must not be empty" % label)
+        if any(not isinstance(item, str) or not item.strip() for item in items):
+            raise GovernanceError("%s must contain only non-empty strings" % label)
+        return sorted(set(items))
 
     def _task(self, task_id: str) -> Dict[str, Any]:
         try:
