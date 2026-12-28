@@ -1,0 +1,335 @@
+"""Host-controlled execution runtime for governed BURHAN agent work.
+
+The runtime invokes explicitly injected worker callables. It does not create
+LLM sessions, grant tool permissions, approve reviews, or merge repository code.
+Task state remains in memory; the SQLite journal is a durable append-only audit
+trail and is not a task-state recovery database.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional
+
+from .multi_agent_governance import GovernanceError, MultiAgentGovernance
+
+
+class RuntimeErrorBase(RuntimeError):
+    """Base error raised by the governed runtime."""
+
+
+class RuntimeConfigurationError(RuntimeErrorBase):
+    """Raised for invalid worker or runtime configuration."""
+
+
+class RuntimeJournalError(RuntimeErrorBase):
+    """Raised when the persistent audit journal cannot be verified or written."""
+
+
+class SQLiteAuditJournal:
+    """Append-only, hash-chained SQLite audit journal.
+
+    SQLite transactions serialize concurrent writers. The chain is tamper
+    evident, not tamper proof: a privileged attacker able to rewrite the whole
+    database can recompute it. Deployments should export checkpoints elsewhere.
+    """
+
+    ZERO_HASH = "0" * 64
+
+    def __init__(self, path: str) -> None:
+        if not isinstance(path, str) or not path.strip():
+            raise RuntimeJournalError("journal path must be a non-empty string")
+        self.path = str(Path(path))
+        if self.path != ":memory:":
+            Path(self.path).expanduser().resolve().parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.RLock()
+        try:
+            with self._connect() as db:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS runtime_events ("
+                    "sequence INTEGER PRIMARY KEY, event_type TEXT NOT NULL, "
+                    "payload_json TEXT NOT NULL, previous_hash TEXT NOT NULL, "
+                    "event_hash TEXT NOT NULL UNIQUE)"
+                )
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS runtime_metadata ("
+                    "key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+                )
+                db.execute(
+                    "INSERT OR IGNORE INTO runtime_metadata(key, value) VALUES('head_hash', ?)",
+                    (self.ZERO_HASH,),
+                )
+        except sqlite3.Error as exc:
+            raise RuntimeJournalError("could not initialize SQLite audit journal") from exc
+        self.verify()
+
+    def _connect(self) -> sqlite3.Connection:
+        db = sqlite3.connect(self.path, timeout=30.0)
+        db.row_factory = sqlite3.Row
+        return db
+
+    @staticmethod
+    def _digest(sequence: int, event_type: str, payload_json: str, previous_hash: str) -> str:
+        body = {
+            "sequence": sequence,
+            "event_type": event_type,
+            "payload_json": payload_json,
+            "previous_hash": previous_hash,
+        }
+        encoded = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+    def append(self, event_type: str, payload: Mapping[str, Any]) -> Dict[str, Any]:
+        if not isinstance(event_type, str) or not event_type.strip():
+            raise RuntimeJournalError("event_type is required")
+        try:
+            payload_json = json.dumps(
+                dict(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
+            )
+        except (TypeError, ValueError) as exc:
+            raise RuntimeJournalError("event payload must be JSON serializable") from exc
+        with self._lock:
+            try:
+                with self._connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    row = db.execute(
+                        "SELECT sequence, event_hash FROM runtime_events "
+                        "ORDER BY sequence DESC LIMIT 1"
+                    ).fetchone()
+                    sequence = (int(row["sequence"]) + 1) if row else 1
+                    previous_hash = row["event_hash"] if row else self.ZERO_HASH
+                    digest = self._digest(sequence, event_type, payload_json, previous_hash)
+                    db.execute(
+                        "INSERT INTO runtime_events"
+                        "(sequence, event_type, payload_json, previous_hash, event_hash) "
+                        "VALUES(?, ?, ?, ?, ?)",
+                        (sequence, event_type, payload_json, previous_hash, digest),
+                    )
+                    db.execute(
+                        "UPDATE runtime_metadata SET value=? WHERE key='head_hash'",
+                        (digest,),
+                    )
+                    db.commit()
+            except sqlite3.Error as exc:
+                raise RuntimeJournalError("could not append audit event") from exc
+        return {
+            "sequence": sequence,
+            "event_type": event_type,
+            "payload": json.loads(payload_json),
+            "previous_hash": previous_hash,
+            "event_hash": digest,
+        }
+
+    def verify(self) -> Dict[str, Any]:
+        with self._lock:
+            try:
+                with self._connect() as db:
+                    rows = db.execute(
+                        "SELECT sequence, event_type, payload_json, previous_hash, event_hash "
+                        "FROM runtime_events ORDER BY sequence"
+                    ).fetchall()
+                    head_row = db.execute(
+                        "SELECT value FROM runtime_metadata WHERE key='head_hash'"
+                    ).fetchone()
+            except sqlite3.Error as exc:
+                raise RuntimeJournalError("could not read audit journal") from exc
+        previous = self.ZERO_HASH
+        valid = True
+        for expected, row in enumerate(rows, 1):
+            digest = self._digest(
+                int(row["sequence"]), row["event_type"],
+                row["payload_json"], row["previous_hash"],
+            )
+            if (
+                int(row["sequence"]) != expected
+                or row["previous_hash"] != previous
+                or row["event_hash"] != digest
+            ):
+                valid = False
+                break
+            previous = row["event_hash"]
+        stored_head = head_row["value"] if head_row else None
+        valid = valid and stored_head == previous
+        return {
+            "event_count": len(rows),
+            "integrity_valid": valid,
+            "head_hash": stored_head,
+            "persistent": self.path != ":memory:",
+            "independent_checkpoint": False,
+            "mode": "sqlite_hash_chain",
+        }
+
+    def events(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            with self._connect() as db:
+                rows = db.execute(
+                    "SELECT sequence, event_type, payload_json, previous_hash, event_hash "
+                    "FROM runtime_events ORDER BY sequence"
+                ).fetchall()
+        return [
+            {
+                "sequence": int(row["sequence"]),
+                "event_type": row["event_type"],
+                "payload": json.loads(row["payload_json"]),
+                "previous_hash": row["previous_hash"],
+                "event_hash": row["event_hash"],
+            }
+            for row in rows
+        ]
+
+
+class AgentRuntime:
+    """Execute governed tasks through explicitly registered role workers.
+
+    A worker is a trusted host-injected callable accepting a task dictionary
+    and returning summary/evidence_refs/changed_paths/test_status. Workers do
+    not receive a GitHub client or merge authority through this interface.
+    """
+
+    def __init__(
+        self,
+        workers: Mapping[str, Callable[[Dict[str, Any]], Mapping[str, Any]]],
+        journal_path: str,
+        governance: Optional[MultiAgentGovernance] = None,
+        max_workers: int = 10,
+    ) -> None:
+        if not isinstance(workers, Mapping) or not workers:
+            raise RuntimeConfigurationError("at least one role worker must be registered")
+        if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers < 1:
+            raise RuntimeConfigurationError("max_workers must be a positive integer")
+        normalized: Dict[str, Callable[[Dict[str, Any]], Mapping[str, Any]]] = {}
+        for role, worker in workers.items():
+            if not isinstance(role, str) or not role.strip() or not callable(worker):
+                raise RuntimeConfigurationError("workers must map non-empty role names to callables")
+            normalized[role.strip()] = worker
+        self.governance = governance or MultiAgentGovernance(agent_count=10)
+        self.journal = SQLiteAuditJournal(journal_path)
+        self.max_workers = max_workers
+        self._workers = normalized
+        self._governance_lock = threading.RLock()
+        self.journal.append("runtime_initialized", {
+            "registered_worker_roles": sorted(self._workers),
+            "roster_size": self.governance.roster()["agent_count"],
+            "max_workers": self.max_workers,
+        })
+
+    def create_task(
+        self,
+        task_id: str,
+        title: str,
+        required_capabilities: Iterable[str],
+        risk: str = "medium",
+        description: str = "",
+    ) -> Dict[str, Any]:
+        with self._governance_lock:
+            task = self.governance.create_task(
+                task_id, title, list(required_capabilities), risk=risk, description=description
+            )
+        self.journal.append("task_created", {
+            "task_id": task_id, "risk": risk,
+            "required_capabilities": task["required_capabilities"],
+        })
+        return task
+
+    def run_task(self, task_id: str) -> Dict[str, Any]:
+        """Assign and execute one task; worker failures are journaled and re-raised."""
+        with self._governance_lock:
+            task = self.governance.assign_task(task_id)
+            agent = self.governance.agents[task["assigned_agent"]]
+        role = agent["role"]
+        worker = self._workers.get(role)
+        if worker is None:
+            self.journal.append("worker_unavailable", {
+                "task_id": task_id, "agent_id": agent["agent_id"], "role": role,
+            })
+            raise RuntimeConfigurationError("no worker registered for assigned role: " + role)
+        self.journal.append("worker_started", {
+            "task_id": task_id, "agent_id": agent["agent_id"], "role": role,
+        })
+        try:
+            output = worker(dict(task))
+            if not isinstance(output, Mapping):
+                raise RuntimeConfigurationError("worker output must be a mapping")
+            required = ("summary", "evidence_refs")
+            if any(key not in output for key in required):
+                raise RuntimeConfigurationError("worker output requires summary and evidence_refs")
+            summary = output["summary"]
+            evidence_refs = output["evidence_refs"]
+            changed_paths = output.get("changed_paths", [])
+            test_status = output.get("test_status", "not_run")
+            with self._governance_lock:
+                submitted = self.governance.submit_result(
+                    task_id, agent["agent_id"], summary, evidence_refs,
+                    changed_paths, test_status,
+                )
+            self.journal.append("worker_result_submitted", {
+                "task_id": task_id, "agent_id": agent["agent_id"],
+                "status": submitted["status"],
+                "evidence_refs": submitted["result"]["evidence_refs"],
+                "changed_paths": submitted["result"]["changed_paths"],
+                "test_status": submitted["result"]["test_status"],
+            })
+            return submitted
+        except Exception as exc:
+            self.journal.append("worker_failed", {
+                "task_id": task_id, "agent_id": agent["agent_id"],
+                "error_type": type(exc).__name__,
+                "error": str(exc)[:500],
+            })
+            raise
+
+    def run_many(self, task_ids: Iterable[str]) -> List[Dict[str, Any]]:
+        """Run independent tasks concurrently with a hard host-side worker bound."""
+        ids = list(task_ids)
+        if len(ids) != len(set(ids)):
+            raise RuntimeConfigurationError("task_ids must be unique")
+        if not ids:
+            return []
+        results: Dict[str, Dict[str, Any]] = {}
+        failures: Dict[str, str] = {}
+        with ThreadPoolExecutor(max_workers=min(self.max_workers, len(ids))) as pool:
+            futures = {pool.submit(self.run_task, task_id): task_id for task_id in ids}
+            for future in as_completed(futures):
+                task_id = futures[future]
+                try:
+                    results[task_id] = future.result()
+                except Exception as exc:
+                    failures[task_id] = "%s: %s" % (type(exc).__name__, str(exc))
+        ordered = [{"task_id": task_id, "result": results[task_id]} for task_id in ids if task_id in results]
+        if failures:
+            self.journal.append("batch_completed_with_failures", {
+                "failed_task_ids": sorted(failures),
+                "failure_types": {key: value.split(":", 1)[0] for key, value in failures.items()},
+            })
+            raise BatchExecutionError(ordered, failures)
+        self.journal.append("batch_completed", {"task_ids": ids, "completed": len(ordered)})
+        return ordered
+
+    def review_task(
+        self, task_id: str, reviewer_id: str, verdict: str, reasons: Iterable[str]
+    ) -> Dict[str, Any]:
+        with self._governance_lock:
+            reviewed = self.governance.review_result(task_id, reviewer_id, verdict, list(reasons))
+        self.journal.append("review_recorded", {
+            "task_id": task_id, "reviewer_id": reviewer_id,
+            "verdict": verdict, "status": reviewed["status"],
+        })
+        return reviewed
+
+    def audit(self) -> Dict[str, Any]:
+        return self.journal.verify()
+
+
+class BatchExecutionError(RuntimeErrorBase):
+    """Batch failure carrying successful results and per-task failure summaries."""
+
+    def __init__(self, completed: List[Dict[str, Any]], failures: Dict[str, str]) -> None:
+        self.completed = completed
+        self.failures = dict(failures)
+        super().__init__(
+            "one or more governed tasks failed: " + ", ".join(sorted(failures))
+        )
