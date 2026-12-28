@@ -146,7 +146,8 @@ class RefundPolicyEngine:
         warrant_verdict = None
         ebi_epistemic = None
         ebi_decision = None
-        gate_outcome = "BLOCK"
+        gate_outcome = None
+        gate_invoked = False
         allowed = False
         attestation_valid = None
 
@@ -179,6 +180,7 @@ class RefundPolicyEngine:
                 GatePolicy(mode="enforce", block_on_undetermined=self.block_on_undetermined),
                 evidence_verifier=self.evidence_verifier,
             )
+            gate_invoked = True
             gate_decision = gate.evaluate(
                 log, decision_id=request_id,
                 warrant_request=warrant_request, ebi_transition=transition,
@@ -195,12 +197,14 @@ class RefundPolicyEngine:
 
         replay = _replay(log)
         if replay.overall_status != "VERIFIED":
+            # Preserve the native GATE outcome; the product-level decision is
+            # blocked independently when replay cannot be verified.
             allowed = False
-            gate_outcome = "BLOCK"
             reasons.append("UDT_REPLAY_" + replay.overall_status)
         return {
             "decision": "ALLOW" if allowed else "BLOCK",
             "gate_outcome": gate_outcome,
+            "gate_invoked": gate_invoked,
             "reason_codes": list(dict.fromkeys(reasons)),
             "policy_version": policy_version,
             "request_hash": request_hash,
