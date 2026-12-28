@@ -139,3 +139,20 @@ def test_conflict_requires_host_authorized_resolution_not_agent_vote():
     requeued = control.requeue_task("right", "repository-owner")
     assert requeued["status"] == "queued"
     assert requeued["assigned_agent"] is None
+
+
+def test_public_roster_and_task_views_are_defensive_copies():
+    control = MultiAgentGovernance()
+    roster = control.agents
+    roster["core_engineer-001"]["capabilities"].append("merge_anything")
+    assert "merge_anything" not in control.agents["core_engineer-001"]["capabilities"]
+    control.create_task("immutable-view", "Read-only view", ["documentation"])
+    view = control.tasks
+    view["immutable-view"]["status"] = "merged"
+    assert control.tasks["immutable-view"]["status"] == "queued"
+
+
+def test_string_instead_of_sequence_is_rejected_for_capabilities():
+    control = MultiAgentGovernance()
+    with pytest.raises(GovernanceError):
+        control.create_task("bad-input", "Bad input", "implementation")
