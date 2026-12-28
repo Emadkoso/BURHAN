@@ -1,0 +1,17 @@
+name: Document evidence regression
+on:
+  pull_request:
+    paths:
+      - 'burhan_policy_gate/**'
+      - '.github/workflows/document-evidence-regression.yml'
+  workflow_dispatch:
+jobs:
+  document-evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run document-derived evidence tests
+        run: python -m unittest discover -s burhan_policy_gate/tests -p test_document_evidence.py -v
