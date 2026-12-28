@@ -55,11 +55,17 @@ from burhan.truth.verifier import TruthVerifier
 from burhan.unified_kernel import UnifiedCognitiveKernel, UnifiedCycleResult
 from burhan.multi_agent_governance import AgentRole, GovernanceError, MultiAgentGovernance, ROLE_CATALOG
 from burhan.evidence_ingestion import EvidenceIngestionError, EvidenceIngestionGateway
+from burhan.evidence_store import EvidenceStoreError, SQLiteEvidenceStore
+from burhan.evidence_extractors import EvidenceExtractionError, extract_text
+from burhan.evidence_sources import EvidenceSourceError, EvidenceSourcePayload, HTTPJSONSourceConnector
 
 __all__ = [
     "UnifiedCognitiveKernel", "UnifiedCycleResult",
     "AgentRole", "GovernanceError", "MultiAgentGovernance", "ROLE_CATALOG",
     "EvidenceIngestionError", "EvidenceIngestionGateway",
+    "EvidenceStoreError", "SQLiteEvidenceStore",
+    "EvidenceExtractionError", "extract_text", "EvidenceSourceError",
+    "EvidenceSourcePayload", "HTTPJSONSourceConnector",
     "CognitiveEvidenceKernel", "CognitiveCycleCoordinator", "CognitiveIntegrationSDK", "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",

@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add bounded PDF and DOCX extraction, canonical JSON/text extractors, and an exact-host-allowlisted HTTPS JSON API connector with redirect rejection, response-size limits, secret-safe provenance, and an end-to-end signed evidence ingestion test. Keep all parser/network dependencies optional through the `ingestion` extra.
+
 - Add a host-controlled evidence ingestion gateway that authenticates source identity, extracts supplied bytes through trusted host callbacks, checks cited spans, signs content hashes and provenance, enforces expiry and size limits, and blocks replayed source-event IDs atomically in SQLite.
 
 - Add a durable SQLite evidence registry and host-only resolver for agent evidence references, with immutable signed records, revocation tombstones, expiry enforcement, exact Warrant/EBI reference binding, and runtime rejection/requeue audit coverage.
