@@ -1,3 +1,9 @@
+## 2026-12-28 — BURHAN Policy Gate landing page and quickstart
+
+- Rewrite the root README as a complete first-visit guide covering the evidence and decision boundary, four Policy Packs, local Python and Docker quickstarts, HTTP API, architecture, repository map, and explicit security and assurance limits.
+- Expand the Policy Gate Web Demo with implementation-aligned usage guidance, pack descriptions, API examples, and visible safety boundaries; retain the dependency-free HTML, CSS, and vanilla JavaScript implementation.
+- Add HTTP regression assertions for the complete landing page and checks that receipt-signing and evidence-issuer secrets are not exposed in the served HTML.
+
 - Add versioned refunds, legal-compliance, medical-research, and custom Policy Packs to BURHAN Policy Gate; expose `/domains`, domain-aware demo scenarios, signed receipt domain/version metadata, and a live domain switcher. Preserve native Warrant/EBI/GATE enums and server-side evidence signing; add E2E coverage for all demo scenarios and explicit legal/medical disclaimers.
 
 - Add the executive Policy Gate demo UI with server-side evidence signing, allow/conflict/unknown/tampered scenarios, live receipt verification, and HTTP coverage. The demo uses the existing policy engine and receipt store; it does not execute refunds or payments.
@@ -398,7 +404,6 @@
 - Update Python examples, Truth Verifier regression imports, build scripts, and CI paths to use the renamed package.
 - Preserve domain component names and native ABI identifiers where compatibility requires them, including NPCBrain, AgentBrain, and Covenant ABI.
 - The GitHub source release is published. This does not imply PyPI publication, production certification, or completion of the separately tracked integration and rights-qualification gates.
-
 ## Unreleased — Agent Brain provider response normalization
 
 - Normalize OpenAI-compatible native `tool_calls` and legacy `function_call` response envelopes when message text content is absent.
