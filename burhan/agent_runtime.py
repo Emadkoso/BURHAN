@@ -2,8 +2,8 @@
 
 The runtime invokes explicitly injected worker callables. It does not create
 LLM sessions, grant tool permissions, approve reviews, or merge repository code.
-Task state remains in memory; the SQLite journal is a durable append-only audit
-trail and is not a task-state recovery database.
+Governance roster and task state are atomically snapshotted to SQLite alongside
+the durable append-only audit journal.
 """
 from __future__ import annotations
 
@@ -28,6 +28,76 @@ class RuntimeConfigurationError(RuntimeErrorBase):
 
 class RuntimeJournalError(RuntimeErrorBase):
     """Raised when the persistent audit journal cannot be verified or written."""
+
+
+
+class RuntimeGovernanceStoreError(RuntimeErrorBase):
+    """Raised when persistent governance state is corrupt or cannot be committed."""
+
+
+class SQLiteGovernanceStore:
+    """Atomic SQLite snapshots for the governance roster, tasks and event chain."""
+
+    def __init__(self, path: str) -> None:
+        self.path = str(Path(path).expanduser().resolve())
+        self._lock = threading.RLock()
+        try:
+            with sqlite3.connect(self.path, timeout=30.0) as db:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS governance_state ("
+                    "singleton INTEGER PRIMARY KEY CHECK(singleton = 1), "
+                    "snapshot_json TEXT NOT NULL, snapshot_hash TEXT NOT NULL)"
+                )
+        except sqlite3.Error as exc:
+            raise RuntimeGovernanceStoreError("could not initialize governance state store") from exc
+
+    @staticmethod
+    def _encode(state: Mapping[str, Any]) -> str:
+        try:
+            return json.dumps(dict(state), sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeGovernanceStoreError("governance state must be JSON serializable") from exc
+
+    def load(self) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            try:
+                with sqlite3.connect(self.path, timeout=30.0) as db:
+                    row = db.execute(
+                        "SELECT snapshot_json, snapshot_hash FROM governance_state WHERE singleton=1"
+                    ).fetchone()
+            except sqlite3.Error as exc:
+                raise RuntimeGovernanceStoreError("could not read governance state") from exc
+        if row is None:
+            return None
+        encoded, stored_hash = row
+        actual_hash = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+        if actual_hash != stored_hash:
+            raise RuntimeGovernanceStoreError("governance state snapshot hash mismatch")
+        try:
+            state = json.loads(encoded)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeGovernanceStoreError("governance state snapshot is invalid JSON") from exc
+        if not isinstance(state, dict):
+            raise RuntimeGovernanceStoreError("governance state snapshot must be an object")
+        return state
+
+    def save(self, state: Mapping[str, Any]) -> str:
+        encoded = self._encode(state)
+        digest = hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+        with self._lock:
+            try:
+                with sqlite3.connect(self.path, timeout=30.0) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    db.execute(
+                        "INSERT INTO governance_state(singleton, snapshot_json, snapshot_hash) "
+                        "VALUES(1, ?, ?) ON CONFLICT(singleton) DO UPDATE SET "
+                        "snapshot_json=excluded.snapshot_json, snapshot_hash=excluded.snapshot_hash",
+                        (encoded, digest),
+                    )
+                    db.commit()
+            except sqlite3.Error as exc:
+                raise RuntimeGovernanceStoreError("could not commit governance state") from exc
+        return digest
 
 
 class SQLiteAuditJournal:
@@ -207,8 +277,17 @@ class AgentRuntime:
             if not isinstance(role, str) or not role.strip() or not callable(worker):
                 raise RuntimeConfigurationError("workers must map non-empty role names to callables")
             normalized[role.strip()] = worker
-        self.governance = governance or MultiAgentGovernance(agent_count=10)
         self.journal = SQLiteAuditJournal(journal_path)
+        self.governance_store = SQLiteGovernanceStore(self.journal.path)
+        seed_governance = governance or MultiAgentGovernance(agent_count=10)
+        persisted_state = self.governance_store.load()
+        if persisted_state is None:
+            self.governance = seed_governance
+            self.governance_store.save(self.governance.export_state())
+        else:
+            self.governance = MultiAgentGovernance.from_state(
+                persisted_state, host_authorizer=getattr(seed_governance, "_host_authorizer", None)
+            )
         self.max_workers = max_workers
         self._workers = normalized
         self._governance_lock = threading.RLock()
@@ -217,6 +296,28 @@ class AgentRuntime:
             "roster_size": self.governance.roster()["agent_count"],
             "max_workers": self.max_workers,
         })
+
+
+    def _persist_governance(self) -> None:
+        """Commit a snapshot or roll memory back to the last durable state."""
+        try:
+            self.governance_store.save(self.governance.export_state())
+        except Exception:
+            previous = self.governance_store.load()
+            if previous is not None:
+                self.governance = MultiAgentGovernance.from_state(
+                    previous, host_authorizer=getattr(self.governance, "_host_authorizer", None)
+                )
+            raise
+
+
+    def scale_roster(self, target_count: int) -> Dict[str, Any]:
+        """Scale agent identities through the durable host-controlled runtime facade."""
+        with self._governance_lock:
+            roster = self.governance.scale_roster(target_count)
+            self._persist_governance()
+        self.journal.append("roster_scaled", {"agent_count": roster["agent_count"]})
+        return roster
 
     def create_task(
         self,
@@ -230,6 +331,7 @@ class AgentRuntime:
             task = self.governance.create_task(
                 task_id, title, list(required_capabilities), risk=risk, description=description
             )
+            self._persist_governance()
         self.journal.append("task_created", {
             "task_id": task_id, "risk": risk,
             "required_capabilities": task["required_capabilities"],
@@ -241,6 +343,7 @@ class AgentRuntime:
         with self._governance_lock:
             task = self.governance.assign_task(task_id)
             agent = self.governance.agents[task["assigned_agent"]]
+            self._persist_governance()
         role = agent["role"]
         worker = self._workers.get(role)
         if worker is None:
@@ -251,6 +354,7 @@ class AgentRuntime:
                 self.governance.release_failed_assignment(
                     task_id, agent["agent_id"], "no worker registered for role " + role
                 )
+                self._persist_governance()
             raise RuntimeConfigurationError("no worker registered for assigned role: " + role)
         self.journal.append("worker_started", {
             "task_id": task_id, "agent_id": agent["agent_id"], "role": role,
@@ -271,6 +375,7 @@ class AgentRuntime:
                     task_id, agent["agent_id"], summary, evidence_refs,
                     changed_paths, test_status,
                 )
+                self._persist_governance()
             self.journal.append("worker_result_submitted", {
                 "task_id": task_id, "agent_id": agent["agent_id"],
                 "status": submitted["status"],
@@ -287,6 +392,7 @@ class AgentRuntime:
                         task_id, agent["agent_id"],
                         "%s: %s" % (type(exc).__name__, str(exc)),
                     )
+                    self._persist_governance()
             self.journal.append("worker_failed", {
                 "task_id": task_id, "agent_id": agent["agent_id"],
                 "error_type": type(exc).__name__,
@@ -327,6 +433,7 @@ class AgentRuntime:
     ) -> Dict[str, Any]:
         with self._governance_lock:
             reviewed = self.governance.review_result(task_id, reviewer_id, verdict, list(reasons))
+            self._persist_governance()
         self.journal.append("review_recorded", {
             "task_id": task_id, "reviewer_id": reviewer_id,
             "verdict": verdict, "status": reviewed["status"],
@@ -334,7 +441,12 @@ class AgentRuntime:
         return reviewed
 
     def audit(self) -> Dict[str, Any]:
-        return self.journal.verify()
+        result = self.journal.verify()
+        result["governance_state_persistent"] = True
+        result["governance_state_hash"] = hashlib.sha256(
+            self.governance_store._encode(self.governance.export_state()).encode("utf-8")
+        ).hexdigest()
+        return result
 
 
 class BatchExecutionError(RuntimeErrorBase):
