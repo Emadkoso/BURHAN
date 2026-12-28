@@ -9,7 +9,7 @@ import hashlib
 import json
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 
 @dataclass(frozen=True)
@@ -56,6 +56,7 @@ class MultiAgentGovernance:
         agent_count: int = 10,
         max_agents: int = 100,
         max_active_tasks_per_agent: int = 2,
+        host_authorizer: Optional[Callable[[str, str], bool]] = None,
     ) -> None:
         if isinstance(agent_count, bool) or not isinstance(agent_count, int):
             raise GovernanceError("agent_count must be an integer")
@@ -68,6 +69,7 @@ class MultiAgentGovernance:
 
         self.max_agents = max_agents
         self.max_active_tasks_per_agent = max_active_tasks_per_agent
+        self._host_authorizer = host_authorizer
         self.agents: Dict[str, Dict[str, Any]] = {}
         self.tasks: Dict[str, Dict[str, Any]] = {}
         self.conflicts: List[Dict[str, str]] = []
@@ -284,8 +286,7 @@ class MultiAgentGovernance:
         """Resolve an explicit path collision using a host decision, never a vote."""
         first = self._task(task_a)
         second = self._task(task_b)
-        if not isinstance(host_actor, str) or not host_actor.strip():
-            raise GovernanceError("a host actor identity is required")
+        self._require_host_authority(host_actor, "resolve_conflict")
         if keep_task_id not in (task_a, task_b):
             raise GovernanceError("keep_task_id must identify one side of the conflict")
         pair = None
@@ -319,8 +320,7 @@ class MultiAgentGovernance:
         task = self._task(task_id)
         if task["status"] != "accepted":
             raise GovernanceError("only independently accepted tasks can request merge authorization")
-        if not isinstance(host_actor, str) or not host_actor.strip():
-            raise GovernanceError("a host actor identity is required")
+        self._require_host_authority(host_actor, "authorize_merge")
         if approved is not True:
             raise GovernanceError("host approval is required; agents cannot authorize merges")
         task["status"] = "merge_authorized"
@@ -332,8 +332,7 @@ class MultiAgentGovernance:
         task = self._task(task_id)
         if task["status"] != "merge_authorized":
             raise GovernanceError("merge must be host-authorized before its outcome is recorded")
-        if not isinstance(host_actor, str) or not host_actor.strip():
-            raise GovernanceError("a host actor identity is required")
+        self._require_host_authority(host_actor, "record_merge")
         if merged is not True and merged is not False:
             raise GovernanceError("merged must be a boolean")
         task["status"] = "merged" if merged else "merge_failed"
@@ -343,6 +342,14 @@ class MultiAgentGovernance:
             "outcome": task["status"],
         })
         return deepcopy(task)
+
+    def _require_host_authority(self, host_actor: str, action: str) -> None:
+        if not isinstance(host_actor, str) or not host_actor.strip():
+            raise GovernanceError("a host actor identity is required")
+        if self._host_authorizer is None:
+            raise GovernanceError("host authorization callback is not configured")
+        if self._host_authorizer(host_actor, action) is not True:
+            raise GovernanceError("host authorization denied")
 
     def _task(self, task_id: str) -> Dict[str, Any]:
         try:
