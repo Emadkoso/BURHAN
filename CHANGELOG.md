@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add bounded, host-allowlisted HTTPS PDF/DOCX source retrieval with redirect rejection, format signature checks and content-bound event IDs. DNS pinning and persistent version history remain out of scope; hosts must enforce network egress policy.
+
 ## Unreleased — Evidence source-to-registry pipeline v1
 - Add a host-orchestrated pipeline that connects configured source connectors to the existing Evidence Ingestion Gateway without bypassing source authentication, extraction, exact-span checks, signing, expiry, replay protection, or persistence.
 - Return signed-record metadata and digests without exposing fetched raw bytes; propagate fetch and admission failures without registry writes.
