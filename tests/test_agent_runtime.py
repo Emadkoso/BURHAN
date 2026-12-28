@@ -203,7 +203,7 @@ def test_runtime_requires_callable_workers(tmp_path):
 def test_governance_tasks_and_roster_survive_runtime_restart(tmp_path):
     workers = {"documentarian": docs_worker}
     first = make_runtime(tmp_path, workers=workers)
-    first.governance.scale_roster(20)
+    first.scale_roster(20)
     first.create_task("restart-task", "Survive restart", ["documentation"])
     completed = first.run_task("restart-task")
     assert completed["status"] == "review_required"
