@@ -156,3 +156,19 @@ def test_string_instead_of_sequence_is_rejected_for_capabilities():
     control = MultiAgentGovernance()
     with pytest.raises(GovernanceError):
         control.create_task("bad-input", "Bad input", "implementation")
+
+
+@pytest.mark.parametrize("test_status", ["not_run", "blocked"])
+def test_code_changes_with_unverified_test_status_cannot_be_accepted(test_status):
+    control = MultiAgentGovernance()
+    task_id = "code-" + test_status
+    control.create_task(task_id, "Code change", ["implementation"])
+    task = control.assign_task(task_id)
+    control.submit_result(
+        task_id, task["assigned_agent"], "Changed code",
+        ["commit:" + test_status], ["src/change.py"], test_status,
+    )
+    with pytest.raises(GovernanceError):
+        control.review_result(
+            task_id, "independent_reviewer-001", "accept", ["approve"],
+        )
