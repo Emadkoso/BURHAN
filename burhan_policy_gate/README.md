@@ -32,6 +32,21 @@ The API listens on `127.0.0.1:8080` by default. Configure `BURHAN_POLICY_GATE_HO
 - `POST /decide`: JSON object with `request_id`, optional `policy_version`, a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using the field names in `ebi_v01/spec.py`.
 - `GET /receipt/{receipt_id}`: stored receipt plus `integrity_valid`; unknown IDs return 404.
 
+### curl examples
+
+~~~sh
+curl -i http://127.0.0.1:8080/health
+
+curl -s -X POST http://127.0.0.1:8080/decide \
+  -H 'Content-Type: application/json' \
+  --data-binary @request.json | tee response.json
+
+RECEIPT_ID=$(python3 -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
+curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
+~~~
+
+The request file must contain the complete Warrant and EBI structures described below; empty placeholder objects are rejected with HTTP 400.
+
 The Warrant request must use `schema_version: "warrant.v1"`, non-empty premises, and the actual Warrant ABI fields. The EBI transition must provide `transition_id`, `boundary_level`, `input_claims`, and `output_claim`. EBI claim enum values are validated by the real EBI engine, not by a parallel product enum.
 
 The response distinguishes:
