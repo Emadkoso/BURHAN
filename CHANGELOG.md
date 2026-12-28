@@ -1,3 +1,5 @@
+- Add the stdlib-only BURHAN Policy Gate v0.1.0 refund/return/dispute adapter with Warrant and EBI decision boundaries, HMAC-authenticated SQLite WAL receipts, replay verification, HTTP endpoints, offline demo, tests, Docker packaging, and deployment/security limitations. The adapter records decisions only; it does not execute refunds or payments. Frozen Warrant and EBI engines remain unchanged.
+
 - Add a dedicated `inventory_ops` scope family with a generic `inventory_location` scope; bind the clean-control fixture consistently across its signed evidence, request, and EBI claims while retaining the concrete room in context binding. Extend scope-algebra invariants and run them in CI.
 
 - Add six adversarial Evidence-to-Decision v2 scenarios covering signed-but-wrong-scope evidence, majority-vote conflict preservation, expired attestations, Gemini-proposed cross-language conflict extraction, transaction-context replay binding, and a same-scope clean control. Extend HMAC payload binding to optional operation context and expiry metadata; add deterministic regression tests. All actions in the harness are simulated and no live provider call is made in CI.

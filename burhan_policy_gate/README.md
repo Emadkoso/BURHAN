@@ -1,0 +1,76 @@
+# BURHAN Policy Gate v0.1.0
+
+A stdlib-only HTTP adapter for deterministic refund, return, and dispute policy checks. It wraps the repository's Warrant, EBI, GATE, and UDT interfaces; it does not replace their engines.
+
+## Runtime
+
+Python 3.9+; no third-party Python dependencies.
+
+Set two distinct trust configurations:
+
+- `BURHAN_EVIDENCE_ISSUER_KEYS_JSON`: JSON object mapping trusted evidence issuer IDs to shared HMAC keys. This is passed to the existing `HMACEvidenceRegistryVerifier`; keys must be provisioned out of band and never supplied in request JSON.
+- `BURHAN_ATTESTATION_SECRET`: separate secret for signing stored decision receipts. At least 32 UTF-8 bytes. It is not an evidence-issuer key.
+
+The receipt key can be generated ephemerally only when both `BURHAN_ENV=local` (or `test`/`demo`) and `BURHAN_ALLOW_EPHEMERAL_SECRET=1` are explicitly set. This is suitable only for local demos/tests; receipts signed with a random key cannot be verified after process restart. Normal mode fails closed if the receipt secret is missing or too short.
+
+## Run locally
+
+From the repository root:
+
+~~~sh
+export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
+export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
+export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"merchant-policy":"replace-with-out-of-band-issuer-secret"}'
+python -m policy_gate.server
+~~~
+
+The API listens on `127.0.0.1:8080` by default. Configure `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB` to change the bind address, port, and SQLite file.
+
+## API
+
+- `GET /health`: service version, policy version, and SQLite WAL health.
+- `POST /decide`: JSON object with `request_id`, optional `policy_version`, a structured `case` (`request_type`: refund/return/dispute, `transaction_id`, `policy_id`, and optional amount/currency), a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using the field names in `ebi_v01/spec.py`.
+- `GET /receipt/{receipt_id}`: stored receipt plus `integrity_valid`; unknown IDs return 404.
+
+### curl examples
+
+~~~sh
+curl -i http://127.0.0.1:8080/health
+
+curl -s -X POST http://127.0.0.1:8080/decide \
+  -H 'Content-Type: application/json' \
+  --data-binary @request.json | tee response.json
+
+RECEIPT_ID=$(python3 -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
+curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
+~~~
+
+The request file must contain the complete Warrant and EBI structures described below; empty placeholder objects are rejected with HTTP 400.
+
+The Warrant request must use `schema_version: "warrant.v1"`, non-empty premises, and the actual Warrant ABI fields. Each signed evidence record must include a `context_binding` matching the case request type, transaction ID, and policy ID; the adapter injects the same binding into the Warrant decision before the existing verifier runs. The EBI transition must provide `transition_id`, `boundary_level`, `input_claims`, and `output_claim`. EBI claim enum values are validated by the real EBI engine, not by a parallel product enum.
+
+The response distinguishes:
+- HTTP/product `decision`: `ALLOW` or `BLOCK`;
+- `gate_outcome`: one of the native GATE outcomes `ALLOW`, `REQUIRE_DISCLOSURE`, `ESCALATE_REVIEW`, `BLOCK`;
+- Warrant upstream truth: `OK`, `UNKNOWN`, `CONTESTED`;
+- EBI epistemic state and conflict state: `unknown` and `contested` remain separate;
+- EBI decision verdict: `PERMITTED`, `RESTRICTED`, `PROHIBITED`, or `UNDETERMINED`.
+
+A Warrant upstream UNKNOWN/CONTESTED or an EBI unknown/contested claim is logged and short-circuited before GATE. Otherwise GATE receives the original Warrant request and EBI transition, plus the host-configured evidence verifier. Invalid or missing evidence signatures are hard-blocked by GATE.
+
+## Attestation and replay boundaries
+
+The evidence registry HMAC is verified by `burhan_warrant.evidence_attestation.HMACEvidenceRegistryVerifier`. The separate receipt HMAC-SHA256 authenticates the persisted decision receipt for parties sharing the receipt secret. HMAC is not asymmetric third-party PKI and does not provide Ed25519 public verification.
+
+The repository-native `gate_v01.warrant_adapter.evaluate_and_log_warrant` invokes `burhan_warrant.engine.evaluate_warrant`, and `udt_v01.adapters.ebi_adapter.evaluate_and_log_ebi_transition` invokes `ebi_v01.engine.evaluate_transition`; GATE uses these same adapters. UDT replay calls the real `replay_trace` and explicitly registers `gate_v01.warrant_adapter.replay_warrant_event` alongside UDT's built-in EBI replayer. Neither frozen engine nor `udt_v01/replay.py` is modified.
+
+SQLite uses WAL mode and append-only update/delete triggers. UDT's SHA-256 hash chain detects internal tampering and reordering. It cannot reliably detect removal of the final event(s) unless the stored trace is checked against an externally retained trusted UDT `Checkpoint` (head hash and event count, optionally signed). This service does not yet provision or independently retain such external checkpoints; therefore it does not claim tail-truncation protection.
+
+## Local demo and tests
+
+~~~sh
+python examples/refund_policy_demo.py
+python3 -m unittest discover -s burhan_policy_gate/tests -v
+~~~
+
+The demo uses synthetic local fixtures and no paid model/API calls. Tests use only the standard library.
