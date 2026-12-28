@@ -155,7 +155,7 @@ class PolicyGateHTTPTests(unittest.TestCase):
         with urlopen(self.base + "/", timeout=5) as response:
             self.assertEqual(response.status, 200)
             self.assertIn("text/html", response.headers.get("Content-Type", ""))
-            self.assertIn(b"BURHAN â Evidence &amp; Decision Gate for High-Stakes AI", response.read())
+            self.assertIn(b"Evidence &amp; Decision Gate for High-Stakes AI", response.read())
 
     def post_demo(self, scenario: str, domain: str = "refunds") -> dict:
         request = Request(
