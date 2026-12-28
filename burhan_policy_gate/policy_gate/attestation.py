@@ -19,12 +19,15 @@ def canonical_json(value: Mapping[str, Any]) -> bytes:
 
 def load_receipt_secret(*, allow_ephemeral: bool = False) -> tuple[bytes, bool]:
     raw = os.environ.get("BURHAN_ATTESTATION_SECRET")
+    ephemeral_allowed = allow_ephemeral and os.environ.get("BURHAN_ALLOW_EPHEMERAL_SECRET") == "1"
     if raw is None:
-        if allow_ephemeral and os.environ.get("BURHAN_ALLOW_EPHEMERAL_SECRET") == "1":
+        if ephemeral_allowed:
             return secrets.token_bytes(32), True
         raise AttestationConfigurationError("BURHAN_ATTESTATION_SECRET is required")
     key = raw.encode("utf-8")
     if len(key) < 32:
+        if ephemeral_allowed:
+            return secrets.token_bytes(32), True
         raise AttestationConfigurationError("BURHAN_ATTESTATION_SECRET must be at least 32 UTF-8 bytes")
     return key, False
 
