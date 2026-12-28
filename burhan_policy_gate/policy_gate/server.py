@@ -118,6 +118,7 @@ def create_server(
                 "attestation_valid": result["attestation_valid"],
                 "reason_codes": result["reason_codes"],
                 "gate_outcome": result["gate_outcome"],
+                "gate_invoked": result["gate_invoked"],
                 "warrant_upstream_truth_status": result["warrant_upstream_truth_status"],
                 "warrant_verdict": result["warrant_verdict"],
                 "ebi_epistemic_state": result["ebi_epistemic_state"],
