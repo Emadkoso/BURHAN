@@ -35,7 +35,9 @@ class OrderGraph:
         return None
 
     def query(self, text):
-        c = parse(text)
+        return self.query_claim(parse(text))
+
+    def query_claim(self, c):
         if c is None or c.attribution or c.modality != "asserted":
             return {"status": "UNKNOWN"}
         # A cycle anywhere makes the supplied strict-order premises inconsistent.
