@@ -1,3 +1,5 @@
+- Add versioned refunds, legal-compliance, medical-research, and custom Policy Packs to BURHAN Policy Gate; expose `/domains`, domain-aware demo scenarios, signed receipt domain/version metadata, and a live domain switcher. Preserve native Warrant/EBI/GATE enums and server-side evidence signing; add E2E coverage for all demo scenarios and explicit legal/medical disclaimers.
+
 - Add the executive Policy Gate demo UI with server-side evidence signing, allow/conflict/unknown/tampered scenarios, live receipt verification, and HTTP coverage. The demo uses the existing policy engine and receipt store; it does not execute refunds or payments.
 
 - Add the stdlib-only BURHAN Policy Gate v0.1.0 refund/return/dispute adapter with Warrant and EBI decision boundaries, HMAC-authenticated SQLite WAL receipts, replay verification, HTTP endpoints, offline demo, tests, Docker packaging, and deployment/security limitations. The adapter records decisions only; it does not execute refunds or payments. Frozen Warrant and EBI engines remain unchanged.

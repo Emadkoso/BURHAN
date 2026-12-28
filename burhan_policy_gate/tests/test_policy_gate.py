@@ -155,12 +155,12 @@ class PolicyGateHTTPTests(unittest.TestCase):
         with urlopen(self.base + "/", timeout=5) as response:
             self.assertEqual(response.status, 200)
             self.assertIn("text/html", response.headers.get("Content-Type", ""))
-            self.assertIn(b"Stop Unauthorized AI Refunds Before They Happen", response.read())
+            self.assertIn(b"Evidence &amp; Decision Gate for High-Stakes AI", response.read())
 
-    def post_demo(self, scenario: str) -> dict:
+    def post_demo(self, scenario: str, domain: str = "refunds") -> dict:
         request = Request(
             self.base + "/demo/run",
-            data=json.dumps({"scenario": scenario}).encode("utf-8"),
+            data=json.dumps({"domain": domain, "scenario": scenario}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
@@ -301,6 +301,56 @@ class PolicyGateHTTPTests(unittest.TestCase):
     def test_missing_required_fields_returns_400(self) -> None:
         body = self.post_json({"request_id": "missing-fields"}, expected=400)
         self.assertEqual(body["error"], "invalid_request")
+
+
+    def test_domains_lists_all_versioned_packs_and_disclaimers(self) -> None:
+        body = self.get_json("/domains")
+        domains = {item["domain"]: item for item in body["domains"]}
+        self.assertEqual(set(domains), {"refunds", "legal_compliance", "medical_research", "custom"})
+        for item in domains.values():
+            self.assertTrue(item["policy_version"])
+            self.assertTrue(item["description"])
+            self.assertEqual(item["scenario_keys"], ["allow", "conflict", "unknown", "tampered"])
+            self.assertTrue(item["disclaimer"])
+        self.assertIn("NOT legal advice", domains["legal_compliance"]["disclaimer"])
+        self.assertIn("NOT clinical diagnosis or medical advice", domains["medical_research"]["disclaimer"])
+
+    def test_all_demo_scenarios_across_non_refund_packs(self) -> None:
+        for domain in ("refunds", "legal_compliance", "medical_research"):
+            for scenario in ("allow", "conflict", "unknown", "tampered"):
+                with self.subTest(domain=domain, scenario=scenario):
+                    receipt = self.post_demo(scenario, domain)
+                    self.assertEqual(receipt["domain"], domain)
+                    self.assertTrue(receipt["policy_version"])
+                    self.assertTrue(receipt["disclaimer"])
+                    self.assertTrue(receipt["receipt_id"])
+                    self.assertEqual(receipt["replay_status"], "VERIFIED")
+                    self.assertIn(receipt["warrant_upstream_truth_status"], ("OK", "UNKNOWN", "CONTESTED"))
+                    if scenario in ("conflict", "unknown"):
+                        self.assertFalse(receipt["gate_invoked"])
+                        self.assertEqual(receipt["decision"], "BLOCK")
+                    elif scenario == "tampered":
+                        self.assertTrue(receipt["gate_invoked"])
+                        self.assertEqual(receipt["gate_outcome"], "BLOCK")
+                        self.assertFalse(receipt["attestation_valid"])
+                    else:
+                        self.assertTrue(receipt["gate_invoked"])
+                        self.assertEqual(receipt["decision"], "ALLOW")
+                    stored = self.get_json("/receipt/" + receipt["receipt_id"])
+                    self.assertEqual(stored["domain"], domain)
+                    self.assertTrue(stored["integrity_valid"])
+
+
+    def test_custom_demo_uses_generic_structured_pack(self) -> None:
+        receipt = self.post_demo("allow", "custom")
+        self.assertEqual(receipt["domain"], "custom")
+        self.assertEqual(receipt["decision"], "ALLOW")
+        self.assertEqual(receipt["policy_version"], "custom-policy.v1")
+        self.assertTrue(receipt["integrity_valid"] if "integrity_valid" in receipt else receipt["hmac_sig"])
+
+    def test_decide_defaults_to_refunds_domain(self) -> None:
+        body = self.post_json(sample_request("refund-default-domain"))
+        self.assertEqual(body["domain"], "refunds")
 
 
 if __name__ == "__main__":

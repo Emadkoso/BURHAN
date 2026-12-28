@@ -1,6 +1,6 @@
-# BURHAN Policy Gate v0.1.0
+# BURHAN Evidence & Decision Gate — Versioned Policy Packs
 
-A stdlib-only HTTP adapter for deterministic refund, return, and dispute policy checks. It wraps the repository's Warrant, EBI, GATE, and UDT interfaces; it does not replace their engines.
+A stdlib-only HTTP adapter for deterministic evidence and policy checks across refunds, legal-compliance, medical-research, and custom domains. Versioned packs are declarative adapters over the repository's real Warrant, EBI, GATE, and UDT interfaces; they do not replace or merge native engine enums.
 
 ## Runtime
 
@@ -29,7 +29,9 @@ The API listens on `127.0.0.1:8080` by default; open the interactive manager dem
 ## API
 
 - `GET /health`: service version, policy version, and SQLite WAL health.
-- `POST /decide`: JSON object with `request_id`, optional `policy_version`, a structured `case` (`request_type`: refund/return/dispute, `transaction_id`, `policy_id`, and optional amount/currency), a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using the field names in `ebi_v01/spec.py`.
+- `GET /domains`: available policy packs, versions, descriptions, disclaimers, scenario keys, and native ABI value sets.
+- `POST /decide`: JSON object with `request_id`, optional `domain` (defaults to `refunds`), optional `policy_version`, a structured `case`, a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using native field names in `ebi_v01/spec.py`. Refund `request_type` values remain `refund`/`return`/`dispute`; non-refund packs require a non-empty domain-specific request type.
+- `POST /demo/run`: accepts a domain (`refunds`, `legal_compliance`, `medical_research`, or `custom`) and scenario (`allow`, `conflict`, `unknown`, or `tampered`). Evidence is signed server-side; browser code never receives signing secrets.
 - `GET /receipt/{receipt_id}`: stored receipt plus `integrity_valid`; unknown IDs return 404.
 
 ### curl examples
@@ -48,6 +50,8 @@ curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
 The request file must contain the complete Warrant and EBI structures described below; empty placeholder objects are rejected with HTTP 400.
 
 The Warrant request must use `schema_version: "warrant.v1"`, non-empty premises, and the actual Warrant ABI fields. Each signed evidence record must include a `context_binding` matching the case request type, transaction ID, and policy ID; the adapter injects the same binding into the Warrant decision before the existing verifier runs. The EBI transition must provide `transition_id`, `boundary_level`, `input_claims`, and `output_claim`. EBI claim enum values are validated by the real EBI engine, not by a parallel product enum.
+
+The response and signed receipt include `domain` and `policy_version` so the selected pack is part of the audit trail. Legal and medical disclaimers are returned by `/domains` and `/demo/run` and shown in the UI. The legal pack is decision-support / contract policy check only, NOT legal advice. The medical pack is a research evidence consistency check only, NOT clinical diagnosis or medical advice.
 
 The response distinguishes:
 - HTTP/product `decision`: `ALLOW` or `BLOCK`;

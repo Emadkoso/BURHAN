@@ -17,6 +17,7 @@ from gate_v01.warrant_adapter import evaluate_and_log_warrant, replay_warrant_ev
 from udt_v01.adapters.ebi_adapter import evaluate_and_log_ebi_transition
 from udt_v01.hash_chain import TraceLog
 from udt_v01.replay import DEFAULT_ENGINE_REPLAYERS, replay_trace
+from .packs import PACKS
 
 
 def _claim(raw: Mapping[str, Any]) -> EpistemicClaim:
@@ -112,14 +113,19 @@ class RefundPolicyEngine:
         request_id = request.get("request_id")
         if not isinstance(request_id, str) or not request_id.strip():
             raise ValueError("request_id is required")
-        policy_version = request.get("policy_version", "refund-policy.v1")
+        domain = request.get("domain", "refunds")
+        if not isinstance(domain, str) or domain not in PACKS:
+            raise ValueError("domain must be one of: " + ", ".join(PACKS))
+        policy_version = request.get("policy_version", PACKS[domain]["version"])
         if not isinstance(policy_version, str) or not policy_version.strip():
             raise ValueError("policy_version must be a non-empty string")
         case = request.get("case")
         if not isinstance(case, Mapping):
             raise ValueError("case is required and must be an object")
-        if case.get("request_type") not in {"refund", "return", "dispute"}:
-            raise ValueError("case.request_type must be refund, return, or dispute")
+        if domain == "refunds" and case.get("request_type") not in {"refund", "return", "dispute"}:
+            raise ValueError("refunds case.request_type must be refund, return, or dispute")
+        if domain != "refunds" and (not isinstance(case.get("request_type"), str) or not case["request_type"].strip()):
+            raise ValueError("non-refund case.request_type must be a non-empty domain-specific string")
         for field_name in ("transaction_id", "policy_id"):
             value = case.get(field_name)
             if not isinstance(value, str) or not value.strip():
@@ -231,6 +237,7 @@ class RefundPolicyEngine:
             reasons.append("UDT_REPLAY_" + replay.overall_status)
         return {
             "decision": "ALLOW" if allowed else "BLOCK",
+            "domain": domain,
             "gate_outcome": gate_outcome,
             "gate_invoked": gate_invoked,
             "reason_codes": list(dict.fromkeys(reasons)),
