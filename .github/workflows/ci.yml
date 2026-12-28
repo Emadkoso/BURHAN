@@ -113,7 +113,7 @@ jobs:
       - name: Run Agent Brain focused test suite
         run: make test-agent
       - name: Run governed Agent Runtime tests
-        run: python -m pytest -q tests/test_agent_runtime.py tests/test_evidence_bridge.py
+        run: python -m pytest -q tests/test_agent_runtime.py tests/test_evidence_bridge.py tests/test_evidence_store_runtime.py
       - name: Run BURHAN Policy Gate multi-domain E2E tests
         env:
           PYTHONPATH: ${{ github.workspace }}

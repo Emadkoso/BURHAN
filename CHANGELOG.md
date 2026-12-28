@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Add a durable SQLite evidence registry and host-only resolver for agent evidence references, with immutable signed records, revocation tombstones, expiry enforcement, exact Warrant/EBI reference binding, and runtime rejection/requeue audit coverage.
+
 - Add a host-controlled evidence verification bridge for governed agent results, integrating signed registry verification, native Warrant/EBI/GATE evaluation, and UDT engine replay. Preserve host-only trust anchors and independent governance review.
 
 ## Unreleased — Persistent Governed Agent State

@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional
 
+from .evidence_bridge import EvidenceResolutionError
 from .multi_agent_governance import GovernanceError, MultiAgentGovernance
 
 
@@ -376,12 +377,45 @@ class AgentRuntime:
             test_status = output.get("test_status", "not_run")
             evidence_verification = None
             if self.evidence_bridge is not None:
-                evidence_verification = self.evidence_bridge.verify_result(
-                    task=task,
-                    worker_output=dict(output),
-                    decision_id=task_id,
-                )
-                if not isinstance(evidence_verification, Mapping) or evidence_verification.get("verified") is not True:
+                try:
+                    evidence_verification = self.evidence_bridge.verify_result(
+                        task=task,
+                        worker_output=dict(output),
+                        decision_id=task_id,
+                    )
+                except EvidenceResolutionError as exc:
+                    self.journal.append("worker_evidence_resolution_failed", {
+                        "task_id": task_id,
+                        "agent_id": agent["agent_id"],
+                        "evidence_refs": list(evidence_refs) if isinstance(evidence_refs, (list, tuple)) else [],
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:300],
+                    })
+                    raise RuntimeConfigurationError(
+                        "worker evidence could not be resolved from the trusted registry"
+                    ) from exc
+                except Exception as exc:
+                    self.journal.append("worker_evidence_bridge_failed", {
+                        "task_id": task_id,
+                        "agent_id": agent["agent_id"],
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:300],
+                    })
+                    raise RuntimeConfigurationError(
+                        "native evidence verification bridge failed unexpectedly"
+                    ) from exc
+                if not isinstance(evidence_verification, Mapping):
+                    raise RuntimeConfigurationError("evidence bridge returned an invalid report")
+                if evidence_verification.get("verified") is not True:
+                    self.journal.append("worker_evidence_rejected", {
+                        "task_id": task_id,
+                        "agent_id": agent["agent_id"],
+                        "evidence_refs": list(evidence_verification.get("evidence_refs", [])),
+                        "gate_outcome": evidence_verification.get("gate_outcome"),
+                        "replay_status": evidence_verification.get("replay_status"),
+                        "reasons": list(evidence_verification.get("reasons", []))[:30],
+                        "chain_head_hash": evidence_verification.get("chain_head_hash"),
+                    })
                     raise RuntimeConfigurationError(
                         "worker evidence did not pass native BURHAN verification"
                     )
