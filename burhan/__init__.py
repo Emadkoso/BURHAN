@@ -53,9 +53,11 @@ __old_name__ = "sentience"
 AgentBrain = UniversalAgentBrain
 from burhan.truth.verifier import TruthVerifier
 from burhan.unified_kernel import UnifiedCognitiveKernel, UnifiedCycleResult
+from burhan.multi_agent_governance import AgentRole, GovernanceError, MultiAgentGovernance, ROLE_CATALOG
 
 __all__ = [
     "UnifiedCognitiveKernel", "UnifiedCycleResult",
+    "AgentRole", "GovernanceError", "MultiAgentGovernance", "ROLE_CATALOG",
     "CognitiveEvidenceKernel", "CognitiveCycleCoordinator", "CognitiveIntegrationSDK", "SemanticFrame", "SemanticEntity", "SemanticRelation", "SemanticIntent",
     "SemanticContextResolver", "CrossLingualSemanticBridge",
     "UniversalSemanticUnderstanding",
