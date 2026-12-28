@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional
 
+from .evidence_bridge import EvidenceResolutionError
 from .multi_agent_governance import GovernanceError, MultiAgentGovernance
 
 
@@ -382,7 +383,7 @@ class AgentRuntime:
                         worker_output=dict(output),
                         decision_id=task_id,
                     )
-                except Exception as exc:
+                except EvidenceResolutionError as exc:
                     self.journal.append("worker_evidence_resolution_failed", {
                         "task_id": task_id,
                         "agent_id": agent["agent_id"],
@@ -392,6 +393,16 @@ class AgentRuntime:
                     })
                     raise RuntimeConfigurationError(
                         "worker evidence could not be resolved from the trusted registry"
+                    ) from exc
+                except Exception as exc:
+                    self.journal.append("worker_evidence_bridge_failed", {
+                        "task_id": task_id,
+                        "agent_id": agent["agent_id"],
+                        "error_type": type(exc).__name__,
+                        "error": str(exc)[:300],
+                    })
+                    raise RuntimeConfigurationError(
+                        "native evidence verification bridge failed unexpectedly"
                     ) from exc
                 if not isinstance(evidence_verification, Mapping):
                     raise RuntimeConfigurationError("evidence bridge returned an invalid report")

@@ -137,6 +137,7 @@ class SQLiteEvidenceStore:
         with self._lock:
             try:
                 with self._connect() as db:
+                    db.execute("BEGIN")
                     rows = db.execute(
                         "SELECT evidence_id, record_json, record_hash FROM evidence_records "
                         "WHERE evidence_id IN (" + placeholders + ")",
@@ -175,6 +176,7 @@ class SQLiteEvidenceStore:
         with self._lock:
             try:
                 with self._connect() as db:
+                    db.execute("BEGIN")
                     records = db.execute(
                         "SELECT evidence_id, record_json, record_hash FROM evidence_records ORDER BY evidence_id"
                     ).fetchall()
