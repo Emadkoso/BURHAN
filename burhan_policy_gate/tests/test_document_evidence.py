@@ -23,21 +23,21 @@ class DocumentEvidenceTests(unittest.TestCase):
                 request = build_demo_request("custom", "allow", ISSUER, KEY)
                 claim = "The document " + filename + " has title " + title
                 kernel = KnowledgeAccountabilityKernel()
-                kernel.add_evidence("title", "claim", digest, source_authenticated=True,
+                kernel.add_evidence("title", claim, digest, source_authenticated=True,
                                     content_verified=True, scope=["document_title"])
-                kernel.add_justification("j", "claim", evidence_ids=["title"],
+                kernel.add_justification("j", claim, evidence_ids=["title"],
                                          rule_id="title-check", scope=["document_title"])
                 h = request_digest(request)
-                binding = TrustedBinding(h, kernel, "claim", ("document_title",))
+                binding = TrustedBinding(h, kernel, claim, ("document_title",))
                 base = RefundPolicyEngine(HMACEvidenceRegistryVerifier({ISSUER: KEY}))
                 engine = CognitivePolicyEngine(base, {h: binding}.get)
                 result = engine.decide(request)
                 self.assertEqual(result["kae_state"], "SUPPORTED")
                 self.assertTrue(result["tii_journal"])
-                kernel.add_evidence("opposition", "claim", "independent-test-fixture",
+                kernel.add_evidence("opposition", claim, "independent-test-fixture",
                     polarity=Polarity.REFUTE, source_authenticated=True,
                     content_verified=True, scope=["document_title"])
-                kernel.add_justification("jr", "claim", evidence_ids=["opposition"],
+                kernel.add_justification("jr", claim, evidence_ids=["opposition"],
                     polarity=Polarity.REFUTE, rule_id="refutation-test", scope=["document_title"])
                 result = engine.decide(request)
                 self.assertEqual(result["kae_state"], "CONFLICT")
