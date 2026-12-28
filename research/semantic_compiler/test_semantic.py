@@ -1,5 +1,5 @@
 import unittest
-from semantic import parse, compare
+from .semantic import parse, compare
 
 class SemanticTests(unittest.TestCase):
     def test_inverse(self):
