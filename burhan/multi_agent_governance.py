@@ -92,22 +92,22 @@ class MultiAgentGovernance:
         self._record("roster_created", {
             "agent_count": agent_count,
             "max_agents": max_agents,
-            "roles": [agent["role"] for agent in self.agents.values()],
+            "roles": [agent["role"] for agent in self._agents.values()],
         })
 
     def scale_roster(self, target_count: int) -> Dict[str, Any]:
         """Grow the roster deterministically; existing identities are preserved."""
         if isinstance(target_count, bool) or not isinstance(target_count, int):
             raise GovernanceError("target_count must be an integer")
-        if target_count < len(self.agents) or target_count > self.max_agents:
+        if target_count < len(self._agents) or target_count > self.max_agents:
             raise GovernanceError("target_count must grow the roster and stay within max_agents")
-        for index in range(len(self.agents), target_count):
+        for index in range(len(self._agents), target_count):
             role = ROLE_CATALOG[index % len(ROLE_CATALOG)]
             sequence = 1 + index // len(ROLE_CATALOG)
             agent_id = "%s-%03d" % (role.key, sequence)
-            if agent_id in self.agents:
+            if agent_id in self._agents:
                 raise GovernanceError("agent identity collision")
-            self.agents[agent_id] = {
+            self._agents[agent_id] = {
                 "agent_id": agent_id,
                 "role": role.key,
                 "title": role.title,
@@ -119,13 +119,13 @@ class MultiAgentGovernance:
 
     def roster(self) -> Dict[str, Any]:
         counts: Dict[str, int] = {}
-        for agent in self.agents.values():
+        for agent in self._agents.values():
             counts[agent["role"]] = counts.get(agent["role"], 0) + 1
         return {
-            "agent_count": len(self.agents),
+            "agent_count": len(self._agents),
             "max_agents": self.max_agents,
             "role_counts": counts,
-            "agents": deepcopy(list(self.agents.values())),
+            "agents": deepcopy(list(self._agents.values())),
         }
 
     def create_task(
@@ -147,7 +147,7 @@ class MultiAgentGovernance:
         capabilities = self._normalize_strings(
             required_capabilities, "required_capabilities", required=True
         )
-        self.tasks[task_id] = {
+        self._tasks[task_id] = {
             "task_id": task_id,
             "title": title,
             "description": str(description),
@@ -164,14 +164,14 @@ class MultiAgentGovernance:
         self._record("task_created", {
             "task_id": task_id, "risk": risk, "required_capabilities": capabilities,
         })
-        return deepcopy(self.tasks[task_id])
+        return deepcopy(self._tasks[task_id])
 
     def assign_task(self, task_id: str, agent_id: Optional[str] = None) -> Dict[str, Any]:
         task = self._task(task_id)
         if task["status"] != "queued":
             raise GovernanceError("only queued tasks can be assigned")
         eligible = [
-            agent for agent in self.agents.values()
+            agent for agent in self._agents.values()
             if set(task["required_capabilities"]).issubset(set(agent["capabilities"]))
             and self._active_count(agent["agent_id"]) < self.max_active_tasks_per_agent
         ]
@@ -213,7 +213,7 @@ class MultiAgentGovernance:
             "test_status": test_status,
         }
         overlaps = []
-        for other_id, other in self.tasks.items():
+        for other_id, other in self._tasks.items():
             if other_id == task_id or other["status"] not in self.ACTIVE_STATUSES or not other["result"]:
                 continue
             shared = sorted(set(paths).intersection(other["result"]["changed_paths"]))
@@ -249,7 +249,7 @@ class MultiAgentGovernance:
         task = self._task(task_id)
         if task["status"] != "review_required":
             raise GovernanceError("task must be conflict-free and awaiting independent review")
-        reviewer = self.agents.get(reviewer_id)
+        reviewer = self._agents.get(reviewer_id)
         if reviewer is None or "independent_review" not in reviewer["capabilities"]:
             raise GovernanceError("reviewer lacks independent_review capability")
         if reviewer_id == task["assigned_agent"]:
@@ -288,7 +288,7 @@ class MultiAgentGovernance:
         if keep_task_id not in (task_a, task_b):
             raise GovernanceError("keep_task_id must identify one side of the conflict")
         pair = None
-        for conflict in self.conflicts:
+        for conflict in self._conflicts:
             if conflict["status"] == "unresolved" and {
                 conflict["task_a"], conflict["task_b"]
             } == {task_a, task_b}:
@@ -396,13 +396,13 @@ class MultiAgentGovernance:
 
     def _task(self, task_id: str) -> Dict[str, Any]:
         try:
-            return self.tasks[task_id]
+            return self._tasks[task_id]
         except KeyError:
             raise GovernanceError("unknown task_id")
 
     def _active_count(self, agent_id: str) -> int:
         return sum(
-            1 for task in self.tasks.values()
+            1 for task in self._tasks.values()
             if task["assigned_agent"] == agent_id and task["status"] in self.ACTIVE_STATUSES
         )
 
