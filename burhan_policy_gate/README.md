@@ -29,7 +29,7 @@ The API listens on `127.0.0.1:8080` by default. Configure `BURHAN_POLICY_GATE_HO
 ## API
 
 - `GET /health`: service version, policy version, and SQLite WAL health.
-- `POST /decide`: JSON object with `request_id`, optional `policy_version`, a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using the field names in `ebi_v01/spec.py`.
+- `POST /decide`: JSON object with `request_id`, optional `policy_version`, a structured `case` (`request_type`: refund/return/dispute, `transaction_id`, `policy_id`, and optional amount/currency), a real Warrant v1 `warrant_request`, and an EBI `ebi_transition` object using the field names in `ebi_v01/spec.py`.
 - `GET /receipt/{receipt_id}`: stored receipt plus `integrity_valid`; unknown IDs return 404.
 
 ### curl examples
@@ -47,7 +47,7 @@ curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
 
 The request file must contain the complete Warrant and EBI structures described below; empty placeholder objects are rejected with HTTP 400.
 
-The Warrant request must use `schema_version: "warrant.v1"`, non-empty premises, and the actual Warrant ABI fields. The EBI transition must provide `transition_id`, `boundary_level`, `input_claims`, and `output_claim`. EBI claim enum values are validated by the real EBI engine, not by a parallel product enum.
+The Warrant request must use `schema_version: "warrant.v1"`, non-empty premises, and the actual Warrant ABI fields. Each signed evidence record must include a `context_binding` matching the case request type, transaction ID, and policy ID; the adapter injects the same binding into the Warrant decision before the existing verifier runs. The EBI transition must provide `transition_id`, `boundary_level`, `input_claims`, and `output_claim`. EBI claim enum values are validated by the real EBI engine, not by a parallel product enum.
 
 The response distinguishes:
 - HTTP/product `decision`: `ALLOW` or `BLOCK`;
