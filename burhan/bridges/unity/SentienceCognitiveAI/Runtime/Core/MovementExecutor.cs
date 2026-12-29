@@ -119,7 +119,25 @@ public sealed class MovementExecutor
         if (_agent.pathPending) return CurrentState;
 
         if (!_agent.hasPath)
+        {
+            // Unity may clear hasPath automatically when the agent reaches the
+            // end of a completed route. Treat that as arrival only when the
+            // physical transform is already inside the destination tolerance
+            // and maps to the requested logical cell; otherwise it is a real
+            // path loss and remains a blocked command.
+            float terminalTolerance = Mathf.Max(_agent.stoppingDistance + 0.12f, 0.18f);
+            Vector3 terminalPosition = _agent.transform.position;
+            bool physicallyAtTarget = Vector3.Distance(terminalPosition, _targetWorld) <= terminalTolerance;
+            bool logicallyAtTarget = WorldToGrid(terminalPosition) == _targetGrid;
+            if (physicallyAtTarget && logicallyAtTarget)
+            {
+                CurrentState = State.Arrived;
+                FailureReason = string.Empty;
+                return CurrentState;
+            }
+
             return Fail(State.Blocked, "path_missing");
+        }
 
         if (_agent.pathStatus == NavMeshPathStatus.PathInvalid)
             return Fail(State.Blocked, "path_invalid");
