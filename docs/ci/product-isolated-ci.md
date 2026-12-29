@@ -15,16 +15,32 @@
 | Product suite | Primary source ownership | Isolated checks |
 | --- | --- | --- |
 | NPC Brain | `burhan/core/native/`, NPC lifecycle, native bridge | C++17/C ABI on Ubuntu and Windows; Python ctypes/lifecycle on 3.9 and 3.12 |
-| Agent Brain | Agent runtime, TII, belief/retrieval and semantic reasoning tests | `make test-agent` plus retrieval and semantic-understanding regressions |
-| Policy Gate | `burhan_policy_gate/` | Complete Policy Gate unittest suite |
-| Warrant | `burhan_warrant/` and Warrant tests | Engine/composition/pipeline and shadow-adapter tests |
-| EBI | `ebi_v01/` | Complete EBI pytest suite |
-| Evidence/ KAE | `gate_v01/`, KAE and evidence-registry tests | Signed gate, KAE, and adversarial evidence regressions |
-| Truth evaluation | `burhan/truth/` | Truth module and frozen evaluation tests |
+| Agent Brain | Agent runtime, TII, belief/retrieval and semantic reasoning tests | `make test-agent` plus retrieval diagnostics; product Python matrix 3.9/3.12 |
+| Policy Gate | `burhan_policy_gate/` | Complete Policy Gate unittest suite on Python 3.9/3.12 |
+| Warrant | `burhan_warrant/` and Warrant tests | Engine/composition/pipeline and shadow-adapter tests on Python 3.9/3.12 |
+| EBI | `ebi_v01/` | Complete EBI pytest suite on Python 3.9/3.12 |
+| Evidence/ KAE | `gate_v01/`, KAE and evidence-registry tests | Signed gate, KAE, and adversarial evidence regressions on Python 3.9/3.12 |
+| Truth evaluation | `burhan/truth/` | Truth module and frozen evaluation tests on Python 3.9/3.12 |
 | C# / Unity | C# harness and Unity bridge/package | .NET lifecycle, portable fallback, grid-boundary, package provenance |
-| Shared runtime | CEI and shared cognitive-kernel contracts | Shared SDK and unified-kernel integration tests |
-| Research / simulation | `research/`, simulation suites | QMS-METHQAL, embodied and CIM regression tests |
-| Python package | Packaging, CLI and SDK distribution contracts | CLI, portable-memory SDK, version metadata, sdist/wheel build and twine check |
+| Shared runtime | CEI and shared cognitive-kernel contracts | Shared SDK and unified-kernel integration tests on Python 3.9/3.12 |
+| Research / simulation | `research/`, simulation suites | QMS-METHQAL, embodied and CIM regression tests on Python 3.9/3.12 |
+| Python package | Packaging, CLI and SDK distribution contracts | CLI, portable-memory SDK, version metadata, sdist/wheel build and twine check on Python 3.9/3.12 |
+
+## Job-count comparison
+
+The prior full PR workflow topology is confirmed by Actions run [52511403844](https://github.com/Emadkoso/BURHAN/actions/runs/52511403844): 7 job instances were created, 6 executed, and the optional live-model job was skipped. In addition, the old broad PR triggers ran Cognitive Gate (1), Real PDF (1), and Semantic Understanding (2), giving 10 active jobs for an ordinary PR; Policy Gate changes also triggered Document Evidence (1), giving 11.
+
+Expected job-instance counts after routing, based on the actual job matrices and trigger graph:
+
+| Change scenario | New active jobs | Prior active jobs | Expected reduction |
+| --- | ---: | ---: | ---: |
+| Agent Brain-only | 2 product + 4 control = 6 | 10 | 4 |
+| Warrant-only (also Policy Gate dependency) | 4 product + 4 control = 8 | 10 | 2 |
+| EBI-only (also Policy Gate dependency) | 4 product + 4 control = 8 | 10 | 2 |
+| Policy Gate source | 2 product + 4 control + 1 PDF integration = 7 | 11 | 4 |
+| Documentation-only | 0 product + 4 control = 4 | 10 | 6 |
+
+Control jobs are change detection, changelog validation, router self-test, and the stable aggregate gate. Counts are job instances, not elapsed minutes. The first architecture PR intentionally changes workflow files, so the fail-safe router selects all products; it is a bootstrap validation run and is not evidence of savings. Actual runner-minute savings must be measured on later product-only PRs after this architecture is accepted.
 
 ## Stable merge gate
 
