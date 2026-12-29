@@ -40,6 +40,34 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     public int ActiveNpcCount => _npcs.Count;
     public int CognitiveTickCount => _step;
 
+    public int NpcsWithDistinctBrainsCount
+    {
+        get
+        {
+            int distinct = 0;
+            var seen = new List<NPCBrain>();
+            foreach (NpcState npc in _npcs)
+            {
+                if (npc.Brain == null) continue;
+                bool alreadySeen = false;
+                foreach (NPCBrain existing in seen)
+                {
+                    if (ReferenceEquals(existing, npc.Brain))
+                    {
+                        alreadySeen = true;
+                        break;
+                    }
+                }
+                if (!alreadySeen)
+                {
+                    seen.Add(npc.Brain);
+                    distinct++;
+                }
+            }
+            return distinct;
+        }
+    }
+
     public int NpcsWithBrainsCount
     {
         get
