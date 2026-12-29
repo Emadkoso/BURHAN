@@ -14,7 +14,7 @@ class DocumentAuditV1Tests(unittest.TestCase):
 
     def test_transitive_order(self):
         rows = audit("طول علي أكبر من طول عمر. طول عمر أكبر من طول خالد. طول علي أكبر من طول خالد؟", "d")
-        self.assertEqual(rows[-1]["order_result"]["status"], "SUPPORTED")
+        self.assertEqual(rows[-1]["status"], "SUPPORTED")
 
     def test_no_cross_dimension(self):
         rows = audit("طول علي أكبر من طول عمر. وزن علي أكبر من وزن عمر؟", "d")
