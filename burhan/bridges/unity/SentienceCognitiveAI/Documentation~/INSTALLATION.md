@@ -14,7 +14,7 @@ The NavMesh sample README also identifies AI Navigation as a requirement. Resolv
 
 ## Option A — Add from Git URL
 
-In Unity, open **Window → Package Management → Package Manager**, select **+ → Add package from git URL**, and enter:
+In Unity, open **Window → Package Manager**, select **+ → Add package from git URL**, and enter:
 
 ```text
 https://github.com/Emadkoso/BURHAN.git?path=/burhan/bridges/unity/SentienceCognitiveAI#main
