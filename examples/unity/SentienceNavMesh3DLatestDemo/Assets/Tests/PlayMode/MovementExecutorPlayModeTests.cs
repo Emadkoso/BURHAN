@@ -102,6 +102,27 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator ClearedPathAtDestinationAllowsNavMeshBaseOffset()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        agent.baseOffset = 1f;
+        yield return null;
+
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        var destination = new Vector3(8f, agent.nextPosition.y, 2f);
+
+        Assert.Greater(Mathf.Abs(agent.transform.position.y - destination.y), 0.5f,
+            "The fixture must reproduce a character pivot above the NavMesh ground position.");
+        Assert.IsTrue(executor.Begin(target, destination));
+        Assert.IsTrue(agent.Warp(destination), "The agent must be placed at the accepted NavMesh destination.");
+        agent.ResetPath();
+
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(), executor.FailureReason);
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
+    }
+
+    [UnityTest]
     public IEnumerator OffNavMeshTargetFailsAndDoesNotChangeLogicalPosition()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
