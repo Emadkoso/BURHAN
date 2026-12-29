@@ -338,6 +338,24 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         if (npc.Movement != null && npc.Movement.CurrentState == MovementExecutor.State.Moving)
         {
             var movementState = npc.Movement.Tick();
+            if (movementState != MovementExecutor.State.Moving)
+            {
+                string remaining = npc.Agent != null && npc.Agent.isOnNavMesh && npc.Agent.hasPath
+                    ? npc.Agent.remainingDistance.ToString("F3")
+                    : "unavailable";
+                UnityEngine.Debug.LogWarning(
+                    "[BURHAN][MOVE-END] npc=" + npc.Agent.name
+                    + "; state=" + movementState
+                    + "; reason=" + npc.Movement.FailureReason
+                    + "; target=" + npc.Movement.TargetGrid
+                    + "; logical=" + npc.GridPosition
+                    + "; transform=" + npc.Agent.transform.position.ToString("F3")
+                    + "; velocity=" + npc.Agent.velocity.ToString("F3")
+                    + "; remaining=" + remaining
+                    + "; pathPending=" + npc.Agent.pathPending
+                    + "; hasPath=" + npc.Agent.hasPath
+                    + "; pathStatus=" + npc.Agent.pathStatus);
+            }
             if (movementState == MovementExecutor.State.Moving)
             {
                 UnityEngine.Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
@@ -369,7 +387,12 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         UnityEngine.Debug.Log("[BURHAN][NPC] step=" + _step + "; pos=" + npc.GridPosition
             + "; goal=" + activeGoal + "; action=" + command.Action
             + "; target=" + npc.LastTarget + "; reason=" + command.IntentReason
-            + "; algorithm=" + command.AlgorithmUsed);
+            + "; algorithm=" + command.AlgorithmUsed
+            + "; antiStuck=" + npc.Brain.AntiStuck.IsStuck()
+            + "; stuckEvents=" + npc.Brain.AntiStuck.StuckEvents
+            + "; astarFailures=" + npc.Brain.Meta.ConsecutiveAStarFailures
+            + "; priorEvent=" + npc.LastEvent
+            + "; priorDetail=" + (string.IsNullOrEmpty(npc.LastEventDetail) ? "none" : npc.LastEventDetail));
         npc.Energy = Mathf.Max(0f, npc.Energy - 0.15f);
 
         if (command.Action == ActionType.Interact)
