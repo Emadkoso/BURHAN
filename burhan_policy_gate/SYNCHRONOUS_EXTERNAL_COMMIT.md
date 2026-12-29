@@ -3,8 +3,8 @@
 ## Contract
 
 When external checkpoint mode is enabled, Policy Gate does not return a completed
-HTTP 200 decision until the independent checkpoint service has acknowledged and
-the client has read back the exact current receipt-ledger head.
+HTTP 200 decision or stored receipt until the independent checkpoint service has
+acknowledged and the client has read back the exact current receipt-ledger head.
 
 The required order is:
 
