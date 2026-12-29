@@ -59,7 +59,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
     demo_enabled = loopback_only
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "BURHAN-Policy-Gate/0.2.0"
+        server_version = "BURHAN-Policy-Gate/0.1.0"
         def _send(self, status: int, body: dict[str, Any]) -> None:
             payload = json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")
             self.send_response(status)
@@ -119,7 +119,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
             if path == "/health":
                 healthy = receipt_store.health()
                 self._send(200 if healthy else 503, {
-                    "status": "ok" if healthy else "degraded", "version": "0.2.0",
+                    "status": "ok" if healthy else "degraded", "version": "0.1.0",
                     "policy_version": "refund-policy.v1", "storage": "wal-ready" if healthy else "unavailable",
                     "receipt_key_ephemeral": ephemeral, "api_auth_required": api_token is not None,
                     "demo_enabled": demo_enabled,

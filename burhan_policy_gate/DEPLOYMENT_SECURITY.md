@@ -1,6 +1,6 @@
 # Policy Gate deployment security baseline
 
-This document describes the deployment boundary added in Policy Gate 0.2.0.
+This document describes the deployment boundary added in Policy Gate 0.1.0.
 It is a baseline hardening measure, not an independent security audit or a
 claim of production certification.
 
