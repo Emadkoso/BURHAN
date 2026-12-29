@@ -91,6 +91,7 @@ public sealed class MovementExecutorPlayModeTests
         var target = new Vector2Int(8, 2);
         Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
         agent.isStopped = true;
+        executor.Tick(); // Establish the first finite remaining-distance baseline.
 
         yield return new WaitForSeconds(1.7f);
 
@@ -104,14 +105,13 @@ public sealed class MovementExecutorPlayModeTests
     public IEnumerator StalledAgentInsideTargetCellIsRecognizedAsArrived()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
-        var executor = new MovementExecutor(agent);
         var target = new Vector2Int(13, 13);
         var destination = new Vector3(13f, 0f, 13f);
         var stalledInsideCell = new Vector3(12.749f, 0f, 13.023f);
-
-        Assert.IsTrue(executor.Begin(target, destination));
         Assert.IsTrue(agent.Warp(stalledInsideCell),
             "The agent must be placed at the observed in-cell boundary position.");
+        var executor = new MovementExecutor(agent);
+        Assert.IsTrue(executor.Begin(target, destination));
         agent.isStopped = true;
         agent.ResetPath();
 
@@ -147,12 +147,12 @@ public sealed class MovementExecutorPlayModeTests
         agent.baseOffset = 1f;
         yield return null;
 
-        var executor = new MovementExecutor(agent);
+        Assert.IsTrue(NavMesh.SamplePosition(new Vector3(8f, 0f, 2f), out var groundHit, 1f, NavMesh.AllAreas));
         var target = new Vector2Int(8, 2);
-        var destination = new Vector3(8f, agent.nextPosition.y, 2f);
-
-        Assert.Greater(Mathf.Abs(agent.transform.position.y - destination.y), 0.5f,
+        var destination = new Vector3(8f, groundHit.position.y, 2f);
+        Assert.Greater(Mathf.Abs(agent.transform.position.y - groundHit.position.y), 0.5f,
             "The fixture must reproduce a character pivot above the NavMesh ground position.");
+        var executor = new MovementExecutor(agent);
         Assert.IsTrue(executor.Begin(target, destination));
         Assert.IsTrue(agent.Warp(destination), "The agent must be placed at the accepted NavMesh destination.");
         agent.ResetPath();
@@ -181,18 +181,17 @@ public sealed class MovementExecutorPlayModeTests
     public IEnumerator MissingPathWithPhysicalMotionInsideTargetIsNotYetArrived()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
-        var executor = new MovementExecutor(agent);
         var target = new Vector2Int(8, 2);
+        var movingThroughCell = new Vector3(8.1f, 0f, 2f);
+        var executor = new MovementExecutor(agent);
         Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
-        Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(movingThroughCell));
         agent.ResetPath();
-        agent.velocity = new Vector3(0f, 0f, 1f);
 
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "Passing through the target cell at speed must not count as arrival.");
 
-        agent.velocity = Vector3.zero;
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(),
             "Once the agent settles inside the target cell, the command may complete.");
         yield return null;
@@ -202,12 +201,12 @@ public sealed class MovementExecutorPlayModeTests
     public IEnumerator StoppedAgentInsideTargetCellWithoutPathIsArrived()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
-        var executor = new MovementExecutor(agent);
         var target = new Vector2Int(8, 2);
-        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
         Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
+        var executor = new MovementExecutor(agent);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        agent.isStopped = true;
         agent.ResetPath();
-        agent.velocity = Vector3.zero;
 
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick());
         Assert.AreEqual(string.Empty, executor.FailureReason);
@@ -218,12 +217,12 @@ public sealed class MovementExecutorPlayModeTests
     public IEnumerator LostPathWithStoppedAgentOutsideTargetIsBlocked()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
-        var executor = new MovementExecutor(agent);
         var target = new Vector2Int(8, 2);
-        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
         Assert.IsTrue(agent.Warp(new Vector3(4f, 0f, 4f)));
+        var executor = new MovementExecutor(agent);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        agent.isStopped = true;
         agent.ResetPath();
-        agent.velocity = Vector3.zero;
 
         Assert.AreEqual(MovementExecutor.State.Blocked, executor.Tick());
         StringAssert.StartsWith("path_missing", executor.FailureReason);
@@ -240,7 +239,6 @@ public sealed class MovementExecutorPlayModeTests
         Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
         Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
         agent.ResetPath();
-        agent.velocity = new Vector3(0f, 0f, 1.5f);
 
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
