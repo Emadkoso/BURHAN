@@ -76,11 +76,21 @@ def route(path: str) -> set[str]:
         "tests/test_document_sources.py", "tests/test_real_pdf_pipeline.py",
     }:
         return {"policy_gate"}
-    if p.startswith("burhan_warrant/") or name.startswith("test_burhan_warrant"):
+    if p.startswith("burhan_warrant/"):
+        return {"warrant", "policy_gate"}
+    if name.startswith("test_burhan_warrant"):
         return {"warrant"}
     if p.startswith("ebi_v01/"):
-        return {"ebi"}
-    if p.startswith("burhan/core/native/") or p.startswith("burhan/native/") or p == "burhan/native_bridge.py" or p == "tests/test_v12_native_core.py":
+        return {"ebi", "policy_gate"}
+    if p.startswith("udt_v01/"):
+        return {"ebi", "policy_gate"}
+    if p == "burhan/tii.py":
+        return {"agent_brain", "policy_gate"}
+    if p == "burhan/kae_evidence_kernel.py":
+        return {"evidence", "policy_gate"}
+    if p.startswith("burhan/core/native/") or p.startswith("burhan/native/") or p == "burhan/native_bridge.py":
+        return {"native", "npc", "dotnet"}
+    if p == "tests/test_v12_native_core.py":
         return {"native", "npc"}
     if p.startswith(("tests/csharp/", "burhan/bridges/unity/", "examples/unity/")) or p == "tests/test_unity_package.py":
         return {"dotnet", "npc"}
@@ -89,7 +99,9 @@ def route(path: str) -> set[str]:
         "tests/test_agent_npc_handoff.py",
     }:
         return {"truth", "npc"}
-    if p.startswith("gate_v01/") or name.startswith("test_kae") or p in {
+    if p.startswith("gate_v01/"):
+        return {"evidence", "policy_gate"}
+    if name.startswith("test_kae") or p in {
         "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py",
         "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
         "tests/test_evidence_source_connectors.py", "tests/test_evidence_source_pipeline.py",
@@ -142,9 +154,9 @@ def main() -> int:
     if args.self_test:
         cases = {
             "burhan_policy_gate/policy_gate/engine.py": {"policy_gate"},
-            "burhan_warrant/engine.py": {"warrant"},
-            "ebi_v01/engine.py": {"ebi"},
-            "burhan/core/native/src/core.cpp": {"native", "npc"},
+            "burhan_warrant/engine.py": {"warrant", "policy_gate"},
+            "ebi_v01/engine.py": {"ebi", "policy_gate"},\n            "gate_v01/gate.py": {"evidence", "policy_gate"},\n            "udt_v01/adapters/ebi_adapter.py": {"ebi", "policy_gate"},\n            "burhan/tii.py": {"agent_brain", "policy_gate"},\n            "burhan/kae_evidence_kernel.py": {"evidence", "policy_gate"},
+            "burhan/core/native/src/core.cpp": {"native", "npc", "dotnet"},
             "docs/architecture.md": set(),
             "unclassified/new_product/file.py": set(PRODUCTS),
             ".github/workflows/ci.yml": set(PRODUCTS),
