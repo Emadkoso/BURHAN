@@ -2,7 +2,7 @@ name: BURHAN Product-Isolated CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/product-isolated-ci-architecture]
   workflow_dispatch:
     inputs:
       product:
