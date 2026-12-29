@@ -1,4 +1,9 @@
 ## Unreleased — NPC Brain Unity end-to-end acceptance
+
+- Introduce a narrow managed adapter interface at the existing NPC bridge boundary so Edit Mode tests can drive observation, decision, and feedback paths without loading the native library; the production adapter remains the sole native ABI implementation.
+- Exercise capture rejection/null frames, executor failure and exception mapping to the issued decision ID, duplicate decision rejection, unknown feedback rejection, and exactly-once terminal feedback queueing.
+- Deduplicate terminal feedback before enqueue so repeated host callbacks cannot submit the same final result twice; preserve the no-managed-movement-fallback behavior when the native adapter is unavailable.
+- These are authored Unity Edit Mode regressions; they are not reported as executed until Unity Test Runner XML and Editor logs are available.
 ## Unreleased — NPC Brain managed lifecycle and decision registry tests
 
 - Add Edit Mode tests for managed NPCBrain episode reset, source-trust preservation/discard, zero and duplicate decision IDs, unknown decisions, and exactly-once terminal feedback consumption.
