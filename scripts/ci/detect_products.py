@@ -169,12 +169,23 @@ def main() -> int:
             "tests/test_real_pdf_pipeline.py": {"policy_gate"},
             "tests/test_v12_native_core.py": {"native", "npc"},
             "docs/ci/overview.md": set(),
+            "tests/cei/test_state_machine.py": {"shared"},
+            "burhan/types.py": set(PRODUCTS),
         }
         for path, expected in cases.items():
             actual = route(path)
             if actual != expected:
                 raise SystemExit(f"routing self-test failed for {path}: {actual} != {expected}")
-        print(f"routing self-test: PASS ({len(cases)} cases)")
+        manual_cases = {
+            "npc-brain": {"npc"},
+            "policy-gate": {"policy_gate"},
+            "all": set(PRODUCTS),
+        }
+        for product, expected in manual_cases.items():
+            actual = set(PRODUCTS) if product == "all" else {MANUAL[product]}
+            if actual != expected:
+                raise SystemExit(f"manual routing self-test failed for {product}: {actual} != {expected}")
+        print(f"routing self-test: PASS ({len(cases)} path cases, {len(manual_cases)} manual cases)")
         return 0
 
     if args.manual_product:
