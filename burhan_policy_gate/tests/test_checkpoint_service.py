@@ -101,12 +101,14 @@ class CheckpointServiceTests(unittest.TestCase):
         self.assertCountEqual(results, [200, 409])
 
     def test_stale_expected_sequence_and_rollback_are_rejected(self):
-        self.assertEqual(self.request("POST", payload=self.publish_payload(self.checkpoint()))[0], 200)
+        self.assertEqual(self.request("POST", payload=self.publish_payload(
+            self.checkpoint(sequence=1, char="a")
+        ))[0], 200)
         self.assertEqual(self.request("POST", payload=self.publish_payload(
             self.checkpoint(sequence=2, char="b"), expected=0
         ))[0], 409)
         self.assertEqual(self.request("POST", payload=self.publish_payload(
-            self.checkpoint(sequence=0, char="c"), expected=0
+            self.checkpoint(sequence=0, char="c"), expected=1
         ))[0], 409)
 
     def test_same_sequence_same_head_is_idempotent_but_different_head_conflicts(self):
