@@ -53,7 +53,7 @@ def route(path: str) -> set[str]:
     if (
         p.startswith(("docs/", "research/notes/"))
         or name.startswith(("README", "CHANGELOG"))
-        or p.endswith((".md", ".rst", ".txt"))
+        or p.endswith((".md", ".rst"))
         or p in {"LICENSE", "NOTICE"}
     ):
         return set()
@@ -66,7 +66,7 @@ def route(path: str) -> set[str]:
             "pytest.ini", "requirements.txt", "requirements-dev.txt",
             "Makefile", "MANIFEST.in",
         }
-        or p.startswith(("runtime_vendor/",))
+        or p.startswith(("runtime_vendor/", "LICENSES/"))
     ):
         return set(PRODUCTS)
 
