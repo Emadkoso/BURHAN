@@ -177,8 +177,22 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 receipt = receipt_store.get(receipt_id)
                 if receipt is None:
                     self._send(404, {"error": "receipt_not_found"}); return
+                if checkpoint_required:
+                    try:
+                        ensure_external_checkpoint(receipt_store, checkpoint_anchor)
+                    except CheckpointError:
+                        self._send(503, {
+                            "error": "external_checkpoint_unconfirmed",
+                            "commit_status": "PENDING",
+                        }); return
                 receipt.pop("receipt_json", None)
-                self._send(200, receipt); return
+                self._send(
+                    200, receipt,
+                    commit_status=(
+                        "externally_committed" if checkpoint_required
+                        else "local_persistence_only"
+                    ),
+                ); return
             self._send(404, {"error": "not_found"})
         def do_POST(self) -> None:
             path = urlsplit(self.path).path
