@@ -78,7 +78,7 @@ def route(path: str) -> set[str]:
         return {"warrant"}
     if p.startswith("ebi_v01/"):
         return {"ebi"}
-    if p.startswith("burhan/core/native/") or p.startswith("burhan/native/"):
+    if p.startswith("burhan/core/native/") or p.startswith("burhan/native/") or p == "burhan/native_bridge.py" or p == "tests/test_v12_native_core.py":
         return {"native", "npc"}
     if p.startswith(("tests/csharp/", "burhan/bridges/unity/", "examples/unity/")) or p == "tests/test_unity_package.py":
         return {"dotnet", "npc"}
@@ -109,7 +109,7 @@ def route(path: str) -> set[str]:
         return {"evidence"}
     if p == "benchmarks/shared_cognitive_cycle_cross_runtime.py":
         return {"shared"}
-    if p.startswith(("research/", "benchmarks/")) or name.startswith(("test_qms_", "test_ground_robot", "test_embodied_sim", "test_humanoid")):
+    if p.startswith(("research/", "benchmarks/")) or name.startswith(("test_qms_", "test_ground_robot", "test_embodied", "test_humanoid")):
         return {"research"}
     if p.startswith(("burhan/semantic/", "burhan/understanding/")) or name.startswith(("test_semantic_understanding", "test_semantic_reasoning")):
         return {"agent_brain"}
@@ -118,7 +118,7 @@ def route(path: str) -> set[str]:
         "tests/test_multi_agent_governance.py",
     }:
         return {"agent_brain"}
-    if p.startswith(("burhan/", "integrations/", "tests/")):
+    if p in {"tests/test_cli.py", "tests/test_portable_memory_sdk.py", "tests/test_package_rename.py"}:\n        return {"package"}\n    if p == "examples/gate_demo.py":\n        return {"evidence"}\n    if p.startswith(("burhan/", "integrations/", "tests/")):
         # The remaining Python package/test tree has mixed ownership. Until
         # a path is explicitly classified, fail safe rather than skip tests.
         return set(PRODUCTS)
@@ -140,7 +140,7 @@ def main() -> int:
             "ebi_v01/engine.py": {"ebi"},
             "burhan/core/native/src/core.cpp": {"native", "npc"},
             "docs/architecture.md": set(),
-            "unclassified/new_product/file.py": set(PRODUCTS),
+            "unclassified/new_product/file.py": set(PRODUCTS),\n            ".github/workflows/ci.yml": set(PRODUCTS),\n            "requirements-dev.txt": set(PRODUCTS),\n            "tests/test_semantic_understanding.py": {"agent_brain"},\n            "tests/test_real_pdf_pipeline.py": {"policy_gate"},\n            "tests/test_v12_native_core.py": {"native", "npc"},\n            "docs/ci/overview.md": set(),
         }
         for path, expected in cases.items():
             actual = route(path)
