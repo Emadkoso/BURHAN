@@ -8,7 +8,7 @@
 - Changes to CI routing, package/build metadata, shared vendor runtime, or unclassified source/test paths conservatively select every product.
 - Documentation-only changes select no product test job; the router self-test still runs.
 - `.github/workflows/ci.yml` remains the full-repository regression suite, scheduled nightly at 02:00 UTC and available through manual dispatch.
-- Release-tag validation remains in `.github/workflows/release.yml`.
+- Release-tag validation in `.github/workflows/release.yml` calls the reusable full `ci.yml` workflow, so release candidates still receive the complete legacy regression suite.
 
 ## Product routing inventory
 
@@ -41,7 +41,7 @@ The previous full `ci.yml` job graph is retained intact as the nightly/manual fu
 
 ## Known limitations at introduction
 
-- The first routing map is deliberately conservative. Some mixed root-level tests and unknown paths fan out to all product suites until ownership is proven.
+- The first routing map is deliberately conservative. Some mixed root-level tests and unknown paths fan out to all product suites until ownership is proven. Existing focused PDF-ingestion and semantic-understanding workflows remain separate because they provide additional integration/platform coverage.
 - Native macOS CI is not claimed: the existing NPC baseline defers macOS hosted-runner execution. Ubuntu and Windows are the currently validated native targets.
 - The repository's active `Protect main` ruleset requires pull requests, but the readable ruleset contains no required status-check rule. The integration cannot read the separate branch-protection endpoint, so required-check settings beyond the ruleset cannot be confirmed here.
 - A successful routing self-test proves the classifier's test cases, not that every historical product dependency has been exhaustively discovered. Nightly full regression remains mandatory during the migration.
