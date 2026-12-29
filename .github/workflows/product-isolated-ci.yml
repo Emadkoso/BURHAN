@@ -393,3 +393,86 @@ jobs:
           python-version: "3.12"
       - name: Verify routing behavior
         run: python scripts/ci/detect_products.py --self-test
+
+  product-ci-gate:
+    name: Product CI gate
+    if: always()
+    needs:
+      - changes
+      - changelog-contract
+      - npc-native-cabi
+      - npc-python
+      - agent-brain
+      - policy-gate
+      - warrant
+      - ebi
+      - evidence-kernel
+      - truth-evaluation
+      - shared-runtime
+      - research
+      - dotnet-unity
+      - python-package
+      - routing-self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every selected suite to pass
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CHANGELOG_RESULT: ${{ needs.changelog-contract.result }}
+          ROUTER_RESULT: ${{ needs.routing-self-test.result }}
+          NPC_SELECTED: ${{ needs.changes.outputs.npc }}
+          NATIVE_SELECTED: ${{ needs.changes.outputs.native }}
+          AGENT_SELECTED: ${{ needs.changes.outputs.agent_brain }}
+          POLICY_SELECTED: ${{ needs.changes.outputs.policy_gate }}
+          WARRANT_SELECTED: ${{ needs.changes.outputs.warrant }}
+          EBI_SELECTED: ${{ needs.changes.outputs.ebi }}
+          EVIDENCE_SELECTED: ${{ needs.changes.outputs.evidence }}
+          TRUTH_SELECTED: ${{ needs.changes.outputs.truth }}
+          DOTNET_SELECTED: ${{ needs.changes.outputs.dotnet }}
+          RESEARCH_SELECTED: ${{ needs.changes.outputs.research }}
+          SHARED_SELECTED: ${{ needs.changes.outputs.shared }}
+          PACKAGE_SELECTED: ${{ needs.changes.outputs.package }}
+          NPC_NATIVE_RESULT: ${{ needs.npc-native-cabi.result }}
+          NPC_PYTHON_RESULT: ${{ needs.npc-python.result }}
+          AGENT_RESULT: ${{ needs.agent-brain.result }}
+          POLICY_RESULT: ${{ needs.policy-gate.result }}
+          WARRANT_RESULT: ${{ needs.warrant.result }}
+          EBI_RESULT: ${{ needs.ebi.result }}
+          EVIDENCE_RESULT: ${{ needs.evidence-kernel.result }}
+          TRUTH_RESULT: ${{ needs.truth-evaluation.result }}
+          DOTNET_RESULT: ${{ needs.dotnet-unity.result }}
+          RESEARCH_RESULT: ${{ needs.research.result }}
+          SHARED_RESULT: ${{ needs.shared-runtime.result }}
+          PACKAGE_RESULT: ${{ needs.python-package.result }}
+        run: |
+          set -euo pipefail
+          require_success() {
+            local label="$1"
+            local result="$2"
+            if [[ "$result" != "success" ]]; then
+              echo "::error::$label did not pass (result=$result)"
+              exit 1
+            fi
+          }
+          require_success "Change detection" "$CHANGES_RESULT"
+          require_success "Routing self-test" "$ROUTER_RESULT"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            require_success "Changelog contract" "$CHANGELOG_RESULT"
+          fi
+          if [[ "$NPC_SELECTED" == "true" || "$NATIVE_SELECTED" == "true" ]]; then
+            require_success "NPC native C++17/C ABI" "$NPC_NATIVE_RESULT"
+            require_success "NPC Python ctypes/lifecycle" "$NPC_PYTHON_RESULT"
+          fi
+          [[ "$AGENT_SELECTED" != "true" ]] || require_success "Agent Brain" "$AGENT_RESULT"
+          [[ "$POLICY_SELECTED" != "true" ]] || require_success "Policy Gate" "$POLICY_RESULT"
+          [[ "$WARRANT_SELECTED" != "true" ]] || require_success "Warrant" "$WARRANT_RESULT"
+          [[ "$EBI_SELECTED" != "true" ]] || require_success "EBI" "$EBI_RESULT"
+          [[ "$EVIDENCE_SELECTED" != "true" ]] || require_success "Evidence/KAE" "$EVIDENCE_RESULT"
+          [[ "$TRUTH_SELECTED" != "true" ]] || require_success "Truth" "$TRUTH_RESULT"
+          [[ "$DOTNET_SELECTED" != "true" ]] || require_success "C# / Unity" "$DOTNET_RESULT"
+          [[ "$RESEARCH_SELECTED" != "true" ]] || require_success "Research/simulation" "$RESEARCH_RESULT"
+          [[ "$SHARED_SELECTED" != "true" ]] || require_success "Shared runtime" "$SHARED_RESULT"
+          [[ "$PACKAGE_SELECTED" != "true" ]] || require_success "Python package" "$PACKAGE_RESULT"
+          echo "Product CI gate: PASS"
