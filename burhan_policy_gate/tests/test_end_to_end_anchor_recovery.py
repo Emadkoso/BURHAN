@@ -408,16 +408,16 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         ports = []
         secret = "stable-adversarial-receipt-signing-secret-0123456789"
         with patch.dict(os.environ, {"BURHAN_ATTESTATION_SECRET": secret}):
-            for _ in range(2):
-                process = ctx.Process(
-                    target=_run_policy_gate_process,
-                    args=(self.receipt_db, self.anchor._base_url, TOKEN, ready, stop),
-                )
-                process.start()
-                processes.append(process)
-
             try:
-                for _ in processes:
+                # Start each process to readiness in sequence to avoid racing
+                # their one-time SQLite schema/trigger initialization.
+                for _ in range(2):
+                    process = ctx.Process(
+                        target=_run_policy_gate_process,
+                        args=(self.receipt_db, self.anchor._base_url, TOKEN, ready, stop),
+                    )
+                    process.start()
+                    processes.append(process)
                     message = ready.get(timeout=20)
                     if "error" in message:
                         self.fail("Policy Gate child failed to start: " + message["error"])
