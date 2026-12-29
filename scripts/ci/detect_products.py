@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Conservative path-to-product routing for BURHAN CI.
+
+Input: newline-delimited changed repository paths on stdin.
+Output: GitHub Actions boolean outputs and a human-readable routing summary.
+Unknown paths intentionally fan out to every product to avoid missed coverage.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import PurePosixPath
+
+PRODUCTS = (
+    "npc",
+    "agent_brain",
+    "policy_gate",
+    "warrant",
+    "ebi",
+    "evidence",
+    "truth",
+    "native",
+    "dotnet",
+    "research",
+    "shared",
+    "package",
+)
+
+MANUAL = {
+    "npc-brain": "npc",
+    "agent-brain": "agent_brain",
+    "policy-gate": "policy_gate",
+    "warrant": "warrant",
+    "ebi": "ebi",
+    "evidence-kernel": "evidence",
+    "truth-evaluation": "truth",
+    "native-core": "native",
+    "dotnet-unity": "dotnet",
+    "research": "research",
+    "shared-runtime": "shared",
+    "python-package": "package",
+}
+
+
+def route(path: str) -> set[str]:
+    p = path.strip().replace("\\", "/").lstrip("./")
+    if not p:
+        return set()
+    name = PurePosixPath(p).name
+
+    # Documentation-only changes are deliberately test-free.
+    if (
+        p.startswith(("docs/", "research/notes/"))
+        or name.startswith(("README", "CHANGELOG"))
+        or p.endswith((".md", ".rst", ".txt"))
+        or p in {"LICENSE", "NOTICE"}
+    ):
+        return set()
+
+    # CI routing, dependency metadata and root build configuration affect all.
+    if (
+        p.startswith((".github/workflows/", "scripts/ci/"))
+        or p in {
+            "pyproject.toml", "setup.py", "setup.cfg", "tox.ini",
+            "pytest.ini", "requirements.txt", "requirements-dev.txt",
+            "Makefile", "MANIFEST.in",
+        }
+        or p.startswith(("runtime_vendor/",))
+    ):
+        return set(PRODUCTS)
+
+    if p.startswith("burhan_policy_gate/") or p in {
+        "tests/test_document_sources.py",
+    }:
+        return {"policy_gate"}
+    if p.startswith("burhan_warrant/") or name.startswith("test_burhan_warrant"):
+        return {"warrant"}
+    if p.startswith("ebi_v01/"):
+        return {"ebi"}
+    if p.startswith("burhan/core/native/") or p.startswith("burhan/native/"):
+        return {"native", "npc"}
+    if p.startswith(("tests/csharp/", "burhan/bridges/unity/", "examples/unity/")) or p == "tests/test_unity_package.py":
+        return {"dotnet", "npc"}
+    if p.startswith("burhan/truth/") or p in {
+        "tests/test_npc_fact_lifecycle.py",
+        "tests/test_agent_npc_handoff.py",
+    }:
+        return {"truth", "npc"}
+    if p.startswith("gate_v01/") or name.startswith("test_kae") or p in {
+        "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py",
+        "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
+        "tests/test_evidence_source_connectors.py", "tests/test_evidence_source_pipeline.py",
+        "tests/test_evidence_store_runtime.py",
+    }:
+        return {"evidence"}
+    if p.startswith("tests/cei/") or p in {
+        "tests/test_cognitive_integration_sdk.py",
+        "tests/test_shared_cognitive_kernel.py",
+        "tests/test_cognitive_cycle_cross_runtime.py",
+        "tests/integration/test_unified_cognitive_kernel.py",
+        "tests/integration/test_full_kernel_interactions.py",
+        "tests/test_unified_kernel_integration.py",
+    }:
+        return {"shared"}
+    if p.startswith(("research/", "benchmarks/")) or name.startswith(("test_qms_", "test_ground_robot", "test_embodied_sim", "test_humanoid")):
+        return {"research"}
+    if name.startswith(("test_agent_brain", "test_agent_runtime", "test_agent_", "test_beliefs", "test_fact_lifecycle", "test_tii", "test_al_mizan")) or p in {
+        "tests/test_brain.py", "tests/test_universal_agent.py",
+        "tests/test_multi_agent_governance.py",
+    }:
+        return {"agent_brain"}
+    if p.startswith(("burhan/", "integrations/", "tests/")):
+        # The remaining Python package/test tree has mixed ownership. Until
+        # a path is explicitly classified, fail safe rather than skip tests.
+        return set(PRODUCTS)
+    if p.startswith(("examples/", "scripts/")):
+        return {"package", "agent_brain"}
+    return set(PRODUCTS)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--manual-product", choices=("all", *MANUAL), default=None)
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+
+    if args.self_test:
+        cases = {
+            "burhan_policy_gate/policy_gate/engine.py": {"policy_gate"},
+            "burhan_warrant/engine.py": {"warrant"},
+            "ebi_v01/engine.py": {"ebi"},
+            "burhan/core/native/src/core.cpp": {"native", "npc"},
+            "docs/architecture.md": set(),
+            "unclassified/new_product/file.py": set(PRODUCTS),
+        }
+        for path, expected in cases.items():
+            actual = route(path)
+            if actual != expected:
+                raise SystemExit(f"routing self-test failed for {path}: {actual} != {expected}")
+        print(f"routing self-test: PASS ({len(cases)} cases)")
+        return 0
+
+    if args.manual_product:
+        selected = set(PRODUCTS) if args.manual_product == "all" else {MANUAL[args.manual_product]}
+        paths: list[str] = []
+    else:
+        paths = [line.strip() for line in sys.stdin if line.strip()]
+        selected: set[str] = set()
+        for path in paths:
+            selected.update(route(path))
+
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as handle:
+            for product in PRODUCTS:
+                handle.write(f"{product}={'true' if product in selected else 'false'}\n")
+    print("selected_products=" + (",".join(p for p in PRODUCTS if p in selected) or "none"))
+    print("changed_paths=" + str(len(paths)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
