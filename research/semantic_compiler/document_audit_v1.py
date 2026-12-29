@@ -11,6 +11,7 @@ def audit(text, scope):
     rows = discover_paragraphs(text, scope)
     relations, orders = RelationStore(), TypedOrderStore()
     previous = None
+    dependencies = {}
     def span(row):
         return "span:%d:%d" % (row["start"], row["end"])
     for row in rows:
@@ -23,6 +24,11 @@ def audit(text, scope):
             if order["status"] != "UNKNOWN":
                 result = order
             row.update(result)
+            if "evidence" in row:
+                expanded = []
+                for evidence in row["evidence"]:
+                    expanded.extend(dependencies.get(evidence, [evidence]))
+                row["evidence"] = list(dict.fromkeys(expanded))
         else:
             s = raw.rstrip(".!").strip()
             eid = span(row)
@@ -36,6 +42,7 @@ def audit(text, scope):
                     neg = "لا " if resolved.negated else ""
                     statement = f"{resolved.subject} {neg}{verb} {resolved.object}"
                     if relations.add(scope, statement, eid):
+                        dependencies[eid] = [span(previous), eid]
                         row.update(role="claim", status="RECORDED_CLAIM",
                                    resolution={"subject": resolved.subject,
                                                "antecedent": span(previous)})
