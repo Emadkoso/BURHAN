@@ -257,8 +257,8 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Test Al-Mudarra'a generator and label isolation
         run: python -m pytest -q burhan/truth/evaluation/test_adversarial_generator.py
-      - name: Run frozen Truth Verifier evaluation tests
-        run: python -m pytest -q burhan/truth/evaluation/test_week5.py
+      - name: Run Truth Verifier unit and evaluation regressions
+        run: python -m pytest -q burhan/truth/tests burhan/truth/evaluation/test_week5.py
 
   shared-runtime:
     name: Shared cognitive runtime isolated regression
