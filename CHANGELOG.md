@@ -1,3 +1,10 @@
+## Unreleased — NPC Brain six independent keys and six independent goals
+
+- Add an isolated Unity 2021.3.45f1 acceptance project with a 32x32 NavMesh arena, six independent lanes, six unique NPC starts, six unique keys, and six unique goals.
+- Bind each managed NPCBrain observation to only that NPC's assigned key and goal; enforce the same one-to-one assignment predicates at runtime collection and completion boundaries.
+- Validate all twelve start→key and key→goal NavMesh route legs before the simulation and add PlayMode acceptance for 6/6 physical movement, key collection, and goal arrival.
+- Add negative regressions for duplicate key coordinates, duplicate goal coordinates, cross-assigned key collection, and cross-assigned goal completion. The new Unity PlayMode tests remain pending Unity Editor execution; CI is not treated as runtime evidence.
+
 ## Unreleased — NPC Brain physical Unity movement acceptance
 
 - Extend the six-NPC Play Mode acceptance test beyond decision production and tick progression: require at least one real Unity Transform to move from its post-NavMesh-spawn position through the brain-selected command and MovementExecutor/NavMeshAgent path.
