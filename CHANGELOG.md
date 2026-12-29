@@ -1,3 +1,9 @@
+## Unreleased — Independent checkpoint service reference implementation
+
+- Add a stdlib HTTP service backed by SQLite WAL with durable transactional compare-and-set, append-only checkpoint history, per-tenant bearer-token isolation, bounded request parsing, and sanitized responses.
+- Add real loopback HTTP integration tests for concurrent CAS, restart durability, tenant isolation, authentication, rollback, idempotency, malformed requests, and body limits.
+- Bind only to loopback and document external TLS termination, separate-host trust requirements, operational release gates, and the fact that this reference service is not a deployed independent anchor.
+
 ## Unreleased — HTTPS external checkpoint anchor client
 
 - Add a stdlib HTTPS checkpoint-anchor client with default TLS certificate/hostname verification, bearer authentication, redirect rejection, bounded response bodies, and finite timeouts.
