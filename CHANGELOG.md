@@ -1,6 +1,6 @@
 ## Unreleased — Product-Isolated CI Architecture
 
-- Route pull-request validation to product-owned test suites using a conservative changed-path classifier and independent jobs.
+- Route pull-request validation to dedicated reusable product workflows using a conservative changed-path classifier and dependency-aware fan-out.
 - Retain the complete repository CI suite as a nightly and manually dispatched regression safety net; reuse isolated product suites for release-tag validation.
 - Scope broad legacy pull-request workflows to their owning products and preserve the changelog contract.
 
