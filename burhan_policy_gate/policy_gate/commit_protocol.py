@@ -105,7 +105,7 @@ def ensure_external_checkpoint(store: Any, anchor: Any) -> dict[str, Any]:
 
                 elif remote_sequence == local_sequence:
                     if remote["head_hash"] != snapshot["head_hash"]:
-                        raise CheckpointError("ledger_content_mismatch")
+                        raise CheckpointError("ledger_prefix_mismatch")
                     return {
                         "status": "verified",
                         "store_id": store_id,
