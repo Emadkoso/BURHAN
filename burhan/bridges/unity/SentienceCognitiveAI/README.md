@@ -123,6 +123,7 @@ For the native bridge, implement `ISentienceObservationSource` and `ISentienceAc
 - [Installation](Documentation~/INSTALLATION.md)
 - [API reference](Documentation~/API.md)
 - [Release notes draft](Documentation~/RELEASE_NOTES.md)
+- [Component/dependency inventory (provisional)](THIRD_PARTY.txt)
 - [Commercial release readiness and blockers](Documentation~/RELEASE_READINESS.md)
 - [Existing NPC + NavMesh sample](Samples~/ExistingNpcNavMesh/README.md)
 - [Repository Unity quickstart](../../../../docs/UNITY_QUICKSTART.md)
