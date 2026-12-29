@@ -1,8 +1,10 @@
 """SQLite WAL append-only receipt persistence."""
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
+import uuid
 from contextlib import closing
 from pathlib import Path
 from typing import Any, Mapping, Optional
@@ -45,6 +47,28 @@ class ReceiptStore:
                     CREATE UNIQUE INDEX IF NOT EXISTS receipts_idempotency_key_unique
                     ON receipts(idempotency_key_hash)
                     WHERE idempotency_key_hash IS NOT NULL
+                """)
+                db.execute("""
+                    CREATE TABLE IF NOT EXISTS receipt_store_metadata (
+                        key TEXT PRIMARY KEY,
+                        value TEXT NOT NULL
+                    )
+                """)
+                db.execute(
+                    "INSERT OR IGNORE INTO receipt_store_metadata(key, value) VALUES ('store_id', ?)",
+                    (str(uuid.uuid4()),),
+                )
+                db.execute("""
+                    CREATE TRIGGER IF NOT EXISTS receipt_store_metadata_no_update
+                    BEFORE UPDATE ON receipt_store_metadata BEGIN
+                        SELECT RAISE(ABORT, 'receipt store metadata is immutable');
+                    END
+                """)
+                db.execute("""
+                    CREATE TRIGGER IF NOT EXISTS receipt_store_metadata_no_delete
+                    BEFORE DELETE ON receipt_store_metadata BEGIN
+                        SELECT RAISE(ABORT, 'receipt store metadata is immutable');
+                    END
                 """)
                 db.execute("""
                     CREATE TRIGGER IF NOT EXISTS receipts_no_update
@@ -170,6 +194,47 @@ class ReceiptStore:
             self.signed_fields(data), data.get("hmac_sig", ""), self.secret
         )
         return data
+
+    def audit_snapshot(self) -> dict[str, Any]:
+        """Return a deterministic hash-chain summary for external anchoring.
+
+        This is a local observation, not an external checkpoint. The caller must
+        publish it to an independently controlled anchor to detect later rollback.
+        """
+        with closing(self._connect()) as db:
+            meta = db.execute(
+                "SELECT value FROM receipt_store_metadata WHERE key = 'store_id'"
+            ).fetchone()
+            if meta is None:
+                raise RuntimeError("receipt store identity is missing")
+            rows = db.execute(
+                "SELECT receipt_id, receipt_json FROM receipts ORDER BY rowid"
+            ).fetchall()
+
+        store_id = str(meta["value"])
+        head = hashlib.sha256(
+            ("BURHAN_POLICY_GATE_RECEIPT_CHAIN_V1:" + store_id).encode("utf-8")
+        ).hexdigest()
+        for sequence, row in enumerate(rows, start=1):
+            receipt_hash = hashlib.sha256(row["receipt_json"].encode("utf-8")).hexdigest()
+            item = json.dumps(
+                {
+                    "sequence": sequence,
+                    "receipt_id": row["receipt_id"],
+                    "receipt_sha256": receipt_hash,
+                },
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            head = hashlib.sha256(bytes.fromhex(head) + item).hexdigest()
+
+        return {
+            "schema_version": "burhan.receipt-checkpoint.v1",
+            "store_id": store_id,
+            "sequence": len(rows),
+            "receipt_count": len(rows),
+            "head_hash": head,
+        }
 
     def health(self) -> bool:
         try:

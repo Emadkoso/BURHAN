@@ -97,3 +97,24 @@ The integration tests in `tests/test_cognitive_engine.py` and
 `tests/test_cognitive_http.py` exercise host-wired mode with synthetic trusted
 fixtures. Production deployment requires a separately reviewed source of trusted
 bindings and evidence; the adapter alone does not provision one.
+
+
+## External receipt audit checkpoint
+
+The receipt store can produce a deterministic ledger snapshot with
+`ReceiptStore.audit_snapshot()`. Hosts may publish and verify it through the
+`CheckpointAnchor` contract in `policy_gate.checkpoint`:
+
+```python
+from policy_gate.checkpoint import publish_checkpoint, verify_checkpoint
+
+# anchor must be implemented by the host using independently controlled storage
+publish_checkpoint(receipt_store, external_anchor)
+result = verify_checkpoint(receipt_store, external_anchor)
+```
+
+No production remote anchor is bundled. The included checkpoint test double is
+not suitable for deployment. See
+[`EXTERNAL_AUDIT_CHECKPOINT.md`](EXTERNAL_AUDIT_CHECKPOINT.md) for trust-boundary,
+rollback, stale-checkpoint, and operational requirements. A stale checkpoint
+must not be reported as a verified current ledger.
