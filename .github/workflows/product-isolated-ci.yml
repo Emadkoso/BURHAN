@@ -232,6 +232,14 @@ jobs:
               exit 1
             fi
           }
+          # Router outputs must be explicit booleans. Empty/missing outputs
+          # must never silently turn a selected product into an unselected one.
+          for selection in "$NPC_SELECTED" "$NATIVE_SELECTED" "$AGENT_SELECTED" "$POLICY_SELECTED" "$WARRANT_SELECTED" "$EBI_SELECTED" "$EVIDENCE_SELECTED" "$TRUTH_SELECTED" "$DOTNET_SELECTED" "$RESEARCH_SELECTED" "$SHARED_SELECTED" "$PACKAGE_SELECTED"; do
+            if [[ "$selection" != "true" && "$selection" != "false" ]]; then
+              echo "::error::Invalid or missing product selection output (value=$selection)"
+              exit 1
+            fi
+          done
           require_success "Change detection" "$CHANGES_RESULT"
           require_success "Routing self-test" "$ROUTER_RESULT"
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
