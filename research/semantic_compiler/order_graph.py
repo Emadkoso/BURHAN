@@ -63,6 +63,6 @@ class OrderGraph:
             return {"status": "SUPPORTED" if c.negated else "REFUTED", "evidence": [explicit_negative[0]]}
         if reverse is not None and c.negated:
             return {"status": "SUPPORTED", "evidence": reverse}
-        if reverse is not None and not c.negated)
+        if reverse is not None and not c.negated:
             return {"status": "REFUTED", "evidence": reverse}
         return {"status": "UNKNOWN"}
