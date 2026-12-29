@@ -1,4 +1,9 @@
 ## Unreleased — NPC Brain Unity end-to-end acceptance
+## Unreleased — NPC Brain managed lifecycle and decision registry tests
+
+- Add Edit Mode tests for managed NPCBrain episode reset, source-trust preservation/discard, zero and duplicate decision IDs, unknown decisions, and exactly-once terminal feedback consumption.
+- Keep native adapter persistence and native-backed bridge failure behavior outside managed C# test claims; Unity Editor execution remains unverified until Test Runner logs are captured.
+
 
 - Expose read-only runtime diagnostics for the six-NPC Unity qualification demo.
 - Add a Play Mode acceptance test that verifies six independent managed NPCBrain instances spawn on the runtime NavMesh, each produces a decision, and the cognitive loop continues ticking.
