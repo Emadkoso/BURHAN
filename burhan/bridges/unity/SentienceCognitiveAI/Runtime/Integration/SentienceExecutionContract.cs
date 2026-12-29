@@ -42,6 +42,22 @@ namespace Sentience.CognitiveAI.Integration
         public float Uncertainty;
     }
 
+    public interface ISentienceBridgeAdapter : System.IDisposable
+    {
+        SentienceAdapterStatus Observe(
+            ulong sequence,
+            SentienceObservationInput world,
+            SentienceCellInput[] cells,
+            bool hasCause,
+            SentienceDecisionId causedBy);
+        SentienceAdapterStatus Decide(out SentienceAdapterDecision decision);
+        SentienceAdapterStatus RequestCancel(SentienceDecisionId decisionId);
+        SentienceAdapterStatus ReportFeedback(
+            SentienceDecisionId decisionId,
+            SentienceAdapterFeedbackStatus feedbackStatus);
+        SentienceAdapterStatus Save(out byte[] state);
+    }
+
     public interface ISentienceObservationSource
     {
         bool TryCapture(out SentienceObservationFrame frame);

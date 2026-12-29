@@ -36,6 +36,71 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     private int _navMeshVertexCount;
     private bool _navMeshDataCreated;
 
+    // Read-only runtime diagnostics used by the Unity Play Mode acceptance suite.
+    public int ActiveNpcCount => _npcs.Count;
+    public int CognitiveTickCount => _step;
+
+    public int NpcsWithDistinctBrainsCount
+    {
+        get
+        {
+            int distinct = 0;
+            var seen = new List<NPCBrain>();
+            foreach (NpcState npc in _npcs)
+            {
+                if (npc.Brain == null) continue;
+                bool alreadySeen = false;
+                foreach (NPCBrain existing in seen)
+                {
+                    if (ReferenceEquals(existing, npc.Brain))
+                    {
+                        alreadySeen = true;
+                        break;
+                    }
+                }
+                if (!alreadySeen)
+                {
+                    seen.Add(npc.Brain);
+                    distinct++;
+                }
+            }
+            return distinct;
+        }
+    }
+
+    public int NpcsWithBrainsCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Brain != null) count++;
+            return count;
+        }
+    }
+
+    public int NpcsOnNavMeshCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Agent != null && npc.Agent.enabled && npc.Agent.isOnNavMesh) count++;
+            return count;
+        }
+    }
+
+    public int NpcsWithDecisionsCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Brain != null && npc.LastCommand != "not_run") count++;
+            return count;
+        }
+    }
+
     private sealed class NpcState
     {
         public NPCBrain Brain;

@@ -1,3 +1,21 @@
+## Unreleased — NPC Brain Unity end-to-end acceptance
+
+- Introduce a narrow managed adapter interface at the existing NPC bridge boundary so Edit Mode tests can drive observation, decision, and feedback paths without loading the native library; the production adapter remains the sole native ABI implementation.
+- Exercise capture rejection/null frames, executor failure and exception mapping to the issued decision ID, duplicate decision rejection, unknown feedback rejection, and exactly-once terminal feedback queueing.
+- Deduplicate terminal feedback before enqueue so repeated host callbacks cannot submit the same final result twice; preserve the no-managed-movement-fallback behavior when the native adapter is unavailable.
+- These are authored Unity Edit Mode regressions; they are not reported as executed until Unity Test Runner XML and Editor logs are available.
+## Unreleased — NPC Brain managed lifecycle and decision registry tests
+
+- Add Edit Mode tests for managed NPCBrain episode reset, source-trust preservation/discard, zero and duplicate decision IDs, unknown decisions, and exactly-once terminal feedback consumption.
+- Keep native adapter persistence and native-backed bridge failure behavior outside managed C# test claims; Unity Editor execution remains unverified until Test Runner logs are captured.
+
+
+- Expose read-only runtime diagnostics for the six-NPC Unity qualification demo.
+- Add a Play Mode acceptance test that verifies six independent managed NPCBrain instances spawn on the runtime NavMesh, each produces a decision, and the cognitive loop continues ticking.
+- Require the six-NPC Play Mode test to prove six distinct managed NPCBrain objects by reference identity, not merely six non-null references.
+- Document the Unity Editor Test Runner procedure and explicitly distinguish managed C# demo coverage from native adapter / Windows P/Invoke coverage.
+- Unity Editor execution remains an explicit external qualification requirement; CI success is not represented as Unity Play Mode evidence.
+
 ## Unreleased — Enforced Product CI gate
 
 - Run Product-Isolated CI on pushes to `main` so merge commits receive an independent post-merge result, while retaining pull-request checks and the nightly full regression suite.
