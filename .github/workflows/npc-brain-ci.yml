@@ -36,14 +36,11 @@ concurrency:
 jobs:
   native-cabi:
     name: Native C++17 + C ABI / ${{ matrix.os }}
-    # macOS hosted-runner capacity is currently unavailable. Keep the matrix
-    # entry visible as SKIPPED; do not report it as a platform test pass.
-    if: matrix.os != 'macos-latest'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,6 +51,14 @@ jobs:
         run: cmake --build build/npc-native --config Release --parallel 2
       - name: C ABI consumer test
         run: ctest --test-dir build/npc-native -C Release --output-on-failure
+
+  native-cabi-macos:
+    name: Native C++17 + C ABI / macos-latest (temporarily skipped)
+    if: ${{ false }}
+    runs-on: macos-latest
+    steps:
+      - name: Document temporary hosted-runner capacity exclusion
+        run: echo "macOS validation deferred; this is not a platform test pass."
 
   python-native:
     name: Python ctypes + NPC lifecycle / Python ${{ matrix.python-version }}
