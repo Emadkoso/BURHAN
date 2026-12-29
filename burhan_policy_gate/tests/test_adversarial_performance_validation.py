@@ -288,8 +288,14 @@ class AdversarialPerformanceValidation(unittest.TestCase):
             wins = sum(1 for ratio in wall_ratios if ratio < 1.0)
             legacy_wall = [row[2]["wall_ms"] for row in subset]
             optimistic_wall = [row[3]["wall_ms"] for row in subset]
+            legacy_p50 = [row[2]["p50_ms"] for row in subset]
+            optimistic_p50 = [row[3]["p50_ms"] for row in subset]
             legacy_p95 = [row[2]["p95_ms"] for row in subset]
             optimistic_p95 = [row[3]["p95_ms"] for row in subset]
+            legacy_p99 = [row[2]["p99_ms"] for row in subset]
+            optimistic_p99 = [row[3]["p99_ms"] for row in subset]
+            legacy_rate = [row[2]["throughput"] for row in subset]
+            optimistic_rate = [row[3]["throughput"] for row in subset]
             legacy_publish = sum(row[2]["publishes"] for row in subset)
             optimistic_publish = sum(row[3]["publishes"] for row in subset)
             print(
@@ -297,14 +303,17 @@ class AdversarialPerformanceValidation(unittest.TestCase):
                 "legacy_wall_ms[min/median/max/stdev]=%.3f/%.3f/%.3f/%.3f "
                 "optimistic_wall_ms[min/median/max/stdev]=%.3f/%.3f/%.3f/%.3f "
                 "paired_wall_ratio_median=%.4f paired_p95_ratio_median=%.4f "
-                "legacy_p95_median=%.3f optimistic_p95_median=%.3f "
-                "publishes_legacy/optimistic=%d/%d"
+                "legacy_p50/p95/p99_median=%.3f/%.3f/%.3f "
+                "optimistic_p50/p95/p99_median=%.3f/%.3f/%.3f "
+                "legacy/optimistic_req_s_median=%.3f/%.3f publishes_legacy/optimistic=%d/%d"
                 % (
                     n, REPEATS, wins, REPEATS,
                     min(legacy_wall), statistics.median(legacy_wall), max(legacy_wall), statistics.pstdev(legacy_wall),
                     min(optimistic_wall), statistics.median(optimistic_wall), max(optimistic_wall), statistics.pstdev(optimistic_wall),
                     statistics.median(wall_ratios), statistics.median(p95_ratios),
-                    statistics.median(legacy_p95), statistics.median(optimistic_p95),
+                    statistics.median(legacy_p50), statistics.median(legacy_p95), statistics.median(legacy_p99),
+                    statistics.median(optimistic_p50), statistics.median(optimistic_p95), statistics.median(optimistic_p99),
+                    statistics.median(legacy_rate), statistics.median(optimistic_rate),
                     legacy_publish, optimistic_publish,
                 )
             )
