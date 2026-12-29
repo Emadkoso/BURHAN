@@ -84,6 +84,24 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator ClearedPathAtPhysicalDestinationIsRecognizedAsArrived()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        var destination = new Vector3(8f, agent.transform.position.y, 2f);
+
+        Assert.IsTrue(executor.Begin(target, destination));
+        Assert.IsTrue(agent.Warp(destination), "The agent must be moved to the accepted destination.");
+        agent.ResetPath(); // Simulate Unity clearing the completed terminal path.
+
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick());
+        Assert.AreEqual(string.Empty, executor.FailureReason);
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator OffNavMeshTargetFailsAndDoesNotChangeLogicalPosition()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
