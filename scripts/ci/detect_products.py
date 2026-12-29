@@ -116,7 +116,9 @@ def route(path: str) -> set[str]:
         return {"truth", "npc"}
     if p.startswith("gate_v01/"):
         return {"evidence", "policy_gate"}
-    if name.startswith("test_kae") or name.startswith("test_ebi_") or p in {
+    if name.startswith("test_ebi_"):
+        return {"ebi"}
+    if name.startswith("test_kae") or p in {
         "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py", "tests/test_burhan_silent_proof_v1.py",
         "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
         "tests/test_evidence_source_connectors.py", "tests/test_evidence_source_pipeline.py",
