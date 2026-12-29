@@ -16,7 +16,7 @@ class OrderGraphTests(unittest.TestCase):
 
     def test_negation(self):
         self.assertEqual(self.g.query("أحمد ليس أكبر من محمد")["status"], "REFUTED")
-        self.assertEqual(self.g.query("محمد ليس أكبر من أحمد")["status"], "UNKNOWN")
+        self.assertEqual(self.g.query("محمد ليس أكبر من أحمد")["status"], "SUPPORTED")
 
     def test_no_evidence(self):
         self.assertEqual(self.g.query("علي أكبر من محمد")["status"], "UNKNOWN")
@@ -24,7 +24,7 @@ class OrderGraphTests(unittest.TestCase):
     def test_uncertain(self):
         self.assertFalse(self.g.add("ربما محمد أكبر من أحمد", "e3"))
         self.assertFalse(self.g.add("قال علي إن محمد أكبر من أحمد", "e4"))
-        self.assertFalse(self.g.add("محمد ليس أكبر من أحمد", "e5"))
+        self.assertTrue(self.g.add("محمد ليس أكبر من أحمد", "e5"))
         self.assertEqual(self.g.query("ربما أحمد أكبر من محمد")["status"], "UNKNOWN")
 
     def test_cycle(self):
