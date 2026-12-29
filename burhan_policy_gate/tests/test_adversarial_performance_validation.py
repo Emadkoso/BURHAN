@@ -229,6 +229,21 @@ class AdversarialPerformanceValidation(unittest.TestCase):
                    sum(r[2]["publishes"] for r in subset),
                    sum(r[3]["publishes"] for r in subset))
             )
+            for _, repeat, baseline_row, optimistic_row in subset:
+                print(
+                    "ADVERSARIAL_ASYNC_REPEAT n=%d repeat=%d "
+                    "legacy_p50/p95/p99=%.3f/%.3f/%.3f "
+                    "optimistic_p50/p95/p99=%.3f/%.3f/%.3f "
+                    "legacy_wall_ms=%.3f optimistic_wall_ms=%.3f "
+                    "legacy_req_s=%.3f optimistic_req_s=%.3f "
+                    "legacy_publish=%d optimistic_publish=%d"
+                    % (n, repeat,
+                       baseline_row["p50_ms"], baseline_row["p95_ms"], baseline_row["p99_ms"],
+                       optimistic_row["p50_ms"], optimistic_row["p95_ms"], optimistic_row["p99_ms"],
+                       baseline_row["wall_ms"], optimistic_row["wall_ms"],
+                       baseline_row["throughput"], optimistic_row["throughput"],
+                       baseline_row["publishes"], optimistic_row["publishes"])
+                )
             # Strict, per-repeat assertions: no averaging away a regression.
             for row in subset:
                 self.assertLess(row[3]["wall_ms"], row[2]["wall_ms"])
@@ -297,7 +312,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         snapshot = store.audit_snapshot()
         self.assertEqual(snapshot["receipt_count"], 3)
         for i in range(3):
-            self.assertTrue(store.get("r-%d-92" % i)["integrity_valid"])
+            self.assertTrue(store.get("r-92-%d" % i)["integrity_valid"])
         # The service object is restarted against the same independent SQLite file.
         cls = type(self)
         cls.server.shutdown()
