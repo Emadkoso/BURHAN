@@ -190,5 +190,76 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
             Assert.IsTrue(first.Beliefs.Cells.ContainsKey(new Coord(1, 0)));
             Assert.IsFalse(second.Beliefs.Cells.ContainsKey(new Coord(1, 0)));
         }
+        [Test]
+        public void ResetEpisodeClearsBeliefsAndPreservesSourceTrustByDefault()
+        {
+            var brain = new NPCBrain(seed: 77, maxEnergy: 100f);
+            brain.Beliefs.Evidence.Sources["sensor-A"] = new SourceTrust("sensor-A", 0.91f);
+            brain.Step(new WorldObservation
+            {
+                Step = 0,
+                Position = new Coord(0, 0),
+                Energy = 100f,
+                VisibleCells = new List<CellPerception>
+                {
+                    new CellPerception { X = 1, Y = 0, TileType = TileType.Wall }
+                }
+            });
+            Assert.IsTrue(brain.Beliefs.Cells.ContainsKey(new Coord(1, 0)));
+
+            brain.ResetEpisode();
+
+            Assert.IsEmpty(brain.Beliefs.Cells,
+                "Episode-local beliefs must not leak into the next episode.");
+            Assert.IsTrue(brain.Beliefs.Evidence.Sources.ContainsKey("sensor-A"),
+                "Source trust must persist when PersistTrust is enabled.");
+            Assert.AreEqual(0, brain.AntiStuck.StuckEvents);
+            Assert.IsNull(brain.Navigator.CachedPath);
+        }
+
+        [Test]
+        public void ResetEpisodeCanExplicitlyDiscardSourceTrust()
+        {
+            var brain = new NPCBrain(seed: 78, persistTrust: true);
+            brain.Beliefs.Evidence.Sources["sensor-B"] = new SourceTrust("sensor-B", 0.8f);
+
+            brain.ResetEpisode(100f, preserveSources: false);
+
+            Assert.IsEmpty(brain.Beliefs.Evidence.Sources,
+                "Explicit preserveSources=false must discard trust from the prior episode.");
+        }
+
+        [Test]
+        public void PendingDecisionRegistryRejectsZeroDuplicateAndUnknownDecisionIds()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var zero = new SentienceDecisionId { high = 0, low = 0 };
+            var id = new SentienceDecisionId { high = 7, low = 11 };
+            var unknown = new SentienceDecisionId { high = 7, low = 12 };
+
+            Assert.IsFalse(registry.RegisterIssued(zero, 1),
+                "A zero decision ID must never enter the pending registry.");
+            Assert.IsTrue(registry.RegisterIssued(id, 4));
+            Assert.IsFalse(registry.RegisterIssued(id, 5),
+                "A duplicate decision ID must not overwrite the original pending decision.");
+            Assert.IsFalse(registry.TryResolveAccepted(unknown));
+            Assert.IsFalse(registry.TryResolveTerminal(unknown, SentienceAdapterFeedbackStatus.Completed));
+            Assert.AreEqual(4UL, registry.Snapshot()[0].ObservationSequence);
+        }
+
+        [Test]
+        public void PendingDecisionRegistryConsumesTerminalFeedbackExactlyOnce()
+        {
+            var registry = new SentiencePendingDecisionRegistry();
+            var id = new SentienceDecisionId { high = 9, low = 13 };
+            Assert.IsTrue(registry.RegisterIssued(id, 21));
+            Assert.IsTrue(registry.TryResolveAccepted(id));
+            Assert.IsTrue(registry.TryResolveTerminal(id, SentienceAdapterFeedbackStatus.Completed));
+            Assert.IsFalse(registry.Contains(id));
+            Assert.IsFalse(registry.TryResolveTerminal(id, SentienceAdapterFeedbackStatus.Completed),
+                "A second terminal feedback must not resolve an already-consumed decision.");
+            Assert.AreEqual(0, registry.Count);
+        }
+
     }
 }
