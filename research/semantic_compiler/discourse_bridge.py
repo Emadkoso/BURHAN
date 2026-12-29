@@ -15,9 +15,6 @@ def add_discourse(store, scope, text, evidence_id):
     r = resolve_discourse(text)
     if r is None:
         return False
-    # RelationStore currently supports masculine 'يحب' only. Do not
-    # silently change grammatical gender or invent a new predicate.
-    if GENDER[r.subject] != "m":
-        return False
-    sentence = r.subject + (" لا يحب " if r.negated else " يحب ") + r.object
+    verb = "تحب" if GENDER[r.subject] == "f" else "يحب"
+    sentence = r.subject + (" لا " if r.negated else " ") + verb + " " + r.object
     return store.add(scope, sentence, evidence_id)
