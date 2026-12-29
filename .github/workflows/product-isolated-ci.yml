@@ -77,6 +77,7 @@ jobs:
 
   changelog-contract:
     name: Require changelog update on pull requests
+    if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -172,6 +173,7 @@ jobs:
 
   product-ci-gate:
     name: Product CI gate
+    if: always()
     needs:
       - changes
       - changelog-contract
