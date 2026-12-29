@@ -125,15 +125,22 @@ public sealed class MovementExecutor
             // classify a moving agent as blocked solely because hasPath is false.
             Vector3 terminalPosition = _agent.transform.position;
             float settleSpeed = GetSettleSpeed();
-            bool positionChanged = Vector3.Distance(terminalPosition, _lastPosition) > PositionEpsilon;
-            bool physicallyMoving = positionChanged ||
-                _agent.velocity.sqrMagnitude > settleSpeed * settleSpeed;
-            if (!physicallyMoving && IsSettledInsideTargetCell(terminalPosition))
+
+            // A transform displacement since the previous Tick is historical
+            // evidence, not proof that the agent is still moving now. In
+            // particular, a completed Warp/last movement step can leave a
+            // settled agent displaced from the last sampled position. When
+            // velocity is settled inside the target cell, accept arrival first.
+            if (IsSettledInsideTargetCell(terminalPosition))
             {
                 CurrentState = State.Arrived;
                 FailureReason = string.Empty;
                 return CurrentState;
             }
+
+            bool positionChanged = Vector3.Distance(terminalPosition, _lastPosition) > PositionEpsilon;
+            bool physicallyMoving = positionChanged ||
+                _agent.velocity.sqrMagnitude > settleSpeed * settleSpeed;
 
             if (physicallyMoving)
             {
