@@ -25,6 +25,12 @@ def parse_relation(text):
     m = re.fullmatch(rf"({NAMES}) (لا )?يحب ({NAMES})", s)
     if m:
         a, neg, b = m.groups()
+        if a == "سارة":
+            return None  # require feminine agreement
+        return Relation("likes", a, b, bool(neg))
+    m = re.fullmatch(rf"(سارة) (لا )?تحب ({NAMES})", s)
+    if m:
+        a, neg, b = m.groups()
         return Relation("likes", a, b, bool(neg))
     m = re.fullmatch(rf"({EVENTS}) (لا )?يسبب ({EVENTS})", s)
     if m:
