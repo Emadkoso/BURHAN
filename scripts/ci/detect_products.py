@@ -116,8 +116,8 @@ def route(path: str) -> set[str]:
         return {"truth", "npc"}
     if p.startswith("gate_v01/"):
         return {"evidence", "policy_gate"}
-    if name.startswith("test_kae") or p in {
-        "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py",
+    if name.startswith("test_kae") or name.startswith("test_ebi_") or p in {
+        "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py", "tests/test_burhan_silent_proof_v1.py",
         "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
         "tests/test_evidence_source_connectors.py", "tests/test_evidence_source_pipeline.py",
         "tests/test_evidence_store_runtime.py",
@@ -134,7 +134,7 @@ def route(path: str) -> set[str]:
         return {"shared"}
     if p.startswith("benchmarks/agent_brain") or p == "benchmarks/covenant_latency.py":
         return {"agent_brain"}
-    if p.startswith("benchmarks/kae"):
+    if p.startswith("benchmarks/kae") or p in {"benchmarks/burhan_silent_proof_v1.py", "benchmarks/provenance_shadow_mode.py"}:
         return {"evidence"}
     if p == "benchmarks/shared_cognitive_cycle_cross_runtime.py":
         return {"shared"}
@@ -184,7 +184,7 @@ def main() -> int:
             ".github/workflows/ci.yml": set(PRODUCTS),
             "requirements-dev.txt": set(PRODUCTS),
             "tests/test_semantic_understanding.py": {"agent_brain"},
-            "tests/test_real_pdf_pipeline.py": {"policy_gate"},
+            "tests/test_real_pdf_pipeline.py": {"policy_gate"},\n            "tests/test_ebi_invariants.py": {"ebi"},\n            "tests/test_burhan_silent_proof_v1.py": {"evidence"},\n            "benchmarks/provenance_shadow_mode.py": {"evidence"},
             "tests/test_v12_native_core.py": {"native", "npc"},
             "docs/ci/overview.md": set(),
             "tests/cei/test_state_machine.py": {"shared"},
