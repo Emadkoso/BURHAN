@@ -11,7 +11,6 @@ import hashlib
 import multiprocessing
 import os
 import shutil
-import socket
 import sqlite3
 import ssl
 import subprocess
@@ -70,6 +69,7 @@ def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, 
     receipt_id = "concurrent-receipt-%d" % index
     key_hash = hashlib.sha256(("key-%d" % index).encode()).hexdigest()
     request_hash = hashlib.sha256(("request-%d" % index).encode()).hexdigest()
+    barrier.wait(timeout=15)
     receipt = store.save_idempotent(
         {
             "receipt_id": receipt_id,
@@ -84,7 +84,6 @@ def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, 
         key_hash=key_hash,
         request_hash=request_hash,
     )
-    barrier.wait(timeout=15)
     started = time.perf_counter()
     anchor = HTTPSCheckpointAnchor(endpoint, TOKEN, timeout=5.0)
     if mode == "legacy":
