@@ -169,7 +169,7 @@ class OptimisticCheckpointCoalescingTests(unittest.TestCase):
         db_path = str(root / ("%s-%d-receipts.sqlite3" % (mode, process_count)))
         store = ReceiptStore(db_path, SECRET)
         store_id = store.audit_snapshot()["store_id"]
-        ctx = multiprocessing.get_context("fork")
+        ctx = multiprocessing.get_context("spawn")
         barrier = ctx.Barrier(process_count)
         output = ctx.Queue()
         workers = [
