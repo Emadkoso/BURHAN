@@ -70,6 +70,11 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
     if checkpoint_anchor is None:
         endpoint = os.environ.get("BURHAN_CHECKPOINT_ANCHOR_URL", "")
         token = os.environ.get("BURHAN_CHECKPOINT_ANCHOR_TOKEN", "")
+        if bool(endpoint) != bool(token):
+            raise RuntimeError(
+                "BURHAN_CHECKPOINT_ANCHOR_URL and BURHAN_CHECKPOINT_ANCHOR_TOKEN "
+                "must be configured together"
+            )
         if endpoint and token:
             checkpoint_anchor = HTTPSCheckpointAnchor(endpoint, token)
     if checkpoint_anchor is not None:
