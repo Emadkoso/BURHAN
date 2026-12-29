@@ -266,5 +266,23 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
 
 
 
+    def test_restored_backup_cannot_be_reanchored_after_divergent_appends(self):
+        self._add_receipt("receipt-prefix-original")
+        ensure_external_checkpoint(self.store, self.anchor)
+        self._backup_receipt_database(self.backup_db)
+        self._add_receipt("receipt-anchored-second")
+        ensure_external_checkpoint(self.store, self.anchor)
+        self._restore_receipt_database(self.backup_db)
+
+        # The restored database is behind the anchor. Appending enough new
+        # rows to exceed the remote sequence must not make the fork acceptable.
+        self._add_receipt("receipt-fork-a")
+        self._add_receipt("receipt-fork-b")
+        with self.assertRaises(CheckpointError) as caught:
+            ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "ledger_prefix_mismatch")
+
+
+
 if __name__ == "__main__":
     unittest.main()
