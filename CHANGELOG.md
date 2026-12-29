@@ -1,7 +1,7 @@
 ## Unreleased — Deterministic Policy Gate concurrency and benchmark validation
 
 - Separate deterministic concurrent receipt coalescing and cancellation-recovery checks from the network performance benchmark.
-- Use paired, order-balanced nine-repeat measurements with nanosecond monotonic timing, warm-up, raw per-run percentiles, throughput, publication counts, and predeclared aggregate acceptance criteria.
+- Use paired, order-balanced ten-repeat measurements with nanosecond monotonic timing, warm-up, raw per-run percentiles, throughput, publication counts, and predeclared aggregate acceptance criteria.
 - Make Product CI gate reject missing or malformed product-selection outputs; selected jobs must still conclude exactly `success`.
 
 ## Unreleased — Product-Isolated CI Architecture
