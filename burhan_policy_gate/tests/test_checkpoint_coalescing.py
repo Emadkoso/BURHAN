@@ -86,6 +86,47 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                     ReceiptStore(db_path, SECRET)  # Initialize schema before workers start.
                     ctx = multiprocessing.get_context("fork")
                     with ctx.Manager() as manager:
+                        baseline_store = ReceiptStore(
+                            str(Path(directory) / "baseline.sqlite3"), SECRET
+                        )
+                        baseline_state = manager.dict()
+                        baseline_lock = manager.Lock()
+                        baseline_stats = manager.dict(publish_calls=0)
+                        baseline_anchor = _SharedAnchor(
+                            baseline_state, baseline_lock, baseline_stats
+                        )
+                        baseline_latencies = []
+                        baseline_started = time.perf_counter()
+                        os.environ["BURHAN_CHECKPOINT_COALESCE_WINDOW_MS"] = "0"
+                        for baseline_index in range(process_count):
+                            receipt_id = "baseline-%d" % baseline_index
+                            baseline_store.save({
+                                "receipt_id": receipt_id,
+                                "decision": "BLOCK",
+                                "policy_version": "test.v1",
+                                "created_at": "2026-01-01T00:00:00Z",
+                                "request_hash": "baseline-request-%d" % baseline_index,
+                                "udt_trace_json": "[]",
+                                "replay_status": "VERIFIED",
+                                "attestation_valid": True,
+                            })
+                            one_started = time.perf_counter()
+                            baseline_store_result = ensure_external_checkpoint(
+                                baseline_store, baseline_anchor
+                            )
+                            baseline_latencies.append(
+                                (time.perf_counter() - one_started) * 1000.0
+                            )
+                            self.assertEqual(
+                                baseline_store_result["commit_status"],
+                                "externally_committed",
+                            )
+                        baseline_elapsed = time.perf_counter() - baseline_started
+                        self.assertEqual(
+                            baseline_stats["publish_calls"], process_count
+                        )
+                        os.environ["BURHAN_CHECKPOINT_COALESCE_WINDOW_MS"] = "250"
+
                         anchor_state = manager.dict()
                         anchor_lock = manager.Lock()
                         anchor_stats = manager.dict(publish_calls=0)
@@ -125,7 +166,22 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                         elapsed = sorted(item["elapsed_ms"] for item in outcomes)
                         p95 = elapsed[max(0, int(len(elapsed) * 0.95 + 0.999999) - 1)]
                         throughput = process_count / batch_elapsed
-                        print("coalescing benchmark: processes=%d publish_calls=%d p95_ms=%.3f throughput_req_s=%.3f" % (process_count, anchor_stats["publish_calls"], p95, throughput))
+                        baseline_sorted = sorted(baseline_latencies)
+                        baseline_p95 = baseline_sorted[
+                            max(0, int(len(baseline_sorted) * 0.95 + 0.999999) - 1)
+                        ]
+                        baseline_throughput = process_count / baseline_elapsed
+                        print(
+                            "checkpoint benchmark: processes=%d "
+                            "baseline_publish_calls=%d coalesced_publish_calls=%d "
+                            "baseline_p95_ms=%.3f coalesced_p95_ms=%.3f "
+                            "baseline_throughput_req_s=%.3f coalesced_throughput_req_s=%.3f"
+                            % (
+                                process_count, baseline_stats["publish_calls"],
+                                anchor_stats["publish_calls"], baseline_p95, p95,
+                                baseline_throughput, throughput,
+                            )
+                        )
                         self.assertEqual(
                             len([item for item in outcomes if item["integrity_valid"]]),
                             process_count,
