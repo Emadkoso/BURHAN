@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
 import ssl
 import subprocess
 import tempfile
@@ -97,8 +98,18 @@ class LiveHTTPSIntegrationTests(unittest.TestCase):
         anchor = HTTPSCheckpointAnchor(
             self.endpoint.replace("127.0.0.1", "localhost"), TOKEN, timeout=3.0
         )
-        with self.assertRaises(CheckpointError) as caught:
-            anchor.load(STORE)
+        original_getaddrinfo = socket.getaddrinfo
+
+        def resolve_localhost_to_same_listener(host, port, *args, **kwargs):
+            if host == "localhost":
+                return original_getaddrinfo("127.0.0.1", port, *args, **kwargs)
+            return original_getaddrinfo(host, port, *args, **kwargs)
+
+        # Force the same TCP listener so this assertion tests hostname
+        # verification rather than an IPv4/IPv6 connection-refused path.
+        with patch("socket.getaddrinfo", side_effect=resolve_localhost_to_same_listener):
+            with self.assertRaises(CheckpointError) as caught:
+                anchor.load(STORE)
         self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
 
 
