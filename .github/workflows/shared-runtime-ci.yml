@@ -33,3 +33,5 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py tests/integration/test_full_kernel_interactions.py
+      - name: Run cross-runtime cognitive cycle benchmark
+        run: python benchmarks/shared_cognitive_cycle_cross_runtime.py --repeats 30 --output "$RUNNER_TEMP/shared-cognitive-cycle-results.json"
