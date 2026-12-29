@@ -38,7 +38,9 @@ public sealed class NpcBrainEndToEndPlayModeTests
         Assert.AreEqual(6, ReadInt(demo, "ActiveNpcCount"),
             "All six configured NPCs must be spawned.");
         Assert.AreEqual(6, ReadInt(demo, "NpcsWithBrainsCount"),
-            "Every spawned NPC must own an independent managed NPCBrain instance.");
+            "Every spawned NPC must own a managed NPCBrain instance.");
+        Assert.AreEqual(6, ReadInt(demo, "NpcsWithDistinctBrainsCount"),
+            "All six NPCBrain references must be pairwise distinct by object identity.");
         Assert.AreEqual(6, ReadInt(demo, "NpcsOnNavMeshCount"),
             "Every spawned NPC must be registered on the runtime NavMesh.");
 
