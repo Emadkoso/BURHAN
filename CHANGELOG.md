@@ -1,6 +1,6 @@
 ## Unreleased — Synchronous external checkpoint commit
 
-- Require an authenticated external checkpoint acknowledgement and read-back verification before returning completed decisions when checkpoint-required mode is enabled.
+- Require an authenticated external checkpoint acknowledgement and read-back verification before returning completed decisions or stored receipts when checkpoint-required mode is enabled.
 - Serialize snapshot-and-anchor operations across processes with a SQLite write reservation; require idempotency keys and a stable receipt-signing secret, re-confirm pending receipts on retries, and reject divergent restored-ledger prefixes.
 - Keep commit status in an HTTP response header so the signed receipt remains byte-for-byte verifiable; fail closed on anchor outage, ambiguous acknowledgement, conflicting heads, or local rollback.
 - Add HTTPS integration coverage for acknowledgement loss, retry, outage, concurrent commit callers, stale restore, and the HTTP 503-to-200 idempotent recovery path.
