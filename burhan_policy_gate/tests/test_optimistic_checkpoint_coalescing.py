@@ -38,9 +38,11 @@ SECRET = b"optimistic-coalescing-receipt-secret-32-bytes-minimum"
 TENANT = "tenant-a"
 
 
-def _legacy_serial_commit(store, anchor):
+def _legacy_serial_commit(store, anchor, lock_acquired=None):
     """Frozen baseline matching the pre-redesign network-held SQLite lock."""
     with store.anchor_commit_lock():
+        if lock_acquired is not None:
+            lock_acquired.set()
         snapshot = store.audit_snapshot()
         remote = anchor.load(snapshot["store_id"])
         if remote is not None:
@@ -63,10 +65,15 @@ def _legacy_serial_commit(store, anchor):
         return verified
 
 
-def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, mode):
+def _commit_worker(
+    db_path, endpoint, cert_path, index, count, barrier, baseline_lock_acquired, output, mode
+):
     os.environ["SSL_CERT_FILE"] = cert_path
     store = ReceiptStore(db_path, SECRET)
     barrier.wait(timeout=15)
+    if mode == "legacy" and index != 0:
+        if not baseline_lock_acquired.wait(timeout=15):
+            raise RuntimeError("legacy baseline leader did not acquire the SQLite reservation")
     started_at = time.perf_counter()
     receipt_id = "concurrent-receipt-%d" % index
     key_hash = hashlib.sha256(("key-%d" % index).encode()).hexdigest()
@@ -87,7 +94,9 @@ def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, 
     )
     anchor = HTTPSCheckpointAnchor(endpoint, TOKEN, timeout=5.0)
     if mode == "legacy":
-        result = _legacy_serial_commit(store, anchor)
+        result = _legacy_serial_commit(
+            store, anchor, baseline_lock_acquired if index == 0 else None
+        )
     else:
         result = ensure_external_checkpoint(store, anchor)
     finished_at = time.perf_counter()
@@ -174,11 +183,15 @@ class OptimisticCheckpointCoalescingTests(unittest.TestCase):
         store_id = store.audit_snapshot()["store_id"]
         ctx = multiprocessing.get_context("spawn")
         barrier = ctx.Barrier(process_count)
+        baseline_lock_acquired = ctx.Event()
         output = ctx.Queue()
         workers = [
             ctx.Process(
                 target=_commit_worker,
-                args=(db_path, self.endpoint, str(self.cert), i, process_count, barrier, output, mode),
+                args=(
+                    db_path, self.endpoint, str(self.cert), i, process_count,
+                    barrier, baseline_lock_acquired, output, mode,
+                ),
             )
             for i in range(process_count)
         ]
