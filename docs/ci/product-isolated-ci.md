@@ -4,11 +4,27 @@
 
 - Pull requests to `main` enter `.github/workflows/product-isolated-ci.yml`.
 - `scripts/ci/detect_products.py` maps changed paths to product suites.
-- Each selected product runs in its own GitHub Actions job and runner.
+- The router calls a dedicated reusable workflow for each selected product; every product workflow can also be dispatched directly from Actions.
 - Changes to CI routing, package/build metadata, shared vendor runtime, or unclassified source/test paths conservatively select every product.
 - Documentation-only changes select no product test job; the router self-test still runs.
 - `.github/workflows/ci.yml` remains the full-repository regression suite, scheduled nightly at 02:00 UTC and available through manual dispatch.
 - Release-tag validation in `.github/workflows/release.yml` calls the reusable full `ci.yml` workflow, so release candidates still receive the complete legacy regression suite.
+
+## Independent product workflows
+
+- `.github/workflows/npc-brain-ci.yml`
+- `.github/workflows/agent-brain-ci.yml`
+- `.github/workflows/policy-gate-ci.yml`
+- `.github/workflows/warrant-ci.yml`
+- `.github/workflows/ebi-ci.yml`
+- `.github/workflows/evidence-kernel-ci.yml`
+- `.github/workflows/truth-evaluation-ci.yml`
+- `.github/workflows/shared-runtime-ci.yml`
+- `.github/workflows/research-ci.yml`
+- `.github/workflows/dotnet-unity-ci.yml`
+- `.github/workflows/python-package-ci.yml`
+
+Each file supports both `workflow_call` (orchestrated PR/release use) and `workflow_dispatch` (direct standalone execution).
 
 ## Product routing inventory
 
