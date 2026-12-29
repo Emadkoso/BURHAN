@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using Sentience.CognitiveAI;
 using Sentience.CognitiveAI.Integration;
@@ -266,6 +267,175 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
             Assert.IsFalse(registry.TryResolveTerminal(id, SentienceAdapterFeedbackStatus.Completed),
                 "A second terminal feedback must not resolve an already-consumed decision.");
             Assert.AreEqual(0, registry.Count);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BridgeDoesNotDecideWhenObservationCaptureFailsOrReturnsNull(bool nullFrame)
+        {
+            var adapter = new FakeBridgeAdapter();
+            var source = new FakeObservationSource { CaptureResult = !nullFrame, Frame = nullFrame ? null : ValidFrame() };
+            var executor = new FakeActionExecutor();
+            var bridge = CreateInactiveBridge(adapter, source, executor);
+            try
+            {
+                LogAssert.Expect(LogType.Warning, "[BURHAN] Observation source rejected capture or returned a null frame; this tick produced no decision.");
+                InvokeTick(bridge);
+                Assert.AreEqual(0, adapter.ObserveCalls);
+                Assert.AreEqual(0, adapter.DecideCalls);
+                Assert.AreEqual(0, executor.SubmitCalls);
+            }
+            finally { Object.DestroyImmediate(bridge.gameObject); }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void BridgeReportsFailedFeedbackForTheIssuedDecisionWhenSubmitFails(bool throws)
+        {
+            var id = new SentienceDecisionId { high = 31, low = 41 };
+            var adapter = new FakeBridgeAdapter { DecisionId = id };
+            var source = new FakeObservationSource { CaptureResult = true, Frame = ValidFrame() };
+            var executor = new FakeActionExecutor { ThrowOnSubmit = throws, SubmitResult = SentienceAdapterFeedbackStatus.Failed };
+            var bridge = CreateInactiveBridge(adapter, source, executor);
+            try
+            {
+                if (throws) LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("submit failed"));
+                InvokeTick(bridge);
+                source.CaptureResult = false;
+                InvokeTick(bridge);
+                Assert.AreEqual(1, adapter.Feedback.Count);
+                Assert.IsTrue(adapter.Feedback[0].DecisionId.Equals(id));
+                Assert.AreEqual(SentienceAdapterFeedbackStatus.Failed, adapter.Feedback[0].Status);
+            }
+            finally { Object.DestroyImmediate(bridge.gameObject); }
+        }
+
+        [Test]
+        public void BridgeRejectsDuplicateIssuedDecisionAndUnknownFeedback()
+        {
+            var id = new SentienceDecisionId { high = 51, low = 61 };
+            var adapter = new FakeBridgeAdapter { DecisionId = id };
+            var source = new FakeObservationSource { CaptureResult = true, Frame = ValidFrame() };
+            var executor = new FakeActionExecutor { SubmitResult = SentienceAdapterFeedbackStatus.Accepted };
+            var bridge = CreateInactiveBridge(adapter, source, executor);
+            try
+            {
+                InvokeTick(bridge);
+                LogAssert.Expect(LogType.Error, "SENTIENCE returned a duplicate or invalid decision ID.");
+                InvokeTick(bridge);
+                Assert.AreEqual(1, executor.SubmitCalls);
+                bridge.ReportExecutionFeedback(new SentienceDecisionId { high = 999, low = 1000 }, SentienceAdapterFeedbackStatus.Completed);
+                source.CaptureResult = false;
+                InvokeTick(bridge);
+                Assert.AreEqual(1, adapter.Feedback.Count);
+                Assert.AreEqual(SentienceAdapterFeedbackStatus.Accepted, adapter.Feedback[0].Status);
+            }
+            finally { Object.DestroyImmediate(bridge.gameObject); }
+        }
+
+        [Test]
+        public void BridgeQueuesFinalFeedbackOnlyOnceForOneDecision()
+        {
+            var id = new SentienceDecisionId { high = 71, low = 81 };
+            var adapter = new FakeBridgeAdapter { DecisionId = id };
+            var source = new FakeObservationSource { CaptureResult = true, Frame = ValidFrame() };
+            var executor = new FakeActionExecutor { SubmitResult = SentienceAdapterFeedbackStatus.Accepted };
+            var bridge = CreateInactiveBridge(adapter, source, executor);
+            try
+            {
+                InvokeTick(bridge);
+                bridge.ReportExecutionFeedback(id, SentienceAdapterFeedbackStatus.Completed);
+                bridge.ReportExecutionFeedback(id, SentienceAdapterFeedbackStatus.Completed);
+                source.CaptureResult = false;
+                InvokeTick(bridge);
+                Assert.AreEqual(2, adapter.Feedback.Count);
+                Assert.AreEqual(1, adapter.Feedback.FindAll(item => item.Status == SentienceAdapterFeedbackStatus.Completed).Count);
+            }
+            finally { Object.DestroyImmediate(bridge.gameObject); }
+        }
+
+        [Test]
+        public void MissingNativeAdapterDoesNotInvokeAnyMovementExecutor()
+        {
+            var source = new FakeObservationSource { CaptureResult = true, Frame = ValidFrame() };
+            var executor = new FakeActionExecutor();
+            var bridge = CreateInactiveBridge(null, source, executor);
+            try
+            {
+                InvokeTick(bridge);
+                Assert.AreEqual(0, executor.SubmitCalls);
+            }
+            finally { Object.DestroyImmediate(bridge.gameObject); }
+        }
+
+        private static SentienceObservationFrame ValidFrame()
+        {
+            return new SentienceObservationFrame { Sequence = 1, Cells = new SentienceCellInput[0] };
+        }
+
+        private static SentienceExistingNpcBridge CreateInactiveBridge(
+            FakeBridgeAdapter adapter, FakeObservationSource source, FakeActionExecutor executor)
+        {
+            var gameObject = new GameObject("BridgeEditModeTest");
+            gameObject.SetActive(false);
+            var bridge = gameObject.AddComponent<SentienceExistingNpcBridge>();
+            SetPrivateField(bridge, "_adapter", adapter);
+            SetPrivateField(bridge, "_observationSource", source);
+            SetPrivateField(bridge, "_actionExecutor", executor);
+            return bridge;
+        }
+
+        private static void SetPrivateField(object target, string name, object value)
+        {
+            FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "Missing bridge field " + name);
+            field.SetValue(target, value);
+        }
+
+        private static void InvokeTick(SentienceExistingNpcBridge bridge)
+        {
+            MethodInfo tick = typeof(SentienceExistingNpcBridge).GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(tick, "Bridge tick seam was not found.");
+            tick.Invoke(bridge, new object[] { 0.2f });
+        }
+
+        private sealed class FakeObservationSource : ISentienceObservationSource
+        {
+            public bool CaptureResult;
+            public SentienceObservationFrame Frame;
+            public bool TryCapture(out SentienceObservationFrame frame) { frame = Frame; return CaptureResult; }
+        }
+
+        private sealed class FakeActionExecutor : ISentienceActionExecutor
+        {
+            public int SubmitCalls;
+            public bool ThrowOnSubmit;
+            public SentienceAdapterFeedbackStatus SubmitResult = SentienceAdapterFeedbackStatus.Accepted;
+            public SentienceAdapterFeedbackStatus Submit(SentienceActionRequest request)
+            {
+                SubmitCalls++;
+                if (ThrowOnSubmit) throw new System.InvalidOperationException("submit failed");
+                return SubmitResult;
+            }
+            public bool TryCancel(SentienceDecisionId decisionId) { return false; }
+        }
+
+        private sealed class FakeBridgeAdapter : ISentienceBridgeAdapter
+        {
+            public struct FeedbackRecord { public SentienceDecisionId DecisionId; public SentienceAdapterFeedbackStatus Status; }
+            public readonly List<FeedbackRecord> Feedback = new List<FeedbackRecord>();
+            public SentienceDecisionId DecisionId = new SentienceDecisionId { high = 1, low = 2 };
+            public int ObserveCalls;
+            public int DecideCalls;
+            public SentienceAdapterStatus Observe(ulong sequence, SentienceObservationInput world, SentienceCellInput[] cells, bool hasCause, SentienceDecisionId causedBy)
+            { ObserveCalls++; return SentienceAdapterStatus.Ok; }
+            public SentienceAdapterStatus Decide(out SentienceAdapterDecision decision)
+            { DecideCalls++; decision = new SentienceAdapterDecision { decision_id = DecisionId, observation_sequence = 1 }; return SentienceAdapterStatus.Ok; }
+            public SentienceAdapterStatus RequestCancel(SentienceDecisionId decisionId) { return SentienceAdapterStatus.Ok; }
+            public SentienceAdapterStatus ReportFeedback(SentienceDecisionId decisionId, SentienceAdapterFeedbackStatus status)
+            { Feedback.Add(new FeedbackRecord { DecisionId = decisionId, Status = status }); return SentienceAdapterStatus.Ok; }
+            public SentienceAdapterStatus Save(out byte[] state) { state = new byte[0]; return SentienceAdapterStatus.Ok; }
+            public void Dispose() { }
         }
 
     }
