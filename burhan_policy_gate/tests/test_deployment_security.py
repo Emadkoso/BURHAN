@@ -16,7 +16,11 @@ from policy_gate.server import create_server
 class DeploymentSecurityTests(unittest.TestCase):
     def setUp(self):
         self.old_token = os.environ.get("BURHAN_POLICY_GATE_API_TOKEN")
+        self.old_receipt_secret = os.environ.get("BURHAN_ATTESTATION_SECRET")
         os.environ.pop("BURHAN_POLICY_GATE_API_TOKEN", None)
+        # Tests use a deterministic local-only secret; production still requires
+        # the operator to provision BURHAN_ATTESTATION_SECRET explicitly.
+        os.environ["BURHAN_ATTESTATION_SECRET"] = "deployment-security-test-secret-32-bytes-min"
         self.temp = tempfile.TemporaryDirectory()
         self.server = create_server(
             "127.0.0.1", 0,
@@ -35,6 +39,10 @@ class DeploymentSecurityTests(unittest.TestCase):
             os.environ.pop("BURHAN_POLICY_GATE_API_TOKEN", None)
         else:
             os.environ["BURHAN_POLICY_GATE_API_TOKEN"] = self.old_token
+        if self.old_receipt_secret is None:
+            os.environ.pop("BURHAN_ATTESTATION_SECRET", None)
+        else:
+            os.environ["BURHAN_ATTESTATION_SECRET"] = self.old_receipt_secret
 
     def test_non_loopback_binding_requires_long_api_token(self):
         old = os.environ.get("BURHAN_POLICY_GATE_API_TOKEN")
