@@ -42,6 +42,19 @@ public sealed class MovementExecutorPlayModeTests
         yield return null;
     }
 
+    private static IEnumerator WaitForAgentToSettle(NavMeshAgent agent)
+    {
+        agent.isStopped = true;
+        float deadline = Time.realtimeSinceStartup + 1f;
+        float settleSpeed = Mathf.Max(0.2f, agent.stoppingDistance + 0.05f);
+        while (agent.velocity.sqrMagnitude > settleSpeed * settleSpeed &&
+               Time.realtimeSinceStartup < deadline)
+            yield return null;
+
+        Assert.LessOrEqual(agent.velocity.sqrMagnitude, settleSpeed * settleSpeed,
+            "The test fixture must wait for NavMeshAgent velocity to settle before simulating a cleared terminal path.");
+    }
+
     [UnityTearDown]
     public IEnumerator TearDown()
     {
@@ -132,6 +145,7 @@ public sealed class MovementExecutorPlayModeTests
 
         Assert.IsTrue(executor.Begin(target, destination));
         Assert.IsTrue(agent.Warp(destination), "The agent must be moved to the accepted destination.");
+        yield return WaitForAgentToSettle(agent);
         agent.ResetPath(); // Simulate Unity clearing the completed terminal path.
 
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick());
@@ -155,6 +169,7 @@ public sealed class MovementExecutorPlayModeTests
         var executor = new MovementExecutor(agent);
         Assert.IsTrue(executor.Begin(target, destination));
         Assert.IsTrue(agent.Warp(destination), "The agent must be placed at the accepted NavMesh destination.");
+        yield return WaitForAgentToSettle(agent);
         agent.ResetPath();
 
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(), executor.FailureReason);
