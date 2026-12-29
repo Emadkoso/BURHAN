@@ -137,7 +137,29 @@ public sealed class MovementExecutor
         {
             if (elapsed <= PathResolutionGraceSeconds)
                 return CurrentState;
-            return Fail(State.Blocked, "remaining_distance_unavailable");
+
+            // Capture the complete Unity agent state before Fail() stops and
+            // resets the path. This distinguishes a path-distance API issue
+            // from a missing, invalid, stationary, or off-mesh agent.
+            NavMeshPath diagnosticPath = _agent.path;
+            int cornerCount = diagnosticPath == null ? -1 : diagnosticPath.corners.Length;
+            string diagnostic = "remaining_distance_unavailable"
+                + "; elapsed=" + elapsed.ToString("F3")
+                + "; pathPending=" + _agent.pathPending
+                + "; hasPath=" + _agent.hasPath
+                + "; pathStatus=" + _agent.pathStatus
+                + "; remaining=" + remaining
+                + "; velocity=" + _agent.velocity.ToString("F3")
+                + "; desiredVelocity=" + _agent.desiredVelocity.ToString("F3")
+                + "; nextPosition=" + _agent.nextPosition.ToString("F3")
+                + "; transform=" + _agent.transform.position.ToString("F3")
+                + "; isStopped=" + _agent.isStopped
+                + "; isOnNavMesh=" + _agent.isOnNavMesh
+                + "; pathEndPosition=" + _agent.pathEndPosition.ToString("F3")
+                + "; pathCorners=" + cornerCount
+                + "; target=" + _targetWorld.ToString("F3");
+            Debug.LogWarning("[BURHAN] MovementExecutor path diagnostic: " + diagnostic);
+            return Fail(State.Blocked, diagnostic);
         }
 
         Vector3 actualPosition = _agent.transform.position;
