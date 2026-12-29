@@ -26,6 +26,10 @@
 | Research / simulation | `research/`, simulation suites | QMS-METHQAL, embodied and CIM regression tests |
 | Python package | Packaging, CLI and SDK distribution contracts | CLI, portable-memory SDK, version metadata, sdist/wheel build and twine check |
 
+## Stable merge gate
+
+The workflow ends with one stable check named **Product CI gate**. It verifies change detection, the routing self-test, the changelog contract on pull requests, and every suite selected by the router; intentionally skipped, unselected product jobs do not count as failures. Configure this stable check as a required status check in the repository ruleset before treating the new CI as an enforced merge gate.
+
 ## Dependency and fallback rules
 
 1. A product-owned path selects that product's suite.
@@ -43,7 +47,7 @@ The previous full `ci.yml` job graph is retained intact as the nightly/manual fu
 
 - The first routing map is deliberately conservative. Some mixed root-level tests and unknown paths fan out to all product suites until ownership is proven. Existing focused PDF-ingestion and semantic-understanding workflows remain separate because they provide additional integration/platform coverage.
 - Native macOS CI is not claimed: the existing NPC baseline defers macOS hosted-runner execution. Ubuntu and Windows are the currently validated native targets.
-- The repository's active `Protect main` ruleset requires pull requests, but the readable ruleset contains no required status-check rule. The integration cannot read the separate branch-protection endpoint, so required-check settings beyond the ruleset cannot be confirmed here.
+- The active `Protect main` ruleset requires pull requests and blocks branch deletion/non-fast-forward updates, but it currently contains no required status-check rule. The GitHub connection cannot read the separate branch-protection endpoint or edit rulesets. Therefore `Product CI gate` exists and is validated by Actions, but it is not yet enforced as a required merge check; repository administration must add it to the ruleset.
 - A successful routing self-test proves the classifier's test cases, not that every historical product dependency has been exhaustively discovered. Nightly full regression remains mandatory during the migration.
 
 ## Manual operation
