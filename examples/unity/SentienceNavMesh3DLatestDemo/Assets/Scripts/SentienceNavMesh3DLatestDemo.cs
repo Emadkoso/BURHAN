@@ -338,24 +338,6 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         if (npc.Movement != null && npc.Movement.CurrentState == MovementExecutor.State.Moving)
         {
             var movementState = npc.Movement.Tick();
-            if (movementState != MovementExecutor.State.Moving)
-            {
-                string remaining = npc.Agent != null && npc.Agent.isOnNavMesh && npc.Agent.hasPath
-                    ? npc.Agent.remainingDistance.ToString("F3")
-                    : "unavailable";
-                UnityEngine.Debug.LogWarning(
-                    "[BURHAN][MOVE-END] npc=" + npc.Agent.name
-                    + "; state=" + movementState
-                    + "; reason=" + npc.Movement.FailureReason
-                    + "; target=" + npc.Movement.TargetGrid
-                    + "; logical=" + npc.GridPosition
-                    + "; transform=" + npc.Agent.transform.position.ToString("F3")
-                    + "; velocity=" + npc.Agent.velocity.ToString("F3")
-                    + "; remaining=" + remaining
-                    + "; pathPending=" + npc.Agent.pathPending
-                    + "; hasPath=" + npc.Agent.hasPath
-                    + "; pathStatus=" + npc.Agent.pathStatus);
-            }
             if (movementState == MovementExecutor.State.Moving)
             {
                 UnityEngine.Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
@@ -377,6 +359,24 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 npc.LastEvent = "blocked";
                 npc.LastEventDetail = npc.Movement.FailureReason;
             }
+            string remaining = npc.Agent != null && npc.Agent.isOnNavMesh && npc.Agent.hasPath
+                ? npc.Agent.remainingDistance.ToString("F3")
+                : "unavailable";
+            string moveEnd = "[BURHAN][MOVE-END] npc=" + npc.Agent.name
+                + "; state=" + movementState
+                + "; reason=" + npc.Movement.FailureReason
+                + "; target=" + npc.Movement.TargetGrid
+                + "; logical=" + npc.GridPosition
+                + "; transform=" + npc.Agent.transform.position.ToString("F3")
+                + "; velocity=" + npc.Agent.velocity.ToString("F3")
+                + "; remaining=" + remaining
+                + "; pathPending=" + npc.Agent.pathPending
+                + "; hasPath=" + npc.Agent.hasPath
+                + "; pathStatus=" + npc.Agent.pathStatus;
+            if (movementState == MovementExecutor.State.Arrived)
+                UnityEngine.Debug.Log(moveEnd);
+            else
+                UnityEngine.Debug.LogWarning(moveEnd);
         }
 
         var observation = BuildObservation(npc);
