@@ -36,6 +36,9 @@ concurrency:
 jobs:
   native-cabi:
     name: Native C++17 + C ABI / ${{ matrix.os }}
+    # macOS hosted-runner capacity is currently unavailable. Keep the matrix
+    # entry visible as SKIPPED; do not report it as a platform test pass.
+    if: matrix.os != 'macos-latest'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
