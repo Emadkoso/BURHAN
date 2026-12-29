@@ -44,7 +44,9 @@ MANUAL = {
 
 
 def route(path: str) -> set[str]:
-    p = path.strip().replace("\\", "/").lstrip("./")
+    p = path.strip().replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
     if not p:
         return set()
     name = PurePosixPath(p).name
@@ -118,7 +120,11 @@ def route(path: str) -> set[str]:
         "tests/test_multi_agent_governance.py",
     }:
         return {"agent_brain"}
-    if p in {"tests/test_cli.py", "tests/test_portable_memory_sdk.py", "tests/test_package_rename.py"}:\n        return {"package"}\n    if p == "examples/gate_demo.py":\n        return {"evidence"}\n    if p.startswith(("burhan/", "integrations/", "tests/")):
+    if p in {"tests/test_cli.py", "tests/test_portable_memory_sdk.py", "tests/test_package_rename.py"}:
+        return {"package"}
+    if p == "examples/gate_demo.py":
+        return {"evidence"}
+    if p.startswith(("burhan/", "integrations/", "tests/")):
         # The remaining Python package/test tree has mixed ownership. Until
         # a path is explicitly classified, fail safe rather than skip tests.
         return set(PRODUCTS)
@@ -140,7 +146,13 @@ def main() -> int:
             "ebi_v01/engine.py": {"ebi"},
             "burhan/core/native/src/core.cpp": {"native", "npc"},
             "docs/architecture.md": set(),
-            "unclassified/new_product/file.py": set(PRODUCTS),\n            ".github/workflows/ci.yml": set(PRODUCTS),\n            "requirements-dev.txt": set(PRODUCTS),\n            "tests/test_semantic_understanding.py": {"agent_brain"},\n            "tests/test_real_pdf_pipeline.py": {"policy_gate"},\n            "tests/test_v12_native_core.py": {"native", "npc"},\n            "docs/ci/overview.md": set(),
+            "unclassified/new_product/file.py": set(PRODUCTS),
+            ".github/workflows/ci.yml": set(PRODUCTS),
+            "requirements-dev.txt": set(PRODUCTS),
+            "tests/test_semantic_understanding.py": {"agent_brain"},
+            "tests/test_real_pdf_pipeline.py": {"policy_gate"},
+            "tests/test_v12_native_core.py": {"native", "npc"},
+            "docs/ci/overview.md": set(),
         }
         for path, expected in cases.items():
             actual = route(path)
