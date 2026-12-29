@@ -12,7 +12,7 @@
 
 ## Independent product workflows
 
-- `.github/workflows/npc-brain-ci.yml`
+- `.github/workflows/npc-brain-product-ci.yml`
 - `.github/workflows/agent-brain-ci.yml`
 - `.github/workflows/policy-gate-ci.yml`
 - `.github/workflows/warrant-ci.yml`
