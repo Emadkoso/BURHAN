@@ -206,6 +206,11 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
                 }
             });
             Assert.IsTrue(brain.Beliefs.Cells.ContainsKey(new Coord(1, 0)));
+            brain.AntiStuck.TriggerEscape(new Coord(0, 0), new Coord(1, 0), 0);
+            brain.Navigator.CachedPath = new List<Coord>
+            {
+                new Coord(0, 0), new Coord(1, 0)
+            };
 
             brain.ResetEpisode();
 
