@@ -20,11 +20,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  product-regression:
-    name: Product-isolated release regression
-    uses: ./.github/workflows/product-isolated-ci.yml
-    with:
-      product: all
+  full-regression:
+    name: Full repository release regression
+    uses: ./.github/workflows/ci.yml
 
   validate-and-build:
     runs-on: ubuntu-latest
