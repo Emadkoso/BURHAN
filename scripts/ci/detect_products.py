@@ -87,7 +87,22 @@ def route(path: str) -> set[str]:
     if p == "burhan/tii.py":
         return {"agent_brain", "policy_gate"}
     if p == "burhan/kae_evidence_kernel.py":
-        return {"evidence", "policy_gate"}
+        return {"agent_brain", "evidence", "policy_gate"}
+    if p == "burhan/evidence_bridge.py":
+        return {"agent_brain", "evidence"}
+    if p in {"burhan/cognitive_cycle.py", "burhan/cognitive_kernel.py"}:
+        return {"agent_brain", "shared"}
+    if p in {
+        "burhan/agent_runtime.py", "burhan/agent_storage.py", "burhan/brain.py",
+        "burhan/semantic_embeddings.py", "burhan/semantic_reasoning.py",
+        "burhan/semantic_understanding.py", "burhan/universal_agent.py",
+        "burhan/multi_agent_governance.py", "burhan/language_runtime.py",
+        "burhan/fact_lifecycle.py", "burhan/al_mizan.py", "burhan/anti_stuck.py",
+        "burhan/audit.py", "burhan/beliefs.py", "burhan/homeostasis.py",
+        "burhan/meta.py", "burhan/navigator.py", "burhan/prediction.py",
+        "burhan/self_model.py", "burhan/entity_identity.py",
+    }:
+        return {"agent_brain"}
     if p.startswith("burhan/core/native/") or p.startswith("burhan/native/") or p == "burhan/native_bridge.py":
         return {"native", "npc", "dotnet"}
     if p == "tests/test_v12_native_core.py":
@@ -159,7 +174,7 @@ def main() -> int:
             "gate_v01/gate.py": {"evidence", "policy_gate"},
             "udt_v01/adapters/ebi_adapter.py": {"ebi", "policy_gate"},
             "burhan/tii.py": {"agent_brain", "policy_gate"},
-            "burhan/kae_evidence_kernel.py": {"evidence", "policy_gate"},
+            "burhan/kae_evidence_kernel.py": {"agent_brain", "evidence", "policy_gate"},\n            "burhan/brain.py": {"agent_brain"},\n            "burhan/cognitive_cycle.py": {"agent_brain", "shared"},\n            "burhan/evidence_bridge.py": {"agent_brain", "evidence"},
             "burhan/core/native/src/core.cpp": {"native", "npc", "dotnet"},
             "docs/architecture.md": set(),
             "unclassified/new_product/file.py": set(PRODUCTS),
