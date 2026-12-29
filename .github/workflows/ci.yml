@@ -5,6 +5,7 @@ on:
   # are routed to product-specific jobs by product-isolated-ci.yml.
   schedule:
     - cron: "0 2 * * *"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -35,8 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PRs cover the minimum and latest supported Python versions.
-        # The full compatibility matrix runs after changes land on main.
+        # The scheduled, manually dispatched, and release-called regression uses the full matrix.
         python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.9", "3.12"]') || fromJSON('["3.9", "3.10", "3.11", "3.12"]') }}
 
     steps:
