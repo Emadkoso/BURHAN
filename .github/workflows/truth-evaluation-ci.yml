@@ -31,3 +31,9 @@ jobs:
         run: python -m pytest -q burhan/truth/evaluation/test_adversarial_generator.py
       - name: Run Truth Verifier unit and evaluation regressions
         run: python -m pytest -q burhan/truth/tests burhan/truth/evaluation/test_week5.py
+      - name: Enforce frozen Truth Verifier evaluation gates
+        run: python -m burhan.truth.evaluation.week5 --output-dir "$RUNNER_TEMP/truth-week5-results" --enforce-gates
+      - name: Run adversarial generator and label validation
+        run: |
+          python -m burhan.truth.evaluation.adversarial_generator --output-dir "$RUNNER_TEMP/al-mudarraa-results"
+          python -m burhan.truth.evaluation.adversarial_labels --input-dir "$RUNNER_TEMP/al-mudarraa-results" --output-dir "$RUNNER_TEMP/al-mudarraa-results"
