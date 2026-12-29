@@ -1,0 +1,33 @@
+name: BURHAN Policy Gate CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy-gate:
+    name: Policy Gate isolated regression / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[ingestion]
+          pip install -r requirements-dev.txt
+      - name: Run complete Policy Gate test suite
+        env:
+          PYTHONPATH: ${{ github.workspace }}/burhan_policy_gate:${{ github.workspace }}
+        run: python -m unittest discover -s burhan_policy_gate/tests -p 'test_*.py' -v
