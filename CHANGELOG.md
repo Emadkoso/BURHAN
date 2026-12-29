@@ -1,3 +1,9 @@
+## Unreleased — Concurrent checkpoint commit coalescing
+
+- Add an opt-in, bounded admission window (0–250 ms) before the existing cross-process SQLite checkpoint lock so concurrently arriving receipt writes can join one ledger-head checkpoint.
+- Preserve fail-closed semantics: every caller independently observes and reads back the anchor after its own receipt is durable; no response may be considered externally committed unless the confirmed head includes that receipt.
+- Add 2-, 4-, and 8-process shared-SQLite acceptance coverage with a process-safe independent anchor test double and signed-receipt integrity checks.
+
 ## Unreleased — Independent adversarial checkpoint acceptance
 
 - Add independent two-process Policy Gate acceptance against one shared receipt SQLite database and a separate HTTPS anchor database; verify signed receipts, fail-closed retries at publish/read-back boundaries, and report baseline versus concurrent-load latency percentiles and throughput.
