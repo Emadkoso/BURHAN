@@ -125,18 +125,12 @@ public sealed class MovementExecutor
             // physical transform is already inside the destination tolerance
             // and maps to the requested logical cell; otherwise it is a real
             // path loss and remains a blocked command.
-            float terminalTolerance = Mathf.Max(_agent.stoppingDistance + 0.12f, 0.18f);
             Vector3 terminalPosition = _agent.transform.position;
-            // NavMeshAgent.transform.position may include the character's
-            // vertical baseOffset (for example, a capsule pivot one metre above
-            // the NavMesh). Compare horizontal ground-plane distance here;
-            // WorldToGrid independently verifies the requested X/Z cell.
-            float horizontalDistance = Vector2.Distance(
-                new Vector2(terminalPosition.x, terminalPosition.z),
-                new Vector2(_targetWorld.x, _targetWorld.z));
-            bool physicallyAtTarget = horizontalDistance <= terminalTolerance;
-            bool logicallyAtTarget = WorldToGrid(terminalPosition) == _targetGrid;
-            if (physicallyAtTarget && logicallyAtTarget)
+            // Grid coordinates are rounded to the nearest cell. Reaching the
+            // requested cell is the physical arrival contract; requiring the
+            // agent pivot to reach the exact cell center can deadlock against
+            // local avoidance while it is already inside the goal cell.
+            if (IsSettledInsideTargetCell(terminalPosition))
             {
                 CurrentState = State.Arrived;
                 FailureReason = string.Empty;
@@ -217,7 +211,19 @@ public sealed class MovementExecutor
         }
 
         if (Time.time - _lastProgressAt > ProgressTimeoutSeconds)
+        {
+            // A NavMeshAgent can remain just inside the destination cell while
+            // avoidance prevents it from converging on the cell center. Accept
+            // only a settled agent whose actual transform maps to the requested
+            // cell; a moving agent crossing the cell is not an arrival.
+            if (IsSettledInsideTargetCell(actualPosition))
+            {
+                CurrentState = State.Arrived;
+                FailureReason = string.Empty;
+                return CurrentState;
+            }
             return Fail(State.TimedOut, "no_physical_progress");
+        }
 
         return CurrentState;
     }
@@ -280,12 +286,43 @@ public sealed class MovementExecutor
         return new Vector2Int(Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
     }
 
+    private bool IsSettledInsideTargetCell(Vector3 position)
+    {
+        if (WorldToGrid(position) != _targetGrid)
+            return false;
+
+        float settleSpeed = Mathf.Max(0.2f, _agent.stoppingDistance + 0.05f);
+        return _agent.velocity.sqrMagnitude <= settleSpeed * settleSpeed;
+    }
+
     private State Fail(State state, string reason)
     {
-        if (_agent != null && _agent.enabled && _agent.isOnNavMesh)
+        // Capture the live NavMesh state before ResetPath mutates hasPath and
+        // remainingDistance. Post-failure logs must describe the actual failure,
+        // not the cleanup state.
+        if (_agent != null && _agent.enabled)
         {
-            _agent.isStopped = true;
-            _agent.ResetPath();
+            string remaining = _agent.isOnNavMesh && _agent.hasPath
+                ? _agent.remainingDistance.ToString("F3")
+                : "unavailable";
+            reason += "; preReset{"
+                + "onNav=" + _agent.isOnNavMesh
+                + "; pathPending=" + _agent.pathPending
+                + "; hasPath=" + _agent.hasPath
+                + "; pathStatus=" + _agent.pathStatus
+                + "; remaining=" + remaining
+                + "; velocity=" + _agent.velocity.ToString("F3")
+                + "; desiredVelocity=" + _agent.desiredVelocity.ToString("F3")
+                + "; nextPosition=" + _agent.nextPosition.ToString("F3")
+                + "; transform=" + _agent.transform.position.ToString("F3")
+                + "; target=" + _targetWorld.ToString("F3")
+                + "; targetGrid=" + _targetGrid
+                + "}";
+            if (_agent.isOnNavMesh)
+            {
+                _agent.isStopped = true;
+                _agent.ResetPath();
+            }
         }
         CurrentState = state;
         FailureReason = reason;
