@@ -299,19 +299,20 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         for i in range(3):
             self.assertTrue(store.get("r-%d-92" % i)["integrity_valid"])
         # The service object is restarted against the same independent SQLite file.
-        self.server.shutdown()
-        self.server.server_close()
-        self.thread.join(timeout=3)
-        base = make_handler(self.repo, {TENANT: TOKEN})
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), base)
-        self.endpoint = "https://127.0.0.1:%d" % self.server.server_port
-        self.server.daemon_threads = True
+        cls = type(self)
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=3)
+        base = make_handler(cls.repo, {TENANT: TOKEN})
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), base)
+        cls.endpoint = "https://127.0.0.1:%d" % cls.server.server_port
+        cls.server.daemon_threads = True
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        ctx.load_cert_chain(str(self.cert), str(self.key))
-        self.server.socket = ctx.wrap_socket(self.server.socket, server_side=True)
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
-        restarted = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
+        ctx.load_cert_chain(str(cls.cert), str(cls.key))
+        cls.server.socket = ctx.wrap_socket(cls.server.socket, server_side=True)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+        restarted = HTTPSCheckpointAnchor(cls.endpoint, TOKEN, timeout=8.0)
         remote = restarted.load(snapshot["store_id"])
         self.assertEqual((remote["sequence"], remote["head_hash"]), (3, snapshot["head_hash"]))
 
