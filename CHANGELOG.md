@@ -1,5 +1,10 @@
 ## Unreleased — NPC Brain Unity end-to-end acceptance
 
+## Unreleased — NPC Brain identity acceptance hardening
+
+- Add a read-only reference-identity diagnostic and require the six-NPC Play Mode acceptance test to prove six distinct managed NPCBrain objects, not merely six non-null references.
+- Unity Editor execution remains an explicit external qualification requirement; CI success is not represented as Unity Play Mode evidence.
+
 - Expose read-only runtime diagnostics for the six-NPC Unity qualification demo.
 - Add a Play Mode acceptance test that verifies six independent managed NPCBrain instances spawn on the runtime NavMesh, each produces a decision, and the cognitive loop continues ticking.
 - Document the Unity Editor Test Runner procedure and explicitly distinguish managed C# demo coverage from native adapter / Windows P/Invoke coverage.
