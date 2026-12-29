@@ -72,9 +72,7 @@ def route(path: str) -> set[str]:
     ):
         return set(PRODUCTS)
 
-    if p.startswith("burhan_policy_gate/") or p in {
-        "tests/test_document_sources.py", "tests/test_real_pdf_pipeline.py",
-    }:
+    if p.startswith("burhan_policy_gate/") or p == "tests/test_real_pdf_pipeline.py":
         return {"policy_gate"}
     if p.startswith("burhan_warrant/"):
         return {"warrant", "policy_gate"}
@@ -120,7 +118,7 @@ def route(path: str) -> set[str]:
         return {"ebi"}
     if name.startswith("test_kae") or p in {
         "tests/test_gate.py", "tests/test_adversarial_evidence_v2.py", "tests/test_burhan_silent_proof_v1.py",
-        "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
+        "tests/test_document_sources.py", "tests/test_evidence_bridge.py", "tests/test_evidence_ingestion_gateway.py",
         "tests/test_evidence_source_connectors.py", "tests/test_evidence_source_pipeline.py",
         "tests/test_evidence_store_runtime.py",
     }:
@@ -187,6 +185,7 @@ def main() -> int:
             "requirements-dev.txt": set(PRODUCTS),
             "tests/test_semantic_understanding.py": {"agent_brain"},
             "tests/test_real_pdf_pipeline.py": {"policy_gate"},
+            "tests/test_document_sources.py": {"evidence"},
             "tests/test_ebi_invariants.py": {"ebi"},
             "tests/test_burhan_silent_proof_v1.py": {"evidence"},
             "benchmarks/provenance_shadow_mode.py": {"evidence"},
