@@ -15,9 +15,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -27,7 +24,24 @@ jobs:
         run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-native-fallback
       - name: Verify Unity grid-boundary perception and NPC targets
         run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-grid-boundaries
-      - name: Verify Unity package assembly provenance
+
+  unity-package-provenance:
+    name: Unity package provenance / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test runner
         run: |
+          python -m pip install --upgrade pip
           python -m pip install -e . pytest
-          python -m pytest -q tests/test_unity_package.py
+      - name: Verify Unity package assembly provenance
+        run: python -m pytest -q tests/test_unity_package.py
