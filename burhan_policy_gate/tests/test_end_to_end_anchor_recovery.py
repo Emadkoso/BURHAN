@@ -6,7 +6,11 @@ only through the production HTTPS client and authenticated HTTP service.
 from __future__ import annotations
 
 import json
+import math
+import multiprocessing
 import os
+import statistics
+import time
 import shutil
 import sqlite3
 import ssl
@@ -32,6 +36,53 @@ from policy_gate.store import ReceiptStore
 
 TOKEN = "end-to-end-anchor-token-" + "z" * 40
 RECEIPT_SECRET = b"end-to-end-receipt-secret-32-bytes!"
+
+
+
+
+class _AdversarialPolicyEngine:
+    def decide(self, request):
+        request_hash = __import__("hashlib").sha256(
+            json.dumps(request, sort_keys=True).encode("utf-8")
+        ).hexdigest()
+        return {
+            "decision": "BLOCK",
+            "policy_version": "refund-policy.v1",
+            "case": {"transaction_id": str(request.get("case_id", "adversarial"))},
+            "request_hash": request_hash,
+            "udt_trace": [],
+            "replay_status": "VERIFIED",
+            "attestation_valid": True,
+            "reason_codes": ["adversarial_acceptance"],
+            "gate_outcome": "BLOCK",
+            "gate_invoked": True,
+            "warrant_upstream_truth_status": "OK",
+            "warrant_verdict": "SUPPORTED",
+            "ebi_epistemic_state": "known_claim",
+            "ebi_conflict_state": "none",
+            "ebi_epistemic_verdict": "SUPPORTED",
+            "ebi_decision_verdict": "ALLOW",
+        }
+
+
+def _run_policy_gate_process(db_path, endpoint, token, ready_queue, stop_event):
+    """Start an independent HTTP process sharing only the receipt DB and anchor."""
+    try:
+        store = ReceiptStore(db_path, RECEIPT_SECRET)
+        anchor = HTTPSCheckpointAnchor(endpoint, token, timeout=4.0)
+        app = create_server(
+            "127.0.0.1", 0, store=store, engine=_AdversarialPolicyEngine(),
+            checkpoint_anchor=anchor, require_external_checkpoint=True,
+        )
+        app.timeout = 0.2
+        app.daemon_threads = True
+        ready_queue.put({"port": app.server_port})
+        while not stop_event.is_set():
+            app.handle_request()
+        app.server_close()
+    except BaseException as exc:
+        ready_queue.put({"error": type(exc).__name__ + ": " + str(exc)})
+        raise
 
 
 class EndToEndAnchorRecoveryTests(unittest.TestCase):
@@ -303,6 +354,149 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         self.assertEqual(committed["commit_status"], "externally_committed")
         self.assertEqual(committed["sequence"], 1)
 
+
+
+
+
+    def test_publish_failure_before_remote_write_is_recoverable_and_signed(self):
+        self._add_receipt("receipt-publish-before-write")
+        with patch.object(self.anchor, "publish", side_effect=OSError("connection dropped before publish")):
+            with self.assertRaises(CheckpointError) as caught:
+                ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
+        self.assertIsNone(self.anchor.load(self.store.audit_snapshot()["store_id"]))
+
+        result = ensure_external_checkpoint(self.store, self.anchor)
+        stored = self.store.get("receipt-publish-before-write")
+        self.assertEqual(result["commit_status"], "externally_committed")
+        self.assertTrue(stored["integrity_valid"])
+        self.assertEqual(result["sequence"], 1)
+
+    def test_readback_disconnect_after_remote_publish_is_recoverable_and_signed(self):
+        self._add_receipt("receipt-readback-disconnect")
+        original_load = self.anchor.load
+        calls = {"count": 0}
+
+        def disconnect_only_during_readback(store_id):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return original_load(store_id)
+            if calls["count"] == 2:
+                raise OSError("connection dropped after publish, before read-back")
+            return original_load(store_id)
+
+        with patch.object(self.anchor, "load", side_effect=disconnect_only_during_readback):
+            with self.assertRaises(CheckpointError) as caught:
+                ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
+        self.assertEqual(original_load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+
+        result = ensure_external_checkpoint(self.store, self.anchor)
+        stored = self.store.get("receipt-readback-disconnect")
+        self.assertEqual(result["commit_status"], "externally_committed")
+        self.assertTrue(stored["integrity_valid"])
+        self.assertEqual(result["sequence"], 1)
+
+    def test_two_independent_policy_gate_processes_share_ledger_and_anchor_under_load(self):
+        ctx = multiprocessing.get_context("spawn")
+        ready = ctx.Queue()
+        stop = ctx.Event()
+        processes = []
+        ports = []
+        secret = "stable-adversarial-receipt-signing-secret-0123456789"
+        with patch.dict(os.environ, {"BURHAN_ATTESTATION_SECRET": secret}):
+            for _ in range(2):
+                process = ctx.Process(
+                    target=_run_policy_gate_process,
+                    args=(self.receipt_db, self.anchor._base_url, TOKEN, ready, stop),
+                )
+                process.start()
+                processes.append(process)
+
+            try:
+                for _ in processes:
+                    message = ready.get(timeout=20)
+                    if "error" in message:
+                        self.fail("Policy Gate child failed to start: " + message["error"])
+                    ports.append(message["port"])
+
+                def request_one(index, *, measure=True):
+                    endpoint = "http://127.0.0.1:%d/decide" % ports[index % len(ports)]
+                    payload = json.dumps({"case_id": "load-%03d" % index}).encode("utf-8")
+                    req = Request(
+                        endpoint, data=payload,
+                        headers={
+                            "Content-Type": "application/json",
+                            "Idempotency-Key": "adversarial-load-%03d" % index,
+                        },
+                        method="POST",
+                    )
+                    started = time.perf_counter()
+                    with urlopen(req, timeout=15) as response:
+                        body = json.loads(response.read().decode("utf-8"))
+                        elapsed = time.perf_counter() - started
+                        return {
+                            "status": response.status,
+                            "commit": response.headers.get("X-BURHAN-Commit-Status"),
+                            "receipt": body,
+                            "elapsed": elapsed if measure else 0.0,
+                        }
+
+                baseline = [request_one(i) for i in range(4)]
+                self.assertTrue(all(item["status"] == 200 for item in baseline))
+                self.assertTrue(all(item["commit"] == "externally_committed" for item in baseline))
+
+                load_count = 32
+                wall_started = time.perf_counter()
+                with ThreadPoolExecutor(max_workers=16) as pool:
+                    loaded = list(pool.map(request_one, range(4, 4 + load_count)))
+                wall_elapsed = time.perf_counter() - wall_started
+
+                self.assertEqual(len(loaded), load_count)
+                self.assertTrue(all(item["status"] == 200 for item in loaded))
+                self.assertTrue(all(item["commit"] == "externally_committed" for item in loaded))
+                all_results = baseline + loaded
+                receipt_ids = [item["receipt"]["receipt_id"] for item in all_results]
+                self.assertEqual(len(set(receipt_ids)), len(receipt_ids))
+
+                for receipt_id in receipt_ids:
+                    receipt = self.store.get(receipt_id)
+                    self.assertIsNotNone(receipt)
+                    self.assertTrue(receipt["integrity_valid"], receipt_id)
+
+                local = self.store.audit_snapshot()
+                remote = self.anchor.load(local["store_id"])
+                self.assertEqual(local["sequence"], 4 + load_count)
+                self.assertEqual(remote["sequence"], local["sequence"])
+                self.assertEqual(remote["head_hash"], local["head_hash"])
+
+                baseline_latencies = sorted(item["elapsed"] for item in baseline)
+                loaded_latencies = sorted(item["elapsed"] for item in loaded)
+                p95_index = max(0, math.ceil(0.95 * len(loaded_latencies)) - 1)
+                report = {
+                    "policy_gate_processes": 2,
+                    "receipt_database_count": 1,
+                    "independent_anchor_database_count": 1,
+                    "baseline_requests": len(baseline),
+                    "concurrent_requests": load_count,
+                    "concurrent_workers": 16,
+                    "baseline_median_ms": round(statistics.median(baseline_latencies) * 1000, 3),
+                    "loaded_median_ms": round(statistics.median(loaded_latencies) * 1000, 3),
+                    "loaded_p95_ms": round(loaded_latencies[p95_index] * 1000, 3),
+                    "loaded_max_ms": round(max(loaded_latencies) * 1000, 3),
+                    "loaded_throughput_requests_per_second": round(load_count / wall_elapsed, 3),
+                    "all_receipts_signature_valid": True,
+                    "all_responses_externally_committed": True,
+                }
+                print("BURHAN_ADVERSARIAL_LATENCY_REPORT=" + json.dumps(report, sort_keys=True))
+            finally:
+                stop.set()
+                for process in processes:
+                    process.join(timeout=10)
+                    if process.is_alive():
+                        process.terminate()
+                        process.join(timeout=3)
+                self.assertTrue(all(process.exitcode == 0 for process in processes))
 
 
 if __name__ == "__main__":
