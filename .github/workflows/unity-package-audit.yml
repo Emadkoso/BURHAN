@@ -1,0 +1,32 @@
+name: Unity Package Audit
+
+on:
+  pull_request:
+    paths:
+      - "burhan/bridges/unity/SentienceCognitiveAI/**"
+      - "burhan/core/native/**"
+      - "tools/ci/validate_unity_upm_package.py"
+      - ".github/workflows/unity-package-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-static-and-linux-native:
+    name: UPM structure + packaged Linux x86_64 native load
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Unity UPM package structure and native artifact
+        run: python3 tools/ci/validate_unity_upm_package.py --load-native
+
+      - name: Configure native source build
+        run: cmake -S burhan/core/native -B build/native -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build native source
+        run: cmake --build build/native --parallel 2
+
+      - name: Run native C ABI consumer test
+        run: ctest --test-dir build/native --output-on-failure
