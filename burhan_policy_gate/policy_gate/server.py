@@ -155,7 +155,8 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                     "status": "ok" if healthy else "degraded", "version": "0.1.0",
                     "policy_version": "refund-policy.v1", "storage": "wal-ready" if healthy else "unavailable",
                     "receipt_key_ephemeral": ephemeral, "api_auth_required": api_token is not None,
-                    "demo_enabled": demo_enabled,\n                    "external_checkpoint_required": checkpoint_required,
+                    "demo_enabled": demo_enabled,
+                    "external_checkpoint_required": checkpoint_required,
                 }); return
             if path.startswith("/receipt/"):
                 if not self._require_authorization(): return
