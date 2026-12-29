@@ -1,6 +1,6 @@
 """Stdlib HTTP API and local executive demo for BURHAN Policy Gate."""
 from __future__ import annotations
-import hmac, ipaddress, json, os, uuid
+import hashlib, hmac, ipaddress, json, os, uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -11,7 +11,7 @@ from .attestation import load_receipt_secret
 from .engine import RefundPolicyEngine
 from .cognitive_engine import CognitivePolicyEngine
 from .packs import PACKS, build_demo_request, domains_payload
-from .store import ReceiptStore
+from .store import IdempotencyConflict, ReceiptStore
 
 def _evidence_issuer_keys_from_env() -> dict[str, str]:
     raw = os.environ.get("BURHAN_EVIDENCE_ISSUER_KEYS_JSON")
@@ -87,10 +87,13 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
             if self._authorized(): return True
             self._send(401, {"error": "unauthorized"})
             return False
-        def _persist_result(self, result: dict[str, Any]) -> dict[str, Any]:
+        def _persist_result(
+            self, result: dict[str, Any], *, idempotency_key_hash: Optional[str] = None,
+            idempotency_request_hash: Optional[str] = None,
+        ) -> dict[str, Any]:
             receipt_id = str(uuid.uuid4())
             created_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-            receipt = receipt_store.save({
+            receipt_data = {
                 "receipt_id": receipt_id,
                 **{key: result[key] for key in ("kae_state", "tii_decision_id", "tii_journal") if key in result},
                 "decision": result["decision"], "policy_version": result["policy_version"],
@@ -104,8 +107,16 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 "warrant_verdict": result["warrant_verdict"], "ebi_epistemic_state": result["ebi_epistemic_state"],
                 "ebi_conflict_state": result["ebi_conflict_state"], "ebi_epistemic_verdict": result["ebi_epistemic_verdict"],
                 "ebi_decision_verdict": result["ebi_decision_verdict"],
-            })
+            }
+            if idempotency_key_hash is not None and idempotency_request_hash is not None:
+                receipt = receipt_store.save_idempotent(
+                    receipt_data, key_hash=idempotency_key_hash,
+                    request_hash=idempotency_request_hash,
+                )
+            else:
+                receipt = receipt_store.save(receipt_data)
             receipt.pop("receipt_json", None)
+            receipt.pop("integrity_valid", None)
             return receipt
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
@@ -145,6 +156,13 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
             content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
             if content_type != "application/json":
                 self._send(415, {"error": "content_type_must_be_application_json"}); return
+            idempotency_key = self.headers.get("Idempotency-Key")
+            idempotency_key_hash = None
+            if idempotency_key is not None:
+                if (not idempotency_key or len(idempotency_key) > 200
+                        or any(ord(char) < 33 or ord(char) > 126 for char in idempotency_key)):
+                    self._send(400, {"error": "invalid_idempotency_key"}); return
+                idempotency_key_hash = hashlib.sha256(idempotency_key.encode("ascii")).hexdigest()
             try:
                 raw_length = self.headers.get("Content-Length", "")
                 if not raw_length.isdigit(): raise ValueError("Content-Length must be a positive integer")
@@ -154,6 +172,20 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 if len(raw) != length: raise ValueError("request body was incomplete")
                 body = json.loads(raw.decode("utf-8"))
                 if not isinstance(body, dict): raise ValueError("request body must be a JSON object")
+                idempotency_request_hash = hashlib.sha256(
+                    json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                ).hexdigest()
+                if idempotency_key_hash is not None:
+                    try:
+                        previous = receipt_store.get_idempotent(idempotency_key_hash, idempotency_request_hash)
+                    except IdempotencyConflict:
+                        self._send(409, {"error": "idempotency_key_reused_with_different_request"}); return
+                    except Exception:
+                        self._send(503, {"error": "idempotency_lookup_failed", "decision": "BLOCK"}); return
+                    if previous is not None:
+                        previous.pop("receipt_json", None)
+                        previous.pop("integrity_valid", None)
+                        self._send(200, previous); return
                 if path == "/demo/run":
                     domain = body.get("domain", "refunds")
                     if not isinstance(domain, str) or domain not in PACKS: raise ValueError("domain must be one of: " + ", ".join(PACKS))
@@ -167,7 +199,14 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 self._send(400, {"error": "invalid_request", "detail": str(exc)}); return
             except Exception:
                 self._send(503, {"error": "decision_unavailable", "decision": "BLOCK"}); return
-            try: receipt = self._persist_result(result)
+            try:
+                receipt = self._persist_result(
+                    result,
+                    idempotency_key_hash=idempotency_key_hash,
+                    idempotency_request_hash=idempotency_request_hash if idempotency_key_hash is not None else None,
+                )
+            except IdempotencyConflict:
+                self._send(409, {"error": "idempotency_key_reused_with_different_request"}); return
             except Exception:
                 self._send(503, {"error": "receipt_persistence_failed", "decision": "BLOCK"}); return
             self._send(200, receipt)

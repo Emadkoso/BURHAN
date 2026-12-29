@@ -1,3 +1,9 @@
+## Unreleased — Refund Evidence Gate idempotent decisions
+
+- Add optional `Idempotency-Key` support to decision and demo POST requests; identical retries replay the original signed receipt, while key reuse with a different canonical request returns HTTP 409.
+- Persist only SHA-256 hashes of idempotency keys and request fingerprints; add an online SQLite migration and a unique partial index so concurrent retries cannot create duplicate receipts.
+- Preserve legacy behavior when the header is absent and add HTTP regressions for replay, payload mismatch, invalid keys, and concurrent duplicate submissions.
+
 ## Unreleased — Refund Evidence Gate deployment hardening
 
 - Require a minimum 32-byte bearer token before binding the Policy Gate HTTP service to a non-loopback interface; protect decision and receipt endpoints with constant-time token comparison.
