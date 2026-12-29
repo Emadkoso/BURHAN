@@ -24,12 +24,15 @@ def _validated_remote(remote: Any, store_id: str) -> Mapping[str, Any]:
         raise CheckpointError("invalid_external_checkpoint")
     try:
         sequence = remote["sequence"]
+        receipt_count = remote["receipt_count"]
         if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
             raise ValueError("invalid sequence")
+        if isinstance(receipt_count, bool) or not isinstance(receipt_count, int):
+            raise ValueError("invalid receipt count")
         if (
             remote.get("store_id") != store_id
             or remote.get("schema_version") != "burhan.receipt-checkpoint.v1"
-            or remote.get("receipt_count") != sequence
+            or receipt_count != sequence
             or not isinstance(remote.get("head_hash"), str)
             or len(remote["head_hash"]) != 64
             or any(ch not in "0123456789abcdef" for ch in remote["head_hash"])
