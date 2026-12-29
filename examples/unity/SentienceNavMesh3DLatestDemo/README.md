@@ -47,7 +47,7 @@ The Edit Mode suite also contains focused managed-C# tests for:
 - rejecting zero and duplicate decision IDs and ignoring unknown IDs;
 - consuming terminal decision feedback exactly once in the pending-decision registry.
 
-These tests exercise the managed C# package and registry only. They do not exercise the native adapter or the MonoBehaviour bridge's native-backed observation/action loop. The tests are authored but require Unity Editor Test Runner execution before they can be reported as passing.
+These tests exercise the managed C# package and registry only. Additional bridge Edit Mode tests inject a fake adapter at the managed adapter boundary and exercise observation rejection/null frames, executor failure/exception feedback, duplicate/unknown decision handling, exactly-once terminal feedback, and the no-adapter/no-movement behavior. The native adapter implementation and C ABI remain separate. These Unity Edit Mode tests are authored but require Unity Editor Test Runner execution before they can be reported as passing.
 
 ## Play Mode end-to-end acceptance
 
