@@ -304,6 +304,26 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             self.assertEqual(json.loads(raw)["commit_status"], "PENDING")
             self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
 
+            # CAS succeeds remotely, but its independent read-back is lost.
+            # The HTTP layer must remain 503/PENDING rather than returning 200.
+            original_load = self.anchor.load
+            readback_calls = {"count": 0}
+
+            def disconnect_after_publish(store_id):
+                readback_calls["count"] += 1
+                if readback_calls["count"] == 1:
+                    return original_load(store_id)
+                if readback_calls["count"] == 2:
+                    raise OSError("read-back connection lost after CAS")
+                return original_load(store_id)
+
+            with patch.object(self.anchor, "load", side_effect=disconnect_after_publish):
+                status, raw, commit_header = send()
+            self.assertEqual(status, 503)
+            self.assertEqual(json.loads(raw)["commit_status"], "PENDING")
+            self.assertNotEqual(commit_header, "externally_committed")
+            self.assertEqual(original_load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+
             status, raw, commit_header = send()
             self.assertEqual(status, 200)
             committed = json.loads(raw)
