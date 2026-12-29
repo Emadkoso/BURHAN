@@ -43,6 +43,8 @@ def discover_paragraphs(text, scope):
         else:
             # Newlines inside a sentence are whitespace, not separate claims.
             normalized = " ".join(surface.split())
+            if normalized.endswith((".", "!")):
+                normalized = normalized[:-1].rstrip()
             safe.append(normalized)
             mapping[len(safe)] = (start, end)
     for row in discover("\n".join(safe), scope):
@@ -50,6 +52,8 @@ def discover_paragraphs(text, scope):
             continue
         start, end = mapping[row["line"]]
         row.update(start=start, end=end, text=text[start:end])
+        if "evidence" in row:
+            row["evidence"] = ["span:%d:%d" % mapping[int(e.split(":")[1])] for e in row["evidence"]]
         rows.append(row)
     rows.sort(key=lambda row: row["start"])
     return rows
