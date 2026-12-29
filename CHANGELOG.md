@@ -1,3 +1,11 @@
+## Unreleased — Unity package commercial readiness audit
+
+- Add a provisional package component/dependency inventory without asserting unverified ownership or changing any license.
+- Record the impossible `LICENSE/THIRD_PARTY.txt` path: package-root `LICENSE` is a regular file, so the nested path cannot exist alongside it. Keep legal text unchanged pending owner/legal approval.
+- Add static UPM manifest/package checks and a Linux x86_64 packaged-native load/ABI smoke test, plus a CMake native-source consumer test workflow.
+- Record the actual native platform scope: Linux x86_64 binary present; Windows/macOS native bridge binaries absent from the package tree.
+- No Unity Editor clean-install/player build, license change, GitHub Release, pricing, or merge is performed by this audit.
+
 ## Unreleased — BURHAN NPC Brain Unity package release preparation
 
 - Add package-local README, installation guidance, managed/native API reference, and draft release notes for `com.entity8.sentience-cognitive-ai` 2.0.0.
