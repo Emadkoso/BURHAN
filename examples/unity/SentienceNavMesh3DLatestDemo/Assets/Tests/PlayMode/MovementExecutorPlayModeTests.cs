@@ -219,8 +219,11 @@ public sealed class MovementExecutorPlayModeTests
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "Passing through the target cell at speed must not count as arrival.");
 
-        // Simulate the same agent settling on the following observation.
+        // Release manual velocity control and let Unity publish the settled simulation state.
         agent.velocity = Vector3.zero;
+        yield return null;
+        Assert.LessOrEqual(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
+            "The fixture must observe the stopped NavMeshAgent after its next simulation update.");
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(),
             "Once the agent settles inside the target cell, the command may complete.");
         yield return null;
