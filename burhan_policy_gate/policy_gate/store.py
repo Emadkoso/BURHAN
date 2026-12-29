@@ -10,6 +10,10 @@ from typing import Any, Mapping, Optional
 from .attestation import sign_receipt, verify_receipt
 
 
+class IdempotencyConflict(ValueError):
+    """An idempotency key was reused with a different request fingerprint."""
+
+
 class ReceiptStore:
     def __init__(self, path: str, secret: bytes) -> None:
         self.path = str(path)
@@ -31,6 +35,16 @@ class ReceiptStore:
                         hmac_sig TEXT NOT NULL,
                         receipt_json TEXT NOT NULL
                     )
+                """)
+                columns = {row[1] for row in db.execute("PRAGMA table_info(receipts)")}
+                if "idempotency_key_hash" not in columns:
+                    db.execute("ALTER TABLE receipts ADD COLUMN idempotency_key_hash TEXT")
+                if "idempotency_request_hash" not in columns:
+                    db.execute("ALTER TABLE receipts ADD COLUMN idempotency_request_hash TEXT")
+                db.execute("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS receipts_idempotency_key_unique
+                    ON receipts(idempotency_key_hash)
+                    WHERE idempotency_key_hash IS NOT NULL
                 """)
                 db.execute("""
                     CREATE TRIGGER IF NOT EXISTS receipts_no_update
@@ -80,6 +94,69 @@ class ReceiptStore:
                     ),
                 )
         return data
+
+    def get_idempotent(self, key_hash: str, request_hash: str) -> Optional[dict[str, Any]]:
+        """Return a previously committed receipt, or reject key/payload mismatch."""
+        with closing(self._connect()) as db:
+            row = db.execute(
+                "SELECT idempotency_request_hash, receipt_json FROM receipts WHERE idempotency_key_hash = ?",
+                (key_hash,),
+            ).fetchone()
+        if row is None:
+            return None
+        if row["idempotency_request_hash"] != request_hash:
+            raise IdempotencyConflict("idempotency_key_reused_with_different_request")
+        data = json.loads(row["receipt_json"])
+        data["integrity_valid"] = verify_receipt(
+            self.signed_fields(data), data.get("hmac_sig", ""), self.secret
+        )
+        if not data["integrity_valid"]:
+            raise RuntimeError("stored idempotency receipt integrity check failed")
+        return data
+
+    def save_idempotent(
+        self, receipt: Mapping[str, Any], *, key_hash: str, request_hash: str
+    ) -> dict[str, Any]:
+        """Atomically create one receipt per key; identical retries replay it."""
+        data = dict(receipt)
+        data["hmac_sig"] = sign_receipt(self.signed_fields(data), self.secret)
+        data["receipt_json"] = json.dumps(
+            data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                row = db.execute(
+                    "SELECT idempotency_request_hash, receipt_json FROM receipts WHERE idempotency_key_hash = ?",
+                    (key_hash,),
+                ).fetchone()
+                if row is not None:
+                    if row["idempotency_request_hash"] != request_hash:
+                        raise IdempotencyConflict("idempotency_key_reused_with_different_request")
+                    replay = json.loads(row["receipt_json"])
+                    if not verify_receipt(self.signed_fields(replay), replay.get("hmac_sig", ""), self.secret):
+                        raise RuntimeError("stored idempotency receipt integrity check failed")
+                    db.commit()
+                    return replay
+                db.execute(
+                    """INSERT INTO receipts
+                    (receipt_id, decision, policy_version, created_at, request_hash,
+                     udt_trace_json, replay_status, attestation_valid, hmac_sig, receipt_json,
+                     idempotency_key_hash, idempotency_request_hash)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        data["receipt_id"], data["decision"], data["policy_version"],
+                        data["created_at"], data["request_hash"], data["udt_trace_json"],
+                        data["replay_status"],
+                        None if data.get("attestation_valid") is None else int(bool(data["attestation_valid"])),
+                        data["hmac_sig"], data["receipt_json"], key_hash, request_hash,
+                    ),
+                )
+                db.commit()
+                return data
+            except Exception:
+                db.rollback()
+                raise
 
     def get(self, receipt_id: str) -> Optional[dict[str, Any]]:
         with closing(self._connect()) as db:

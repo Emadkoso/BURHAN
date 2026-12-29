@@ -133,11 +133,14 @@ class PolicyGateHTTPTests(unittest.TestCase):
             finally:
                 exc.close()
 
-    def post_json(self, body: dict, expected: int = 200) -> dict:
+    def post_json(self, body: dict, expected: int = 200, headers=None) -> dict:
+        request_headers = {"Content-Type": "application/json"}
+        if headers:
+            request_headers.update(headers)
         request = Request(
             self.base + "/decide",
             data=json.dumps(body).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers=request_headers,
             method="POST",
         )
         try:
@@ -293,6 +296,38 @@ class PolicyGateHTTPTests(unittest.TestCase):
             self.assertTrue(
                 self.store.get(receipt["receipt_id"])["integrity_valid"]
             )
+
+    def test_idempotency_replays_same_receipt_for_same_request(self) -> None:
+        body = sample_request("refund-idempotent")
+        headers = {"Idempotency-Key": "refund-attempt-001"}
+        first = self.post_json(body, headers=headers)
+        second = self.post_json(body, headers=headers)
+        self.assertEqual(first["receipt_id"], second["receipt_id"])
+        self.assertEqual(first["hmac_sig"], second["hmac_sig"])
+        stored = self.get_json("/receipt/" + first["receipt_id"])
+        self.assertTrue(stored["integrity_valid"])
+
+    def test_idempotency_rejects_same_key_with_different_payload(self) -> None:
+        headers = {"Idempotency-Key": "refund-attempt-002"}
+        first = self.post_json(sample_request("refund-idempotent-a"), headers=headers)
+        changed = sample_request("refund-idempotent-b")
+        conflict = self.post_json(changed, expected=409, headers=headers)
+        self.assertEqual(conflict["error"], "idempotency_key_reused_with_different_request")
+        self.assertTrue(self.get_json("/receipt/" + first["receipt_id"])["integrity_valid"])
+
+    def test_concurrent_idempotent_requests_create_one_receipt(self) -> None:
+        body = sample_request("refund-idempotent-concurrent")
+        headers = {"Idempotency-Key": "refund-attempt-concurrent"}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            receipts = list(pool.map(lambda _: self.post_json(body, headers=headers), range(8)))
+        receipt_ids = {receipt["receipt_id"] for receipt in receipts}
+        self.assertEqual(len(receipt_ids), 1)
+        self.assertTrue(self.get_json("/receipt/" + next(iter(receipt_ids)))["integrity_valid"])
+
+    def test_invalid_idempotency_key_is_rejected(self) -> None:
+        response = self.post_json(sample_request("refund-invalid-idempotency"), expected=400,
+                                  headers={"Idempotency-Key": "bad key"})
+        self.assertEqual(response["error"], "invalid_idempotency_key")
 
     def test_deterministic_repeat_run(self) -> None:
         request = sample_request("refund-deterministic")
