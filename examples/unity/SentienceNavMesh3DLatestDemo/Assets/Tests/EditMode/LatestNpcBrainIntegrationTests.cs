@@ -302,6 +302,8 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
                 if (throws) LogAssert.Expect(LogType.Exception, new System.Text.RegularExpressions.Regex("submit failed"));
                 InvokeTick(bridge);
                 source.CaptureResult = false;
+                LogAssert.Expect(LogType.Warning,
+                    "[BURHAN] Observation source rejected capture or returned a null frame; this tick produced no decision.");
                 InvokeTick(bridge);
                 Assert.AreEqual(1, adapter.Feedback.Count);
                 Assert.IsTrue(adapter.Feedback[0].DecisionId.Equals(id));
@@ -324,8 +326,12 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
                 LogAssert.Expect(LogType.Error, "SENTIENCE returned a duplicate or invalid decision ID.");
                 InvokeTick(bridge);
                 Assert.AreEqual(1, executor.SubmitCalls);
+                LogAssert.Expect(LogType.Warning,
+                    "Ignoring late or unknown SENTIENCE execution feedback.");
                 bridge.ReportExecutionFeedback(new SentienceDecisionId { high = 999, low = 1000 }, SentienceAdapterFeedbackStatus.Completed);
                 source.CaptureResult = false;
+                LogAssert.Expect(LogType.Warning,
+                    "[BURHAN] Observation source rejected capture or returned a null frame; this tick produced no decision.");
                 InvokeTick(bridge);
                 Assert.AreEqual(1, adapter.Feedback.Count);
                 Assert.AreEqual(SentienceAdapterFeedbackStatus.Accepted, adapter.Feedback[0].Status);
@@ -347,6 +353,8 @@ namespace BURHAN.Unity.LatestNpcBrain.Tests
                 bridge.ReportExecutionFeedback(id, SentienceAdapterFeedbackStatus.Completed);
                 bridge.ReportExecutionFeedback(id, SentienceAdapterFeedbackStatus.Completed);
                 source.CaptureResult = false;
+                LogAssert.Expect(LogType.Warning,
+                    "[BURHAN] Observation source rejected capture or returned a null frame; this tick produced no decision.");
                 InvokeTick(bridge);
                 Assert.AreEqual(2, adapter.Feedback.Count);
                 Assert.AreEqual(1, adapter.Feedback.FindAll(item => item.Status == SentienceAdapterFeedbackStatus.Completed).Count);
