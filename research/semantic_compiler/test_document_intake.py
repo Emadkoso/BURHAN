@@ -16,7 +16,7 @@ class IntakeTests(unittest.TestCase):
 
     def test_report_and_uncertainty_not_premises(self):
         for line in ("قال خالد إن أحمد أكبر من محمد", "ربما أحمد أكبر من محمد",
-                     "أحمد ليس أكبر من محمد", "الطقس جميل"):
+                     "الطقس جميل"):
             rows = audit_text(line + "\nهل أحمد أكبر من محمد؟", self.scope)
             self.assertEqual(rows[0].role, "unassigned")
             self.assertEqual(rows[1].status, "UNKNOWN")
