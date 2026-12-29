@@ -5,6 +5,7 @@ only through the production HTTPS client and authenticated HTTP service.
 """
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sqlite3
@@ -245,7 +246,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             with patch.object(self.anchor, "load", side_effect=OSError("anchor unavailable")):
                 status, raw = send()
             self.assertEqual(status, 503)
-            self.assertEqual(__import__("json").loads(raw)["commit_status"], "PENDING")
+            self.assertEqual(json.loads(raw)["commit_status"], "PENDING")
             self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
 
             status, raw = send()
