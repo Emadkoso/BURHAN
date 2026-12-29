@@ -84,6 +84,10 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
             "external checkpoint is required but BURHAN_CHECKPOINT_ANCHOR_URL/"
             "BURHAN_CHECKPOINT_ANCHOR_TOKEN are not configured"
         )
+    if checkpoint_required and ephemeral:
+        raise RuntimeError(
+            "external checkpoint mode requires a stable BURHAN_ATTESTATION_SECRET"
+        )
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BURHAN-Policy-Gate/0.1.0"
