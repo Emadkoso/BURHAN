@@ -7,6 +7,8 @@ processes that share the receipt database.
 """
 from __future__ import annotations
 
+import os
+import time
 from typing import Any, Mapping
 
 from .checkpoint import CheckpointError, verify_checkpoint, publish_checkpoint
@@ -22,6 +24,21 @@ def ensure_external_checkpoint(store: Any, anchor: Any) -> dict[str, Any]:
     """
     if anchor is None:
         raise CheckpointError("checkpoint_anchor_not_configured")
+
+    # An opt-in admission window lets concurrently arriving requests finish
+    # their local append-only receipt transactions before one process anchors
+    # the resulting shared ledger head. The SQLite reservation below remains
+    # the serialization boundary; no caller is acknowledged until its own
+    # receipt is included in the externally read-back head.
+    raw_window = os.environ.get("BURHAN_CHECKPOINT_COALESCE_WINDOW_MS", "0")
+    try:
+        window_ms = int(raw_window)
+    except (TypeError, ValueError) as exc:
+        raise CheckpointError("invalid_checkpoint_coalesce_window") from exc
+    if window_ms < 0 or window_ms > 250:
+        raise CheckpointError("invalid_checkpoint_coalesce_window")
+    if window_ms:
+        time.sleep(window_ms / 1000.0)
 
     try:
         with store.anchor_commit_lock():
