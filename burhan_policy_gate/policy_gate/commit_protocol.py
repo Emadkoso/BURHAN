@@ -40,11 +40,25 @@ def ensure_external_checkpoint(store: Any, anchor: Any) -> dict[str, Any]:
                     raise CheckpointError("invalid_external_checkpoint") from exc
 
                 local_sequence = int(snapshot["sequence"])
+                if (
+                    remote_sequence < 0
+                    or remote.get("store_id") != snapshot["store_id"]
+                    or remote.get("schema_version") != snapshot["schema_version"]
+                    or remote.get("receipt_count") != remote_sequence
+                    or not isinstance(remote.get("head_hash"), str)
+                    or len(remote["head_hash"]) != 64
+                ):
+                    raise CheckpointError("invalid_external_checkpoint")
                 if remote_sequence > local_sequence:
                     raise CheckpointError("local_ledger_rollback_detected")
+                # A lower sequence is safe to advance only when the current
+                # local ledger has the exact anchored head as its prefix.
+                # This prevents restoring an old backup, appending new rows,
+                # and then overwriting the newer remote checkpoint with a fork.
+                prefix = store.audit_snapshot(through_sequence=remote_sequence)
+                if prefix["head_hash"] != remote.get("head_hash"):
+                    raise CheckpointError("ledger_prefix_mismatch")
                 if remote_sequence == local_sequence:
-                    if remote.get("head_hash") != snapshot["head_hash"]:
-                        raise CheckpointError("same_sequence_checkpoint_conflict")
                     verified = verify_checkpoint(store, anchor)
                     return {
                         **verified,
