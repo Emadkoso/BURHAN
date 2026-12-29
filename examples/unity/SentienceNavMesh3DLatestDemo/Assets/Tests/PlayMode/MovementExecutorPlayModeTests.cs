@@ -203,10 +203,18 @@ public sealed class MovementExecutorPlayModeTests
         Assert.IsTrue(agent.Warp(movingThroughCell));
         agent.ResetPath();
 
+        // Warp places the agent but does not represent traversal velocity.
+        // Supply a controlled non-zero NavMeshAgent velocity so this fixture
+        // actually exercises a moving agent inside the destination cell.
+        agent.velocity = Vector3.forward * agent.speed;
+        Assert.Greater(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
+            "The fixture must establish physical motion before checking arrival.");
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "Passing through the target cell at speed must not count as arrival.");
 
+        // Simulate the same agent settling on the following observation.
+        agent.velocity = Vector3.zero;
         Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(),
             "Once the agent settles inside the target cell, the command may complete.");
         yield return null;
@@ -255,6 +263,11 @@ public sealed class MovementExecutorPlayModeTests
         Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
         agent.ResetPath();
 
+        // Warp is instantaneous and resets movement state; explicitly establish
+        // a non-zero velocity to model fast traversal through the target cell.
+        agent.velocity = Vector3.forward * agent.speed;
+        Assert.Greater(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
+            "The fixture must establish fast physical motion inside the target cell.");
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "A fast crossing of the destination cell must not be accepted as settled arrival.");
