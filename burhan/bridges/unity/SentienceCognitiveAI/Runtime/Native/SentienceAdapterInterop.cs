@@ -210,7 +210,7 @@ namespace Sentience.CognitiveAI.Native
         internal static extern SentienceAdapterStatus Destroy(ref IntPtr adapter);
     }
 
-    public sealed class SentienceUniversalAdapter : IDisposable
+    public sealed class SentienceUniversalAdapter : IDisposable, Sentience.CognitiveAI.Integration.ISentienceBridgeAdapter
     {
         private readonly SentienceAdapterSafeHandle _handle;
 

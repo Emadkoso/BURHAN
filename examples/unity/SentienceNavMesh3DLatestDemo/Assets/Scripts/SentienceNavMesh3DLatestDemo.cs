@@ -36,6 +36,88 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     private int _navMeshVertexCount;
     private bool _navMeshDataCreated;
 
+    // Read-only runtime diagnostics used by the Unity Play Mode acceptance suite.
+    public int ActiveNpcCount => _npcs.Count;
+    public int CognitiveTickCount => _step;
+
+    // Counts only real Transform displacement from the post-NavMesh-spawn position.
+    // In this demo, movement can occur only through NPCBrain decisions and MovementExecutor.
+    public int NpcsThatMovedCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+            {
+                if (npc.Agent != null &&
+                    Vector3.Distance(npc.SpawnPosition, npc.Agent.transform.position) > 0.25f)
+                    count++;
+            }
+            return count;
+        }
+    }
+
+    public int NpcsWithDistinctBrainsCount
+    {
+        get
+        {
+            int distinct = 0;
+            var seen = new List<NPCBrain>();
+            foreach (NpcState npc in _npcs)
+            {
+                if (npc.Brain == null) continue;
+                bool alreadySeen = false;
+                foreach (NPCBrain existing in seen)
+                {
+                    if (ReferenceEquals(existing, npc.Brain))
+                    {
+                        alreadySeen = true;
+                        break;
+                    }
+                }
+                if (!alreadySeen)
+                {
+                    seen.Add(npc.Brain);
+                    distinct++;
+                }
+            }
+            return distinct;
+        }
+    }
+
+    public int NpcsWithBrainsCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Brain != null) count++;
+            return count;
+        }
+    }
+
+    public int NpcsOnNavMeshCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Agent != null && npc.Agent.enabled && npc.Agent.isOnNavMesh) count++;
+            return count;
+        }
+    }
+
+    public int NpcsWithDecisionsCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+                if (npc.Brain != null && npc.LastCommand != "not_run") count++;
+            return count;
+        }
+    }
+
     private sealed class NpcState
     {
         public NPCBrain Brain;
@@ -53,6 +135,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public bool SpawnOnNavMesh;
         public bool WarpSucceeded;
         public Renderer Renderer;
+        public Vector3 SpawnPosition;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -65,20 +148,20 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
 
     private void Awake()
     {
-        Debug.Log("[BURHAN] Latest NPCBrain demo Awake. Managed C# brain path; Windows native DLL is not used by this scene.");
+        UnityEngine.Debug.Log("[BURHAN] Latest NPCBrain demo Awake. Managed C# brain path; Windows native DLL is not used by this scene.");
         BuildWorld();
         BakeNavMesh();
         if (!_navMeshDataCreated || !_navMeshInstance.valid || _navMeshVertexCount == 0)
-            Debug.LogError("[BURHAN] NavMesh initialization failed: sources=" + _navMeshSourceCount
+            UnityEngine.Debug.LogError("[BURHAN] NavMesh initialization failed: sources=" + _navMeshSourceCount
                 + "; dataCreated=" + _navMeshDataCreated + "; instanceValid=" + _navMeshInstance.valid
                 + "; vertices=" + _navMeshVertexCount);
         else
-            Debug.Log("[BURHAN] Runtime NavMesh built and registered: sources=" + _navMeshSourceCount
+            UnityEngine.Debug.Log("[BURHAN] Runtime NavMesh built and registered: sources=" + _navMeshSourceCount
                 + "; vertices=" + _navMeshVertexCount + "; instanceValid=" + _navMeshInstance.valid);
         CreateMarkers();
         ConfigureCameraAndLight();
         SpawnNpcs();
-        Debug.Log("[BURHAN] Spawn complete. NPC count=" + _npcs.Count);
+        UnityEngine.Debug.Log("[BURHAN] Spawn complete. NPC count=" + _npcs.Count);
     }
 
     private void OnDestroy()
@@ -232,7 +315,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             bool sampled = NavMesh.SamplePosition(capsule.transform.position, out var hit, 2f, NavMesh.AllAreas);
             bool warped = sampled && agent.Warp(hit.position);
 
-            Debug.Log("[BURHAN] Spawn NPC " + i + ": sampled=" + sampled + "; warp=" + warped
+            UnityEngine.Debug.Log("[BURHAN] Spawn NPC " + i + ": sampled=" + sampled + "; warp=" + warped
                 + "; isOnNavMesh=" + agent.isOnNavMesh + "; position=" + capsule.transform.position.ToString("F2"));
             _npcs.Add(new NpcState
             {
@@ -242,7 +325,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 GridPosition = start,
                 SpawnOnNavMesh = agent.isOnNavMesh,
                 WarpSucceeded = warped,
-                Renderer = capsule.GetComponent<Renderer>()
+                Renderer = capsule.GetComponent<Renderer>(),
+                SpawnPosition = capsule.transform.position
             });
         }
     }
@@ -256,7 +340,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             var movementState = npc.Movement.Tick();
             if (movementState == MovementExecutor.State.Moving)
             {
-                Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
+                UnityEngine.Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
                     + "; pathPending=" + npc.Agent.pathPending + "; hasPath=" + npc.Agent.hasPath
                     + "; remaining=" + npc.Agent.remainingDistance.ToString("F2")
                     + "; velocity=" + npc.Agent.velocity.magnitude.ToString("F2"));
@@ -275,6 +359,24 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 npc.LastEvent = "blocked";
                 npc.LastEventDetail = npc.Movement.FailureReason;
             }
+            string remaining = npc.Agent != null && npc.Agent.isOnNavMesh && npc.Agent.hasPath
+                ? npc.Agent.remainingDistance.ToString("F3")
+                : "unavailable";
+            string moveEnd = "[BURHAN][MOVE-END] npc=" + npc.Agent.name
+                + "; state=" + movementState
+                + "; reason=" + npc.Movement.FailureReason
+                + "; target=" + npc.Movement.TargetGrid
+                + "; logical=" + npc.GridPosition
+                + "; transform=" + npc.Agent.transform.position.ToString("F3")
+                + "; velocity=" + npc.Agent.velocity.ToString("F3")
+                + "; remaining=" + remaining
+                + "; pathPending=" + npc.Agent.pathPending
+                + "; hasPath=" + npc.Agent.hasPath
+                + "; pathStatus=" + npc.Agent.pathStatus;
+            if (movementState == MovementExecutor.State.Arrived)
+                UnityEngine.Debug.Log(moveEnd);
+            else
+                UnityEngine.Debug.LogWarning(moveEnd);
         }
 
         var observation = BuildObservation(npc);
@@ -282,10 +384,15 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         npc.LastCommand = command.Action.ToString();
         npc.LastTarget = command.Target.HasValue ? command.Target.Value.X + "," + command.Target.Value.Y : "-";
         string activeGoal = npc.HasKey ? _goal.x + "," + _goal.y : _key.x + "," + _key.y;
-        Debug.Log("[BURHAN][NPC] step=" + _step + "; pos=" + npc.GridPosition
+        UnityEngine.Debug.Log("[BURHAN][NPC] step=" + _step + "; pos=" + npc.GridPosition
             + "; goal=" + activeGoal + "; action=" + command.Action
             + "; target=" + npc.LastTarget + "; reason=" + command.IntentReason
-            + "; algorithm=" + command.AlgorithmUsed);
+            + "; algorithm=" + command.AlgorithmUsed
+            + "; antiStuck=" + npc.Brain.AntiStuck.IsStuck()
+            + "; stuckEvents=" + npc.Brain.AntiStuck.StuckEvents
+            + "; astarFailures=" + npc.Brain.Meta.ConsecutiveAStarFailures
+            + "; priorEvent=" + npc.LastEvent
+            + "; priorDetail=" + (string.IsNullOrEmpty(npc.LastEventDetail) ? "none" : npc.LastEventDetail));
         npc.Energy = Mathf.Max(0f, npc.Energy - 0.15f);
 
         if (command.Action == ActionType.Interact)
@@ -325,7 +432,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             npc.LastEvent = "blocked";
             npc.LastEventDetail = "target_out_of_bounds; target=(" + next.X + "," + next.Y +
                 "); valid=[0.." + (GridSize - 1) + "]";
-            Debug.LogWarning("[BURHAN][NPC] Rejected target: " + npc.LastEventDetail
+            UnityEngine.Debug.LogWarning("[BURHAN][NPC] Rejected target: " + npc.LastEventDetail
                 + "; position=" + npc.GridPosition + "; step=" + _step);
             return;
         }
@@ -334,7 +441,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         {
             npc.LastEvent = "blocked";
             npc.LastEventDetail = "agent_off_navmesh_before_command";
-            Debug.LogError("[BURHAN][NPC] Rejected movement: " + npc.LastEventDetail
+            UnityEngine.Debug.LogError("[BURHAN][NPC] Rejected movement: " + npc.LastEventDetail
                 + "; position=" + npc.GridPosition + "; target=" + next + "; step=" + _step);
             return;
         }

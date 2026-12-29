@@ -38,6 +38,34 @@ The cognitive layer chooses grid-step actions; Unity's `NavMeshAgent` performs m
 
 Open **Window → General → Test Runner → EditMode** and run all tests. The tests exercise the current package API, direct-observation semantic memory/provenance, and per-NPC belief isolation.
 
+## Managed Edit Mode lifecycle and decision-registry tests
+
+The Edit Mode suite also contains focused managed-C# tests for:
+
+- episode reset clearing episode-local beliefs while preserving source trust by default;
+- explicit source-trust discard on reset;
+- rejecting zero and duplicate decision IDs and ignoring unknown IDs;
+- consuming terminal decision feedback exactly once in the pending-decision registry.
+
+These tests exercise the managed C# package and registry only. Additional bridge Edit Mode tests inject a fake adapter at the managed adapter boundary and exercise observation rejection/null frames, executor failure/exception feedback, duplicate/unknown decision handling, exactly-once terminal feedback, and the no-adapter/no-movement behavior. The native adapter implementation and C ABI remain separate. These Unity Edit Mode tests are authored but require Unity Editor Test Runner execution before they can be reported as passing.
+
+## Play Mode end-to-end acceptance
+
+Open **Window → General → Test Runner → PlayMode** and run
+`NpcBrainEndToEndPlayModeTests`. This test instantiates the actual qualification
+demo and requires all six configured NPCs to:
+
+- spawn with an independent managed `NPCBrain` instance;
+- register successfully on the runtime NavMesh;
+- execute at least one real cognitive `Step` and produce a command;
+- continue advancing the cognitive tick loop;
+- cause at least one real Unity Transform to move through the brain-selected command and `MovementExecutor`/`NavMeshAgent` path.
+
+The test reads narrow, read-only runtime diagnostics from the demo. It does not
+mock the brain, the NavMesh, or the decision loop. The separate
+`MovementExecutorPlayModeTests` continue to verify physical movement,
+arrival synchronization, rejected destinations, and command replacement.
+
 ## Evidence boundary
 
 This project is a managed C# / Unity integration test. It does **not** load or validate the Windows native `sentience_core.dll`; the repository package currently carries the Linux x86_64 native library only. Do not report Windows native P/Invoke as tested by this project.
