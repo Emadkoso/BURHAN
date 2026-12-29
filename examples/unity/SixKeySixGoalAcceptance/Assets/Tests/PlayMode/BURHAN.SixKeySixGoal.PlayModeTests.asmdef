@@ -1,0 +1,10 @@
+{
+  "name": "BURHAN.SixKeySixGoal.PlayModeTests",
+  "references": [
+    "Sentience.CognitiveAI.Runtime"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
