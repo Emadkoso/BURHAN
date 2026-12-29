@@ -219,12 +219,12 @@ public sealed class MovementExecutor
 
         if (remaining <= _agent.stoppingDistance + 0.08f)
         {
-            if (!IsSettledInsideTargetCell(actualPosition))
-                return CurrentState;
-
             Vector2Int actualGrid = WorldToGrid(actualPosition);
             if (Vector2Int.Distance(actualGrid, _targetGrid) > 0.01f)
                 return Fail(State.Blocked, "arrival_grid_mismatch");
+
+            if (!IsSettledInsideTargetCell(actualPosition))
+                return CurrentState;
 
             if (_targetGrid != WorldToGrid(_targetWorld) &&
                 Vector3.Distance(actualPosition, _targetWorld) > 0.35f)
