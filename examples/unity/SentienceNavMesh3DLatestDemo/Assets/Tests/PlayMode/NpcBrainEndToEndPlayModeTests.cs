@@ -60,6 +60,16 @@ public sealed class NpcBrainEndToEndPlayModeTests
 
         Assert.GreaterOrEqual(ReadInt(demo, "CognitiveTickCount"), startingTick + 2,
             "The cognitive loop must continue advancing after the first decisions.");
+
+        // A decision count alone is insufficient: require the brain-to-executor-to-NavMesh
+        // path to move at least one real Unity Transform from its post-spawn position.
+        float movementDeadline = Time.realtimeSinceStartup + 15f;
+        while (ReadInt(demo, "NpcsThatMovedCount") == 0 &&
+               Time.realtimeSinceStartup < movementDeadline)
+            yield return null;
+
+        Assert.Greater(ReadInt(demo, "NpcsThatMovedCount"), 0,
+            "At least one NPC must physically move in Unity as a consequence of NPCBrain decisions.");
     }
 
     private static int ReadInt(Component target, string propertyName)
