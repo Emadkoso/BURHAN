@@ -120,20 +120,34 @@ public sealed class MovementExecutor
 
         if (!_agent.hasPath)
         {
-            // Unity may clear hasPath automatically when the agent reaches the
-            // end of a completed route. Treat that as arrival only when the
-            // physical transform is already inside the destination tolerance
-            // and maps to the requested logical cell; otherwise it is a real
-            // path loss and remains a blocked command.
+            // A cleared path does not imply that physical motion has stopped:
+            // Unity may still be resolving agent velocity/avoidance. Never
+            // classify a moving agent as blocked solely because hasPath is false.
             Vector3 terminalPosition = _agent.transform.position;
-            // Grid coordinates are rounded to the nearest cell. Reaching the
-            // requested cell is the physical arrival contract; requiring the
-            // agent pivot to reach the exact cell center can deadlock against
-            // local avoidance while it is already inside the goal cell.
+            float settleSpeed = GetSettleSpeed();
+            bool physicallyMoving = _agent.velocity.sqrMagnitude > settleSpeed * settleSpeed;
             if (IsSettledInsideTargetCell(terminalPosition))
             {
                 CurrentState = State.Arrived;
                 FailureReason = string.Empty;
+                return CurrentState;
+            }
+
+            if (physicallyMoving)
+            {
+                bool positionChanged = Vector3.Distance(terminalPosition, _lastPosition) > PositionEpsilon;
+                if (positionChanged)
+                {
+                    _lastPosition = terminalPosition;
+                    _lastProgressAt = Time.time;
+                }
+
+                // Allow residual physical motion to settle. A moving agent
+                // crossing the target cell is not arrival; if it later stops
+                // outside the target, the path-loss condition is reported.
+                if (Time.time - _lastProgressAt > ProgressTimeoutSeconds)
+                    return Fail(State.Blocked, "path_missing_no_physical_progress");
+
                 return CurrentState;
             }
 
@@ -286,12 +300,17 @@ public sealed class MovementExecutor
         return new Vector2Int(Mathf.RoundToInt(world.x), Mathf.RoundToInt(world.z));
     }
 
+    private float GetSettleSpeed()
+    {
+        return Mathf.Max(0.2f, _agent.stoppingDistance + 0.05f);
+    }
+
     private bool IsSettledInsideTargetCell(Vector3 position)
     {
         if (WorldToGrid(position) != _targetGrid)
             return false;
 
-        float settleSpeed = Mathf.Max(0.2f, _agent.stoppingDistance + 0.05f);
+        float settleSpeed = GetSettleSpeed();
         return _agent.velocity.sqrMagnitude <= settleSpeed * settleSpeed;
     }
 
