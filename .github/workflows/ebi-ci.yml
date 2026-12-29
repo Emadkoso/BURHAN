@@ -30,4 +30,4 @@ jobs:
       - name: Run all EBI regression tests
         env:
           PYTHONPATH: ${{ github.workspace }}
-        run: python -m pytest -q ebi_v01/tests
+        run: python -m pytest -q ebi_v01/tests tests/test_ebi_invariants.py
