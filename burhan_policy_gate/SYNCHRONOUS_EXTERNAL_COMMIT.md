@@ -48,10 +48,13 @@ A local receipt write alone is not an externally committed decision.
 Set the following on the Policy Gate host:
 
 - BURHAN_CHECKPOINT_REQUIRED=1
+- BURHAN_ATTESTATION_SECRET=<stable-secret-of-at-least-32-bytes>
 - BURHAN_CHECKPOINT_ANCHOR_URL=https://<independent-anchor-host>
 - BURHAN_CHECKPOINT_ANCHOR_TOKEN=<tenant-scoped-secret-of-at-least-32-bytes>
 
-The HTTPS client verifies certificates and hostnames, rejects redirects, and
+External-commit mode refuses an ephemeral receipt-signing key so idempotent
+retries remain verifiable after process restart. The HTTPS client verifies
+certificates and hostnames, rejects redirects, and
 uses a bounded timeout. The anchor must use storage and administrative
 credentials independent from the receipt service. Never use the same SQLite
 file or host privilege boundary for both services.
