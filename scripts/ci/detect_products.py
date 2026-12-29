@@ -72,7 +72,7 @@ def route(path: str) -> set[str]:
     ):
         return set(PRODUCTS)
 
-    if p.startswith("burhan_policy_gate/") or p == "tests/test_real_pdf_pipeline.py":
+    if p.startswith("burhan_policy_gate/"):
         return {"policy_gate"}
     if p.startswith("burhan_warrant/"):
         return {"warrant", "policy_gate"}
@@ -184,7 +184,7 @@ def main() -> int:
             ".github/workflows/ci.yml": set(PRODUCTS),
             "requirements-dev.txt": set(PRODUCTS),
             "tests/test_semantic_understanding.py": {"agent_brain"},
-            "tests/test_real_pdf_pipeline.py": {"policy_gate"},
+            "burhan_policy_gate/tests/test_real_pdf_pipeline.py": {"policy_gate"},
             "tests/test_document_sources.py": {"evidence"},
             "tests/test_ebi_invariants.py": {"ebi"},
             "tests/test_burhan_silent_proof_v1.py": {"evidence"},
