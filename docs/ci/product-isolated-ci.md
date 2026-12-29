@@ -48,6 +48,8 @@ The workflow ends with one stable check named **Product CI gate**. It verifies c
 
 ## Verified cross-product dependencies
 
+The import review also mapped Agent Brain source modules (brain, universal agent, runtime/storage, semantic reasoning/understanding, fact lifecycle, and governance) and their shared dependencies. Agent Brain imports KAE, TII, evidence bridge, and shared cognitive-cycle/kernel modules.
+
 The import review found concrete runtime edges from Policy Gate into:
 - `burhan_warrant.engine` (Warrant status contract),
 - `ebi_v01.spec` and `udt_v01.adapters.ebi_adapter` (EBI transition evaluation),
@@ -59,8 +61,10 @@ The router therefore fans out as follows:
 - EBI source changes → EBI + Policy Gate.
 - UDT adapter changes → EBI + Policy Gate.
 - Gate v01 changes → Evidence/KAE + Policy Gate.
-- KAE source changes → Evidence/KAE + Policy Gate.
+- KAE source changes → Agent Brain + Evidence/KAE + Policy Gate.
 - TII source changes → Agent Brain + Policy Gate.
+- Evidence bridge changes → Agent Brain + Evidence/KAE.
+- Cognitive cycle/kernel changes → Agent Brain + Shared runtime.
 - Native core/bridge changes → NPC native/Python + Unity package provenance checks.
 
 These edges are based on imports observed in the current source files, not directory names alone. Other unclassified `burhan/` paths remain fail-safe and select all suites.
