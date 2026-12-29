@@ -12,6 +12,9 @@ from .engine import RefundPolicyEngine
 from .cognitive_engine import CognitivePolicyEngine
 from .packs import PACKS, build_demo_request, domains_payload
 from .store import IdempotencyConflict, ReceiptStore
+from .checkpoint import CheckpointError
+from .commit_protocol import ensure_external_checkpoint
+from .https_anchor import HTTPSCheckpointAnchor
 
 def _evidence_issuer_keys_from_env() -> dict[str, str]:
     raw = os.environ.get("BURHAN_EVIDENCE_ISSUER_KEYS_JSON")
@@ -47,7 +50,8 @@ def _load_api_token() -> Optional[bytes]:
 
 def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optional[str] = None,
                   engine: Optional[RefundPolicyEngine] = None, store: Optional[ReceiptStore] = None,
-                  trusted_binding_resolver=None) -> ThreadingHTTPServer:
+                  trusted_binding_resolver=None, checkpoint_anchor=None,
+                  require_external_checkpoint: Optional[bool] = None) -> ThreadingHTTPServer:
     api_token = _load_api_token()
     loopback_only = _is_loopback_host(host)
     if not loopback_only and api_token is None:
@@ -57,6 +61,24 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
     base_engine = engine or RefundPolicyEngine(_evidence_verifier_from_env())
     policy_engine = CognitivePolicyEngine(base_engine, trusted_binding_resolver) if trusted_binding_resolver is not None else base_engine
     demo_enabled = loopback_only
+    checkpoint_required = (
+        os.environ.get("BURHAN_CHECKPOINT_REQUIRED", "").strip().lower()
+        in {"1", "true", "yes", "on"}
+        if require_external_checkpoint is None
+        else bool(require_external_checkpoint)
+    )
+    if checkpoint_anchor is None:
+        endpoint = os.environ.get("BURHAN_CHECKPOINT_ANCHOR_URL", "")
+        token = os.environ.get("BURHAN_CHECKPOINT_ANCHOR_TOKEN", "")
+        if endpoint and token:
+            checkpoint_anchor = HTTPSCheckpointAnchor(endpoint, token)
+    if checkpoint_anchor is not None:
+        checkpoint_required = True
+    if checkpoint_required and checkpoint_anchor is None:
+        raise RuntimeError(
+            "external checkpoint is required but BURHAN_CHECKPOINT_ANCHOR_URL/"
+            "BURHAN_CHECKPOINT_ANCHOR_TOKEN are not configured"
+        )
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BURHAN-Policy-Gate/0.1.0"
@@ -133,7 +155,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                     "status": "ok" if healthy else "degraded", "version": "0.1.0",
                     "policy_version": "refund-policy.v1", "storage": "wal-ready" if healthy else "unavailable",
                     "receipt_key_ephemeral": ephemeral, "api_auth_required": api_token is not None,
-                    "demo_enabled": demo_enabled,
+                    "demo_enabled": demo_enabled,\n                    "external_checkpoint_required": checkpoint_required,
                 }); return
             if path.startswith("/receipt/"):
                 if not self._require_authorization(): return
@@ -163,6 +185,8 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                         or any(ord(char) < 33 or ord(char) > 126 for char in idempotency_key)):
                     self._send(400, {"error": "invalid_idempotency_key"}); return
                 idempotency_key_hash = hashlib.sha256(idempotency_key.encode("ascii")).hexdigest()
+            elif checkpoint_required:
+                self._send(400, {"error": "idempotency_key_required_for_external_commit"}); return
             try:
                 raw_length = self.headers.get("Content-Length", "")
                 if not raw_length.isdigit(): raise ValueError("Content-Length must be a positive integer")
@@ -183,8 +207,20 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                     except Exception:
                         self._send(503, {"error": "idempotency_lookup_failed", "decision": "BLOCK"}); return
                     if previous is not None:
+                        if checkpoint_required:
+                            try:
+                                ensure_external_checkpoint(receipt_store, checkpoint_anchor)
+                            except CheckpointError:
+                                self._send(503, {
+                                    "error": "external_checkpoint_unconfirmed",
+                                    "commit_status": "PENDING",
+                                }); return
                         previous.pop("receipt_json", None)
                         previous.pop("integrity_valid", None)
+                        previous["commit_status"] = (
+                            "externally_committed" if checkpoint_required
+                            else "local_persistence_only"
+                        )
                         self._send(200, previous); return
                 if path == "/demo/run":
                     domain = body.get("domain", "refunds")
@@ -209,6 +245,17 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 self._send(409, {"error": "idempotency_key_reused_with_different_request"}); return
             except Exception:
                 self._send(503, {"error": "receipt_persistence_failed", "decision": "BLOCK"}); return
+            if checkpoint_required:
+                try:
+                    ensure_external_checkpoint(receipt_store, checkpoint_anchor)
+                except CheckpointError:
+                    self._send(503, {
+                        "error": "external_checkpoint_unconfirmed",
+                        "commit_status": "PENDING",
+                    }); return
+                receipt["commit_status"] = "externally_committed"
+            else:
+                receipt["commit_status"] = "local_persistence_only"
             self._send(200, receipt)
         def log_message(self, _format: str, *_args: Any) -> None:
             return
