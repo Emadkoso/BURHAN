@@ -161,7 +161,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
 
         committed = ensure_external_checkpoint(self.store, self.anchor)
-        self.assertEqual(commit_header, "externally_committed")
+        self.assertEqual(committed["commit_status"], "externally_committed")
         self.assertEqual(committed["sequence"], 1)
         self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
 
@@ -300,7 +300,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         # acknowledges it.
         restarted_store = ReceiptStore(self.receipt_db, RECEIPT_SECRET)
         committed = ensure_external_checkpoint(restarted_store, self.anchor)
-        self.assertEqual(commit_header, "externally_committed")
+        self.assertEqual(committed["commit_status"], "externally_committed")
         self.assertEqual(committed["sequence"], 1)
 
 
