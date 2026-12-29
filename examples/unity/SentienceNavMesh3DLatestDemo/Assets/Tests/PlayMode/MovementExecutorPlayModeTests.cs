@@ -84,6 +84,23 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator StalledAgentOutsideTargetCellTimesOutWithPreResetDiagnostics()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        agent.isStopped = true;
+
+        yield return new WaitForSeconds(1.7f);
+
+        Assert.AreEqual(MovementExecutor.State.TimedOut, executor.Tick());
+        StringAssert.Contains("no_physical_progress", executor.FailureReason);
+        StringAssert.Contains("preReset{", executor.FailureReason);
+        StringAssert.Contains("hasPath=True", executor.FailureReason);
+    }
+
+    [UnityTest]
     public IEnumerator StalledAgentInsideTargetCellIsRecognizedAsArrived()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
