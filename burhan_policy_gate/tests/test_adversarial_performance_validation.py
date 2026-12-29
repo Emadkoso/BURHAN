@@ -124,7 +124,8 @@ class AdversarialPerformanceValidation(unittest.TestCase):
                 self._delay()
                 super().do_POST()
 
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), JitterHandler)
+        cls.handler_class = JitterHandler
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cls.handler_class)
         cls.server.daemon_threads = True
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(str(cls.cert), str(cls.key))
@@ -411,8 +412,9 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=3)
-        base = make_handler(cls.repo, {TENANT: TOKEN})
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), base)
+        # Reuse the original jitter-enabled handler so benchmark behavior
+        # does not depend on whether this restart test ran before the benchmark.
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), cls.handler_class)
         cls.endpoint = "https://127.0.0.1:%d" % cls.server.server_port
         cls.server.daemon_threads = True
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
