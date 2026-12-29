@@ -64,7 +64,7 @@ def publish_checkpoint(store: Any, anchor: CheckpointAnchor) -> dict[str, Any]:
     try:
         anchor.publish(checkpoint, expected_sequence=expected_sequence)
     except Exception as exc:
-        raise CheckpointError("checkpoint_anchor_publish_failed") from exc
+        raise CheckpointError("checkpoint_anchor_unavailable") from exc
     return checkpoint
 
 
