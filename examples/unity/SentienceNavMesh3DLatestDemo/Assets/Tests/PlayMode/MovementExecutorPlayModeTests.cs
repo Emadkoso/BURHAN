@@ -13,14 +13,17 @@ public sealed class MovementExecutorPlayModeTests
     [UnitySetUp]
     public IEnumerator SetUp()
     {
+        // Keep both endpoints well inside the walkable surface. Testing close to
+        // the generated NavMesh boundary can legitimately produce a partial path
+        // after agent-radius erosion, even when SetDestination accepts the point.
         var source = new NavMeshBuildSource
         {
             shape = NavMeshBuildSourceShape.Box,
-            size = new Vector3(12f, 0.2f, 12f),
-            transform = Matrix4x4.TRS(new Vector3(6f, -0.1f, 6f), Quaternion.identity, Vector3.one),
+            size = new Vector3(20f, 0.2f, 20f),
+            transform = Matrix4x4.TRS(new Vector3(10f, -0.1f, 10f), Quaternion.identity, Vector3.one),
             area = 0
         };
-        var bounds = new Bounds(new Vector3(6f, 0f, 6f), new Vector3(14f, 4f, 14f));
+        var bounds = new Bounds(new Vector3(10f, 0f, 10f), new Vector3(22f, 4f, 22f));
         var settings = NavMesh.GetSettingsByID(0);
         var data = NavMeshBuilder.BuildNavMeshData(settings,
             new List<NavMeshBuildSource> { source }, bounds, Vector3.zero, Quaternion.identity);
@@ -34,7 +37,7 @@ public sealed class MovementExecutorPlayModeTests
         agent.acceleration = 20f;
         agent.angularSpeed = 720f;
         agent.stoppingDistance = 0.05f;
-        Assert.IsTrue(NavMesh.SamplePosition(new Vector3(1f, 0f, 1f), out var hit, 2f, NavMesh.AllAreas));
+        Assert.IsTrue(NavMesh.SamplePosition(new Vector3(2f, 0f, 2f), out var hit, 2f, NavMesh.AllAreas));
         Assert.IsTrue(agent.Warp(hit.position));
         yield return null;
     }
@@ -53,9 +56,16 @@ public sealed class MovementExecutorPlayModeTests
         var agent = _agentObject.GetComponent<NavMeshAgent>();
         var executor = new MovementExecutor(agent);
         var start = agent.transform.position;
-        var target = new Vector2Int(5, 1);
+        var target = new Vector2Int(8, 2);
+        var requestedWorld = new Vector3(8f, start.y, 2f);
 
-        Assert.IsTrue(executor.Begin(target, new Vector3(5f, start.y, 1f)));
+        var calculatedPath = new NavMeshPath();
+        Assert.IsTrue(NavMesh.CalculatePath(start, requestedWorld, agent.areaMask, calculatedPath),
+            "Unity must calculate a path between the test endpoints.");
+        Assert.AreEqual(NavMeshPathStatus.PathComplete, calculatedPath.status,
+            "The fixture must provide a complete path before testing MovementExecutor.");
+
+        Assert.IsTrue(executor.Begin(target, requestedWorld));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.CurrentState);
 
         float deadline = Time.realtimeSinceStartup + 10f;
@@ -87,7 +97,7 @@ public sealed class MovementExecutorPlayModeTests
         Assert.Less(Vector3.Distance(originalTransform, agent.transform.position), 0.001f,
             "A rejected destination must not move the agent.");
         Assert.AreEqual(logicalPositionBefore, MovementExecutor.WorldToGrid(agent.transform.position),
-            "The grid coordinate derived from the actual position must remain unchanged after rejection.");
+            "The grid coordinate derived from the actual transform must remain unchanged after rejection.");
         yield return null;
     }
 
@@ -96,9 +106,9 @@ public sealed class MovementExecutorPlayModeTests
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
         var executor = new MovementExecutor(agent);
-        Assert.IsTrue(executor.Begin(new Vector2Int(5, 1), new Vector3(5f, 0f, 1f)));
-        Assert.IsFalse(executor.Begin(new Vector2Int(1, 5), new Vector3(1f, 0f, 5f)));
-        Assert.AreEqual(new Vector2Int(5, 1), executor.TargetGrid);
+        Assert.IsTrue(executor.Begin(new Vector2Int(8, 2), new Vector3(8f, 0f, 2f)));
+        Assert.IsFalse(executor.Begin(new Vector2Int(2, 8), new Vector3(2f, 0f, 8f)));
+        Assert.AreEqual(new Vector2Int(8, 2), executor.TargetGrid);
         executor.Interrupt();
         Assert.AreEqual(MovementExecutor.State.Idle, executor.CurrentState);
     }
