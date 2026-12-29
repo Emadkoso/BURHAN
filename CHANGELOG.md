@@ -1,3 +1,10 @@
+## Unreleased — Policy Gate external receipt checkpoint contract
+
+- Add a stable receipt-store identity and deterministic SHA-256 chain snapshot over ordered receipt records.
+- Define an external checkpoint anchor protocol with monotonic compare-and-set publication and explicit verification outcomes for rollback, tail truncation, stale checkpoints, and content mismatch.
+- Add regression coverage for unchanged ledgers, tail deletion, same-sequence replacement, stale checkpoints, and missing anchors.
+- Do not bundle or claim a production remote anchor: the in-memory anchor is a test double, and production requires independently controlled storage and credentials.
+
 ## Unreleased — Refund Evidence Gate idempotent decisions
 
 - Add optional `Idempotency-Key` support to decision and demo POST requests; identical retries replay the original signed receipt, while key reuse with a different canonical request returns HTTP 409.
