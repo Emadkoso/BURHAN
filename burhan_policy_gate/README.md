@@ -118,3 +118,8 @@ not suitable for deployment. See
 [`EXTERNAL_AUDIT_CHECKPOINT.md`](EXTERNAL_AUDIT_CHECKPOINT.md) for trust-boundary,
 rollback, stale-checkpoint, and operational requirements. A stale checkpoint
 must not be reported as a verified current ledger.
+
+
+## HTTPS external checkpoint client
+
+A stdlib HTTPS client adapter is available in policy_gate.https_anchor. It requires an independently operated server implementing the atomic CAS contract. See HTTPS_CHECKPOINT_ANCHOR.md. The adapter alone does not provide remote storage or establish an independent trust boundary.

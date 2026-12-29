@@ -1,3 +1,9 @@
+## Unreleased — HTTPS external checkpoint anchor client
+
+- Add a stdlib HTTPS checkpoint-anchor client with default TLS certificate/hostname verification, bearer authentication, redirect rejection, bounded response bodies, and finite timeouts.
+- Define GET/POST wire contract with explicit atomic compare-and-set preconditions; distinguish remote CAS conflicts from service outages and validate every returned checkpoint.
+- Add transport-contract tests and deployment documentation; explicitly do not claim a remote server or independent production anchor is included.
+
 ## Unreleased — Policy Gate checkpoint outage error contract
 
 - Align checkpoint publication failures with the documented `checkpoint_anchor_unavailable` error so read and write outages fail closed consistently.
