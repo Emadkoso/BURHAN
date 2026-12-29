@@ -32,7 +32,8 @@ class DocumentAuditTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             audit_document("نص", None, {})
 
-    def test_negation_not_added_as_positive(self):
+    def test_negation_added_as_negative_only(self):
         rows = audit_document("أحمد ليس أكبر من خالد\nأحمد أكبر من خالد", self.scope, {1:"premise",2:"query"})
-        self.assertEqual(rows[0].status, "UNSUPPORTED_PREMISE")
-        self.assertEqual(rows[1].status, "UNKNOWN")
+        self.assertEqual(rows[0].status, "ACCEPTED_PREMISE")
+        self.assertEqual(rows[1].status, "REFUTED")
+        self.assertEqual(rows[1].evidence, ("line:1",))
