@@ -230,6 +230,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
             # Strict, per-repeat assertions: no averaging away a regression.
             for row in subset:
                 self.assertLess(row[3]["wall_ms"], row[2]["wall_ms"])
+                self.assertLess(row[3]["p95_ms"], row[2]["p95_ms"])
                 self.assertGreater(row[3]["throughput"], row[2]["throughput"])
                 self.assertLess(row[3]["publishes"], row[2]["publishes"])
 
