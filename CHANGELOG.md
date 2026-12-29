@@ -773,3 +773,8 @@
 - Recorded the six-scenario adversarial acceptance run and UDT replay results.
 - The clean-control scenario uses a synthetic semantic-parser fixture; all actions are simulated locally.
 - This is an integration acceptance result, not evidence of clinical or production readiness.
+
+## Unreleased — Live HTTPS checkpoint integration test
+
+- Add a real local TLS integration test that exercises the HTTPS client against the SQLite checkpoint service over a socket, including publish, load, idempotent retry, CAS conflict, and hostname verification.
+- Use an ephemeral test certificate trusted only by the test process; retain normal client certificate-chain and hostname validation.

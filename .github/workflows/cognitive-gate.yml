@@ -19,3 +19,4 @@ jobs:
         run: |
           python -m unittest discover -s burhan_policy_gate/tests -p 'test_cognitive*.py' -v
           python -m unittest discover -s burhan_policy_gate/tests -p 'test_checkpoint_service.py' -v
+          python -m unittest discover -s burhan_policy_gate/tests -p 'test_live_https_integration.py' -v
