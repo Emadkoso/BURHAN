@@ -218,10 +218,13 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
                     "ebi_decision_verdict": "ALLOW",
                 }
 
-        app = create_server(
-            "127.0.0.1", 0, store=self.store, engine=StubEngine(),
-            checkpoint_anchor=self.anchor, require_external_checkpoint=True,
-        )
+        with patch.dict(os.environ, {
+            "BURHAN_ATTESTATION_SECRET": "stable-test-receipt-signing-secret-0123456789"
+        }):
+            app = create_server(
+                "127.0.0.1", 0, store=self.store, engine=StubEngine(),
+                checkpoint_anchor=self.anchor, require_external_checkpoint=True,
+            )
         app_thread = threading.Thread(target=app.serve_forever, daemon=True)
         app_thread.start()
         base = "http://127.0.0.1:%d/decide" % app.server_address[1]
