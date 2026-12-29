@@ -208,7 +208,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
     def _assert_deterministic_coalescing_round(self, round_no):
         """All receipts are durable before any anchor read can complete."""
         n = 4
-        db_path = str(Path(self.tmp.name) / "deterministic-coalescing-%d.sqlite3" % round_no)
+        db_path = str(Path(self.tmp.name) / ("deterministic-coalescing-%d.sqlite3" % round_no))
         store = ReceiptStore(db_path, SECRET)
         first_anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
         other_anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
