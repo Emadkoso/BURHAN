@@ -17,6 +17,10 @@ class CheckpointError(RuntimeError):
         super().__init__(code)
 
 
+class CheckpointAnchorConflict(CheckpointError):
+    """The remote anchor rejected an atomic compare-and-set publication."""
+
+
 class CheckpointAnchor(Protocol):
     """Trusted external store with atomic monotonic compare-and-set semantics.
 
@@ -37,6 +41,8 @@ class CheckpointAnchor(Protocol):
 def _load_anchor(anchor: CheckpointAnchor, store_id: str) -> Optional[Mapping[str, Any]]:
     try:
         return anchor.load(store_id)
+    except CheckpointError:
+        raise
     except Exception as exc:
         raise CheckpointError("checkpoint_anchor_unavailable") from exc
 
@@ -63,6 +69,8 @@ def publish_checkpoint(store: Any, anchor: CheckpointAnchor) -> dict[str, Any]:
     checkpoint["anchored_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     try:
         anchor.publish(checkpoint, expected_sequence=expected_sequence)
+    except CheckpointError:
+        raise
     except Exception as exc:
         raise CheckpointError("checkpoint_anchor_unavailable") from exc
     return checkpoint
