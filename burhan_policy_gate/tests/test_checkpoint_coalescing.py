@@ -99,6 +99,7 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                         baseline_started = time.perf_counter()
                         os.environ["BURHAN_CHECKPOINT_COALESCE_WINDOW_MS"] = "0"
                         for baseline_index in range(process_count):
+                            one_started = time.perf_counter()
                             receipt_id = "baseline-%d" % baseline_index
                             baseline_store.save({
                                 "receipt_id": receipt_id,
@@ -110,7 +111,6 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                                 "replay_status": "VERIFIED",
                                 "attestation_valid": True,
                             })
-                            one_started = time.perf_counter()
                             baseline_store_result = ensure_external_checkpoint(
                                 baseline_store, baseline_anchor
                             )
