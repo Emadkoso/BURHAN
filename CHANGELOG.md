@@ -12,7 +12,7 @@
 
 ## Unreleased — Adversarial async checkpoint performance validation
 
-- Add repeated 2/4/8-caller asynchronous HTTPS checkpoint benchmarks with per-run P50/P95/P99, throughput, publication counts, and dispersion; retain strict per-repeat performance assertions.
+- Add repeated 2/4/8-caller asynchronous HTTPS checkpoint benchmarks with per-run P50/P95/P99, throughput, publication counts, paired order balancing, warm-up, and aggregate statistical acceptance.
 - Add deterministic latency jitter, repeated CAS conflicts, pre-CAS outage, lost acknowledgement after remote commit, missing read-back, restart recovery, receipt-signature checks, and checkpoint-head verification.
 
 ## Unreleased — Optimistic concurrent checkpoint commit
