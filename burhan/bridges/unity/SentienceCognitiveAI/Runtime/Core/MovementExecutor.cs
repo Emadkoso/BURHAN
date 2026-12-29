@@ -127,7 +127,14 @@ public sealed class MovementExecutor
             // path loss and remains a blocked command.
             float terminalTolerance = Mathf.Max(_agent.stoppingDistance + 0.12f, 0.18f);
             Vector3 terminalPosition = _agent.transform.position;
-            bool physicallyAtTarget = Vector3.Distance(terminalPosition, _targetWorld) <= terminalTolerance;
+            // NavMeshAgent.transform.position may include the character's
+            // vertical baseOffset (for example, a capsule pivot one metre above
+            // the NavMesh). Compare horizontal ground-plane distance here;
+            // WorldToGrid independently verifies the requested X/Z cell.
+            float horizontalDistance = Vector2.Distance(
+                new Vector2(terminalPosition.x, terminalPosition.z),
+                new Vector2(_targetWorld.x, _targetWorld.z));
+            bool physicallyAtTarget = horizontalDistance <= terminalTolerance;
             bool logicallyAtTarget = WorldToGrid(terminalPosition) == _targetGrid;
             if (physicallyAtTarget && logicallyAtTarget)
             {
