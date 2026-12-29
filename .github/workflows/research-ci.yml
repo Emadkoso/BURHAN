@@ -1,0 +1,40 @@
+name: BURHAN Research CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research:
+    name: Research and simulation isolated regression / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run QMS-METHQAL core and bridge tests
+        run: python -m pytest -q tests/test_qms_methqal_core.py tests/test_qms_methqal_monitor.py
+      - name: Run embodied and simulation regressions
+        run: python -m pytest -q tests/test_embodied.py tests/test_embodied_sim.py tests/test_ground_robot_sim.py tests/test_humanoid_daily_life_sim.py
+      - name: Run CIM topology and negative-control regressions
+        run: |
+          python -m unittest discover -s research/cim -p 'test_hidden_topology.py' -v
+          python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
+          python research/cim/hidden_topology_benchmark.py > "$RUNNER_TEMP/cim-hidden-topology-results.json"
+          python research/cim/negative_control.py > "$RUNNER_TEMP/cim-negative-control-results.json"
+          python -m py_compile burhan/qms_methqal.py burhan/qms_methqal_monitor.py

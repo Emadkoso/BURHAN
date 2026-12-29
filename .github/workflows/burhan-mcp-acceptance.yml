@@ -6,8 +6,8 @@ on:
       - "feat/burhan-mcp-memory-server"
   pull_request:
     paths:
-      - "burhan/**"
       - "pyproject.toml"
+      - "burhan/**"
       - "integrations/burhan-mcp/**"
       - ".github/workflows/burhan-mcp-acceptance.yml"
   workflow_dispatch:

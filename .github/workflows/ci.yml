@@ -1,12 +1,11 @@
-name: BURHAN CI
+name: BURHAN Full Regression (nightly and manual)
 
 on:
-  push:
-    # Full matrix runs on main; feature branches are validated through pull_request.
-    branches: [ main ]
-  pull_request:
-    branches: [ main, research/v4-free-model-pilot-dimension-filter, feat/continuous-ground-robot-simulation-v1, feat/tii-agent-brain-evaluation-v1, fix/semantic-memory-retrieval, feat/evidence-grounded-answerability, fix/input-validation-bool-parity, fix/al-mizan-explicit-evidence-stance, stack/pr2-final-base, feat/full-kernel-integration-v1 ]
-
+  # Preserve the complete legacy suite as a scheduled safety net. Pull requests
+  # are routed to product-specific jobs by product-isolated-ci.yml.
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -37,8 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # PRs cover the minimum and latest supported Python versions.
-        # The full compatibility matrix runs after changes land on main.
+        # The scheduled, manually dispatched, and release-called regression uses the full matrix.
         python-version: ${{ github.event_name == 'pull_request' && fromJSON('["3.9", "3.12"]') || fromJSON('["3.9", "3.10", "3.11", "3.12"]') }}
 
     steps:

@@ -1,0 +1,37 @@
+name: BURHAN Shared Runtime CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shared-runtime:
+    name: Shared cognitive runtime isolated regression / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run cognitive integration SDK contracts
+        run: python -m pytest -q tests/test_cognitive_integration_sdk.py tests/test_shared_cognitive_kernel.py
+      - name: Run unified cognitive kernel integrations
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py tests/integration/test_full_kernel_interactions.py
+      - name: Run cross-runtime cognitive cycle benchmark
+        run: python benchmarks/shared_cognitive_cycle_cross_runtime.py --repeats 30 --output "$RUNNER_TEMP/shared-cognitive-cycle-results.json"

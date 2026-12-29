@@ -1,0 +1,44 @@
+name: BURHAN Agent Brain CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agent-brain:
+    name: Agent Brain isolated regression / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run Agent Brain contract suite
+        run: make test-agent
+      - name: Run Agent runtime contract tests
+        run: python -m pytest -q tests/test_agent_runtime.py
+      - name: Run Agent Brain retrieval diagnostics
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py tests/test_agent_brain_v3_dataset.py
+      - name: Run Agent Brain offline rebuild diagnostic
+        run: python benchmarks/agent_brain_v4_rebuild_diagnostic.py --output-dir "$RUNNER_TEMP/agent-brain-v4-rebuild-diagnostic"
+      - name: Run Agent Brain offline acceptance probes
+        run: |
+          python benchmarks/agent_brain_paired.py --help >/dev/null
+          python benchmarks/agent_brain_offline_probe.py
+          python benchmarks/agent_brain_1000_offline.py --output "$RUNNER_TEMP/agent-brain-1000-offline-results.json"
+          python benchmarks/provenance_shadow_mode.py --output "$RUNNER_TEMP/provenance-shadow-results.json"
+          python benchmarks/agent_brain_feedback_transfer.py --output "$RUNNER_TEMP/agent-brain-feedback-transfer-results.json"

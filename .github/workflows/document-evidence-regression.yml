@@ -1,9 +1,5 @@
 name: Document evidence regression
 on:
-  pull_request:
-    paths:
-      - 'burhan_policy_gate/**'
-      - '.github/workflows/document-evidence-regression.yml'
   workflow_dispatch:
 jobs:
   document-evidence:

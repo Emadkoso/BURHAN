@@ -1,0 +1,47 @@
+name: BURHAN C# and Unity CI
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet-unity:
+    name: C# semantic memory and Unity bridge regression
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run C# semantic memory lifecycle
+        run: dotnet run --project tests/csharp/SemanticMemoryStoreHarness.csproj --configuration Release
+      - name: Verify Unity native-unavailable fallback
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-native-fallback
+      - name: Verify Unity grid-boundary perception and NPC targets
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-grid-boundaries
+
+  unity-package-provenance:
+    name: Unity package provenance / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Verify Unity package assembly provenance
+        run: python -m pytest -q tests/test_unity_package.py

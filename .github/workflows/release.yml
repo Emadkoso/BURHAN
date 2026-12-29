@@ -20,6 +20,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  full-regression:
+    name: Full repository release regression
+    uses: ./.github/workflows/ci.yml
+
   validate-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -53,8 +57,6 @@ jobs:
           PY
       - name: Check release metadata
         run: make check-version
-      - name: Run tests and native adapter sanitizer checks
-        run: make test
       - name: Build source and wheel distributions
         run: python -m build --outdir dist
       - uses: actions/upload-artifact@v4

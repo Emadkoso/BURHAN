@@ -2,6 +2,11 @@ name: Real PDF pipeline
 on:
   pull_request:
     branches: [main]
+    paths:
+      - 'burhan_policy_gate/**'
+      - 'tests/test_document_sources.py'
+      - 'tests/test_evidence_ingestion_gateway.py'
+      - '.github/workflows/real-pdf-pipeline.yml'
   workflow_dispatch:
 permissions:
   contents: read

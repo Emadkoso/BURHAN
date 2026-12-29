@@ -1,0 +1,262 @@
+name: BURHAN Product-Isolated CI
+
+on:
+  pull_request:
+    branches: [main, feat/product-isolated-ci-architecture]
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product to validate independently
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - npc-brain
+          - agent-brain
+          - policy-gate
+          - warrant
+          - ebi
+          - evidence-kernel
+          - truth-evaluation
+          - native-core
+          - dotnet-unity
+          - research
+          - shared-runtime
+          - python-package
+
+permissions:
+  contents: read
+
+concurrency:
+  group: burhan-product-isolated-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect affected products
+    runs-on: ubuntu-latest
+    outputs:
+      npc: ${{ steps.route.outputs.npc }}
+      agent_brain: ${{ steps.route.outputs.agent_brain }}
+      policy_gate: ${{ steps.route.outputs.policy_gate }}
+      warrant: ${{ steps.route.outputs.warrant }}
+      ebi: ${{ steps.route.outputs.ebi }}
+      evidence: ${{ steps.route.outputs.evidence }}
+      truth: ${{ steps.route.outputs.truth }}
+      native: ${{ steps.route.outputs.native }}
+      dotnet: ${{ steps.route.outputs.dotnet }}
+      research: ${{ steps.route.outputs.research }}
+      shared: ${{ steps.route.outputs.shared }}
+      package: ${{ steps.route.outputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate router rules
+        run: python scripts/ci/detect_products.py --self-test
+      - id: route
+        name: Route changed paths to product test suites
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SELECTED_PRODUCT: ${{ inputs.product }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            python scripts/ci/detect_products.py --manual-product "$SELECTED_PRODUCT"
+          else
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" | python scripts/ci/detect_products.py
+          fi
+
+  changelog-contract:
+    name: Require changelog update on pull requests
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require CHANGELOG.md in the pull request diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only "origin/${BASE_REF}...HEAD" | grep -Fxq 'CHANGELOG.md' || {
+            echo "Every pull request must update CHANGELOG.md."
+            exit 1
+          }
+
+  routing-self-test:
+    name: CI routing self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify routing behavior
+        run: python scripts/ci/detect_products.py --self-test
+
+  npc-brain:
+    name: BURHAN NPC Brain CI
+    needs: changes
+    if: ${{ needs.changes.outputs.npc == 'true' || needs.changes.outputs.native == 'true' }}
+    uses: ./.github/workflows/npc-brain-product-ci.yml
+
+  agent-brain:
+    name: BURHAN Agent Brain CI
+    needs: changes
+    if: ${{ needs.changes.outputs.agent_brain == 'true' }}
+    uses: ./.github/workflows/agent-brain-ci.yml
+
+  policy-gate:
+    name: BURHAN Policy Gate CI
+    needs: changes
+    if: ${{ needs.changes.outputs.policy_gate == 'true' }}
+    uses: ./.github/workflows/policy-gate-ci.yml
+
+  warrant:
+    name: BURHAN Warrant CI
+    needs: changes
+    if: ${{ needs.changes.outputs.warrant == 'true' }}
+    uses: ./.github/workflows/warrant-ci.yml
+
+  ebi:
+    name: BURHAN EBI CI
+    needs: changes
+    if: ${{ needs.changes.outputs.ebi == 'true' }}
+    uses: ./.github/workflows/ebi-ci.yml
+
+  evidence-kernel:
+    name: BURHAN Evidence and KAE CI
+    needs: changes
+    if: ${{ needs.changes.outputs.evidence == 'true' }}
+    uses: ./.github/workflows/evidence-kernel-ci.yml
+
+  truth-evaluation:
+    name: BURHAN Truth Evaluation CI
+    needs: changes
+    if: ${{ needs.changes.outputs.truth == 'true' }}
+    uses: ./.github/workflows/truth-evaluation-ci.yml
+
+  shared-runtime:
+    name: BURHAN Shared Runtime CI
+    needs: changes
+    if: ${{ needs.changes.outputs.shared == 'true' }}
+    uses: ./.github/workflows/shared-runtime-ci.yml
+
+  research:
+    name: BURHAN Research CI
+    needs: changes
+    if: ${{ needs.changes.outputs.research == 'true' }}
+    uses: ./.github/workflows/research-ci.yml
+
+  dotnet-unity:
+    name: BURHAN C# and Unity CI
+    needs: changes
+    if: ${{ needs.changes.outputs.dotnet == 'true' }}
+    uses: ./.github/workflows/dotnet-unity-ci.yml
+
+  python-package:
+    name: BURHAN Python Package CI
+    needs: changes
+    if: ${{ needs.changes.outputs.package == 'true' }}
+    uses: ./.github/workflows/python-package-ci.yml
+
+  product-ci-gate:
+    name: Product CI gate
+    if: always()
+    needs:
+      - changes
+      - changelog-contract
+      - npc-brain
+      - agent-brain
+      - policy-gate
+      - warrant
+      - ebi
+      - evidence-kernel
+      - truth-evaluation
+      - shared-runtime
+      - research
+      - dotnet-unity
+      - python-package
+      - routing-self-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every selected suite to pass
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          CHANGELOG_RESULT: ${{ needs.changelog-contract.result }}
+          ROUTER_RESULT: ${{ needs.routing-self-test.result }}
+          NPC_SELECTED: ${{ needs.changes.outputs.npc }}
+          NATIVE_SELECTED: ${{ needs.changes.outputs.native }}
+          AGENT_SELECTED: ${{ needs.changes.outputs.agent_brain }}
+          POLICY_SELECTED: ${{ needs.changes.outputs.policy_gate }}
+          WARRANT_SELECTED: ${{ needs.changes.outputs.warrant }}
+          EBI_SELECTED: ${{ needs.changes.outputs.ebi }}
+          EVIDENCE_SELECTED: ${{ needs.changes.outputs.evidence }}
+          TRUTH_SELECTED: ${{ needs.changes.outputs.truth }}
+          DOTNET_SELECTED: ${{ needs.changes.outputs.dotnet }}
+          RESEARCH_SELECTED: ${{ needs.changes.outputs.research }}
+          SHARED_SELECTED: ${{ needs.changes.outputs.shared }}
+          PACKAGE_SELECTED: ${{ needs.changes.outputs.package }}
+          NPC_NATIVE_RESULT: ${{ needs.npc-brain.result }}
+          NPC_PYTHON_RESULT: ${{ needs.npc-brain.result }}
+          AGENT_RESULT: ${{ needs.agent-brain.result }}
+          POLICY_RESULT: ${{ needs.policy-gate.result }}
+          WARRANT_RESULT: ${{ needs.warrant.result }}
+          EBI_RESULT: ${{ needs.ebi.result }}
+          EVIDENCE_RESULT: ${{ needs.evidence-kernel.result }}
+          TRUTH_RESULT: ${{ needs.truth-evaluation.result }}
+          DOTNET_RESULT: ${{ needs.dotnet-unity.result }}
+          RESEARCH_RESULT: ${{ needs.research.result }}
+          SHARED_RESULT: ${{ needs.shared-runtime.result }}
+          PACKAGE_RESULT: ${{ needs.python-package.result }}
+        run: |
+          set -euo pipefail
+          require_success() {
+            local label="$1"
+            local result="$2"
+            if [[ "$result" != "success" ]]; then
+              echo "::error::$label did not pass (result=$result)"
+              exit 1
+            fi
+          }
+          # Router outputs must be explicit booleans. Empty/missing outputs
+          # must never silently turn a selected product into an unselected one.
+          for selection in "$NPC_SELECTED" "$NATIVE_SELECTED" "$AGENT_SELECTED" "$POLICY_SELECTED" "$WARRANT_SELECTED" "$EBI_SELECTED" "$EVIDENCE_SELECTED" "$TRUTH_SELECTED" "$DOTNET_SELECTED" "$RESEARCH_SELECTED" "$SHARED_SELECTED" "$PACKAGE_SELECTED"; do
+            if [[ "$selection" != "true" && "$selection" != "false" ]]; then
+              echo "::error::Invalid or missing product selection output (value=$selection)"
+              exit 1
+            fi
+          done
+          require_success "Change detection" "$CHANGES_RESULT"
+          require_success "Routing self-test" "$ROUTER_RESULT"
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            require_success "Changelog contract" "$CHANGELOG_RESULT"
+          fi
+          if [[ "$NPC_SELECTED" == "true" || "$NATIVE_SELECTED" == "true" ]]; then
+            require_success "NPC native C++17/C ABI" "$NPC_NATIVE_RESULT"
+            require_success "NPC Python ctypes/lifecycle" "$NPC_PYTHON_RESULT"
+          fi
+          [[ "$AGENT_SELECTED" != "true" ]] || require_success "Agent Brain" "$AGENT_RESULT"
+          [[ "$POLICY_SELECTED" != "true" ]] || require_success "Policy Gate" "$POLICY_RESULT"
+          [[ "$WARRANT_SELECTED" != "true" ]] || require_success "Warrant" "$WARRANT_RESULT"
+          [[ "$EBI_SELECTED" != "true" ]] || require_success "EBI" "$EBI_RESULT"
+          [[ "$EVIDENCE_SELECTED" != "true" ]] || require_success "Evidence/KAE" "$EVIDENCE_RESULT"
+          [[ "$TRUTH_SELECTED" != "true" ]] || require_success "Truth" "$TRUTH_RESULT"
+          [[ "$DOTNET_SELECTED" != "true" ]] || require_success "C# / Unity" "$DOTNET_RESULT"
+          [[ "$RESEARCH_SELECTED" != "true" ]] || require_success "Research/simulation" "$RESEARCH_RESULT"
+          [[ "$SHARED_SELECTED" != "true" ]] || require_success "Shared runtime" "$SHARED_RESULT"
+          [[ "$PACKAGE_SELECTED" != "true" ]] || require_success "Python package" "$PACKAGE_RESULT"
+          echo "Product CI gate: PASS"
