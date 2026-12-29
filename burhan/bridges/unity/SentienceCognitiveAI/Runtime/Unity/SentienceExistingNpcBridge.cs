@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using Sentience.CognitiveAI.Integration;
 using Sentience.CognitiveAI.Native;
 using UnityEngine;
@@ -18,7 +19,10 @@ namespace Sentience.CognitiveAI
 
         private readonly ConcurrentQueue<SentienceAdapterFeedback> _feedbackQueue =
             new ConcurrentQueue<SentienceAdapterFeedback>();
-        private SentienceUniversalAdapter _adapter;
+        private ISentienceBridgeAdapter _adapter;
+        private readonly HashSet<SentienceDecisionId> _terminalFeedbackQueued =
+            new HashSet<SentienceDecisionId>();
+        private readonly object _feedbackGate = new object();
         private ISentienceObservationSource _observationSource;
         private ISentienceActionExecutor _actionExecutor;
         private readonly SentiencePendingDecisionRegistry _pendingDecisions =
@@ -52,8 +56,9 @@ namespace Sentience.CognitiveAI
                 SentienceAdapterConfig.Create((ulong)(uint)seed, maxEnergy, budget);
             SentienceAdapterStatus status;
             string error;
+            SentienceUniversalAdapter nativeAdapter;
             if (!SentienceUniversalAdapter.TryCreate(
-                    nativeConfig, out _adapter, out status, out error))
+                    nativeConfig, out nativeAdapter, out status, out error))
             {
                 Debug.LogWarning(
                     "[BURHAN] Native adapter NOT loaded (" + status + "): " + error +
@@ -63,17 +68,23 @@ namespace Sentience.CognitiveAI
             }
             else
             {
+                _adapter = nativeAdapter;
                 Debug.Log("[BURHAN] Native adapter loaded successfully. ABI-compatible native cognition is active.", this);
             }
         }
 
         private void Update()
         {
+            Tick(Time.deltaTime);
+        }
+
+        private void Tick(float deltaTime)
+        {
             DrainFeedback();
             if (_adapter == null || _observationSource == null || _actionExecutor == null)
                 return;
 
-            _elapsed += Time.deltaTime;
+            _elapsed += deltaTime;
             if (_elapsed < Mathf.Max(0.01f, tickIntervalSeconds)) return;
             _elapsed = 0.0f;
 
@@ -179,6 +190,16 @@ namespace Sentience.CognitiveAI
             SentienceAdapterFeedbackStatus status)
         {
             if (_shuttingDown) return;
+            bool terminal = status != SentienceAdapterFeedbackStatus.Accepted;
+            if (terminal)
+            {
+                lock (_feedbackGate)
+                {
+                    if (!_pendingDecisions.Contains(decisionId) ||
+                        !_terminalFeedbackQueued.Add(decisionId))
+                        return;
+                }
+            }
             _feedbackQueue.Enqueue(new SentienceAdapterFeedback
             {
                 struct_size = (uint)System.Runtime.InteropServices.Marshal.SizeOf(
@@ -209,7 +230,11 @@ namespace Sentience.CognitiveAI
                 if (result == SentienceAdapterFeedbackStatus.Accepted)
                     _pendingDecisions.TryResolveAccepted(feedback.decision_id);
                 else
+                {
                     _pendingDecisions.TryResolveTerminal(feedback.decision_id, result);
+                    lock (_feedbackGate)
+                        _terminalFeedbackQueued.Remove(feedback.decision_id);
+                }
             }
         }
 
