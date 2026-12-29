@@ -1,0 +1,375 @@
+name: BURHAN Product-Isolated CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      product:
+        description: Product to validate independently
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - npc-brain
+          - agent-brain
+          - policy-gate
+          - warrant
+          - ebi
+          - evidence-kernel
+          - truth-evaluation
+          - native-core
+          - dotnet-unity
+          - research
+          - shared-runtime
+          - python-package
+
+permissions:
+  contents: read
+
+concurrency:
+  group: product-ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Detect affected products
+    runs-on: ubuntu-latest
+    outputs:
+      npc: ${{ steps.route.outputs.npc }}
+      agent_brain: ${{ steps.route.outputs.agent_brain }}
+      policy_gate: ${{ steps.route.outputs.policy_gate }}
+      warrant: ${{ steps.route.outputs.warrant }}
+      ebi: ${{ steps.route.outputs.ebi }}
+      evidence: ${{ steps.route.outputs.evidence }}
+      truth: ${{ steps.route.outputs.truth }}
+      native: ${{ steps.route.outputs.native }}
+      dotnet: ${{ steps.route.outputs.dotnet }}
+      research: ${{ steps.route.outputs.research }}
+      shared: ${{ steps.route.outputs.shared }}
+      package: ${{ steps.route.outputs.package }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate router rules
+        run: python scripts/ci/detect_products.py --self-test
+      - id: route
+        name: Route changed paths to product test suites
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          SELECTED_PRODUCT: ${{ inputs.product }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            python scripts/ci/detect_products.py --manual-product "$SELECTED_PRODUCT"
+          else
+            git diff --name-only "$BASE_SHA...$HEAD_SHA" | python scripts/ci/detect_products.py
+          fi
+
+  npc-native-cabi:
+    name: NPC native C++17 + C ABI / ${{ matrix.os }}
+    needs: changes
+    if: ${{ needs.changes.outputs.npc == 'true' || needs.changes.outputs.native == 'true' }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure native core
+        run: cmake -S burhan/core/native -B build/npc-native -DCMAKE_BUILD_TYPE=Release -DSENTIENCE_BUILD_TESTS=ON
+      - name: Build native core
+        run: cmake --build build/npc-native --config Release --parallel 2
+      - name: Run C ABI consumer tests
+        run: ctest --test-dir build/npc-native -C Release --output-on-failure
+
+  npc-python:
+    name: NPC ctypes + lifecycle / Python ${{ matrix.python-version }}
+    needs: changes
+    if: ${{ needs.changes.outputs.npc == 'true' || needs.changes.outputs.native == 'true' }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Build native library
+        working-directory: burhan/core/native
+        run: make all
+      - name: Verify C++ native core through Python ctypes
+        run: python -m pytest -q tests/test_v12_native_core.py
+      - name: Verify NPC fact lifecycle and persistence
+        run: python -m pytest -q tests/test_npc_fact_lifecycle.py
+
+  agent-brain:
+    name: Agent Brain isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.agent_brain == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run Agent Brain contract suite
+        run: make test-agent
+      - name: Run Agent Brain retrieval diagnostics
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
+
+  policy-gate:
+    name: Policy Gate isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.policy_gate == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .[ingestion]
+          pip install -r requirements-dev.txt
+      - name: Run complete Policy Gate test suite
+        env:
+          PYTHONPATH: ${{ github.workspace }}/burhan_policy_gate:${{ github.workspace }}
+        run: python -m unittest discover -s burhan_policy_gate/tests -p 'test_*.py' -v
+
+  warrant:
+    name: Warrant isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.warrant == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run Warrant engine and composition tests
+        run: python -m pytest -q tests/test_burhan_warrant.py tests/test_burhan_warrant_composition.py tests/test_burhan_warrant_pipeline.py
+      - name: Run Warrant shadow adapter tests
+        run: python -m unittest discover -s tests -p 'test_burhan_warrant_shadow_adapter.py' -v
+
+  ebi:
+    name: EBI isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.ebi == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run all EBI regression tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q ebi_v01/tests
+
+  evidence-kernel:
+    name: Evidence and KAE isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.evidence == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run signed evidence-registry acceptance tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q gate_v01/tests
+      - name: Run KAE and adversarial evidence regressions
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/test_kae_evidence_kernel.py tests/test_kae_incremental_index.py tests/test_adversarial_evidence_v2.py
+
+  truth-evaluation:
+    name: Truth evaluation isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.truth == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Test Al-Mudarra'a generator and label isolation
+        run: python -m pytest -q burhan/truth/evaluation/test_adversarial_generator.py
+      - name: Run frozen Truth Verifier evaluation tests
+        run: python -m pytest -q burhan/truth/evaluation/test_week5.py
+
+  shared-runtime:
+    name: Shared cognitive runtime isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.shared == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run cognitive integration SDK contracts
+        run: python -m pytest -q tests/test_cognitive_integration_sdk.py tests/test_shared_cognitive_kernel.py
+      - name: Run unified cognitive kernel integrations
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py tests/integration/test_full_kernel_interactions.py
+
+  research:
+    name: Research and simulation isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.research == 'true' }}
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+          pip install -r requirements-dev.txt
+      - name: Run QMS-METHQAL core and bridge tests
+        run: python -m pytest -q tests/test_qms_methqal_core.py tests/test_qms_methqal_monitor.py
+      - name: Run embodied simulation regressions
+        run: python -m pytest -q tests/test_embodied_sim.py tests/test_ground_robot_sim.py
+      - name: Run CIM topology and negative-control regressions
+        run: |
+          python -m unittest discover -s research/cim -p 'test_hidden_topology.py' -v
+          python -m unittest discover -s research/cim -p 'test_negative_control.py' -v
+
+  dotnet-unity:
+    name: C# semantic memory and Unity bridge regression
+    needs: changes
+    if: ${{ needs.changes.outputs.dotnet == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Run C# semantic memory lifecycle
+        run: dotnet run --project tests/csharp/SemanticMemoryStoreHarness.csproj --configuration Release
+      - name: Verify Unity native-unavailable fallback
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-native-fallback
+      - name: Verify Unity grid-boundary perception and NPC targets
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-grid-boundaries
+      - name: Verify Unity package assembly provenance
+        run: |
+          python -m pip install pytest
+          python -m pytest -q tests/test_unity_package.py
+
+  python-package:
+    name: Python SDK and distribution isolated regression
+    needs: changes
+    if: ${{ needs.changes.outputs.package == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools and package
+        run: |
+          python -m pip install --upgrade pip build twine
+          pip install -e .[ingestion]
+          pip install -r requirements-dev.txt
+      - name: Run CLI and portable-memory SDK contracts
+        run: python -m pytest -q tests/test_cli.py tests/test_portable_memory_sdk.py
+      - name: Verify release metadata
+        run: make check-version
+      - name: Build and validate source and wheel distributions
+        run: |
+          python -m build --sdist --wheel --outdir dist
+          python -m twine check dist/*
+
+  routing-self-test:
+    name: CI routing self-test
+    needs: changes
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify routing behavior
+        run: python scripts/ci/detect_products.py --self-test
