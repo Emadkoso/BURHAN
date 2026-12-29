@@ -3,6 +3,8 @@ name: BURHAN Product-Isolated CI
 on:
   pull_request:
     branches: [main, feat/product-isolated-ci-architecture]
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       product:
@@ -104,6 +106,8 @@ jobs:
           python-version: "3.12"
       - name: Verify routing behavior
         run: python scripts/ci/detect_products.py --self-test
+      - name: Verify Product CI gate positive and negative controls
+        run: python scripts/ci/test_product_ci_gate.py
 
   npc-brain:
     name: BURHAN NPC Brain CI
@@ -191,6 +195,7 @@ jobs:
       - routing-self-test
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Require every selected suite to pass
         shell: bash
         env:
@@ -222,41 +227,4 @@ jobs:
           RESEARCH_RESULT: ${{ needs.research.result }}
           SHARED_RESULT: ${{ needs.shared-runtime.result }}
           PACKAGE_RESULT: ${{ needs.python-package.result }}
-        run: |
-          set -euo pipefail
-          require_success() {
-            local label="$1"
-            local result="$2"
-            if [[ "$result" != "success" ]]; then
-              echo "::error::$label did not pass (result=$result)"
-              exit 1
-            fi
-          }
-          # Router outputs must be explicit booleans. Empty/missing outputs
-          # must never silently turn a selected product into an unselected one.
-          for selection in "$NPC_SELECTED" "$NATIVE_SELECTED" "$AGENT_SELECTED" "$POLICY_SELECTED" "$WARRANT_SELECTED" "$EBI_SELECTED" "$EVIDENCE_SELECTED" "$TRUTH_SELECTED" "$DOTNET_SELECTED" "$RESEARCH_SELECTED" "$SHARED_SELECTED" "$PACKAGE_SELECTED"; do
-            if [[ "$selection" != "true" && "$selection" != "false" ]]; then
-              echo "::error::Invalid or missing product selection output (value=$selection)"
-              exit 1
-            fi
-          done
-          require_success "Change detection" "$CHANGES_RESULT"
-          require_success "Routing self-test" "$ROUTER_RESULT"
-          if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            require_success "Changelog contract" "$CHANGELOG_RESULT"
-          fi
-          if [[ "$NPC_SELECTED" == "true" || "$NATIVE_SELECTED" == "true" ]]; then
-            require_success "NPC native C++17/C ABI" "$NPC_NATIVE_RESULT"
-            require_success "NPC Python ctypes/lifecycle" "$NPC_PYTHON_RESULT"
-          fi
-          [[ "$AGENT_SELECTED" != "true" ]] || require_success "Agent Brain" "$AGENT_RESULT"
-          [[ "$POLICY_SELECTED" != "true" ]] || require_success "Policy Gate" "$POLICY_RESULT"
-          [[ "$WARRANT_SELECTED" != "true" ]] || require_success "Warrant" "$WARRANT_RESULT"
-          [[ "$EBI_SELECTED" != "true" ]] || require_success "EBI" "$EBI_RESULT"
-          [[ "$EVIDENCE_SELECTED" != "true" ]] || require_success "Evidence/KAE" "$EVIDENCE_RESULT"
-          [[ "$TRUTH_SELECTED" != "true" ]] || require_success "Truth" "$TRUTH_RESULT"
-          [[ "$DOTNET_SELECTED" != "true" ]] || require_success "C# / Unity" "$DOTNET_RESULT"
-          [[ "$RESEARCH_SELECTED" != "true" ]] || require_success "Research/simulation" "$RESEARCH_RESULT"
-          [[ "$SHARED_SELECTED" != "true" ]] || require_success "Shared runtime" "$SHARED_RESULT"
-          [[ "$PACKAGE_SELECTED" != "true" ]] || require_success "Python package" "$PACKAGE_RESULT"
-          echo "Product CI gate: PASS"
+        run: python scripts/ci/product_gate.py

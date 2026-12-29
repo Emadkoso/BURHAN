@@ -1,4 +1,8 @@
-## Unreleased — Deterministic Policy Gate concurrency and benchmark validation
+## Unreleased — Enforced Product CI gate
+
+- Run Product-Isolated CI on pushes to `main` so merge commits receive an independent post-merge result, while retaining pull-request checks and the nightly full regression suite.
+- Extract the Product CI gate into a fail-closed validator with positive and negative acceptance tests for missing selections and unsuccessful required jobs.
+- Document the repository ruleset configuration needed to require the exact `Product CI gate` status check, including the existing bypass-authority caveat.
 
 - Separate deterministic concurrent receipt coalescing (five controlled rounds) and cancellation-recovery checks from the network performance benchmark.
 - Use paired, order-balanced ten-repeat measurements with nanosecond monotonic timing, warm-up, raw per-run percentiles, throughput, publication counts, and predeclared aggregate acceptance criteria.
