@@ -34,13 +34,23 @@ class CheckpointAnchor(Protocol):
         ...
 
 
+def _load_anchor(anchor: CheckpointAnchor, store_id: str) -> Optional[Mapping[str, Any]]:
+    try:
+        return anchor.load(store_id)
+    except Exception as exc:
+        raise CheckpointError("checkpoint_anchor_unavailable") from exc
+
+
 def publish_checkpoint(store: Any, anchor: CheckpointAnchor) -> dict[str, Any]:
     """Publish the current receipt-ledger head to an independent anchor."""
     snapshot = store.audit_snapshot()
-    previous = anchor.load(snapshot["store_id"])
+    previous = _load_anchor(anchor, snapshot["store_id"])
     expected_sequence = None
     if previous is not None:
-        expected_sequence = int(previous["sequence"])
+        try:
+            expected_sequence = int(previous["sequence"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CheckpointError("invalid_external_checkpoint") from exc
         if expected_sequence > snapshot["sequence"]:
             raise CheckpointError("local_ledger_rollback_detected")
         if (
@@ -51,21 +61,27 @@ def publish_checkpoint(store: Any, anchor: CheckpointAnchor) -> dict[str, Any]:
 
     checkpoint = dict(snapshot)
     checkpoint["anchored_at"] = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-    anchor.publish(checkpoint, expected_sequence=expected_sequence)
+    try:
+        anchor.publish(checkpoint, expected_sequence=expected_sequence)
+    except Exception as exc:
+        raise CheckpointError("checkpoint_anchor_publish_failed") from exc
     return checkpoint
 
 
 def verify_checkpoint(store: Any, anchor: CheckpointAnchor) -> dict[str, Any]:
     """Compare the local ledger to its latest trusted external checkpoint."""
     snapshot = store.audit_snapshot()
-    checkpoint = anchor.load(snapshot["store_id"])
+    checkpoint = _load_anchor(anchor, snapshot["store_id"])
     if checkpoint is None:
         raise CheckpointError("checkpoint_not_found")
 
     if checkpoint.get("store_id") != snapshot["store_id"]:
         raise CheckpointError("store_identity_mismatch")
 
-    anchored_sequence = int(checkpoint.get("sequence", -1))
+    try:
+        anchored_sequence = int(checkpoint.get("sequence", -1))
+    except (TypeError, ValueError) as exc:
+        raise CheckpointError("invalid_external_checkpoint") from exc
     local_sequence = int(snapshot["sequence"])
     if local_sequence < anchored_sequence:
         raise CheckpointError("tail_truncation_or_rollback_detected")

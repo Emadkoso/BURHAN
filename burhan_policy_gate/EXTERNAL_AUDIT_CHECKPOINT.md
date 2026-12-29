@@ -24,11 +24,13 @@ state. If receipts are added after that point, verification returns
 `checkpoint_stale`; publish a new checkpoint before treating the ledger as
 fully current. To minimize the unanchored window, publish after each committed
 receipt (or use a durable outbox and synchronous host policy). If the anchor is
-unavailable, do not report the ledger as externally verified.
+unavailable, verification/publication raises `checkpoint_anchor_unavailable`;
+do not report the ledger as externally verified.
 
 ## Status/error semantics
 
 - `checkpoint_not_found`: no trusted checkpoint exists for this store.
+- `checkpoint_anchor_unavailable`: the independent anchor could not be read or written.
 - `tail_truncation_or_rollback_detected`: local receipt count is below anchor.
 - `ledger_content_mismatch`: same sequence, different receipt-chain head.
 - `checkpoint_stale`: local ledger has receipts beyond the last anchor.

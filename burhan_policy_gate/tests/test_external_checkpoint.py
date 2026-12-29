@@ -40,6 +40,14 @@ class MemoryAnchor:
         self.value = dict(checkpoint)
 
 
+class UnavailableAnchor:
+    def load(self, store_id: str) -> Optional[Mapping[str, Any]]:
+        raise OSError("external checkpoint service unavailable")
+
+    def publish(self, checkpoint: Mapping[str, Any], *, expected_sequence: Optional[int]) -> None:
+        raise OSError("external checkpoint service unavailable")
+
+
 class ExternalCheckpointTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -81,6 +89,17 @@ class ExternalCheckpointTests(unittest.TestCase):
             verify_checkpoint(self.store, self.anchor)
         self.assertEqual(caught.exception.code, "tail_truncation_or_rollback_detected")
 
+    def test_publication_refuses_local_rollback(self):
+        self.add_receipt("r-1")
+        self.add_receipt("r-2")
+        publish_checkpoint(self.store, self.anchor)
+        with sqlite3.connect(self.db_path) as db:
+            db.execute("DROP TRIGGER receipts_no_delete")
+            db.execute("DELETE FROM receipts WHERE receipt_id = 'r-2'")
+        with self.assertRaises(CheckpointError) as caught:
+            publish_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "local_ledger_rollback_detected")
+
     def test_replacement_or_restore_under_new_store_identity_is_not_silently_accepted(self):
         self.add_receipt("r-1")
         publish_checkpoint(self.store, self.anchor)
@@ -102,6 +121,16 @@ class ExternalCheckpointTests(unittest.TestCase):
         with self.assertRaises(CheckpointError) as caught:
             verify_checkpoint(self.store, self.anchor)
         self.assertEqual(caught.exception.code, "checkpoint_not_found")
+
+    def test_anchor_outage_fails_closed(self):
+        with self.assertRaises(CheckpointError) as caught:
+            verify_checkpoint(self.store, UnavailableAnchor())
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
+
+    def test_anchor_publish_outage_fails_closed(self):
+        with self.assertRaises(CheckpointError) as caught:
+            publish_checkpoint(self.store, UnavailableAnchor())
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
 
     def test_same_sequence_content_replacement_is_detected(self):
         self.add_receipt("r-1")
