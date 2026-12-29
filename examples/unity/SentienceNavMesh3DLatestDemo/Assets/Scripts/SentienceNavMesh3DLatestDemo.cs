@@ -40,6 +40,23 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
     public int ActiveNpcCount => _npcs.Count;
     public int CognitiveTickCount => _step;
 
+    // Counts only real Transform displacement from the post-NavMesh-spawn position.
+    // In this demo, movement can occur only through NPCBrain decisions and MovementExecutor.
+    public int NpcsThatMovedCount
+    {
+        get
+        {
+            int count = 0;
+            foreach (NpcState npc in _npcs)
+            {
+                if (npc.Agent != null &&
+                    Vector3.Distance(npc.SpawnPosition, npc.Agent.transform.position) > 0.25f)
+                    count++;
+            }
+            return count;
+        }
+    }
+
     public int NpcsWithDistinctBrainsCount
     {
         get
@@ -118,6 +135,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         public bool SpawnOnNavMesh;
         public bool WarpSucceeded;
         public Renderer Renderer;
+        public Vector3 SpawnPosition;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -307,7 +325,8 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
                 GridPosition = start,
                 SpawnOnNavMesh = agent.isOnNavMesh,
                 WarpSucceeded = warped,
-                Renderer = capsule.GetComponent<Renderer>()
+                Renderer = capsule.GetComponent<Renderer>(),
+                SpawnPosition = capsule.transform.position
             });
         }
     }
