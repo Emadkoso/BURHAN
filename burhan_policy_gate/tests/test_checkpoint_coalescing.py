@@ -4,6 +4,7 @@ from __future__ import annotations
 import multiprocessing
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -17,9 +18,10 @@ SECRET = b"coalescing-test-secret-at-least-32-bytes"
 class _SharedAnchor:
     """Process-safe CAS anchor test double; state is not stored in receipt DB."""
 
-    def __init__(self, state, lock):
+    def __init__(self, state, lock, stats):
         self.state = state
         self.lock = lock
+        self.stats = stats
 
     def load(self, store_id):
         with self.lock:
@@ -40,15 +42,17 @@ class _SharedAnchor:
                 raise RuntimeError("non-monotonic checkpoint")
             self.state.clear()
             self.state.update(dict(checkpoint))
+            self.stats["publish_calls"] = self.stats.get("publish_calls", 0) + 1
 
 
-def _coalescing_worker(db_path, ready, release, results, anchor_state, anchor_lock, index):
+def _coalescing_worker(db_path, ready, release, results, anchor_state, anchor_lock, anchor_stats, index):
     store = ReceiptStore(db_path, SECRET)
-    anchor = _SharedAnchor(anchor_state, anchor_lock)
+    anchor = _SharedAnchor(anchor_state, anchor_lock, anchor_stats)
     ready.put(index)
     if not release.wait(10):
         results.put({"error": "release_timeout", "index": index})
         return
+    started = time.perf_counter()
     receipt_id = "coalesce-%d" % index
     store.save({
         "receipt_id": receipt_id,
@@ -67,6 +71,7 @@ def _coalescing_worker(db_path, ready, release, results, anchor_state, anchor_lo
         "sequence": outcome["sequence"],
         "commit_status": outcome["commit_status"],
         "integrity_valid": receipt["integrity_valid"],
+        "elapsed_ms": (time.perf_counter() - started) * 1000.0,
     })
 
 
@@ -83,13 +88,14 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                     with ctx.Manager() as manager:
                         anchor_state = manager.dict()
                         anchor_lock = manager.Lock()
+                        anchor_stats = manager.dict(publish_calls=0)
                         ready = ctx.Queue()
                         release = ctx.Event()
                         results = ctx.Queue()
                         workers = [
                             ctx.Process(
                                 target=_coalescing_worker,
-                                args=(db_path, ready, release, results, anchor_state, anchor_lock, i),
+                                args=(db_path, ready, release, results, anchor_state, anchor_lock, anchor_stats, i),
                             )
                             for i in range(process_count)
                         ]
@@ -97,8 +103,10 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                             worker.start()
                         for _ in workers:
                             ready.get(timeout=15)
+                        batch_started = time.perf_counter()
                         release.set()
                         outcomes = [results.get(timeout=20) for _ in workers]
+                        batch_elapsed = time.perf_counter() - batch_started
                         for worker in workers:
                             worker.join(timeout=10)
                             self.assertEqual(worker.exitcode, 0)
@@ -113,6 +121,11 @@ class ConcurrentCheckpointCoalescingTests(unittest.TestCase):
                             {process_count},
                         )
                         self.assertEqual(anchor_state["sequence"], process_count)
+                        self.assertEqual(anchor_stats["publish_calls"], 1)
+                        elapsed = sorted(item["elapsed_ms"] for item in outcomes)
+                        p95 = elapsed[max(0, int(len(elapsed) * 0.95 + 0.999999) - 1)]
+                        throughput = process_count / batch_elapsed
+                        print("coalescing benchmark: processes=%d publish_calls=%d p95_ms=%.3f throughput_req_s=%.3f" % (process_count, anchor_stats["publish_calls"], p95, throughput))
                         self.assertEqual(
                             len([item for item in outcomes if item["integrity_valid"]]),
                             process_count,
