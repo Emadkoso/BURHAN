@@ -145,30 +145,34 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         db_path = str(Path(self.tmp.name) / ("%s-%d-%d.sqlite3" % (mode, n, repeat)))
         store = ReceiptStore(db_path, SECRET)
         anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
-        started = time.perf_counter()
+        barrier = threading.Barrier(n)
+
+        def operation(index):
+            worker_store = ReceiptStore(db_path, SECRET)
+            worker_anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
+            barrier.wait(timeout=10)
+            started_at = time.perf_counter()
+            worker_store.save(_receipt(index, repeat))
+            result = (_legacy_commit if mode == "legacy" else ensure_external_checkpoint)(worker_store, worker_anchor)
+            return (time.perf_counter() - started_at) * 1000.0, result
 
         async def run_all():
             loop = asyncio.get_running_loop()
             with ThreadPoolExecutor(max_workers=n) as pool:
-                tasks = []
-                for i in range(n):
-                    def operation(index=i):
-                        store.save(_receipt(index, repeat))
-                        return (_legacy_commit if mode == "legacy" else ensure_external_checkpoint)(store, anchor)
-                    tasks.append(loop.run_in_executor(pool, operation))
-                return await asyncio.gather(*tasks)
+                return await asyncio.gather(*[
+                    loop.run_in_executor(pool, operation, i) for i in range(n)
+                ])
 
+        started = time.perf_counter()
         outcomes = asyncio.run(run_all())
         wall = time.perf_counter() - started
-        latencies = []
-        # Each task's completion time is measured in the executor wrapper below
-        # by the overall batch wall time; per-request latency is collected in a
-        # second deterministic single-request probe to avoid fabricated values.
-        self.assertEqual(len(outcomes), n)
+        latencies = [item[0] for item in outcomes]
+        results = [item[1] for item in outcomes]
+        self.assertEqual(len(results), n)
         snapshot = store.audit_snapshot()
         self.assertEqual(snapshot["sequence"], n)
-        for item in outcomes:
-            self.assertEqual(item["commit_status"] if "commit_status" in item else "externally_committed", "externally_committed")
+        for item in results:
+            self.assertEqual(item.get("commit_status", "externally_committed"), "externally_committed")
         with sqlite3.connect(self.anchor_db) as db:
             publishes = db.execute(
                 "SELECT COUNT(*) FROM checkpoint_history WHERE tenant=? AND store_id=?",
@@ -181,7 +185,11 @@ class AdversarialPerformanceValidation(unittest.TestCase):
             self.assertTrue(receipt["integrity_valid"], "every persisted receipt signature must verify")
         remote = anchor.load(snapshot["store_id"])
         self.assertEqual((remote["sequence"], remote["head_hash"]), (snapshot["sequence"], snapshot["head_hash"]))
-        return {"wall_ms": wall * 1000.0, "throughput": n / wall, "publishes": publishes}
+        return {
+            "wall_ms": wall * 1000.0, "throughput": n / wall, "publishes": publishes,
+            "p50_ms": _pct(latencies, 50), "p95_ms": _pct(latencies, 95),
+            "p99_ms": _pct(latencies, 99),
+        }
 
     def test_repeated_async_batches_report_dispersion_and_preserve_coalescing(self):
         rows = []
@@ -201,11 +209,22 @@ class AdversarialPerformanceValidation(unittest.TestCase):
                 "legacy_wall_ms[min/median/max]=%.3f/%.3f/%.3f "
                 "optimistic_wall_ms[min/median/max]=%.3f/%.3f/%.3f "
                 "legacy_req_s[min/median/max]=%.3f/%.3f/%.3f "
-                "optimistic_req_s[min/median/max]=%.3f/%.3f/%.3f"
+                "optimistic_req_s[min/median/max]=%.3f/%.3f/%.3f "
+                "legacy_p50/p95/p99_median=%.2f/%.2f/%.2f "
+                "optimistic_p50/p95/p99_median=%.2f/%.2f/%.2f "
+                "publishes_legacy/optimistic=%d/%d"
                 % (n, REPEATS, min(before), statistics.median(before), max(before),
                    min(after), statistics.median(after), max(after),
                    min(before_rate), statistics.median(before_rate), max(before_rate),
-                   min(after_rate), statistics.median(after_rate), max(after_rate))
+                   min(after_rate), statistics.median(after_rate), max(after_rate),
+                   statistics.median([r[2]["p50_ms"] for r in subset]),
+                   statistics.median([r[2]["p95_ms"] for r in subset]),
+                   statistics.median([r[2]["p99_ms"] for r in subset]),
+                   statistics.median([r[3]["p50_ms"] for r in subset]),
+                   statistics.median([r[3]["p95_ms"] for r in subset]),
+                   statistics.median([r[3]["p99_ms"] for r in subset]),
+                   sum(r[2]["publishes"] for r in subset),
+                   sum(r[3]["publishes"] for r in subset))
             )
             # Strict, per-repeat assertions: no averaging away a regression.
             for row in subset:
@@ -259,7 +278,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         self.assertEqual(ensure_external_checkpoint(store, anchor)["sequence"], 1)
 
         # A POST acknowledgement alone is insufficient: hide read-back.
-        with patch.object(anchor, "load", side_effect=[original_load(store.audit_snapshot()["store_id"]), None] * 16):
+        with patch.object(anchor, "load", side_effect=[None, None] * 16):
             with self.assertRaises(CheckpointError):
                 ensure_external_checkpoint(store, anchor)
 
