@@ -144,7 +144,7 @@ jobs:
       - name: Run Agent Brain contract suite
         run: make test-agent
       - name: Run Agent Brain retrieval diagnostics
-        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
+        run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py tests/test_semantic_understanding.py tests/test_semantic_reasoning.py
 
   policy-gate:
     name: Policy Gate isolated regression
@@ -319,6 +319,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
@@ -330,7 +333,7 @@ jobs:
         run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-grid-boundaries
       - name: Verify Unity package assembly provenance
         run: |
-          python -m pip install pytest
+          python -m pip install -e . pytest
           python -m pytest -q tests/test_unity_package.py
 
   python-package:
