@@ -1,3 +1,8 @@
+## Unreleased — End-to-end checkpoint recovery regression
+
+- Exercise the production HTTPS checkpoint client against the SQLite reference service using separate receipt and anchor databases.
+- Verify checkpoint persistence across anchor service restart and fail-closed detection when restoring a consistent but older receipt-database backup after a newer external checkpoint.
+
 ## Unreleased — Independent checkpoint service reference implementation
 
 - Add a stdlib HTTP service backed by SQLite WAL with durable transactional compare-and-set, append-only checkpoint history, per-tenant bearer-token isolation, bounded request parsing, and sanitized responses.
