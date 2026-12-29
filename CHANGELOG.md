@@ -1,3 +1,7 @@
+## Unreleased — Independent adversarial checkpoint acceptance
+
+- Add independent two-process Policy Gate acceptance against one shared receipt SQLite database and a separate HTTPS anchor database; verify signed receipts, fail-closed retries at publish/read-back boundaries, and report baseline versus concurrent-load latency percentiles and throughput.
+
 ## Unreleased — Synchronous external checkpoint commit
 
 - Require an authenticated external checkpoint acknowledgement and read-back verification before returning completed decisions or stored receipts when checkpoint-required mode is enabled.
