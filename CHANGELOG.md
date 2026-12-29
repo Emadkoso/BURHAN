@@ -1,3 +1,7 @@
+## Unreleased — Policy Gate checkpoint outage error contract
+
+- Align checkpoint publication failures with the documented `checkpoint_anchor_unavailable` error so read and write outages fail closed consistently.
+
 ## Unreleased — Policy Gate external receipt checkpoint contract
 
 - Add a stable receipt-store identity and deterministic SHA-256 chain snapshot over ordered receipt records.
