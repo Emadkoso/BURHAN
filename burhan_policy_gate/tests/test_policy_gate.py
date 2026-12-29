@@ -133,7 +133,7 @@ class PolicyGateHTTPTests(unittest.TestCase):
             finally:
                 exc.close()
 
-    def post_json(self, body: dict, expected: int = 200, headers: dict | None = None) -> dict:
+    def post_json(self, body: dict, expected: int = 200, headers=None) -> dict:
         request_headers = {"Content-Type": "application/json"}
         if headers:
             request_headers.update(headers)

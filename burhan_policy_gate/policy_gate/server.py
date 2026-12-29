@@ -173,7 +173,7 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                 body = json.loads(raw.decode("utf-8"))
                 if not isinstance(body, dict): raise ValueError("request body must be a JSON object")
                 idempotency_request_hash = hashlib.sha256(
-                    json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+                    json.dumps({"path": path, "body": body}, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
                 ).hexdigest()
                 if idempotency_key_hash is not None:
                     try:
