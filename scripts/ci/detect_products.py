@@ -186,7 +186,7 @@ def main() -> int:
             "tests/test_semantic_understanding.py": {"agent_brain"},
             "burhan_policy_gate/tests/test_real_pdf_pipeline.py": {"policy_gate"},
             "tests/test_document_sources.py": {"evidence"},
-            "tests/test_ebi_invariants.py": {"ebi"},
+            "ebi_v01/tests/test_ebi_invariants.py": {"ebi", "policy_gate"},
             "tests/test_burhan_silent_proof_v1.py": {"evidence"},
             "benchmarks/provenance_shadow_mode.py": {"evidence"},
             "tests/test_v12_native_core.py": {"native", "npc"},
