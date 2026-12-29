@@ -128,38 +128,42 @@ public sealed class MovementExecutor
             return Fail(State.Blocked, "path_partial");
 
         float remaining = _agent.remainingDistance;
-        // Unity can briefly report infinity immediately after SetDestination,
-        // even after pathPending becomes false and hasPath becomes true. Treat
-        // this as path-distance initialization, not as proof of a blocked path.
-        // Keep the command active only for a bounded grace period; never report
-        // arrival or reset the path until a finite distance is available.
+        // Some Unity NavMeshAgent configurations report Infinity even while
+        // following a complete, valid path. In that case derive the remaining
+        // polyline length from the agent's current position and path corners.
+        // This is a distance fallback only: path validity and physical arrival
+        // checks remain authoritative below.
         if (float.IsNaN(remaining) || float.IsInfinity(remaining))
         {
-            if (elapsed <= PathResolutionGraceSeconds)
-                return CurrentState;
+            if (TryCalculateRemainingPathDistance(_agent, out float calculatedRemaining))
+            {
+                remaining = calculatedRemaining;
+            }
+            else
+            {
+                if (elapsed <= PathResolutionGraceSeconds)
+                    return CurrentState;
 
-            // Capture the complete Unity agent state before Fail() stops and
-            // resets the path. This distinguishes a path-distance API issue
-            // from a missing, invalid, stationary, or off-mesh agent.
-            NavMeshPath diagnosticPath = _agent.path;
-            int cornerCount = diagnosticPath == null ? -1 : diagnosticPath.corners.Length;
-            string diagnostic = "remaining_distance_unavailable"
-                + "; elapsed=" + elapsed.ToString("F3")
-                + "; pathPending=" + _agent.pathPending
-                + "; hasPath=" + _agent.hasPath
-                + "; pathStatus=" + _agent.pathStatus
-                + "; remaining=" + remaining
-                + "; velocity=" + _agent.velocity.ToString("F3")
-                + "; desiredVelocity=" + _agent.desiredVelocity.ToString("F3")
-                + "; nextPosition=" + _agent.nextPosition.ToString("F3")
-                + "; transform=" + _agent.transform.position.ToString("F3")
-                + "; isStopped=" + _agent.isStopped
-                + "; isOnNavMesh=" + _agent.isOnNavMesh
-                + "; pathEndPosition=" + _agent.pathEndPosition.ToString("F3")
-                + "; pathCorners=" + cornerCount
-                + "; target=" + _targetWorld.ToString("F3");
-            Debug.LogWarning("[BURHAN] MovementExecutor path diagnostic: " + diagnostic);
-            return Fail(State.Blocked, diagnostic);
+                NavMeshPath diagnosticPath = _agent.path;
+                int cornerCount = diagnosticPath == null ? -1 : diagnosticPath.corners.Length;
+                string diagnostic = "remaining_distance_unavailable"
+                    + "; elapsed=" + elapsed.ToString("F3")
+                    + "; pathPending=" + _agent.pathPending
+                    + "; hasPath=" + _agent.hasPath
+                    + "; pathStatus=" + _agent.pathStatus
+                    + "; remaining=" + remaining
+                    + "; velocity=" + _agent.velocity.ToString("F3")
+                    + "; desiredVelocity=" + _agent.desiredVelocity.ToString("F3")
+                    + "; nextPosition=" + _agent.nextPosition.ToString("F3")
+                    + "; transform=" + _agent.transform.position.ToString("F3")
+                    + "; isStopped=" + _agent.isStopped
+                    + "; isOnNavMesh=" + _agent.isOnNavMesh
+                    + "; pathEndPosition=" + _agent.pathEndPosition.ToString("F3")
+                    + "; pathCorners=" + cornerCount
+                    + "; target=" + _targetWorld.ToString("F3");
+                Debug.LogWarning("[BURHAN] MovementExecutor path diagnostic: " + diagnostic);
+                return Fail(State.Blocked, diagnostic);
+            }
         }
 
         Vector3 actualPosition = _agent.transform.position;
@@ -203,6 +207,47 @@ public sealed class MovementExecutor
         }
         CurrentState = State.Idle;
         FailureReason = "interrupted";
+    }
+
+    private static bool TryCalculateRemainingPathDistance(NavMeshAgent agent, out float distance)
+    {
+        distance = float.PositiveInfinity;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh ||
+            agent.pathPending || !agent.hasPath ||
+            agent.pathStatus != NavMeshPathStatus.PathComplete)
+            return false;
+
+        Vector3[] corners = agent.path.corners;
+        if (corners == null || corners.Length < 2)
+            return false;
+
+        // steeringTarget identifies the active corner, avoiding counting path
+        // segments that the agent has already traversed.
+        Vector3 steeringTarget = agent.steeringTarget;
+        int activeCorner = -1;
+        float closestCornerDistance = float.PositiveInfinity;
+        for (int i = 1; i < corners.Length; i++)
+        {
+            float candidate = (corners[i] - steeringTarget).sqrMagnitude;
+            if (candidate < closestCornerDistance)
+            {
+                closestCornerDistance = candidate;
+                activeCorner = i;
+            }
+        }
+
+        if (activeCorner < 1 || float.IsInfinity(closestCornerDistance))
+            return false;
+
+        float total = Vector3.Distance(agent.nextPosition, corners[activeCorner]);
+        for (int i = activeCorner + 1; i < corners.Length; i++)
+            total += Vector3.Distance(corners[i - 1], corners[i]);
+
+        if (float.IsNaN(total) || float.IsInfinity(total))
+            return false;
+
+        distance = total;
+        return true;
     }
 
     public static Vector2Int WorldToGrid(Vector3 world)
