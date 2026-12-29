@@ -91,13 +91,15 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BURHAN-Policy-Gate/0.1.0"
-        def _send(self, status: int, body: dict[str, Any]) -> None:
+        def _send(self, status: int, body: dict[str, Any], *, commit_status: Optional[str] = None) -> None:
             payload = json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if commit_status is not None:
+                self.send_header("X-BURHAN-Commit-Status", commit_status)
             self.end_headers()
             self.wfile.write(payload)
         def _send_html(self, status: int, payload: bytes) -> None:
@@ -227,11 +229,13 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                                 }); return
                         previous.pop("receipt_json", None)
                         previous.pop("integrity_valid", None)
-                        previous["commit_status"] = (
-                            "externally_committed" if checkpoint_required
-                            else "local_persistence_only"
-                        )
-                        self._send(200, previous); return
+                        self._send(
+                            200, previous,
+                            commit_status=(
+                                "externally_committed" if checkpoint_required
+                                else "local_persistence_only"
+                            ),
+                        ); return
                 if path == "/demo/run":
                     domain = body.get("domain", "refunds")
                     if not isinstance(domain, str) or domain not in PACKS: raise ValueError("domain must be one of: " + ", ".join(PACKS))
@@ -263,10 +267,9 @@ def create_server(host: str = "127.0.0.1", port: int = 8080, *, db_path: Optiona
                         "error": "external_checkpoint_unconfirmed",
                         "commit_status": "PENDING",
                     }); return
-                receipt["commit_status"] = "externally_committed"
+                self._send(200, receipt, commit_status="externally_committed")
             else:
-                receipt["commit_status"] = "local_persistence_only"
-            self._send(200, receipt)
+                self._send(200, receipt, commit_status="local_persistence_only")
         def log_message(self, _format: str, *_args: Any) -> None:
             return
     return ThreadingHTTPServer((host, port), Handler)
