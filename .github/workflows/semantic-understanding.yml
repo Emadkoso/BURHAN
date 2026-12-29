@@ -2,6 +2,12 @@ name: Universal Semantic Understanding Validation
 
 on:
   pull_request:
+    paths:
+      - 'tests/test_semantic_understanding.py'
+      - 'tests/test_semantic_reasoning.py'
+      - 'burhan/semantic/**'
+      - 'burhan/understanding/**'
+      - '.github/workflows/semantic-understanding.yml'
   push:
     branches:
       - feat/auditable-semantic-reasoning-engine
