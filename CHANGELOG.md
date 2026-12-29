@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Research: add multi-line age-order conflict, modality and evidence-offset regression tests.
+
 - Research: retain explicit negated age-order premises, detect conflicts with positive paths, and add regression tests. Bounded grammar only; no general language-understanding claim.
 
 - Add opt-in CI integration test for pinned public PDF ingestion through registry, KAE, policy gate and TII; test host pins content, not publisher identity.
