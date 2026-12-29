@@ -201,9 +201,14 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         }
 
     def test_deterministic_concurrent_writers_coalesce_after_blocked_anchor_read(self):
+        for round_no in range(5):
+            with self.subTest(round=round_no):
+                self._assert_deterministic_coalescing_round(round_no)
+
+    def _assert_deterministic_coalescing_round(self, round_no):
         """All receipts are durable before any anchor read can complete."""
         n = 4
-        db_path = str(Path(self.tmp.name) / "deterministic-coalescing.sqlite3")
+        db_path = str(Path(self.tmp.name) / "deterministic-coalescing-%d.sqlite3" % round_no)
         store = ReceiptStore(db_path, SECRET)
         first_anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
         other_anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
@@ -221,7 +226,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
 
         def operation(index):
             worker_store = ReceiptStore(db_path, SECRET)
-            worker_store.save(_receipt(index, 93))
+            worker_store.save(_receipt(index, 93 + round_no))
             if index == 0:
                 return ensure_external_checkpoint(worker_store, first_anchor)
             other_saved[index - 1].set()
@@ -245,7 +250,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         snapshot = store.audit_snapshot()
         self.assertEqual(snapshot["sequence"], n)
         for index in range(n):
-            receipt = store.get("r-93-%d" % index)
+            receipt = store.get("r-%d-%d" % (93 + round_no, index))
             self.assertIsNotNone(receipt)
             self.assertTrue(receipt["integrity_valid"])
         self.assertTrue(all(item["sequence"] == n for item in results))
@@ -257,6 +262,7 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         self.assertEqual(publishes, 1, "one stable concurrent batch must produce exactly one external publish")
         remote = other_anchor.load(snapshot["store_id"])
         self.assertEqual((remote["sequence"], remote["head_hash"]), (n, snapshot["head_hash"]))
+        print("DETERMINISTIC_COALESCING round=%d receipts=%d publishes=%d" % (round_no, n, publishes))
 
     def test_cancelled_anchor_operation_fails_closed_and_retry_preserves_receipt(self):
         db_path = str(Path(self.tmp.name) / "cancelled-anchor-operation.sqlite3")
