@@ -13,12 +13,17 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 from contextlib import closing
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
 from policy_gate.checkpoint import CheckpointError, publish_checkpoint, verify_checkpoint
+from policy_gate.commit_protocol import ensure_external_checkpoint
+from policy_gate.server import create_server
 from policy_gate.checkpoint_service import CheckpointRepository, make_handler
 from policy_gate.https_anchor import HTTPSCheckpointAnchor
 from policy_gate.store import ReceiptStore
@@ -139,6 +144,126 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             caught.exception.code,
             "tail_truncation_or_rollback_detected",
         )
+
+
+    def test_anchor_ack_loss_is_recoverable_without_duplicate_receipt(self):
+        self._add_receipt("receipt-ack-loss")
+        original_publish = self.anchor.publish
+
+        def publish_then_lose_ack(checkpoint, *, expected_sequence):
+            original_publish(checkpoint, expected_sequence=expected_sequence)
+            raise OSError("simulated process/network failure after remote commit")
+
+        with patch.object(self.anchor, "publish", side_effect=publish_then_lose_ack):
+            with self.assertRaises(CheckpointError) as caught:
+                ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
+
+        committed = ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(committed["commit_status"], "externally_committed")
+        self.assertEqual(committed["sequence"], 1)
+        self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+
+    def test_anchor_outage_never_reports_external_commit(self):
+        self._add_receipt("receipt-anchor-outage")
+        with patch.object(self.anchor, "load", side_effect=OSError("anchor offline")):
+            with self.assertRaises(CheckpointError) as caught:
+                ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
+        self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
+
+    def test_concurrent_commit_callers_confirm_one_serialized_head(self):
+        for index in range(12):
+            self._add_receipt("receipt-concurrent-%02d" % index)
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(
+                lambda _index: ensure_external_checkpoint(self.store, self.anchor),
+                range(12),
+            ))
+        self.assertTrue(all(item["commit_status"] == "externally_committed" for item in results))
+        self.assertTrue(all(item["sequence"] == 12 for item in results))
+        self.assertEqual(verify_checkpoint(self.store, self.anchor)["sequence"], 12)
+
+    def test_restored_local_backup_cannot_be_acknowledged_as_committed(self):
+        self._add_receipt("receipt-before-backup")
+        ensure_external_checkpoint(self.store, self.anchor)
+        self._backup_receipt_database(self.backup_db)
+        self._add_receipt("receipt-after-backup")
+        ensure_external_checkpoint(self.store, self.anchor)
+        self._restore_receipt_database(self.backup_db)
+        with self.assertRaises(CheckpointError) as caught:
+            ensure_external_checkpoint(self.store, self.anchor)
+        self.assertEqual(caught.exception.code, "local_ledger_rollback_detected")
+
+    def test_http_200_waits_for_anchor_and_idempotent_retry_confirms_pending_receipt(self):
+        class StubEngine:
+            def decide(self, _request):
+                return {
+                    "decision": "BLOCK",
+                    "policy_version": "refund-policy.v1",
+                    "case": {"transaction_id": "order-commit-test"},
+                    "request_hash": "request-commit-test",
+                    "udt_trace": [],
+                    "replay_status": "VERIFIED",
+                    "attestation_valid": True,
+                    "reason_codes": ["test"],
+                    "gate_outcome": "BLOCK",
+                    "gate_invoked": True,
+                    "warrant_upstream_truth_status": "OK",
+                    "warrant_verdict": "SUPPORTED",
+                    "ebi_epistemic_state": "known_claim",
+                    "ebi_conflict_state": "none",
+                    "ebi_epistemic_verdict": "SUPPORTED",
+                    "ebi_decision_verdict": "ALLOW",
+                }
+
+        app = create_server(
+            "127.0.0.1", 0, store=self.store, engine=StubEngine(),
+            checkpoint_anchor=self.anchor, require_external_checkpoint=True,
+        )
+        app_thread = threading.Thread(target=app.serve_forever, daemon=True)
+        app_thread.start()
+        base = "http://127.0.0.1:%d/decide" % app.server_address[1]
+        key = "stable-request-commit-key"
+
+        def send():
+            request = Request(
+                base, data=b"{}",
+                headers={"Content-Type": "application/json", "Idempotency-Key": key},
+                method="POST",
+            )
+            try:
+                with urlopen(request, timeout=5) as response:
+                    return response.status, response.read()
+            except HTTPError as exc:
+                try:
+                    return exc.code, exc.read()
+                finally:
+                    exc.close()
+
+        try:
+            with patch.object(self.anchor, "load", side_effect=OSError("anchor unavailable")):
+                status, raw = send()
+            self.assertEqual(status, 503)
+            self.assertEqual(__import__("json").loads(raw)["commit_status"], "PENDING")
+            self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
+
+            status, raw = send()
+            self.assertEqual(status, 200)
+            committed = __import__("json").loads(raw)
+            self.assertEqual(committed["commit_status"], "externally_committed")
+            self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+
+            status, raw = send()
+            self.assertEqual(status, 200)
+            replay = __import__("json").loads(raw)
+            self.assertEqual(replay["receipt_id"], committed["receipt_id"])
+            self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
+        finally:
+            app.shutdown()
+            app.server_close()
+            app_thread.join(timeout=3)
+
 
 
 if __name__ == "__main__":
