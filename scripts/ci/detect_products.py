@@ -71,7 +71,7 @@ def route(path: str) -> set[str]:
         return set(PRODUCTS)
 
     if p.startswith("burhan_policy_gate/") or p in {
-        "tests/test_document_sources.py",
+        "tests/test_document_sources.py", "tests/test_real_pdf_pipeline.py",
     }:
         return {"policy_gate"}
     if p.startswith("burhan_warrant/") or name.startswith("test_burhan_warrant"):
@@ -103,8 +103,16 @@ def route(path: str) -> set[str]:
         "tests/test_unified_kernel_integration.py",
     }:
         return {"shared"}
+    if p.startswith("benchmarks/agent_brain") or p == "benchmarks/covenant_latency.py":
+        return {"agent_brain"}
+    if p.startswith("benchmarks/kae"):
+        return {"evidence"}
+    if p == "benchmarks/shared_cognitive_cycle_cross_runtime.py":
+        return {"shared"}
     if p.startswith(("research/", "benchmarks/")) or name.startswith(("test_qms_", "test_ground_robot", "test_embodied_sim", "test_humanoid")):
         return {"research"}
+    if p.startswith(("burhan/semantic/", "burhan/understanding/")) or name.startswith(("test_semantic_understanding", "test_semantic_reasoning")):
+        return {"agent_brain"}
     if name.startswith(("test_agent_brain", "test_agent_runtime", "test_agent_", "test_beliefs", "test_fact_lifecycle", "test_tii", "test_al_mizan")) or p in {
         "tests/test_brain.py", "tests/test_universal_agent.py",
         "tests/test_multi_agent_governance.py",
