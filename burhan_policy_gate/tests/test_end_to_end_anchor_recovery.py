@@ -215,6 +215,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         self.assertEqual(committed["commit_status"], "externally_committed")
         self.assertEqual(committed["sequence"], 1)
         self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+        self.assertTrue(self.store.get("receipt-ack-loss")["integrity_valid"])
 
     def test_anchor_outage_never_reports_external_commit(self):
         self._add_receipt("receipt-anchor-outage")
@@ -308,6 +309,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             committed = json.loads(raw)
             self.assertEqual(commit_header, "externally_committed")
             self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
+            self.assertTrue(self.store.get(committed["receipt_id"])["integrity_valid"])
 
             status, raw, commit_header = send()
             self.assertEqual(status, 200)
@@ -482,6 +484,9 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
                     "concurrent_workers": 16,
                     "baseline_median_ms": round(statistics.median(baseline_latencies) * 1000, 3),
                     "loaded_median_ms": round(statistics.median(loaded_latencies) * 1000, 3),
+                    "median_latency_degradation_ratio": round(
+                        statistics.median(loaded_latencies) / max(statistics.median(baseline_latencies), 1e-9), 3
+                    ),
                     "loaded_p95_ms": round(loaded_latencies[p95_index] * 1000, 3),
                     "loaded_max_ms": round(max(loaded_latencies) * 1000, 3),
                     "loaded_throughput_requests_per_second": round(load_count / wall_elapsed, 3),
