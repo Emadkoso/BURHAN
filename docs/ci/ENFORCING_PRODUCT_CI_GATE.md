@@ -18,6 +18,11 @@ The workflow change alone does not enforce a required check. Repository ruleset
 administration is separate from repository contents permissions. Confirm the
 saved ruleset through the GitHub Rulesets API or Settings UI.
 
+The currently inspected ruleset also grants a repository-role bypass with mode
+`always` (`current_user_can_bypass: always`). For strict enforcement, remove or
+narrow that bypass authority as well; otherwise an authorized bypass actor can
+still merge without the required check.
+
 ## Workflow behavior
 
 - Pull requests to `main` run the product-isolated workflow and publish the
