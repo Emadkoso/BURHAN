@@ -5,7 +5,7 @@ import hashlib
 import json
 import sqlite3
 import uuid
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -195,7 +195,7 @@ class ReceiptStore:
         )
         return data
 
-    def audit_snapshot(self) -> dict[str, Any]:
+    def audit_snapshot(self, *, through_sequence: Optional[int] = None) -> dict[str, Any]:
         """Return a deterministic hash-chain summary for external anchoring.
 
         This is a local observation, not an external checkpoint. The caller must
@@ -207,9 +207,17 @@ class ReceiptStore:
             ).fetchone()
             if meta is None:
                 raise RuntimeError("receipt store identity is missing")
-            rows = db.execute(
-                "SELECT receipt_id, receipt_json FROM receipts ORDER BY rowid"
-            ).fetchall()
+            if through_sequence is not None:
+                if isinstance(through_sequence, bool) or not isinstance(through_sequence, int) or through_sequence < 0:
+                    raise ValueError("through_sequence must be a nonnegative integer")
+                rows = db.execute(
+                    "SELECT receipt_id, receipt_json FROM receipts ORDER BY rowid LIMIT ?",
+                    (through_sequence,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    "SELECT receipt_id, receipt_json FROM receipts ORDER BY rowid"
+                ).fetchall()
 
         store_id = str(meta["value"])
         head = hashlib.sha256(
@@ -235,6 +243,26 @@ class ReceiptStore:
             "receipt_count": len(rows),
             "head_hash": head,
         }
+
+
+    @contextmanager
+    def anchor_commit_lock(self):
+        """Serialize local writers while the current ledger head is externally anchored.
+
+        The SQLite RESERVED write lock is process-wide for this database file.
+        WAL readers remain available. The transaction is intentionally held
+        across the bounded anchor request so another writer cannot advance the
+        receipt ledger between snapshot creation and external acknowledgement.
+        A process crash releases the SQLite lock automatically.
+        """
+        with closing(self._connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
 
     def health(self) -> bool:
         try:
