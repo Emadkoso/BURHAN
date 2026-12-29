@@ -1,4 +1,6 @@
+using System;
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -6,41 +8,63 @@ using UnityEngine.TestTools;
 /// <summary>
 /// Exercises the actual six-NPC qualification demo in Unity Play Mode:
 /// runtime world/NavMesh creation, independent managed brains, and decision ticks.
+/// Reflection is intentional: the demo remains in Unity's default Assembly-CSharp
+/// assembly while this test stays in its dedicated TestAssemblies assembly.
 /// </summary>
 public sealed class NpcBrainEndToEndPlayModeTests
 {
     [UnityTest]
     public IEnumerator DemoBootsSixBrainsOnNavMeshAndProducesRealDecisions()
     {
-        SentienceNavMesh3DLatestDemo demo = Object.FindObjectOfType<SentienceNavMesh3DLatestDemo>();
+        Type demoType = Type.GetType("SentienceNavMesh3DLatestDemo, Assembly-CSharp");
+        Assert.IsNotNull(demoType, "The Unity project must compile the qualification demo.");
+
+        Component demo = null;
+        foreach (MonoBehaviour component in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+        {
+            if (component != null && component.GetType() == demoType)
+            {
+                demo = component;
+                break;
+            }
+        }
+
         if (demo == null)
         {
             var host = new GameObject("NPCBrainEndToEndAcceptanceHost");
-            demo = host.AddComponent<SentienceNavMesh3DLatestDemo>();
+            demo = host.AddComponent(demoType);
         }
 
-        Assert.IsNotNull(demo, "The qualification demo must be instantiated.");
-        Assert.AreEqual(6, demo.ActiveNpcCount, "All six configured NPCs must be spawned.");
-        Assert.AreEqual(6, demo.NpcsWithBrainsCount,
+        Assert.AreEqual(6, ReadInt(demo, "ActiveNpcCount"),
+            "All six configured NPCs must be spawned.");
+        Assert.AreEqual(6, ReadInt(demo, "NpcsWithBrainsCount"),
             "Every spawned NPC must own an independent managed NPCBrain instance.");
-        Assert.AreEqual(6, demo.NpcsOnNavMeshCount,
+        Assert.AreEqual(6, ReadInt(demo, "NpcsOnNavMeshCount"),
             "Every spawned NPC must be registered on the runtime NavMesh.");
 
         float decisionDeadline = Time.realtimeSinceStartup + 8f;
-        while (demo.NpcsWithDecisionsCount != 6 &&
+        while (ReadInt(demo, "NpcsWithDecisionsCount") != 6 &&
                Time.realtimeSinceStartup < decisionDeadline)
             yield return null;
 
-        Assert.AreEqual(6, demo.NpcsWithDecisionsCount,
+        Assert.AreEqual(6, ReadInt(demo, "NpcsWithDecisionsCount"),
             "Every NPC must complete at least one real NPCBrain.Step and produce a command.");
 
-        int startingTick = demo.CognitiveTickCount;
+        int startingTick = ReadInt(demo, "CognitiveTickCount");
         float tickDeadline = Time.realtimeSinceStartup + 3f;
-        while (demo.CognitiveTickCount < startingTick + 2 &&
+        while (ReadInt(demo, "CognitiveTickCount") < startingTick + 2 &&
                Time.realtimeSinceStartup < tickDeadline)
             yield return null;
 
-        Assert.GreaterOrEqual(demo.CognitiveTickCount, startingTick + 2,
+        Assert.GreaterOrEqual(ReadInt(demo, "CognitiveTickCount"), startingTick + 2,
             "The cognitive loop must continue advancing after the first decisions.");
+    }
+
+    private static int ReadInt(Component target, string propertyName)
+    {
+        PropertyInfo property = target.GetType().GetProperty(
+            propertyName, BindingFlags.Instance | BindingFlags.Public);
+        Assert.IsNotNull(property, "Missing read-only acceptance diagnostic: " + propertyName);
+        return (int)property.GetValue(target, null);
     }
 }
