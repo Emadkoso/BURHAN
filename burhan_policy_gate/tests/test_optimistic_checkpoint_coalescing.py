@@ -66,6 +66,8 @@ def _legacy_serial_commit(store, anchor):
 def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, mode):
     os.environ["SSL_CERT_FILE"] = cert_path
     store = ReceiptStore(db_path, SECRET)
+    barrier.wait(timeout=15)
+    started_at = time.perf_counter()
     receipt_id = "concurrent-receipt-%d" % index
     key_hash = hashlib.sha256(("key-%d" % index).encode()).hexdigest()
     request_hash = hashlib.sha256(("request-%d" % index).encode()).hexdigest()
@@ -84,18 +86,20 @@ def _commit_worker(db_path, endpoint, cert_path, index, count, barrier, output, 
         key_hash=key_hash,
         request_hash=request_hash,
     )
-    started = time.perf_counter()
     anchor = HTTPSCheckpointAnchor(endpoint, TOKEN, timeout=5.0)
     if mode == "legacy":
         result = _legacy_serial_commit(store, anchor)
     else:
         result = ensure_external_checkpoint(store, anchor)
-    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    finished_at = time.perf_counter()
+    elapsed_ms = (finished_at - started_at) * 1000.0
     verified_receipt = store.get(receipt_id)
     output.put(
         {
             "index": index,
             "elapsed_ms": elapsed_ms,
+            "started_at": started_at,
+            "finished_at": finished_at,
             "receipt_valid": bool(verified_receipt and verified_receipt["integrity_valid"]),
             "receipt_id": receipt["receipt_id"],
             "commit_status": result.get("commit_status", "externally_committed"),
@@ -186,7 +190,12 @@ class OptimisticCheckpointCoalescingTests(unittest.TestCase):
         for worker in workers:
             worker.join(timeout=10)
             self.assertEqual(worker.exitcode, 0)
-        wall_seconds = time.perf_counter() - started
+        process_wall_seconds = time.perf_counter() - started
+        measured_wall_seconds = (
+            max(item["finished_at"] for item in outcomes)
+            - min(item["started_at"] for item in outcomes)
+        )
+        self.assertGreater(measured_wall_seconds, 0.0)
         self.assertEqual(len(outcomes), process_count)
         self.assertTrue(all(item["receipt_valid"] for item in outcomes))
         self.assertTrue(all(item["commit_status"] == "externally_committed" for item in outcomes))
@@ -203,7 +212,8 @@ class OptimisticCheckpointCoalescingTests(unittest.TestCase):
             "p50_ms": self._percentile(latencies, 50),
             "p95_ms": self._percentile(latencies, 95),
             "p99_ms": self._percentile(latencies, 99),
-            "throughput_req_s": process_count / wall_seconds,
+            "throughput_req_s": process_count / measured_wall_seconds,
+            "process_wall_seconds": process_wall_seconds,
             "successful_anchor_publications": publish_count,
         }
         return metrics
