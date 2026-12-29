@@ -38,6 +38,22 @@ The cognitive layer chooses grid-step actions; Unity's `NavMeshAgent` performs m
 
 Open **Window → General → Test Runner → EditMode** and run all tests. The tests exercise the current package API, direct-observation semantic memory/provenance, and per-NPC belief isolation.
 
+## Play Mode end-to-end acceptance
+
+Open **Window → General → Test Runner → PlayMode** and run
+`NpcBrainEndToEndPlayModeTests`. This test instantiates the actual qualification
+demo and requires all six configured NPCs to:
+
+- spawn with an independent managed `NPCBrain` instance;
+- register successfully on the runtime NavMesh;
+- execute at least one real cognitive `Step` and produce a command;
+- continue advancing the cognitive tick loop.
+
+The test reads narrow, read-only runtime diagnostics from the demo. It does not
+mock the brain, the NavMesh, or the decision loop. The separate
+`MovementExecutorPlayModeTests` continue to verify physical movement,
+arrival synchronization, rejected destinations, and command replacement.
+
 ## Evidence boundary
 
 This project is a managed C# / Unity integration test. It does **not** load or validate the Windows native `sentience_core.dll`; the repository package currently carries the Linux x86_64 native library only. Do not report Windows native P/Invoke as tested by this project.
