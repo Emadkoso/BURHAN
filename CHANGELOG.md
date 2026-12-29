@@ -1,3 +1,9 @@
+## Unreleased — NPC Brain Unity end-to-end acceptance
+
+- Expose read-only runtime diagnostics for the six-NPC Unity qualification demo.
+- Add a Play Mode acceptance test that verifies six independent managed NPCBrain instances spawn on the runtime NavMesh, each produces a decision, and the cognitive loop continues ticking.
+- Document the Unity Editor Test Runner procedure and explicitly distinguish managed C# demo coverage from native adapter / Windows P/Invoke coverage.
+
 ## Unreleased — Enforced Product CI gate
 
 - Run Product-Isolated CI on pushes to `main` so merge commits receive an independent post-merge result, while retaining pull-request checks and the nightly full regression suite.
