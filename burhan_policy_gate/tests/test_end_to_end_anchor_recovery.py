@@ -384,7 +384,10 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             calls["count"] += 1
             if calls["count"] == 1:
                 return original_load(store_id)
-            if calls["count"] == 2:
+            # ensure_external_checkpoint loads once, publish_checkpoint
+            # reloads before CAS, and verify_checkpoint performs the third
+            # load. Fail only at that final confirmation read.
+            if calls["count"] == 3:
                 raise OSError("connection dropped after publish, before read-back")
             return original_load(store_id)
 
