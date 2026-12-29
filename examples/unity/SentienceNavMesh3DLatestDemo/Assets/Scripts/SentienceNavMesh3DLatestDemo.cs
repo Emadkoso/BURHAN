@@ -148,20 +148,20 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
 
     private void Awake()
     {
-        Debug.Log("[BURHAN] Latest NPCBrain demo Awake. Managed C# brain path; Windows native DLL is not used by this scene.");
+        UnityEngine.Debug.Log("[BURHAN] Latest NPCBrain demo Awake. Managed C# brain path; Windows native DLL is not used by this scene.");
         BuildWorld();
         BakeNavMesh();
         if (!_navMeshDataCreated || !_navMeshInstance.valid || _navMeshVertexCount == 0)
-            Debug.LogError("[BURHAN] NavMesh initialization failed: sources=" + _navMeshSourceCount
+            UnityEngine.Debug.LogError("[BURHAN] NavMesh initialization failed: sources=" + _navMeshSourceCount
                 + "; dataCreated=" + _navMeshDataCreated + "; instanceValid=" + _navMeshInstance.valid
                 + "; vertices=" + _navMeshVertexCount);
         else
-            Debug.Log("[BURHAN] Runtime NavMesh built and registered: sources=" + _navMeshSourceCount
+            UnityEngine.Debug.Log("[BURHAN] Runtime NavMesh built and registered: sources=" + _navMeshSourceCount
                 + "; vertices=" + _navMeshVertexCount + "; instanceValid=" + _navMeshInstance.valid);
         CreateMarkers();
         ConfigureCameraAndLight();
         SpawnNpcs();
-        Debug.Log("[BURHAN] Spawn complete. NPC count=" + _npcs.Count);
+        UnityEngine.Debug.Log("[BURHAN] Spawn complete. NPC count=" + _npcs.Count);
     }
 
     private void OnDestroy()
@@ -315,7 +315,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             bool sampled = NavMesh.SamplePosition(capsule.transform.position, out var hit, 2f, NavMesh.AllAreas);
             bool warped = sampled && agent.Warp(hit.position);
 
-            Debug.Log("[BURHAN] Spawn NPC " + i + ": sampled=" + sampled + "; warp=" + warped
+            UnityEngine.Debug.Log("[BURHAN] Spawn NPC " + i + ": sampled=" + sampled + "; warp=" + warped
                 + "; isOnNavMesh=" + agent.isOnNavMesh + "; position=" + capsule.transform.position.ToString("F2"));
             _npcs.Add(new NpcState
             {
@@ -340,7 +340,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             var movementState = npc.Movement.Tick();
             if (movementState == MovementExecutor.State.Moving)
             {
-                Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
+                UnityEngine.Debug.Log("[BURHAN][NPC] movement pending: target=" + npc.Movement.TargetGrid
                     + "; pathPending=" + npc.Agent.pathPending + "; hasPath=" + npc.Agent.hasPath
                     + "; remaining=" + npc.Agent.remainingDistance.ToString("F2")
                     + "; velocity=" + npc.Agent.velocity.magnitude.ToString("F2"));
@@ -366,7 +366,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         npc.LastCommand = command.Action.ToString();
         npc.LastTarget = command.Target.HasValue ? command.Target.Value.X + "," + command.Target.Value.Y : "-";
         string activeGoal = npc.HasKey ? _goal.x + "," + _goal.y : _key.x + "," + _key.y;
-        Debug.Log("[BURHAN][NPC] step=" + _step + "; pos=" + npc.GridPosition
+        UnityEngine.Debug.Log("[BURHAN][NPC] step=" + _step + "; pos=" + npc.GridPosition
             + "; goal=" + activeGoal + "; action=" + command.Action
             + "; target=" + npc.LastTarget + "; reason=" + command.IntentReason
             + "; algorithm=" + command.AlgorithmUsed);
@@ -409,7 +409,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
             npc.LastEvent = "blocked";
             npc.LastEventDetail = "target_out_of_bounds; target=(" + next.X + "," + next.Y +
                 "); valid=[0.." + (GridSize - 1) + "]";
-            Debug.LogWarning("[BURHAN][NPC] Rejected target: " + npc.LastEventDetail
+            UnityEngine.Debug.LogWarning("[BURHAN][NPC] Rejected target: " + npc.LastEventDetail
                 + "; position=" + npc.GridPosition + "; step=" + _step);
             return;
         }
@@ -418,7 +418,7 @@ public sealed class SentienceNavMesh3DLatestDemo : MonoBehaviour
         {
             npc.LastEvent = "blocked";
             npc.LastEventDetail = "agent_off_navmesh_before_command";
-            Debug.LogError("[BURHAN][NPC] Rejected movement: " + npc.LastEventDetail
+            UnityEngine.Debug.LogError("[BURHAN][NPC] Rejected movement: " + npc.LastEventDetail
                 + "; position=" + npc.GridPosition + "; target=" + next + "; step=" + _step);
             return;
         }
