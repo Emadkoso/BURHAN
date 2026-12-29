@@ -142,17 +142,21 @@ jobs:
         run: python -m pytest -q tests/test_npc_fact_lifecycle.py
 
   agent-brain:
-    name: Agent Brain isolated regression
+    name: Agent Brain isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.agent_brain == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and development dependencies
         run: |
           python -m pip install --upgrade pip
@@ -164,17 +168,21 @@ jobs:
         run: python -m pytest -q tests/test_agent_brain_v4_retrieval_diagnostic.py
 
   policy-gate:
-    name: Policy Gate isolated regression
+    name: Policy Gate isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.policy_gate == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and development dependencies
         run: |
           python -m pip install --upgrade pip
@@ -186,17 +194,21 @@ jobs:
         run: python -m unittest discover -s burhan_policy_gate/tests -p 'test_*.py' -v
 
   warrant:
-    name: Warrant isolated regression
+    name: Warrant isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.warrant == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -208,17 +220,21 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_burhan_warrant_shadow_adapter.py' -v
 
   ebi:
-    name: EBI isolated regression
+    name: EBI isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.ebi == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -230,17 +246,21 @@ jobs:
         run: python -m pytest -q ebi_v01/tests
 
   evidence-kernel:
-    name: Evidence and KAE isolated regression
+    name: Evidence and KAE isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.evidence == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -256,17 +276,21 @@ jobs:
         run: python -m pytest -q tests/test_kae_evidence_kernel.py tests/test_kae_incremental_index.py tests/test_adversarial_evidence_v2.py
 
   truth-evaluation:
-    name: Truth evaluation isolated regression
+    name: Truth evaluation isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.truth == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -278,17 +302,21 @@ jobs:
         run: python -m pytest -q burhan/truth/tests burhan/truth/evaluation/test_week5.py
 
   shared-runtime:
-    name: Shared cognitive runtime isolated regression
+    name: Shared cognitive runtime isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.shared == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -302,17 +330,21 @@ jobs:
         run: python -m pytest -q tests/integration/test_unified_cognitive_kernel.py tests/test_unified_kernel_integration.py tests/integration/test_full_kernel_interactions.py
 
   research:
-    name: Research and simulation isolated regression
+    name: Research and simulation isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.research == 'true' }}
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -354,17 +386,21 @@ jobs:
           python -m pytest -q tests/test_unity_package.py
 
   python-package:
-    name: Python SDK and distribution isolated regression
+    name: Python SDK and distribution isolated regression / Python ${{ matrix.python-version }}
     needs: changes
     if: ${{ needs.changes.outputs.package == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Install build tools and package
         run: |
           python -m pip install --upgrade pip build twine
