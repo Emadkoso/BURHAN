@@ -155,7 +155,11 @@ def main() -> int:
         cases = {
             "burhan_policy_gate/policy_gate/engine.py": {"policy_gate"},
             "burhan_warrant/engine.py": {"warrant", "policy_gate"},
-            "ebi_v01/engine.py": {"ebi", "policy_gate"},\n            "gate_v01/gate.py": {"evidence", "policy_gate"},\n            "udt_v01/adapters/ebi_adapter.py": {"ebi", "policy_gate"},\n            "burhan/tii.py": {"agent_brain", "policy_gate"},\n            "burhan/kae_evidence_kernel.py": {"evidence", "policy_gate"},
+            "ebi_v01/engine.py": {"ebi", "policy_gate"},
+            "gate_v01/gate.py": {"evidence", "policy_gate"},
+            "udt_v01/adapters/ebi_adapter.py": {"ebi", "policy_gate"},
+            "burhan/tii.py": {"agent_brain", "policy_gate"},
+            "burhan/kae_evidence_kernel.py": {"evidence", "policy_gate"},
             "burhan/core/native/src/core.cpp": {"native", "npc", "dotnet"},
             "docs/architecture.md": set(),
             "unclassified/new_product/file.py": set(PRODUCTS),
