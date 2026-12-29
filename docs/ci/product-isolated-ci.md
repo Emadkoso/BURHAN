@@ -30,6 +30,25 @@
 
 The workflow ends with one stable check named **Product CI gate**. It verifies change detection, the routing self-test, the changelog contract on pull requests, and every suite selected by the router; intentionally skipped, unselected product jobs do not count as failures. Configure this stable check as a required status check in the repository ruleset before treating the new CI as an enforced merge gate.
 
+## Verified cross-product dependencies
+
+The import review found concrete runtime edges from Policy Gate into:
+- `burhan_warrant.engine` (Warrant status contract),
+- `ebi_v01.spec` and `udt_v01.adapters.ebi_adapter` (EBI transition evaluation),
+- `gate_v01.gate`, `gate_v01.policy`, and `gate_v01.warrant_adapter` (signed evidence gate),
+- `burhan.kae_evidence_kernel` and `burhan.tii` (KAE and TII cognitive components).
+
+The router therefore fans out as follows:
+- Warrant source changes → Warrant + Policy Gate.
+- EBI source changes → EBI + Policy Gate.
+- UDT adapter changes → EBI + Policy Gate.
+- Gate v01 changes → Evidence/KAE + Policy Gate.
+- KAE source changes → Evidence/KAE + Policy Gate.
+- TII source changes → Agent Brain + Policy Gate.
+- Native core/bridge changes → NPC native/Python + Unity package provenance checks.
+
+These edges are based on imports observed in the current source files, not directory names alone. Other unclassified `burhan/` paths remain fail-safe and select all suites.
+
 ## Dependency and fallback rules
 
 1. A product-owned path selects that product's suite.
