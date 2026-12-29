@@ -22,7 +22,7 @@ class DiscourseBridgeTests(unittest.TestCase):
         for s in ("وصل أحمد وخالد. هو يحب محمد",
                   "قال علي إن وصل أحمد. هو يحب خالد",
                   "وصل أحمد. هو يحب خالد؟",
-                  "وصل سارة. هي تحب خالد"):
+                  "وصل سارة. هو يحب خالد"):
             with self.subTest(s=s):
                 self.assertFalse(add_discourse(self.store, "a", s, "p"))
         self.assertEqual(self.store.facts, {})
@@ -30,6 +30,13 @@ class DiscourseBridgeTests(unittest.TestCase):
     def test_gender_disambiguation(self):
         self.assertTrue(add_discourse(self.store, "a", "وصل أحمد وسارة. هو يحب خالد", "p"))
         self.assertEqual(self.store.query("a", "أحمد يحب خالد")["status"], "SUPPORTED")
+
+    def test_feminine_agreement(self):
+        self.assertTrue(add_discourse(self.store, "a", "وصل سارة وأحمد. هي لا تحب خالد", "p"))
+        self.assertEqual(self.store.query("a", "سارة تحب خالد"),
+                         {"status": "REFUTED", "evidence": ["p"]})
+        self.assertEqual(self.store.query("a", "سارة يحب خالد")["status"], "UNKNOWN")
+        self.assertEqual(self.store.query("a", "أحمد يحب خالد")["status"], "UNKNOWN")
 
     def test_required_metadata(self):
         with self.assertRaises(ValueError):
