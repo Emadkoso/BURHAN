@@ -288,5 +288,21 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
 
 
 
+    def test_pending_receipt_survives_policy_process_restart(self):
+        self._add_receipt("receipt-process-restart")
+        with patch.object(self.anchor, "load", side_effect=OSError("anchor unavailable")):
+            with self.assertRaises(CheckpointError):
+                ensure_external_checkpoint(self.store, self.anchor)
+
+        # Reconstruct the store as a fresh process would after a crash. The
+        # committed local receipt remains pending until the independent anchor
+        # acknowledges it.
+        restarted_store = ReceiptStore(self.receipt_db, RECEIPT_SECRET)
+        committed = ensure_external_checkpoint(restarted_store, self.anchor)
+        self.assertEqual(committed["commit_status"], "externally_committed")
+        self.assertEqual(committed["sequence"], 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()
