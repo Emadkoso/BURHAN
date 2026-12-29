@@ -125,8 +125,10 @@ public sealed class MovementExecutor
             // classify a moving agent as blocked solely because hasPath is false.
             Vector3 terminalPosition = _agent.transform.position;
             float settleSpeed = GetSettleSpeed();
-            bool physicallyMoving = _agent.velocity.sqrMagnitude > settleSpeed * settleSpeed;
-            if (IsSettledInsideTargetCell(terminalPosition))
+            bool positionChanged = Vector3.Distance(terminalPosition, _lastPosition) > PositionEpsilon;
+            bool physicallyMoving = positionChanged ||
+                _agent.velocity.sqrMagnitude > settleSpeed * settleSpeed;
+            if (!physicallyMoving && IsSettledInsideTargetCell(terminalPosition))
             {
                 CurrentState = State.Arrived;
                 FailureReason = string.Empty;
@@ -135,7 +137,6 @@ public sealed class MovementExecutor
 
             if (physicallyMoving)
             {
-                bool positionChanged = Vector3.Distance(terminalPosition, _lastPosition) > PositionEpsilon;
                 if (positionChanged)
                 {
                     _lastPosition = terminalPosition;
@@ -201,16 +202,26 @@ public sealed class MovementExecutor
 
         Vector3 actualPosition = _agent.transform.position;
         bool moved = Vector3.Distance(actualPosition, _lastPosition) > PositionEpsilon;
-        bool distanceReduced = remaining + PositionEpsilon < _lastRemaining;
+        bool hasRemainingBaseline = !float.IsNaN(_lastRemaining) && !float.IsInfinity(_lastRemaining);
+        bool distanceReduced = hasRemainingBaseline && remaining + PositionEpsilon < _lastRemaining;
         if (moved || distanceReduced)
         {
             _lastPosition = actualPosition;
             _lastRemaining = remaining;
             _lastProgressAt = Time.time;
         }
+        else if (!hasRemainingBaseline)
+        {
+            // The first finite remaining-distance sample establishes a baseline;
+            // it is not evidence that the agent made progress during this tick.
+            _lastRemaining = remaining;
+        }
 
         if (remaining <= _agent.stoppingDistance + 0.08f)
         {
+            if (!IsSettledInsideTargetCell(actualPosition))
+                return CurrentState;
+
             Vector2Int actualGrid = WorldToGrid(actualPosition);
             if (Vector2Int.Distance(actualGrid, _targetGrid) > 0.01f)
                 return Fail(State.Blocked, "arrival_grid_mismatch");
