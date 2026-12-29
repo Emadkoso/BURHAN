@@ -1,0 +1,25 @@
+name: Real document evidence experiment
+on:
+  pull_request:
+    paths:
+      - 'experiments/real_document_evidence.py'
+      - '.github/workflows/real-document-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run evidence experiment
+        env:
+          PYTHONPATH: .
+        run: python experiments/real_document_evidence.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-document-evidence-report
+          path: real-document-report.json
