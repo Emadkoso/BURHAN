@@ -60,10 +60,14 @@ def ensure_external_checkpoint(store: Any, anchor: Any) -> dict[str, Any]:
 
     try:
         for _attempt in range(_MAX_CAS_ATTEMPTS):
-            snapshot = store.audit_snapshot()
-            store_id = snapshot["store_id"]
-            local_sequence = int(snapshot["sequence"])
+            identity_snapshot = store.audit_snapshot()
+            store_id = identity_snapshot["store_id"]
             remote = anchor.load(store_id)
+            # Refresh after the network read: receipts committed while the
+            # anchor GET was in flight can join this checkpoint without any
+            # artificial sleep or debounce window.
+            snapshot = store.audit_snapshot()
+            local_sequence = int(snapshot["sequence"])
 
             if remote is None:
                 expected_sequence = None
