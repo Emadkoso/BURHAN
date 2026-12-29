@@ -316,6 +316,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             replay = json.loads(raw)
             self.assertEqual(commit_header, "externally_committed")
             self.assertEqual(replay["receipt_id"], committed["receipt_id"])
+            self.assertTrue(self.store.get(replay["receipt_id"])["integrity_valid"])
             self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
         finally:
             app.shutdown()
