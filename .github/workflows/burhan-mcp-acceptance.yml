@@ -7,6 +7,7 @@ on:
   pull_request:
     paths:
       - "pyproject.toml"
+      - "burhan/**"
       - "integrations/burhan-mcp/**"
       - ".github/workflows/burhan-mcp-acceptance.yml"
   workflow_dispatch:
