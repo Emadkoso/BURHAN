@@ -5,6 +5,7 @@
 - Require the six-NPC Play Mode test to prove six distinct managed NPCBrain objects by reference identity, not merely six non-null references.
 - Document the Unity Editor Test Runner procedure and explicitly distinguish managed C# demo coverage from native adapter / Windows P/Invoke coverage.
 - Unity Editor execution remains an explicit external qualification requirement; CI success is not represented as Unity Play Mode evidence.
+
 ## Unreleased — Enforced Product CI gate
 
 - Run Product-Isolated CI on pushes to `main` so merge commits receive an independent post-merge result, while retaining pull-request checks and the nightly full regression suite.
