@@ -109,7 +109,7 @@ jobs:
     name: BURHAN NPC Brain CI
     needs: changes
     if: ${{ needs.changes.outputs.npc == 'true' || needs.changes.outputs.native == 'true' }}
-    uses: ./.github/workflows/npc-brain-ci.yml
+    uses: ./.github/workflows/npc-brain-product-ci.yml
 
   agent-brain:
     name: BURHAN Agent Brain CI
