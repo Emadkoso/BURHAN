@@ -58,7 +58,8 @@ demo and requires all six configured NPCs to:
 - spawn with an independent managed `NPCBrain` instance;
 - register successfully on the runtime NavMesh;
 - execute at least one real cognitive `Step` and produce a command;
-- continue advancing the cognitive tick loop.
+- continue advancing the cognitive tick loop;
+- cause at least one real Unity Transform to move through the brain-selected command and `MovementExecutor`/`NavMeshAgent` path.
 
 The test reads narrow, read-only runtime diagnostics from the demo. It does not
 mock the brain, the NavMesh, or the decision loop. The separate
