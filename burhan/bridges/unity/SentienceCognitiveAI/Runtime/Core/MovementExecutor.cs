@@ -8,6 +8,7 @@ public sealed class MovementExecutor
     public enum State { Idle, Moving, Arrived, Blocked, TimedOut }
 
     private const float PositionEpsilon = 0.04f;
+    private const float PathResolutionGraceSeconds = 1f;
     private const float ProgressTimeoutSeconds = 1.5f;
     private const float TotalTimeoutSeconds = 8f;
     private readonly NavMeshAgent _agent;
@@ -111,7 +112,8 @@ public sealed class MovementExecutor
         if (_agent == null || !_agent.enabled || !_agent.isOnNavMesh)
             return Fail(State.Blocked, "agent_off_navmesh");
 
-        if (Time.time - _startedAt > TotalTimeoutSeconds)
+        float elapsed = Time.time - _startedAt;
+        if (elapsed > TotalTimeoutSeconds)
             return Fail(State.TimedOut, "movement_timeout");
 
         if (_agent.pathPending) return CurrentState;
@@ -126,8 +128,17 @@ public sealed class MovementExecutor
             return Fail(State.Blocked, "path_partial");
 
         float remaining = _agent.remainingDistance;
+        // Unity can briefly report infinity immediately after SetDestination,
+        // even after pathPending becomes false and hasPath becomes true. Treat
+        // this as path-distance initialization, not as proof of a blocked path.
+        // Keep the command active only for a bounded grace period; never report
+        // arrival or reset the path until a finite distance is available.
         if (float.IsNaN(remaining) || float.IsInfinity(remaining))
-            return Fail(State.Blocked, "remaining_distance_invalid");
+        {
+            if (elapsed <= PathResolutionGraceSeconds)
+                return CurrentState;
+            return Fail(State.Blocked, "remaining_distance_unavailable");
+        }
 
         Vector3 actualPosition = _agent.transform.position;
         bool moved = Vector3.Distance(actualPosition, _lastPosition) > PositionEpsilon;
