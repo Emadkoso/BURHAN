@@ -162,6 +162,93 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator MissingPathWithPhysicalMotionOutsideTargetIsNotImmediatelyBlocked()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(new Vector3(4f, 0f, 4f)));
+        agent.ResetPath();
+        agent.velocity = new Vector3(0f, 0f, 1f);
+
+        Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
+            "A moving agent without a path must be given time to settle, not immediately blocked.");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator MissingPathWithPhysicalMotionInsideTargetIsNotYetArrived()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
+        agent.ResetPath();
+        agent.velocity = new Vector3(0f, 0f, 1f);
+
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
+        Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
+            "Passing through the target cell at speed must not count as arrival.");
+
+        agent.velocity = Vector3.zero;
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(),
+            "Once the agent settles inside the target cell, the command may complete.");
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator StoppedAgentInsideTargetCellWithoutPathIsArrived()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick());
+        Assert.AreEqual(string.Empty, executor.FailureReason);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator LostPathWithStoppedAgentOutsideTargetIsBlocked()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(new Vector3(4f, 0f, 4f)));
+        agent.ResetPath();
+        agent.velocity = Vector3.zero;
+
+        Assert.AreEqual(MovementExecutor.State.Blocked, executor.Tick());
+        StringAssert.StartsWith("path_missing", executor.FailureReason);
+        StringAssert.Contains("preReset{", executor.FailureReason);
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator FastTraversalThroughTargetCellIsNotArrived()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(8, 2);
+        Assert.IsTrue(executor.Begin(target, new Vector3(8f, 0f, 2f)));
+        Assert.IsTrue(agent.Warp(new Vector3(8.1f, 0f, 2f)));
+        agent.ResetPath();
+        agent.velocity = new Vector3(0f, 0f, 1.5f);
+
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
+        Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
+            "A fast crossing of the destination cell must not be accepted as settled arrival.");
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator OffNavMeshTargetFailsAndDoesNotChangeLogicalPosition()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
