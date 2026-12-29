@@ -1,3 +1,8 @@
+## Unreleased — NPC Brain independent CI baseline
+
+- Add a dedicated C++17/C ABI build-and-test matrix for Linux, Windows, and macOS.
+- Add Python 3.9 and 3.12 native ctypes, NPC core regression, and fact-lifecycle/persistence checks bound to the exact pull-request head SHA.
+
 ## Unreleased — Adversarial async checkpoint performance validation
 
 - Add repeated 2/4/8-caller asynchronous HTTPS checkpoint benchmarks with per-run P50/P95/P99, throughput, publication counts, and dispersion; retain strict per-repeat performance assertions.

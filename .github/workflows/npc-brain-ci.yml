@@ -1,0 +1,88 @@
+name: NPC Brain Independent Baseline
+
+on:
+  pull_request:
+    paths:
+      - "burhan/core/native/**"
+      - "burhan/native_bridge.py"
+      - "burhan/types.py"
+      - "tests/test_v12_native_core.py"
+      - "tests/test_npc_fact_lifecycle.py"
+      - "burhan/truth/**"
+      - ".github/workflows/npc-brain-ci.yml"
+      - "pyproject.toml"
+  push:
+    branches: [main]
+    paths:
+      - "burhan/core/native/**"
+      - "burhan/native_bridge.py"
+      - "burhan/types.py"
+      - "tests/test_v12_native_core.py"
+      - "tests/test_npc_fact_lifecycle.py"
+      - "burhan/truth/**"
+      - ".github/workflows/npc-brain-ci.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Isolate each PR head commit so stale queued runs for the shared
+  # refs/pull/<number>/merge ref cannot block the current baseline.
+  group: npc-brain-ci-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  native-cabi:
+    name: Native C++17 + C ABI / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure
+        run: cmake -S burhan/core/native -B build/npc-native -DCMAKE_BUILD_TYPE=Release -DSENTIENCE_BUILD_TESTS=ON
+      - name: Build
+        run: cmake --build build/npc-native --config Release --parallel 2
+      - name: C ABI consumer test
+        run: ctest --test-dir build/npc-native -C Release --output-on-failure
+
+  native-cabi-macos:
+    name: Native C++17 + C ABI / macos-latest (temporarily skipped)
+    if: ${{ false }}
+    runs-on: macos-latest
+    steps:
+      - name: Document temporary hosted-runner capacity exclusion
+        run: echo "macOS validation deferred; this is not a platform test pass."
+
+  python-native:
+    name: Python ctypes + NPC lifecycle / Python ${{ matrix.python-version }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package and test runner
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+      - name: Build native library
+        working-directory: burhan/core/native
+        run: make all
+      - name: Verify C++ native core through Python ctypes
+        run: python -m pytest -q tests/test_v12_native_core.py
+      - name: Verify NPC fact lifecycle and persistence
+        run: python -m pytest -q tests/test_npc_fact_lifecycle.py
