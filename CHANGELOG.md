@@ -1,3 +1,9 @@
+## Unreleased — Product-Isolated CI Architecture
+
+- Route pull-request validation to product-owned test suites using a conservative changed-path classifier and independent jobs.
+- Retain the complete repository CI suite as a nightly and manually dispatched regression safety net; reuse isolated product suites for release-tag validation.
+- Scope broad legacy pull-request workflows to their owning products and preserve the changelog contract.
+
 ## Unreleased — Adversarial async checkpoint performance validation
 
 - Add repeated 2/4/8-caller asynchronous HTTPS checkpoint benchmarks with per-run P50/P95/P99, throughput, publication counts, and dispersion; retain strict per-repeat performance assertions.
