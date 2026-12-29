@@ -83,7 +83,7 @@ The router therefore fans out as follows:
 - Cognitive cycle/kernel changes → Agent Brain + Shared runtime.
 - Native core/bridge changes → NPC native/Python + Unity package provenance checks.
 
-These edges are based on imports observed in the current source files, not directory names alone. Other unclassified `burhan/` paths remain fail-safe and select all suites.
+The MCP integration imports `PortableMemorySDK` from `burhan` and `burhan.runtime_invariants` / `burhan.kae_evidence_kernel`; importing the package executes `burhan/__init__.py`, which re-exports many core modules. Therefore the standalone MCP acceptance workflow intentionally retains a `burhan/**` trigger until its import surface can be narrowed safely. These edges are based on imports observed in current source files, not directory names alone. Other unclassified `burhan/` paths remain fail-safe and select all suites.
 
 ## Dependency and fallback rules
 
