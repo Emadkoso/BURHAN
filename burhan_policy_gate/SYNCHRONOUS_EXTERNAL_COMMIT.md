@@ -20,7 +20,7 @@ The required order is:
    the anchor's atomic compare-and-set contract.
 6. Read the checkpoint back and compare sequence and head hash.
 7. Release the SQLite reservation and only then return HTTP 200 with
-   commit_status=externally_committed.
+   the HTTP header X-BURHAN-Commit-Status: externally_committed.
 
 A local receipt write alone is not an externally committed decision.
 
