@@ -38,6 +38,17 @@ The cognitive layer chooses grid-step actions; Unity's `NavMeshAgent` performs m
 
 Open **Window → General → Test Runner → EditMode** and run all tests. The tests exercise the current package API, direct-observation semantic memory/provenance, and per-NPC belief isolation.
 
+## Managed Edit Mode lifecycle and decision-registry tests
+
+The Edit Mode suite also contains focused managed-C# tests for:
+
+- episode reset clearing episode-local beliefs while preserving source trust by default;
+- explicit source-trust discard on reset;
+- rejecting zero and duplicate decision IDs and ignoring unknown IDs;
+- consuming terminal decision feedback exactly once in the pending-decision registry.
+
+These tests exercise the managed C# package and registry only. They do not exercise the native adapter or the MonoBehaviour bridge's native-backed observation/action loop. The tests are authored but require Unity Editor Test Runner execution before they can be reported as passing.
+
 ## Play Mode end-to-end acceptance
 
 Open **Window → General → Test Runner → PlayMode** and run
