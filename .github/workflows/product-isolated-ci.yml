@@ -24,6 +24,13 @@ on:
           - research
           - shared-runtime
           - python-package
+  workflow_call:
+    inputs:
+      product:
+        description: Product suite to validate when called by release workflows
+        required: false
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -69,11 +76,28 @@ jobs:
           SELECTED_PRODUCT: ${{ inputs.product }}
         run: |
           set -euo pipefail
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" || "$EVENT_NAME" == "workflow_call" ]]; then
             python scripts/ci/detect_products.py --manual-product "$SELECTED_PRODUCT"
           else
             git diff --name-only "$BASE_SHA...$HEAD_SHA" | python scripts/ci/detect_products.py
           fi
+
+  changelog-contract:
+    name: Require changelog update on pull requests
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require CHANGELOG.md in the pull request diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git diff --name-only "origin/${BASE_REF}...HEAD" | grep -Fxq 'CHANGELOG.md' || {
+            echo "Every pull request must update CHANGELOG.md."
+            exit 1
+          }
 
   npc-native-cabi:
     name: NPC native C++17 + C ABI / ${{ matrix.os }}
