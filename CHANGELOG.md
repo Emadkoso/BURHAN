@@ -1,3 +1,9 @@
+## Unreleased — BURHAN NPC Brain Unity package release preparation
+
+- Add package-local README, installation guidance, managed/native API reference, and draft release notes for `com.entity8.sentience-cognitive-ai` 2.0.0.
+- Record verified package structure and explicit commercial-release blockers: missing referenced third-party inventory, incomplete native platform artifacts relative to the package license, lack of a package-specific immutable release artifact, and unresolved rights/provenance review.
+- Keep documentation scoped to the Unity package; do not replace the repository-wide BURHAN README or publish a release.
+
 ## Unreleased — NPC Brain six independent keys and six independent goals
 
 - Add an isolated Unity 2021.3.45f1 acceptance project with a 32x32 NavMesh arena, six independent lanes, six unique NPC starts, six unique keys, and six unique goals.
