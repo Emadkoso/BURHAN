@@ -123,3 +123,14 @@ must not be reported as a verified current ledger.
 ## HTTPS external checkpoint client
 
 A stdlib HTTPS client adapter is available in policy_gate.https_anchor. It requires an independently operated server implementing the atomic CAS contract. See HTTPS_CHECKPOINT_ANCHOR.md. The adapter alone does not provide remote storage or establish an independent trust boundary.
+
+
+## Independent checkpoint service (reference)
+
+The server-side reference implementation for the HTTPS anchor is available in
+`policy_gate.checkpoint_service`. It uses SQLite WAL, per-tenant bearer tokens,
+transactional compare-and-set, and append-only checkpoint history. It binds to
+loopback and must sit behind a separately configured TLS reverse proxy. This is
+not a hosted independent trust boundary; see
+[`INDEPENDENT_CHECKPOINT_SERVICE.md`](INDEPENDENT_CHECKPOINT_SERVICE.md) for
+setup, tests, and production deployment gates.
