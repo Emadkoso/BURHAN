@@ -84,6 +84,28 @@ public sealed class MovementExecutorPlayModeTests
     }
 
     [UnityTest]
+    public IEnumerator StalledAgentInsideTargetCellIsRecognizedAsArrived()
+    {
+        var agent = _agentObject.GetComponent<NavMeshAgent>();
+        var executor = new MovementExecutor(agent);
+        var target = new Vector2Int(13, 13);
+        var destination = new Vector3(13f, 0f, 13f);
+        var stalledInsideCell = new Vector3(12.749f, 0f, 13.023f);
+
+        Assert.IsTrue(executor.Begin(target, destination));
+        Assert.IsTrue(agent.Warp(stalledInsideCell),
+            "The agent must be placed at the observed in-cell boundary position.");
+        agent.isStopped = true;
+        agent.ResetPath();
+
+        Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position),
+            "The observed physical position must map to the requested grid cell.");
+        Assert.AreEqual(MovementExecutor.State.Arrived, executor.Tick(), executor.FailureReason);
+        Assert.AreEqual(string.Empty, executor.FailureReason);
+        yield return null;
+    }
+
+    [UnityTest]
     public IEnumerator ClearedPathAtPhysicalDestinationIsRecognizedAsArrived()
     {
         var agent = _agentObject.GetComponent<NavMeshAgent>();
