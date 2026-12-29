@@ -186,6 +186,10 @@ public sealed class MovementExecutorPlayModeTests
         Assert.IsTrue(agent.Warp(new Vector3(4f, 0f, 4f)));
         agent.ResetPath();
         agent.velocity = new Vector3(0f, 0f, 1f);
+        // NavMeshAgent applies externally assigned velocity on its next simulation update.
+        yield return null;
+        Assert.Greater(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
+            "The fixture must observe the commanded velocity after a NavMesh update.");
 
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "A moving agent without a path must be given time to settle, not immediately blocked.");
@@ -207,8 +211,10 @@ public sealed class MovementExecutorPlayModeTests
         // Supply a controlled non-zero NavMeshAgent velocity so this fixture
         // actually exercises a moving agent inside the destination cell.
         agent.velocity = Vector3.forward * agent.speed;
+        // velocity is a simulation output; a setter takes effect on the next update.
+        yield return null;
         Assert.Greater(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
-            "The fixture must establish physical motion before checking arrival.");
+            "The fixture must observe physical motion after a NavMesh update.");
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "Passing through the target cell at speed must not count as arrival.");
@@ -266,8 +272,10 @@ public sealed class MovementExecutorPlayModeTests
         // Warp is instantaneous and resets movement state; explicitly establish
         // a non-zero velocity to model fast traversal through the target cell.
         agent.velocity = Vector3.forward * agent.speed;
+        // velocity is a simulation output; a setter takes effect on the next update.
+        yield return null;
         Assert.Greater(agent.velocity.sqrMagnitude, 0.2f * 0.2f,
-            "The fixture must establish fast physical motion inside the target cell.");
+            "The fixture must observe physical motion after a NavMesh update.");
         Assert.AreEqual(target, MovementExecutor.WorldToGrid(agent.transform.position));
         Assert.AreEqual(MovementExecutor.State.Moving, executor.Tick(),
             "A fast crossing of the destination cell must not be accepted as settled arrival.");
