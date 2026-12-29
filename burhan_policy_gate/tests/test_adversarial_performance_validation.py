@@ -40,7 +40,7 @@ from policy_gate.store import ReceiptStore
 TOKEN = "adversarial-validation-token-" + "v" * 40
 SECRET = b"adversarial-validation-receipt-secret-32-bytes"
 TENANT = "adversarial-tenant"
-REPEATS = 9
+REPEATS = 10
 
 
 def _pct(values, p):
@@ -145,6 +145,11 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         cls.tmp.cleanup()
 
     def _batch(self, n, mode, repeat):
+        # Each sample starts from the same deterministic jitter sequence.
+        handler_class = self.server.RequestHandlerClass
+        if hasattr(handler_class, "counter") and hasattr(handler_class, "lock"):
+            with handler_class.lock:
+                handler_class.counter = 0
         db_path = str(Path(self.tmp.name) / ("%s-%d-%d.sqlite3" % (mode, n, repeat)))
         store = ReceiptStore(db_path, SECRET)
         anchor = HTTPSCheckpointAnchor(self.endpoint, TOKEN, timeout=8.0)
@@ -338,10 +343,11 @@ class AdversarialPerformanceValidation(unittest.TestCase):
                 )
 
             # Predeclared paired acceptance: an exact one-sided sign-test threshold
-            # (8/9 wins, p=0.0195 under equal odds), >=5% median wall-time gain,
+            # (9/10 wins, p=0.0107 under equal odds; Bonferroni-adjusted across
+            # three concurrency levels, p<0.033), >=5% median wall-time gain,
             # and no >5% median p95-latency regression. Individual noisy samples
             # remain visible and are never deleted or required to all be wins.
-            self.assertGreaterEqual(wins, 8, "optimistic path did not win at least 8 of 9 paired runs")
+            self.assertGreaterEqual(wins, 9, "optimistic path did not win at least 9 of 10 paired runs")
             self.assertLess(statistics.median(wall_ratios), 0.95, "median paired wall-time gain was below 5%")
             self.assertLessEqual(statistics.median(p95_ratios), 1.05, "median p95 latency regressed by more than 5%")
 
