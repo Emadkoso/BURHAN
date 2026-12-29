@@ -15,7 +15,8 @@ The required order is:
    This reservation is shared across processes using the same SQLite file.
 4. Compute the deterministic receipt-chain snapshot while writers are blocked.
 5. Load the external checkpoint. Reject an anchor ahead of the local ledger or
-   a same-sequence/different-head conflict. Otherwise publish the new head using
+   a same-sequence/different-head conflict, or a lower-sequence checkpoint that does not
+   match the exact local ledger prefix. Otherwise publish the new head using
    the anchor's atomic compare-and-set contract.
 6. Read the checkpoint back and compare sequence and head hash.
 7. Release the SQLite reservation and only then return HTTP 200 with
