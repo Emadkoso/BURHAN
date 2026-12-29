@@ -1,81 +1,163 @@
-"""Synchronous receipt commit protocol.
+"""Optimistic synchronous receipt commit protocol.
 
-A decision is externally committed only after the receipt is durable locally
-and the exact resulting ledger head is acknowledged by the independent anchor.
-The SQLite write lock spans snapshot + anchor CAS, serializing writers across
-processes that share the receipt database.
+Concurrent writers persist receipts independently, then race to advance the
+external checkpoint with compare-and-set. A losing writer re-reads the anchor
+and verifies that the winning head includes its local ledger prefix. No SQLite
+write lock is held across network I/O and no artificial admission delay is used.
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any, Mapping
 
-from .checkpoint import CheckpointError, verify_checkpoint, publish_checkpoint
+from .checkpoint import (
+    CheckpointAnchorConflict,
+    CheckpointError,
+)
+
+
+_MAX_CAS_ATTEMPTS = 16
+
+
+def _validated_remote(remote: Any, store_id: str) -> Mapping[str, Any]:
+    if not isinstance(remote, Mapping):
+        raise CheckpointError("invalid_external_checkpoint")
+    try:
+        sequence = remote["sequence"]
+        receipt_count = remote["receipt_count"]
+        if isinstance(sequence, bool) or not isinstance(sequence, int) or sequence < 0:
+            raise ValueError("invalid sequence")
+        if isinstance(receipt_count, bool) or not isinstance(receipt_count, int):
+            raise ValueError("invalid receipt count")
+        if (
+            remote.get("store_id") != store_id
+            or remote.get("schema_version") != "burhan.receipt-checkpoint.v1"
+            or receipt_count != sequence
+            or not isinstance(remote.get("head_hash"), str)
+            or len(remote["head_hash"]) != 64
+            or any(ch not in "0123456789abcdef" for ch in remote["head_hash"])
+            or not isinstance(remote.get("anchored_at"), str)
+            or not remote["anchored_at"]
+        ):
+            raise ValueError("invalid checkpoint")
+    except (KeyError, TypeError, ValueError) as exc:
+        raise CheckpointError("invalid_external_checkpoint") from exc
+    return remote
 
 
 def ensure_external_checkpoint(store: Any, anchor: Any) -> dict[str, Any]:
-    """Return only after the current local ledger head is externally confirmed.
+    """Return only after an external read confirms the current local ledger head.
 
-    Failure is fail-closed. If the anchor is ahead, local state may have been
-    rolled back and must not be acknowledged. If equal, the head hashes must
-    match. If behind or absent, publish with the anchor's CAS contract and then
-    independently read back the exact checkpoint.
+    The protocol is optimistic and process-safe:
+    - Receipt writers do not wait behind a network-held SQLite transaction.
+    - All publishers use the anchor's atomic sequence CAS.
+    - CAS losers reload the current anchor and compare its head against the
+      exact local prefix. A newer remote head is accepted only after a fresh
+      local snapshot catches up and independently matches it.
+    - HTTP success remains gated on an exact external read-back.
+
+    No fixed sleep, debounce window, or weakened confirmation is used.
     """
     if anchor is None:
         raise CheckpointError("checkpoint_anchor_not_configured")
 
     try:
-        with store.anchor_commit_lock():
+        for _attempt in range(_MAX_CAS_ATTEMPTS):
+            identity_snapshot = store.audit_snapshot()
+            store_id = identity_snapshot["store_id"]
+            remote = anchor.load(store_id)
+            # Refresh after the network read: receipts committed while the
+            # anchor GET was in flight can join this checkpoint without any
+            # artificial sleep or debounce window.
             snapshot = store.audit_snapshot()
-            remote = anchor.load(snapshot["store_id"])
+            local_sequence = int(snapshot["sequence"])
 
-            if remote is not None:
-                if not isinstance(remote, Mapping):
-                    raise CheckpointError("invalid_external_checkpoint")
-                try:
-                    remote_sequence = remote["sequence"]
-                    if isinstance(remote_sequence, bool):
-                        raise ValueError("boolean sequence")
-                    remote_sequence = int(remote_sequence)
-                except (KeyError, TypeError, ValueError) as exc:
-                    raise CheckpointError("invalid_external_checkpoint") from exc
+            if remote is None:
+                expected_sequence = None
+                remote_sequence = None
+            else:
+                remote = _validated_remote(remote, store_id)
+                remote_sequence = int(remote["sequence"])
 
-                local_sequence = int(snapshot["sequence"])
-                if (
-                    remote_sequence < 0
-                    or remote.get("store_id") != snapshot["store_id"]
-                    or remote.get("schema_version") != snapshot["schema_version"]
-                    or remote.get("receipt_count") != remote_sequence
-                    or not isinstance(remote.get("head_hash"), str)
-                    or len(remote["head_hash"]) != 64
-                ):
-                    raise CheckpointError("invalid_external_checkpoint")
                 if remote_sequence > local_sequence:
-                    raise CheckpointError("local_ledger_rollback_detected")
-                # A lower sequence is safe to advance only when the current
-                # local ledger has the exact anchored head as its prefix.
-                # This prevents restoring an old backup, appending new rows,
-                # and then overwriting the newer remote checkpoint with a fork.
-                prefix = store.audit_snapshot(through_sequence=remote_sequence)
-                if prefix["head_hash"] != remote.get("head_hash"):
-                    raise CheckpointError("ledger_prefix_mismatch")
-                if remote_sequence == local_sequence:
-                    verified = verify_checkpoint(store, anchor)
+                    # Another process may have advanced the shared ledger
+                    # after our first snapshot. Refresh before classifying it
+                    # as a rollback; the anchor must never be ahead of a
+                    # stable local database snapshot.
+                    snapshot = store.audit_snapshot()
+                    local_sequence = int(snapshot["sequence"])
+                    if remote_sequence > local_sequence:
+                        raise CheckpointError("local_ledger_rollback_detected")
+                    prefix = store.audit_snapshot(through_sequence=remote_sequence)
+                    if prefix["head_hash"] != remote["head_hash"]:
+                        raise CheckpointError("ledger_prefix_mismatch")
+                    if remote_sequence == local_sequence:
+                        return {
+                            "status": "verified",
+                            "store_id": store_id,
+                            "sequence": local_sequence,
+                            "head_hash": snapshot["head_hash"],
+                            "anchored_at": remote["anchored_at"],
+                            "commit_status": "externally_committed",
+                        }
+                    # The remote is a valid prefix; advance it to the latest
+                    # local head below using its observed sequence as CAS.
+
+                elif remote_sequence == local_sequence:
+                    if remote["head_hash"] != snapshot["head_hash"]:
+                        raise CheckpointError("ledger_prefix_mismatch")
                     return {
-                        **verified,
+                        "status": "verified",
+                        "store_id": store_id,
+                        "sequence": local_sequence,
+                        "head_hash": snapshot["head_hash"],
+                        "anchored_at": remote["anchored_at"],
                         "commit_status": "externally_committed",
                     }
 
-            published = publish_checkpoint(store, anchor)
-            verified = verify_checkpoint(store, anchor)
+                prefix = store.audit_snapshot(through_sequence=remote_sequence)
+                if prefix["head_hash"] != remote["head_hash"]:
+                    raise CheckpointError("ledger_prefix_mismatch")
+                expected_sequence = remote_sequence
+
+            checkpoint = dict(snapshot)
+            checkpoint["anchored_at"] = (
+                datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+            )
+            try:
+                anchor.publish(checkpoint, expected_sequence=expected_sequence)
+            except CheckpointAnchorConflict:
+                # Another process won the CAS. Re-read and prove that its
+                # checkpoint is a prefix of this shared local ledger.
+                continue
+
+            # A successful POST response is not sufficient: read the anchor
+            # back independently and compare the exact sequence and head.
+            confirmed = anchor.load(store_id)
+            if confirmed is None:
+                continue
+            confirmed = _validated_remote(confirmed, store_id)
+            confirmed_sequence = int(confirmed["sequence"])
             if (
-                verified["sequence"] != published["sequence"]
-                or verified["head_hash"] != published["head_hash"]
+                confirmed_sequence == checkpoint["sequence"]
+                and confirmed["head_hash"] == checkpoint["head_hash"]
             ):
-                raise CheckpointError("checkpoint_confirmation_mismatch")
-            return {
-                **verified,
-                "commit_status": "externally_committed",
-            }
+                return {
+                    "status": "verified",
+                    "store_id": store_id,
+                    "sequence": checkpoint["sequence"],
+                    "head_hash": checkpoint["head_hash"],
+                    "anchored_at": confirmed["anchored_at"],
+                    "commit_status": "externally_committed",
+                }
+            # A concurrent publisher may have advanced beyond our snapshot.
+            # Loop, refresh local state, and verify the newer head's prefix.
+            if confirmed_sequence >= checkpoint["sequence"]:
+                continue
+            # A stale read after an acknowledged write is not confirmation.
+            continue
+
+        raise CheckpointError("checkpoint_concurrency_retry_exhausted")
     except CheckpointError:
         raise
     except Exception as exc:

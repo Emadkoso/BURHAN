@@ -1,3 +1,10 @@
+## Unreleased — Optimistic concurrent checkpoint commit
+
+- Replace the network-held SQLite write lock with optimistic external compare-and-set and bounded conflict retries; no fixed coalescing delay is introduced.
+- Refresh the receipt-ledger snapshot after the anchor read so receipts committed during network latency can share one checkpoint naturally.
+- Accept a concurrent winner only after validating the exact local ledger prefix and reading back the confirmed external head; preserve fail-closed rollback, fork, outage, and ambiguous-read behavior.
+- Add multiprocess 2/4/8 acceptance against a separate SQLite HTTPS anchor, signed receipt verification, latency percentiles, throughput, and successful checkpoint-publication counts; require P95 and throughput improvement over the frozen serialized baseline.
+
 ## Unreleased — Independent adversarial checkpoint acceptance
 
 - Add independent two-process Policy Gate acceptance against one shared receipt SQLite database and a separate HTTPS anchor database; verify signed receipts, fail-closed retries at publish/read-back boundaries, and report baseline versus concurrent-load latency percentiles and throughput.

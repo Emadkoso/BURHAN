@@ -11,16 +11,23 @@ The required order is:
 1. Evaluate the policy request.
 2. Persist the signed receipt locally. With external commit enabled, an
    Idempotency-Key is mandatory.
-3. Acquire a SQLite BEGIN IMMEDIATE write reservation on the receipt database.
-   This reservation is shared across processes using the same SQLite file.
-4. Compute the deterministic receipt-chain snapshot while writers are blocked.
-5. Load the external checkpoint. Reject an anchor ahead of the local ledger or
-   a same-sequence/different-head conflict, or a lower-sequence checkpoint that does not
-   match the exact local ledger prefix. Otherwise publish the new head using
-   the anchor's atomic compare-and-set contract.
-6. Read the checkpoint back and compare sequence and head hash.
-7. Release the SQLite reservation and only then return HTTP 200 with
-   the HTTP header X-BURHAN-Commit-Status: externally_committed.
+3. Read the external checkpoint, then refresh the local receipt-ledger
+   snapshot. Refreshing after the network read lets receipts committed during
+   that read join the same checkpoint without an artificial sleep window.
+4. If the anchor is behind, compare its head with the exact local ledger prefix
+   and publish the refreshed head using the anchor's atomic compare-and-set
+   contract. Do not hold a SQLite write transaction across network I/O.
+5. On a CAS conflict, reload the anchor and re-evaluate the current local
+   snapshot. Accept a newer anchor only when its sequence and head match the
+   exact corresponding prefix of the shared local receipt ledger. A stable
+   local ledger behind the anchor remains a rollback failure.
+6. Read the checkpoint back and compare sequence and head hash. A concurrent
+   publisher may have advanced beyond this request's snapshot; in that case,
+   refresh local state and prove the newer anchored head is an exact local
+   prefix before acknowledging it.
+7. Return HTTP 200 only after the external read confirms the current local
+   ledger head (or a newer confirmed head whose exact prefix is present locally),
+   with X-BURHAN-Commit-Status: externally_committed.
 
 A local receipt write alone is not an externally committed decision.
 
@@ -39,9 +46,13 @@ A local receipt write alone is not an externally committed decision.
   confirms the already-published head and returns the same receipt.
 - Local database restored behind the external anchor: fail closed with
   local_ledger_rollback_detected; do not return a completed decision.
-- Concurrent requests sharing the receipt database: the SQLite write
-  reservation serializes the snapshot-and-anchor phase. The external service
-  still must enforce atomic CAS across all clients.
+- Concurrent requests sharing the receipt database: writers persist without a
+  network-held SQLite write lock. They race using external atomic CAS; losing
+  publishers re-read the latest checkpoint and validate its exact local prefix.
+  This allows naturally overlapping requests to share one confirmed checkpoint
+  without a fixed admission delay. The external service must enforce atomic CAS
+  across all clients and provide strongly consistent reads after acknowledged
+  writes.
 
 ## Configuration
 
@@ -75,7 +86,8 @@ executed exactly once, or that a malicious operator controlling both trust
 domains cannot collude. A lost HTTP response can still leave the caller
 uncertain until it retries with the same idempotency key.
 
-The SQLite reservation holds a local write lock during a bounded network call;
-this intentionally trades write throughput for a simple cross-process ordering
-guarantee. Load testing, operational monitoring, deployed-host separation,
-backup/restore drills, and independent security review remain production gates.
+The optimistic protocol removes the network-held SQLite write lock but depends
+on a strongly consistent anchor read and atomic compare-and-set. It is bounded
+to 16 CAS/re-read attempts and fails closed if contention does not converge.
+Load testing, operational monitoring, deployed-host separation, backup/restore
+drills, and independent security review remain production gates.
