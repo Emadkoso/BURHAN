@@ -153,7 +153,9 @@ def make_handler(repository: CheckpointRepository, tenant_tokens: Mapping[str, s
         for k, v in tenant_tokens.items()
     ):
         raise ValueError("each tenant requires a unique token of at least 32 bytes")
-    token_map = dict(tenant_tokens)\n    if len(set(token_map.values())) != len(token_map):\n        raise ValueError("tenant tokens must be unique")
+    token_map = dict(tenant_tokens)
+    if len(set(token_map.values())) != len(token_map):
+        raise ValueError("tenant tokens must be unique")
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BURHANCheckpoint/1"
