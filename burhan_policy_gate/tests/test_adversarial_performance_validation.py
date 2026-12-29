@@ -301,7 +301,8 @@ class AdversarialPerformanceValidation(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=3)
         base = make_handler(self.repo, {TENANT: TOKEN})
-        self.server = ThreadingHTTPServer(("127.0.0.1", int(self.endpoint.rsplit(":", 1)[1])), base)
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), base)
+        self.endpoint = "https://127.0.0.1:%d" % self.server.server_port
         self.server.daemon_threads = True
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(str(self.cert), str(self.key))
