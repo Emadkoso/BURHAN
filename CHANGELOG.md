@@ -1,3 +1,9 @@
+## Unreleased — Refund Evidence Gate deployment hardening
+
+- Require a minimum 32-byte bearer token before binding the Policy Gate HTTP service to a non-loopback interface; protect decision and receipt endpoints with constant-time token comparison.
+- Keep the synthetic demo endpoint loopback-only, reject non-JSON and incomplete request bodies, and add no-store/nosniff response headers.
+- Add deployment-boundary regression tests and document remaining limits, including the need for TLS termination, tenant isolation, rate limiting, external audit checkpoints, and independent security testing.
+
 ## Unreleased
 
 - Research: retain explicit negated age-order premises, detect conflicts with positive paths, and add regression tests. Bounded grammar only; no general language-understanding claim.
