@@ -28,7 +28,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: npc-brain-ci-${{ github.ref }}
+  # Isolate each PR head commit so stale queued runs for the shared
+  # refs/pull/<number>/merge ref cannot block the current baseline.
+  group: npc-brain-ci-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
