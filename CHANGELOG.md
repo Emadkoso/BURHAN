@@ -1,3 +1,9 @@
+## Unreleased — NPC Brain physical Unity movement acceptance
+
+- Extend the six-NPC Play Mode acceptance test beyond decision production and tick progression: require at least one real Unity Transform to move from its post-NavMesh-spawn position through the brain-selected command and MovementExecutor/NavMeshAgent path.
+- Expose a read-only moved-NPC count for acceptance diagnostics and document the physical movement requirement.
+- This is an authored acceptance check; it is not reported as passing until executed in Unity 2021.3.45f1 with Test Runner results and Editor logs.
+
 ## Unreleased — NPC Brain Unity end-to-end acceptance
 
 - Introduce a narrow managed adapter interface at the existing NPC bridge boundary so Edit Mode tests can drive observation, decision, and feedback paths without loading the native library; the production adapter remains the sole native ABI implementation.
