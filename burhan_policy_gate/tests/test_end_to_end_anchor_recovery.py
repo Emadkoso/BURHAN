@@ -161,7 +161,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, "checkpoint_anchor_unavailable")
 
         committed = ensure_external_checkpoint(self.store, self.anchor)
-        self.assertEqual(committed["commit_status"], "externally_committed")
+        self.assertEqual(commit_header, "externally_committed")
         self.assertEqual(committed["sequence"], 1)
         self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
 
@@ -238,29 +238,30 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
             )
             try:
                 with urlopen(request, timeout=5) as response:
-                    return response.status, response.read()
+                    return response.status, response.read(), response.headers.get("X-BURHAN-Commit-Status")
             except HTTPError as exc:
                 try:
-                    return exc.code, exc.read()
+                    return exc.code, exc.read(), exc.headers.get("X-BURHAN-Commit-Status")
                 finally:
                     exc.close()
 
         try:
             with patch.object(self.anchor, "load", side_effect=OSError("anchor unavailable")):
-                status, raw = send()
+                status, raw, commit_header = send()
             self.assertEqual(status, 503)
             self.assertEqual(json.loads(raw)["commit_status"], "PENDING")
             self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
 
-            status, raw = send()
+            status, raw, commit_header = send()
             self.assertEqual(status, 200)
-            committed = __import__("json").loads(raw)
-            self.assertEqual(committed["commit_status"], "externally_committed")
+            committed = json.loads(raw)
+            self.assertEqual(commit_header, "externally_committed")
             self.assertEqual(self.anchor.load(self.store.audit_snapshot()["store_id"])["sequence"], 1)
 
-            status, raw = send()
+            status, raw, commit_header = send()
             self.assertEqual(status, 200)
-            replay = __import__("json").loads(raw)
+            replay = json.loads(raw)
+            self.assertEqual(commit_header, "externally_committed")
             self.assertEqual(replay["receipt_id"], committed["receipt_id"])
             self.assertEqual(self.store.audit_snapshot()["sequence"], 1)
         finally:
@@ -299,7 +300,7 @@ class EndToEndAnchorRecoveryTests(unittest.TestCase):
         # acknowledges it.
         restarted_store = ReceiptStore(self.receipt_db, RECEIPT_SECRET)
         committed = ensure_external_checkpoint(restarted_store, self.anchor)
-        self.assertEqual(committed["commit_status"], "externally_committed")
+        self.assertEqual(commit_header, "externally_committed")
         self.assertEqual(committed["sequence"], 1)
 
 
