@@ -43,6 +43,30 @@ MANUAL = {
 }
 
 
+def is_documentation_path(p: str) -> bool:
+    name = PurePosixPath(p).name
+    return bool(
+        p
+        and (
+            p.startswith(("docs/", "research/notes/"))
+            or name.startswith(("README", "CHANGELOG"))
+            or p.endswith((".md", ".rst"))
+            or p in {"LICENSE", "NOTICE"}
+        )
+    )
+
+
+def requires_changelog(path: str) -> bool:
+    """Require release notes for product changes, not docs or CI plumbing."""
+    p = path.strip().replace("\\", "/")
+    while p.startswith("./"):
+        p = p[2:]
+    if not p or is_documentation_path(p):
+        return False
+    # CI orchestration and routing helpers do not change shipped products.
+    return not p.startswith((".github/workflows/", "scripts/ci/"))
+
+
 def route(path: str) -> set[str]:
     p = path.strip().replace("\\", "/")
     while p.startswith("./"):
@@ -52,12 +76,7 @@ def route(path: str) -> set[str]:
     name = PurePosixPath(p).name
 
     # Documentation-only changes are deliberately test-free.
-    if (
-        p.startswith(("docs/", "research/notes/"))
-        or name.startswith(("README", "CHANGELOG"))
-        or p.endswith((".md", ".rst"))
-        or p in {"LICENSE", "NOTICE"}
-    ):
+    if is_documentation_path(p):
         return set()
 
     # CI routing, dependency metadata and root build configuration affect all.
@@ -198,6 +217,19 @@ def main() -> int:
             actual = route(path)
             if actual != expected:
                 raise SystemExit(f"routing self-test failed for {path}: {actual} != {expected}")
+        changelog_cases = {
+            "docs/architecture.md": False,
+            "burhan/brain.py": True,
+            ".github/workflows/product-isolated-ci.yml": False,
+            "scripts/ci/detect_products.py": False,
+            "unclassified/new_product/file.py": True,
+        }
+        for path, expected in changelog_cases.items():
+            actual = requires_changelog(path)
+            if actual != expected:
+                raise SystemExit(
+                    f"changelog self-test failed for {path}: {actual} != {expected}"
+                )
         manual_cases = {
             "npc-brain": {"npc"},
             "policy-gate": {"policy_gate"},
@@ -225,6 +257,7 @@ def main() -> int:
             for product in PRODUCTS:
                 handle.write(f"{product}={'true' if product in selected else 'false'}\n")
     print("selected_products=" + (",".join(p for p in PRODUCTS if p in selected) or "none"))
+    print("changelog_required=" + str(changelog_required).lower())
     print("changed_paths=" + str(len(paths)))
     return 0
 
