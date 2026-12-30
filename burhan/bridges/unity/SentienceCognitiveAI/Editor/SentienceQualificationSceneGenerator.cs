@@ -52,6 +52,8 @@ namespace Sentience.CognitiveAI.Editor
             config.maxEnergy = 100f;
             config.startEnergy = 100f;
             config.visionRadius = 10;
+            // A radius-10 square observation contains 441 cells; keep the per-tick belief budget above that.
+            config.maxBeliefUpdatesPerTick = 500;
             config.maxNodesExpandedPerTick = 1000;
             config.maxBeliefSize = 2000;
             config.rePlanInterval = 1;
@@ -114,6 +116,7 @@ namespace Sentience.CognitiveAI.Editor
             agent.worldTilemap = tilemap;
             agent.wallTile = wallTile;
             agent.goalTile = goalTile;
+            agent.treatOutsideTilemapAsWall = true;
             agent.drawBeliefGizmos = true;
             agent.drawPlannedPath = true;
 
@@ -134,7 +137,8 @@ namespace Sentience.CognitiveAI.Editor
 
             Selection.activeGameObject = agentObject;
             EditorSceneManager.MarkSceneDirty(scene);
-            EditorSceneManager.SaveScene(scene, ScenePath);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new System.InvalidOperationException("Unity could not save the qualification scene to " + ScenePath);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
 
