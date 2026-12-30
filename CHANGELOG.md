@@ -1,3 +1,8 @@
+## Unreleased — Azwaj Pairing Protocol (APP) v0.1.0
+
+- Add a standalone, zero-dependency pairing protocol with explicit complement validation, bounded scoring, generativity evaluation, and fail-closed unpaired/imbalanced states.
+- Add deterministic synthetic benchmark coverage and standard-library unit tests; benchmark fixtures are not empirical model evaluations or general AI-safety evidence.
+
 ## Unreleased — Unity NPC Brain package release preparation
 
 - Record the Unity 2021.3 managed NPCBrain qualification scene, deterministic Tilemap obstacle avoidance, and goal-arrival acceptance.
