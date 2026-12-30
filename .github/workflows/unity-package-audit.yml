@@ -19,6 +19,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Validate managed NPCBrain Tilemap detour, wall avoidance, and goal arrival
+        run: dotnet run --project burhan/bridges/unity/portable_build_check/Sentience.PortableBuildCheck.csproj --framework net8.0 --configuration Release -- --verify-tilemap-qualification-route
+
       - name: Validate Unity UPM package structure and native artifact
         run: python3 tools/ci/validate_unity_upm_package.py --load-native
 
