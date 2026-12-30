@@ -12,6 +12,7 @@ def valid_environment() -> dict[str, str]:
         "EVENT_NAME": "push",
         "CHANGES_RESULT": "success",
         "ROUTER_RESULT": "success",
+        "CHANGELOG_REQUIRED": "false",
     }
     env.update({name: "false" for name in SELECTIONS})
     return env
@@ -56,15 +57,34 @@ class ProductGateTests(unittest.TestCase):
         env["ROUTER_RESULT"] = "skipped"
         self.assertTrue(any("Routing self-test" in item for item in validate(env)))
 
-    def test_pull_request_requires_changelog(self) -> None:
+    def test_product_pull_request_requires_changelog(self) -> None:
         env = valid_environment()
-        env.update(EVENT_NAME="pull_request", CHANGELOG_RESULT="skipped")
+        env.update(EVENT_NAME="pull_request", CHANGELOG_REQUIRED="true",
+                   CHANGELOG_RESULT="skipped")
         self.assertTrue(any("Changelog contract" in item for item in validate(env)))
 
-    def test_pull_request_with_changelog_passes(self) -> None:
+    def test_product_pull_request_with_changelog_passes(self) -> None:
         env = valid_environment()
-        env.update(EVENT_NAME="pull_request", CHANGELOG_RESULT="success")
+        env.update(EVENT_NAME="pull_request", CHANGELOG_REQUIRED="true",
+                   CHANGELOG_RESULT="success")
         self.assertEqual(validate(env), [])
+
+    def test_documentation_only_pull_request_may_skip_changelog(self) -> None:
+        env = valid_environment()
+        env.update(EVENT_NAME="pull_request", CHANGELOG_REQUIRED="false",
+                   CHANGELOG_RESULT="skipped")
+        self.assertEqual(validate(env), [])
+
+    def test_ci_infrastructure_pull_request_may_skip_changelog(self) -> None:
+        env = valid_environment()
+        env.update(EVENT_NAME="pull_request", CHANGELOG_REQUIRED="false",
+                   CHANGELOG_RESULT="skipped")
+        self.assertEqual(validate(env), [])
+
+    def test_missing_changelog_requirement_is_rejected(self) -> None:
+        env = valid_environment()
+        del env["CHANGELOG_REQUIRED"]
+        self.assertTrue(any("CHANGELOG_REQUIRED" in item for item in validate(env)))
 
     def test_native_selection_requires_both_native_and_python_results(self) -> None:
         env = valid_environment()
