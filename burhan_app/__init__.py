@@ -1,4 +1,4 @@
-"""Azwaj Pairing Protocol (APP) v0.1.0."""
+"""Azwaj Pairing Protocol (APP) v0.1.1."""
 
 from .models import ComponentSpec, PairingDecision
 from .protocol import (
@@ -10,7 +10,7 @@ from .protocol import (
     is_valid_complement,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "ComponentSpec",
