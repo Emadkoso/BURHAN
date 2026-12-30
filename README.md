@@ -155,7 +155,7 @@ A passing workflow applies only to the commit and jobs that actually ran. Skippe
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md) — system boundaries and product relationships.
-- [Project Status](docs/PROJECT_STATUS.md) — evidence baseline and validation classifications.
+- [Project Status](docs/PROJECT_STATUS.md) — dated evidence snapshot (2026-12-20); check its date before treating it as current.
 - [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md) — platform and engine support boundaries.
 - [Known Limitations](docs/KNOWN_LIMITATIONS.md) — limitations and unverified work.
 - [Repository Map](docs/REPOSITORY_MAP.md) — directory navigation.
