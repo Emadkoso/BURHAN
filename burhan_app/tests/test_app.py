@@ -1,4 +1,3 @@
-import math
 import unittest
 
 from burhan_app.benchmark import run_benchmark
