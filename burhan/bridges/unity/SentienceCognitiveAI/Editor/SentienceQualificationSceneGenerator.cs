@@ -5,7 +5,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Tilemaps;
-using UnityEngine.SceneManagement;
 
 namespace Sentience.CognitiveAI.Editor
 {
@@ -59,8 +58,6 @@ namespace Sentience.CognitiveAI.Editor
             EditorUtility.SetDirty(config);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            scene.name = "BURHAN NPCBrain Tilemap Qualification";
-
             var gridObject = new GameObject("Qualification Grid", typeof(Grid));
             var grid = gridObject.GetComponent<Grid>();
             grid.cellSize = Vector3.one;
