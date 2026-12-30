@@ -100,3 +100,14 @@ def evaluate(result, test, target):
     """Final evaluation only; never use this result to select a model."""
     if not test: raise ValueError("empty test")
     return {"test_mse":loss(result.model,test,target),"evaluations":result.evaluations}
+
+def gate(result, validation, target, max_mse, min_gain=0.05):
+    """Validation-only screening; independent final review is still required."""
+    if not validation or max_mse < 0 or not 0 <= min_gain <= 1:
+        raise ValueError("invalid gate parameters")
+    baseline = Model((), (sum(r[target] for r in validation)/len(validation),))
+    base = loss(baseline, validation, target)
+    error = loss(result.model, validation, target)
+    accepted = bool(result.model.features) and error <= max_mse and error < base*(1-min_gain)
+    return {"decision": "CANDIDATE" if accepted else "ABSTAIN",
+            "validation_mse": error, "baseline_mse": base}
