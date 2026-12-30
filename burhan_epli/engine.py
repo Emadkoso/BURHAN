@@ -214,7 +214,14 @@ class EPLIEngine:
         target = Path(destination).expanduser().resolve() if destination else self._raw_path(digest)
         if destination is None:
             target.parent.mkdir(parents=True, exist_ok=True)
-            if not target.exists():
+            if target.exists():
+                try:
+                    current = target.read_bytes()
+                except OSError:
+                    current = b""
+                if len(current) != len(raw) or self._digest(current) != digest:
+                    atomic_write(target, raw)
+            else:
                 atomic_write(target, raw, exclusive=True)
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
