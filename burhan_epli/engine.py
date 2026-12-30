@@ -166,8 +166,6 @@ class EPLIEngine:
         manifest["ingestion"]["extractor_id"] = extractor.extractor_id
         manifest["ingestion"]["extractor_version"] = extractor.version
         seal_manifest(manifest)
-        _, manifest_path = self._load_manifest(envelope_id)
-        atomic_write(manifest_path, canonical_json(manifest))
         derived_path = self.derived_dir / (envelope_id + ".json")
         existing_spans = []
         if derived_path.is_file():
@@ -180,7 +178,10 @@ class EPLIEngine:
         merged = {item["span_id"]: item for item in existing_spans if "span_id" in item}
         merged.update({item["span_id"]: item for item in spans})
         all_spans = list(merged.values())
+        # Persist disposable derivatives before publishing manifest references.
         atomic_write(derived_path, canonical_json({"envelope_id": envelope_id, "source_sha256": manifest["content"]["sha256"], "extractor_id": extractor.extractor_id, "extractor_version": extractor.version, "spans": all_spans}))
+        _, manifest_path = self._load_manifest(envelope_id)
+        atomic_write(manifest_path, canonical_json(manifest))
         self.metadata.add_spans(envelope_id, spans)
         self._audit(envelope_id, "LAZY_EXTRACT", {"query": query, "span_count": len(spans), "extractor_version": extractor.version})
         return ExtractionResult(envelope_id, "FOUND" if spans else "NOT_FOUND_IN_EXTRACTED_VIEW",
@@ -225,6 +226,8 @@ class EPLIEngine:
         return RestoreReceipt(envelope_id, str(target), digest, len(restored), True)
 
     def archive_envelope(self, envelope_id, *, archive_backend=None, policy=None):
+        if archive_backend not in (None, "local-filesystem"):
+            raise NotImplementedError("only the local-filesystem archive backend is implemented")
         manifest, manifest_path = self._load_manifest(envelope_id)
         verification = self.verify_envelope(envelope_id)
         if verification.status != "INTEGRITY_VALID":

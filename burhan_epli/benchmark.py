@@ -60,6 +60,44 @@ def run_benchmark(documents=None, queries=None, *, root=None, dataset_id="epli-f
         base_recall.append(recall)
         base_rr.append(rr)
 
+    attribution_checks = 0
+    attribution_valid = 0
+    for query in queries:
+        for row in engine.search(query, limit=max(10, len(documents) * 10)):
+            attribution_checks += 1
+            receipt = next((value for value in receipts.values() if value.envelope_id == row["envelope_id"]), None)
+            if receipt is None:
+                continue
+            manifest = engine._load_manifest(receipt.envelope_id)[0]
+            raw = (engine.root / manifest["storage"]["object_key"]).read_bytes()
+            selected = raw[row["byte_start"]:row["byte_end"]]
+            if (row["source_sha256"] == receipt.content_sha256
+                    and hashlib.sha256(selected).hexdigest() == row["span_sha256"]
+                    and selected.decode("utf-8") == row["text"]):
+                attribution_valid += 1
+    restore_successes = 0
+    for doc_id, receipt in receipts.items():
+        target = engine.root / "benchmark-restores" / (doc_id + ".bin")
+        try:
+            engine.restore_envelope(receipt.envelope_id, destination=target)
+            if target.read_bytes() == documents[doc_id].encode("utf-8"):
+                restore_successes += 1
+        except Exception:
+            pass
+    corruption_detected = 0
+    corruption_trials = 0
+    for receipt in receipts.values():
+        manifest = engine._load_manifest(receipt.envelope_id)[0]
+        raw_path = engine.root / manifest["storage"]["object_key"]
+        original = raw_path.read_bytes()
+        corruption_trials += 1
+        try:
+            raw_path.write_bytes(original + b"\x00-corruption")
+            if engine.verify_envelope(receipt.envelope_id).status == "RAW_MISSING_OR_CORRUPT":
+                corruption_detected += 1
+        finally:
+            raw_path.write_bytes(original)
+
     raw_bytes = sum(p.stat().st_size for p in engine.raw_dir.rglob("*.bin"))
     manifest_bytes = sum(p.stat().st_size for p in engine.manifests_dir.glob("*.json"))
     derived_bytes = sum(p.stat().st_size for p in engine.derived_dir.glob("*.json"))
@@ -71,9 +109,12 @@ def run_benchmark(documents=None, queries=None, *, root=None, dataset_id="epli-f
         "epli": {"recall_at_10": sum(epli_recall) / len(epli_recall), "mrr": sum(epli_rr) / len(epli_rr),
                  "ingestion_ms": epli_ingest_ms, "retrieval_ms": epli_retrieval_ms,
                  "raw_bytes": raw_bytes, "manifest_bytes": manifest_bytes, "derived_bytes": derived_bytes,
-                 "total_storage_bytes": raw_bytes + manifest_bytes + derived_bytes},
+                 "total_storage_bytes": raw_bytes + manifest_bytes + derived_bytes,
+                 "attribution_accuracy": (attribution_valid / attribution_checks) if attribution_checks else 1.0,
+                 "restore_success_rate": restore_successes / max(1, len(receipts)),
+                 "integrity_detection_rate": corruption_detected / max(1, corruption_trials)},
         "notes": ["Synthetic deterministic fixture only.", "Not a production workload benchmark.",
-                  "Attribution and integrity are evaluated separately by the test suite."],
+                  "Baseline has no extracted-span attribution field; attribution_accuracy is reported for EPLI."],
     }
     if temp:
         temp.cleanup()

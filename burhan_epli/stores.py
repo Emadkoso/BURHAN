@@ -6,6 +6,8 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
+from .manifest import validate_manifest
+
 
 def atomic_write(path, data, *, exclusive=False):
     path = Path(path)
@@ -137,6 +139,7 @@ class MetadataStore:
             for path in sorted(manifests_dir.glob("*.json")):
                 try:
                     manifest = json.loads(path.read_text(encoding="utf-8"))
+                    validate_manifest(manifest)
                     db.execute(
                         "INSERT INTO envelopes VALUES (?, ?, ?, ?, ?, ?)",
                         (manifest["envelope_id"], str(path), manifest["content"]["sha256"],
