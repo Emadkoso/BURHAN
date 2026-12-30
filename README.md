@@ -1,206 +1,173 @@
-# BURHAN — Policy Gate & Evidence Infrastructure (v2.0.0)
+# BURHAN
 
-BURHAN is an **evidence and decision gate for high-stakes AI workflows**. It helps a host application decide whether a proposed action is supported by supplied evidence and configured policy before the host considers execution. This first product surface is a local HTTP service with an interactive Web Demo, four versioned Policy Packs, and persisted decision receipts.
+<div align="center">
 
-AI agents can produce plausible proposals while losing track of the evidence, uncertainty, conflicts, or authority behind them. BURHAN addresses that boundary: it evaluates **structured claims and evidence** through the repository's existing Warrant, EBI, and GATE engines; preserves distinct UNKNOWN and CONTESTED states; and records a replayable UDT trace with a separately signed receipt. Deterministic, fail-closed checks make the decision path inspectable and prevent missing or invalid required evidence from being silently treated as permission.
+**Evidence-aware cognitive infrastructure for software agents and game NPCs.**
 
-BURHAN is an integration and enforcement layer—not a replacement reasoning model, a truth oracle, a hosted AI service, or an autonomous executor. A host application remains responsible for its own authorization and external actions.
+Build systems that preserve evidence, make bounded decisions, and leave an inspectable record — while the host application keeps control of execution.
 
-## Start here: download, run, and try it
+[Core](#1-burhan-core) · [NPC Brain](#2-burhan-npc-brain-for-unity) · [Policy Gate](#3-burhan-policy-gate) · [Architecture](#how-the-products-fit-together) · [Documentation](#documentation)
 
-### 1. Requirements and download
+</div>
 
-- Python 3.9+ for the local service and tests.
-- Docker (optional) for the container path.
-- No third-party Python packages and no external frontend dependencies; the Web Demo is plain HTML, CSS, and vanilla JavaScript.
-- Run from the repository root.
+---
 
-```sh
-git clone https://github.com/Emadkoso/BURHAN.git
-cd BURHAN
-```
+## What is BURHAN?
 
-### 2. Configure local trust keys
+BURHAN is a repository of related, locally runnable AI infrastructure. It currently exposes three distinct product surfaces:
 
-The service uses **two separate secrets**. Set them before starting the server; replace the examples with securely generated values. Do not commit real keys or place them in request JSON.
+| Product | Purpose | Primary entry point |
+|---|---|---|
+| **BURHAN Core** | Cognitive runtime, evidence handling, memory, retrieval, and agent integration primitives. | [`burhan/`](burhan/) · [Core quickstart](docs/PORTABLE_MEMORY_SDK_QUICKSTART.md) |
+| **BURHAN NPC Brain** | A bounded decision layer for game NPCs, including a Unity package. | [Unity package](burhan/bridges/unity/SentienceCognitiveAI/) |
+| **BURHAN Policy Gate** | A local HTTP decision gate that evaluates structured claims and evidence against configured policy and records decision receipts. | [Policy Gate guide](burhan_policy_gate/README.md) |
 
-```sh
-export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
-export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
-export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"local-demo-issuer":"replace-with-a-separate-issuer-secret"}'
-```
+These are separate integration paths, not a single automatically deployed service. They share selected evidence and decision components, but each has its own runtime, installation path, validation scope, and limitations.
 
-- `BURHAN_ATTESTATION_SECRET` signs stored decision receipts. It must be at least 32 UTF-8 bytes.
-- `BURHAN_EVIDENCE_ISSUER_KEYS_JSON` is a JSON object mapping trusted evidence issuer IDs to their shared HMAC keys. Warrant uses these keys to verify evidence-registry records. Provision issuer keys out of band.
-- The Web Demo's `POST /demo/run` signs synthetic example evidence on the server. It needs a configured evidence issuer key; the browser never receives that key.
-- Do not enable ephemeral receipt secrets for durable or production receipts. An ephemeral key cannot verify receipts after the process restarts.
+## 1. BURHAN Core
 
-### 3. Run with Python
+BURHAN Core provides the repository's broader cognitive and evidence-oriented runtime capabilities.
 
-```sh
-export BURHAN_POLICY_GATE_HOST=127.0.0.1
-export BURHAN_POLICY_GATE_PORT=8080
-python -m policy_gate.server
-```
+**What it includes**
+- Structured evidence and provenance-aware assessment.
+- Persistent and temporal memory components, with explicit correction and supersession paths.
+- Retrieval and bounded context construction.
+- Agent-runtime and integration primitives that can wrap a model supplied by the host application.
+- Audit-oriented records and decision metadata.
 
-Open the Web Demo at **http://127.0.0.1:8080/**. The server defaults to host `127.0.0.1`, port `8080`, and database file `burhan-policy-gate.sqlite3`. Optional configuration: `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB`.
+**Important boundary:** BURHAN Core is not a foundation model and does not replace the model/provider chosen by the host. Evidence assessment operates on supplied inputs and configured trust rules; it is not an independent truth oracle or universal source-authentication service.
 
-### 4. Or run with Docker
-
-Build from the repository root; the Dockerfile sets `BURHAN_POLICY_GATE_HOST=0.0.0.0`, `PYTHONPATH`, and exposes container port 8080.
-
-```sh
-docker build -f burhan_policy_gate/Dockerfile -t burhan-policy-gate .
-docker run --rm -p 8080:8080 \
-  -e BURHAN_ATTESTATION_SECRET \
-  -e BURHAN_EVIDENCE_ISSUER_KEYS_JSON \
-  burhan-policy-gate
-```
-
-The two environment variables must already be exported in the shell or supplied securely by your container platform. Do not bake secrets into the image. Open **http://127.0.0.1:8080/**.
-
-### 5. Try the live Web Demo
-
-The UI loads the versioned registry from `GET /domains`. Select any pack and run the four synthetic scenarios:
-
-- **allow** — valid synthetic signed evidence.
-- **conflict** — upstream evidence conflict; the adapter blocks before GATE.
-- **unknown** — upstream evidence is unknown; it remains distinct from conflict and blocks before GATE.
-- **tampered** — corrupted evidence signature; GATE blocks it.
-
-The demo signs synthetic evidence server-side and stores a receipt for each completed run. Use **Verify Receipt** to fetch the stored receipt and check its receipt HMAC. Demo scenarios are fixtures for exercising the integration; they do not validate real legal, medical, merchant, or research claims.
-
-## Supported Policy Packs
-
-The packs are declarative, versioned adapters over the same native Warrant, EBI, GATE, and UDT interfaces. Their keys are the exact `domain` values accepted by the API.
-
-| Domain key | Policy Pack | Intended use | Boundary / disclaimer |
-|---|---|---|---|
-| `refunds` | Refunds & Disputes | Refund, return, and payment-dispute policy checks | Operational policy check only; not financial, legal, or consumer-rights advice |
-| `legal_compliance` | Legal & Compliance | Contract-clause, delegated-authority, and policy-conflict consistency checks | Decision-support / contract policy check only. **NOT legal advice** |
-| `medical_research` | Medical Research Evidence | Research-claim evidence and source-attestation consistency checks | Research evidence consistency check only. **NOT clinical diagnosis or medical advice** |
-| `custom` | Custom / Enterprise | Generic structured claim/evidence checks using caller-supplied native Warrant and EBI fields | Generic evidence and policy consistency check; results depend on supplied inputs and configured trust anchors |
-
-The `custom` pack is a generic adapter, not a configurable policy authoring console or an enterprise certification.
-
-## Integrate via HTTP API
-
-Base URL for the default local configuration: `http://127.0.0.1:8080`.
-
-### `GET /health`
-
-Returns service version, default policy version, SQLite WAL storage status, and whether the receipt key is ephemeral. A degraded store returns HTTP 503.
-
-```sh
-curl -i http://127.0.0.1:8080/health
-```
-
-### `GET /domains`
-
-Returns the four domain keys, policy versions, descriptions, disclaimers, scenario keys, and native ABI enum values.
-
-```sh
-curl -s http://127.0.0.1:8080/domains
-```
-
-### `POST /decide`
-
-Submit a JSON object containing `request_id`, an optional `domain` (defaults to `refunds`), an optional `policy_version`, a structured `case`, a Warrant v1 `warrant_request`, and an EBI `ebi_transition`.
-
-```sh
-curl -s -X POST http://127.0.0.1:8080/decide \
-  -H 'Content-Type: application/json' \
-  --data-binary @request.json | tee response.json
-```
-
-`request.json` must contain complete native Warrant and EBI structures; empty placeholder arrays and objects are not a valid request. Warrant premises and evidence records must use the actual ABI fields. Each applicable signed evidence record must carry a `context_binding` matching the case's `request_type`, `transaction_id`, and `policy_id`. The signature must come from a configured trusted issuer, not from the requesting agent. Refund request types are `refund`, `return`, and `dispute`; non-refund packs require a non-empty domain-specific request type.
-
-The response preserves separate product `decision` (`ALLOW` or `BLOCK`), native `gate_outcome`, Warrant and EBI states, reason codes, replay status, domain, policy version, receipt ID, and receipt signature. A disclosure or review outcome is not silently converted into permission to execute. When UNKNOWN or CONTESTED states short-circuit before GATE, `gate_invoked` is false and `gate_outcome` is null.
-
-### `GET /receipt/{receipt_id}`
-
-Fetch a stored receipt and its `integrity_valid` result. Unknown IDs return HTTP 404.
-
-```sh
-RECEIPT_ID=$(python3 -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
-curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
-```
-
-### Demo endpoint
-
-The UI calls `POST /demo/run` with `{"domain":"medical_research","scenario":"allow"}` (replace values as needed). Supported domains are `refunds`, `legal_compliance`, `medical_research`, and `custom`; supported scenarios are `allow`, `conflict`, `unknown`, and `tampered`. Synthetic evidence is signed server-side.
-
-## Architecture
-
-```text
-Structured Claim + Evidence
-          |
-          v
-Warrant  — request ABI, premise/evidence relation and scope
-          |
-          v
-EBI      — epistemic state, uncertainty, conflict and authority
-          |
-          v
-GATE     — enforcement policy and evidence-attestation checks
-          |
-          v
-UDT      — event trace, replay and integrity checks
-          |
-          v
-SQLite WAL receipt + HMAC-SHA256 receipt signature
-```
-
-For upstream Warrant UNKNOWN/CONTESTED or EBI unknown/contested claim states, the adapter records the evaluations and short-circuits before GATE. Otherwise, the original structured requests are passed to the real `EnforcementGate`. UDT replay uses the real `replay_trace`, UDT's EBI replayer, and the adapter's explicit Warrant replay registration.
-
-## Repository map
-
-| Path | What it contains |
-|---|---|
-| `burhan_policy_gate/` | **Start Here**: HTTP server, versioned policy packs, Web Demo, receipt storage, Dockerfile, and E2E tests |
-| `burhan_warrant/` | Warrant ABI, evidence-registry attestation verifier, and frozen Warrant evaluator |
-| `ebi_v01/` | Boundary Integrity Engine and epistemic / authority state model |
-| `gate_v01/` | Enforcement policy, Warrant adapter, and `EnforcementGate` |
-| `udt_v01/` | Event schema, hash chain, gap detection, and deterministic engine replay |
-| `burhan/` | Broader cognitive kernel, memory, evidence, orchestration, and unified-kernel integration |
-| `examples/` | Local examples, including `refund_policy_demo.py` |
-| `integrations/`, `apps/` | Host, protocol, and application integrations |
-| `tests/` | Repository-level regression and integration tests |
-| `benchmarks/`, `research/`, `results/` | Experiments and retained evaluation artifacts; not product guarantees |
-| `docs/` | Architecture, API, compatibility, rights, and engineering documentation |
-
-For current open-PR triage, see [docs/TRIAGE_OPEN_PRS.md](docs/TRIAGE_OPEN_PRS.md). For the service-specific API, trust configuration, and replay notes, see [burhan_policy_gate/README.md](burhan_policy_gate/README.md).
-
-## Honest limits and safety notice
-
-### What the current implementation does
-
-- Runs deterministic checks locally over **structured inputs** using the repository's real Warrant, EBI, GATE, and UDT components.
-- Preserves UNKNOWN and CONTESTED as distinct states and exposes native engine outcomes separately from the adapter's ALLOW/BLOCK decision.
-- Verifies evidence-registry records using the configured Warrant `HMACEvidenceRegistryVerifier`.
-- Fails closed for required missing or invalid evidence attestation and for configured upstream unknown/conflict paths.
-- Persists receipts in SQLite WAL and signs each receipt with HMAC-SHA256.
-- Runs the browser demo without third-party frontend dependencies; the browser does not receive issuer or receipt secrets.
-
-### What is not included or not proven
-
-- **Structured-input boundary:** BURHAN does not independently establish that supplied facts are true, extract hidden model thoughts, inspect private chain-of-thought, or infer missing evidence. UDT records declared inputs, checks, verdicts, and replay data. A valid signature authenticates a statement from a configured key; it does not prove the statement is true or that the issuer is legally authoritative.
-- **HMAC-SHA256, not Ed25519:** evidence-registry verification and receipt signing use shared-secret HMAC mechanisms. HMAC authenticates data among parties holding the shared key; it is not asymmetric third-party PKI and does not provide Ed25519 public-key verification or non-repudiation.
-- **UDT tail truncation:** the SHA-256 hash chain can detect internal mutation and reordering, but cannot reliably detect removal of the final event(s) unless a trace is compared with an independently retained trusted UDT Checkpoint (head hash and event count, optionally signed). This service does not yet provision or independently retain that external checkpoint.
-- **No external assurance claim:** this release does not claim regulatory certification, clinical validation, legal approval, independent third-party audit, or production security certification.
-- **No external execution:** the service does not issue refunds, move money, file legal documents, make clinical decisions, or trigger payment operations. The host application remains responsible for authorization and any consequential action.
-- **Operational hardening remains deployment-specific:** production use requires secure key provisioning and rotation, access control, durable backups, monitoring, policy review, and external checkpoint retention.
-
-Legal and medical packs are narrow evidence-consistency / decision-support adapters. They are **not** legal advice, clinical diagnosis, or medical advice. Do not use their demo scenarios as proof of a real-world legal or clinical conclusion.
-
-## Run tests
+**Start locally**
 
 From the repository root:
 
-```sh
-make check-version
-python3 -m unittest discover -s burhan_policy_gate/tests -v
-python3 examples/refund_policy_demo.py
+```bash
+python -m pip install .
+python -m scripts.portable_memory_sdk_demo
 ```
 
-The Policy Gate tests are standard-library HTTP end-to-end tests. Passing tests do not replace deployment-specific threat modeling, review of actual policy rules, trusted-key provisioning, or external UDT checkpoint retention.
+The demo is local and uses deterministic mock callables; it does not require a paid model API key. For the SDK contract and trust boundaries, see the [Portable Memory SDK Quickstart](docs/PORTABLE_MEMORY_SDK_QUICKSTART.md).
+
+Useful references: [Architecture](docs/ARCHITECTURE.md) · [API Reference](docs/API_REFERENCE.md) · [Python Quickstart](docs/PYTHON_QUICKSTART.md)
+
+## 2. BURHAN NPC Brain for Unity
+
+BURHAN NPC Brain supplies a bounded cognitive decision layer for game-controlled NPCs. It processes structured observations and returns decisions or commands; the game remains authoritative for movement, physics, collision, animation, permissions, and action execution.
+
+<details>
+<summary><strong>Unity package facts and integration boundary</strong></summary>
+
+- **UPM package:** `com.entity8.sentience-cognitive-ai`
+- **Package metadata version:** `2.0.0`
+- **Declared Unity baseline:** `2021.3`
+- **Managed path:** the C# `NPCBrain` path does not require the native plugin.
+- **Native bridge:** the package currently contains a Linux x86_64 native library. Native Windows and macOS support are not included in the audited package tree.
+- **Owner-confirmed demo:** the six-NPC acceptance scene was manually run; all six NPCs reached their objectives. This is owner-confirmed evidence for that tested project, not a platform-wide certification.
+- **Player builds:** owner-confirmed Windows and Linux x86_64 builds are documented; a completed build is not proof that the exported player was launched and runtime-tested.
+
+</details>
+
+**Install for evaluation**
+
+In Unity Package Manager, use **Add package from git URL**:
+
+```text
+https://github.com/Emadkoso/BURHAN.git?path=/burhan/bridges/unity/SentienceCognitiveAI#main
+```
+
+This tracks the mutable `main` branch. It is suitable for evaluation, not a reproducible production pin. The package does not currently have a dedicated immutable Unity release tag and verified package archive.
+
+Start with the [Unity package README](burhan/bridges/unity/SentienceCognitiveAI/README.md), then see [Installation](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/INSTALLATION.md), [API](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/API.md), and [Release Readiness](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/RELEASE_READINESS.md).
+
+## 3. BURHAN Policy Gate
+
+Policy Gate is a local HTTP adapter for deterministic checks over structured claims, evidence, and configured policy. It connects the repository's Warrant, EBI, GATE, and UDT components and stores replay-oriented decision receipts.
+
+**Current service surface**
+- Local HTTP service and browser-based demo.
+- Four versioned policy packs: `refunds`, `legal_compliance`, `medical_research`, and `custom`.
+- Endpoints for health, domain discovery, decisions, demo scenarios, and receipt retrieval.
+- Separate evidence-issuer and receipt-signing secrets.
+- SQLite WAL receipt storage and HMAC-SHA256 receipt signatures.
+
+**Start locally**
+
+From the repository root, configure distinct secrets and run the service:
+
+```bash
+export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
+export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
+export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"local-demo-issuer":"replace-with-a-separate-issuer-secret"}'
+python -m policy_gate.server
+```
+
+Open `http://127.0.0.1:8080/`. Keep real secrets out of source control and request JSON. The full guide documents Docker, API payload requirements, key handling, receipt verification, and test commands: [Policy Gate README](burhan_policy_gate/README.md).
+
+**Scope limits:** the demo uses synthetic fixtures; it does not validate real legal, medical, merchant, or research claims. The service does not execute refunds or other consequential actions. HMAC is shared-secret authentication, not asymmetric public-key verification. Independent external checkpoint retention and deployment-specific security hardening remain host/deployment responsibilities. The legal and medical packs are not legal or medical advice.
+
+## How the products fit together
+
+The repository shares selected evidence and decision infrastructure, but the product surfaces have different responsibilities:
+
+```text
+                         BURHAN
+                            |
+          +-----------------+-----------------+
+          |                 |                 |
+      Core Runtime       NPC Brain        Policy Gate
+          |                 |                 |
+  Memory, evidence,    Game observations   Structured claims,
+  retrieval, agent     -> bounded decision -> policy evaluation
+  integration          -> host executes     -> receipt / trace
+          |                 |                 |
+          +--------- shared evidence --------+
+                    and decision components
+
+  The host application remains responsible for authorization,
+  external side effects, and execution of consequential actions.
+```
+
+Do not assume that installing one product automatically installs or enables the others.
+
+## Validation and evidence
+
+BURHAN keeps implementation, automated tests, CI, and owner-demonstrated runtime evidence as separate categories.
+
+| Area | Evidence currently documented | What it does not establish |
+|---|---|---|
+| Core / Python | Python package build/install checks and focused automated test suites are maintained in CI. | Validation of every environment, workload, or model provider. |
+| NPC Brain / Unity | Package metadata and native artifacts have CI audits; owner-confirmed Unity Editor demo and Windows/Linux player builds are documented. | Native bridge support on Windows/macOS, Linux Unity native runtime, or successful launch of every exported player. |
+| Policy Gate | Dedicated policy-gate tests and product-isolated CI workflow are present. | Regulatory certification, independent security certification, or correctness of arbitrary real-world claims. |
+
+Relevant workflows: [Policy Gate CI](.github/workflows/policy-gate-ci.yml) · [NPC Brain Product CI](.github/workflows/npc-brain-product-ci.yml) · [Product-isolated CI](.github/workflows/product-isolated-ci.yml) · [Unity Package Audit](.github/workflows/unity-package-audit.yml).
+
+A passing workflow applies only to the commit and jobs that actually ran. Skipped jobs are not passes. A CI build is not equivalent to an editor session, Play Mode run, exported-player runtime test, or production certification.
+
+## Compatibility and known boundaries
+
+- **Python:** the project metadata requires Python 3.9 or newer. Optional features may have additional dependencies.
+- **Unity:** the package declares Unity 2021.3 as its baseline. Do not infer support for every later editor version or target platform.
+- **Native Unity bridge:** Linux x86_64 artifact is present; native Windows and macOS artifacts are not included in the audited package tree. The managed C# NPCBrain path is separate.
+- **Godot and Unreal:** repository/community integration material is not a claim of full official runtime support. Check the [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md).
+- **Evidence and trust:** provenance, authorization, and truth are distinct. A signed or attested input does not by itself prove that its contents are true or that its issuer is authoritative.
+- **Commercial readiness:** technical functionality does not itself establish complete rights clearance, a commercial license grant, a support SLA, or production deployment readiness. Review the applicable package license and [Rights Audit](docs/RIGHTS_AUDIT.md) before making commercial commitments.
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) — system boundaries and product relationships.
+- [Project Status](docs/PROJECT_STATUS.md) — evidence baseline and validation classifications.
+- [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md) — platform and engine support boundaries.
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md) — limitations and unverified work.
+- [Repository Map](docs/REPOSITORY_MAP.md) — directory navigation.
+- [Core SDK Quickstart](docs/PORTABLE_MEMORY_SDK_QUICKSTART.md).
+- [Unity package documentation](burhan/bridges/unity/SentienceCognitiveAI/README.md).
+- [Policy Gate documentation](burhan_policy_gate/README.md).
+- [Release inventory](https://github.com/Emadkoso/BURHAN/releases).
+
+---
+
+<div align="center">
+
+**BURHAN** · Evidence-aware decisions. Inspectable boundaries. Host-controlled execution.
+
+</div>
