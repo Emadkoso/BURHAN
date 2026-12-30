@@ -1,4 +1,4 @@
-# BURHAN
+# BURHAN (v2.0.0)
 
 **Evidence-aware cognitive infrastructure for agents, game NPCs, and policy-controlled applications.**
 
