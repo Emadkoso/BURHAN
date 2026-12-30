@@ -1,124 +1,93 @@
-# Commercial release readiness
+# BURHAN NPC Brain Unity 2.0.0 — Release readiness
 
-**Audited main/base commit:** `966787b5e2361ff6f33d5a09b39f68701065447d`  
-**Audit head before this revision:** `75ddfb5842f0e52fcce3ab3c5f9fb56a620f4b80`  
 **Package:** `com.entity8.sentience-cognitive-ai`  
-**Package metadata version:** `2.0.0`  
-**Initial product target:** managed NPCBrain on Windows x86_64 and Linux x86_64; native bridge initially Linux x86_64 only.  
-**Decision:** managed NPCBrain clean-project import and Windows/Linux player builds are owner-confirmed complete for this qualification pass. Native bridge Unity/Linux runtime qualification and legal-document clearance remain outstanding. Owner-confirmed results are distinguished from CI-verified results below.
+**Package version:** `2.0.0`  
+**Unity baseline:** `2021.3`  
+**Merged PR:** [#368](https://github.com/Emadkoso/BURHAN/pull/368)  
+**Merge commit:** `d27a814c5559dcb290db3f3d5d02ad498d5e41da`  
+**Documentation status:** this document records the state after PR #368 was merged to `main`. It does not announce a separate GitHub Release, immutable package tag, customer archive, or completed commercial launch.
 
-## 1. Verified package facts
+## 1. Package facts
 
 - UPM package path: `burhan/bridges/unity/SentienceCognitiveAI`.
-- `package.json`: package ID `com.entity8.sentience-cognitive-ai`, version `2.0.0`, Unity baseline `2021.3`.
-- Declared built-in modules: `com.unity.modules.tilemap` and `com.unity.modules.ai`.
-- Managed API includes `NPCBrain.Step(WorldObservation)`; Unity-facing components include `SentienceAgent`, `SentienceConfig`, and `SentienceExistingNpcBridge`.
-- The managed NPCBrain implementation is distinct from the optional native bridge. The managed code path does not require the native plugin; the native-facing integration does.
-- The six-NPC independent-objective acceptance project is separate from the installable package.
+- Package ID/version: `com.entity8.sentience-cognitive-ai` / `2.0.0`.
+- Unity baseline declared by the manifest: `2021.3`.
+- Declared Unity modules: `com.unity.modules.tilemap` and `com.unity.modules.ai`.
+- The managed C# `NPCBrain` path is separate from the native bridge and does not require the native plugin.
+- The host game remains responsible for authoritative perception, action validation, execution, and reporting actual outcomes.
 
-## 2. Component inventory and rights
+## 2. Merge and legal-document state
 
-See [THIRD_PARTY.txt](../THIRD_PARTY.txt). It reconciles the package tree at the audited commit: 69 tracked files (35 non-.meta files and 34 .meta files), including C# runtime/editor/sample files, documentation, assembly definitions, package manifest, legal documents, native source inputs, and the packaged Linux binary.
+PR #368 is merged into `main` at `d27a814c5559dcb290db3f3d5d02ad498d5e41da`.
 
-The owner has expressly confirmed ownership of the project-authored BURHAN/NPC Brain materials. The inventory records that as owner attestation. It does not extend to Unity software/APIs or third-party components and does not withdraw prior open-source grants.
+The package-level `LICENSE` and `NOTICE` were updated in that merged change. Their inventory references now point to the adjacent package-root `THIRD_PARTY.txt`, and their platform description identifies the Linux x86_64 native library without claiming Windows or macOS native binaries. Those files are not modified by this documentation-only follow-up.
 
-The existing root MIT license and package license assert that the native core is MIT-licensed. That existing assertion must be honored unless a qualified legal review establishes a different file-level position; it must not be re-described as exclusive proprietary ownership. The package's commercial customer license also preserves prior grants.
+The license text describes intended additional commercial terms and states that prior open-source grants are not withdrawn. Its commercial grant uses the wording “intends to grant”; this document does not convert that wording into a definitive legal conclusion or represent that a legal review has occurred. Formal legal review and approval of customer-facing terms remain outstanding.
 
-### Unresolved legal-document defect
+See [the component inventory](../THIRD_PARTY.txt) for the bounded package file/dependency inventory. It is a technical inventory, not a legal opinion or independent chain-of-title proof.
 
-The package LICENSE and NOTICE refer to `LICENSE/THIRD_PARTY.txt`. The package root already contains a regular file named `LICENSE`, so the nested path cannot exist. The technical inventory is at package-root `THIRD_PARTY.txt`. Neither LICENSE nor NOTICE was changed. A separately approved legal edit is required before customer delivery.
+## 3. Platform and integration matrix
 
-The package LICENSE also names a Windows DLL that is absent from the current package tree. No Windows native bridge support may be claimed on the basis of that text or the CMake build configuration alone.
-
-## 3. Platform matrix
-
-| Path / target | Current evidence | Release conclusion |
+| Integration path | Current evidence | Status |
 |---|---|---|
-| Managed NPCBrain — Windows x86_64 | Owner confirms clean Unity 2021.3 project import/compile without visible errors and Windows player build completed. Earlier Unity Editor Tilemap test visibly avoided the wall and reached the goal. | Managed Editor path demonstrated; clean-project import and player build are owner-confirmed, not independently reproduced by CI. Windows player runtime acceptance remains separately unverified. |
-| Managed NPCBrain — Linux x86_64 | Owner confirms Linux player build completed without visible errors. Managed implementation has no native plugin dependency. | Build is owner-confirmed; Linux player runtime acceptance remains separately unverified. |
-| Native bridge — Linux x86_64 | Packaged `Plugins/x86_64/libsentience_core.so`, ELF64 x86_64, importer enables Linux Editor and Standalone Linux64 x86_64. Current-head CI loads the packaged binary and runs the C ABI consumer. | Native binary/ABI checks pass in CI. Unity Linux Editor plugin load, `SentienceExistingNpcBridge` decision/feedback loop, and Linux player runtime remain pending. |
-| Native bridge — Windows x86_64 | No `.dll` or Windows PluginImporter metadata in package tree | Not included in first release; do not claim native Windows support. |
-| Native bridge — macOS | No `.dylib` or macOS PluginImporter metadata | Unsupported/not included. |
-| Unity versions | Package declares Unity 2021.3 | No compatibility claim for other Unity versions. |
+| Managed NPCBrain — Unity Editor | Owner confirms successful clean Unity 2021.3 import/compile and manual scene behavior: NPCs moved, avoided the wall, and reached the goal; owner also confirmed all six NPCs reached their objectives. | Owner-confirmed manual qualification. Not an independent Unity Editor CI run. |
+| Managed NPCBrain — Windows x86_64 Player | Owner confirms the Player build completed. | Build confirmed by owner; Player launch/runtime acceptance is not established by that build alone. |
+| Managed NPCBrain — Linux x86_64 Player | Owner confirms the Player build completed. | Build confirmed by owner; Player launch/runtime acceptance is not established by that build alone. |
+| Native bridge — Linux x86_64 | Package contains `Plugins/x86_64/libsentience_core.so`; native library load and C ABI consumer checks have passed in CI. | Native binary/ABI CI checks are evidenced. Unity Linux Editor P/Invoke and Linux Player runtime qualification are not established. |
+| Native bridge — Windows x86_64 | No Windows native DLL/importer artifact is included. | Not supported by this package release. |
+| Native bridge — macOS | No macOS native library/importer artifact is included. | Not supported by this package release. |
 
-The first Windows/Linux product scope is therefore the managed NPCBrain path on both platforms, plus the native bridge on Linux x86_64 only. The absence of a Windows native DLL does not by itself block the managed path, but it blocks the Windows native bridge.
+Do not describe the Linux native bridge as Unity-runtime-qualified: a Linux CI shared-library/C ABI test is not a Unity Editor P/Invoke test and is not a Unity Player runtime test. Do not claim native Windows or macOS support.
 
-## 4. CI evidence and separate native checks
+## 4. CI evidence versus owner-confirmed Unity evidence
 
-The Unity Package Audit workflow runs:
-1. Static UPM manifest/layout and Linux ELF/PluginImporter checks.
-2. Dynamic load of the committed package `.so` and ABI version query.
-3. Compilation and execution of the existing C ABI consumer test against the packaged `.so` and current `sentience_c_api.h`.
-4. A separate CMake build from native source.
-5. A separate C ABI consumer test against the freshly built source library.
+### Post-merge CI
 
-The packaged-binary test and source-build test are intentionally separate. A source build passing does not prove the shipped binary matches the current ABI. The packaged-binary consumer test exercises the declared adapter lifecycle/feedback/persistence and legacy C API against the actual file shipped in the package.
+GitHub Actions push run [52713854099](https://github.com/Emadkoso/BURHAN/actions/runs/52713854099), associated with the merged revision, completed successfully. The retrieved job list shows successful selected BURHAN suites, including NPC native C++17/C ABI, NPC ctypes/lifecycle, C# semantic memory/Unity bridge regression, Unity package provenance, and the Product CI gate.
 
-This workflow does not launch Unity Editor, resolve UPM dependencies in a clean Unity project, bake NavMesh, or build Windows/Linux Unity players.
+This run does not show a Unity Editor launch, a clean Unity UPM consumer-project import/build, or Unity Player runtime testing. It must not be used as evidence for those activities.
 
-## 5. Unity clean-install qualification
+### Earlier PR-associated package qualification
 
-### What CI can verify without Unity Editor
-- JSON validity and required UPM manifest fields.
-- Package directory/file presence and assembly definition references at a static level.
-- Presence and architecture of the Linux native binary.
-- PluginImporter text settings for Linux x86_64.
-- Native dynamic load, ABI version, and C ABI consumer behavior.
-- Native source compilation and source-linked C ABI tests.
+The PR-associated Unity Package Audit and BURHAN MCP acceptance workflows were reported successful before merge. The package audit covered static package checks and native Linux binary/C ABI checks. These results are distinct from post-merge CI and do not qualify the native bridge inside Unity Linux Editor or Player.
 
-### Managed Windows/Linux — owner-confirmed for this pass
-The project owner confirms that the package imported and compiled in a clean Unity 2021.3 project without visible Console errors, and that Windows x86_64 and Linux x86_64 Player builds completed. The earlier managed Tilemap Editor run visibly avoided the wall and reached the goal. These are owner-confirmed results, not independent Unity CI runs. No claim is made here that the built Players were launched and runtime-tested.
+### Owner-confirmed manual checks
 
-### What remains for the Linux native bridge — requires Unity Editor on Linux
-1. Open the clean Unity 2021.3 consumer project on Linux x86_64 and confirm the package imports with the committed `libsentience_core.so.meta` settings.
-2. Add the Existing NPC + NavMesh sample, bake the NavMesh, and assign the observation source, action executor, bridge, goal, and obstacle/hazard layers.
-3. Confirm the Editor log contains `[BURHAN] Native adapter loaded successfully. ABI-compatible native cognition is active.` and does not contain `DllNotFoundException`, `EntryPointNotFoundException`, `BadImageFormatException`, or ABI errors.
-4. Confirm observation capture and native decision logs; verify a move is accepted, executed by NavMeshAgent, and reported as `Completed`.
-5. Exercise a blocked/partial or timed-out route and verify terminal `Failed` feedback; disable/cancel during a pending move and verify `Interrupted` feedback. Confirm pending decision count returns to zero and no decision remains stuck.
-6. Build and launch a Linux x86_64 Player with the same native sample; capture Player log proving native load, decisions, NavMesh action, and terminal feedback.
+The project owner confirms:
+- clean Unity 2021.3 consumer-project package import/compile without visible Console errors;
+- Windows x86_64 and Linux x86_64 Player builds completed;
+- manual NPC movement, obstacle avoidance, and goal arrival in Unity;
+- all six NPCs reached their objectives.
 
-A Linux CI library-load/C ABI test is not a Unity P/Invoke test. A managed Windows Editor run does not qualify the native Linux bridge. Capture Unity version, Linux distribution/kernel, architecture, package commit, plugin import settings, Test Runner output, Editor log, and Player log.
+These are owner-confirmed manual/build results, not independently reproduced Unity CI results. Player build completion does not establish Player launch/runtime acceptance.
 
-## 6. Separate final acceptance checklists
+## 5. Remaining qualification and release work
 
-### A. Managed NPCBrain package
-- [x] Package manifest, runtime/editor assembly definitions, source files, samples, and docs are present in the audited tree.
-- [x] Managed API is separated from native P/Invoke code.
-- [x] Owner-confirmed clean Unity 2021.3 project import/compile with no visible Console errors.
-- [x] Owner-confirmed Windows x86_64 player build.
-- [x] Owner-confirmed Linux x86_64 player build.
-- [x] Owner confirms the earlier Missing Script/Unknown Behaviour warning is no longer present.
-- [ ] Independent CI reproduction of Unity Editor import/builds (requires Unity-capable licensed runners).
-- [ ] Windows and Linux player runtime acceptance logs, distinct from build completion.
-- [ ] Managed tests and six-NPC independent-objective acceptance in Unity Editor.
-- [ ] Confirm the sample's Unity AI Navigation dependency/version and installation instructions.
-- [ ] Final immutable package pin and package-only archive/checksum after approvals.
+### Native Linux bridge
+- [ ] Run the package in Unity 2021.3 Editor on Linux x86_64 and verify the native plugin loads through Unity P/Invoke.
+- [ ] Exercise the Existing NPC + NavMesh bridge end-to-end: observation, native decision, host action execution, and terminal feedback.
+- [ ] Build and launch a Linux x86_64 Player using the native bridge and retain logs proving load, decisions, execution, and terminal feedback.
 
-### B. Native bridge package
-- [x] Linux x86_64 shared library is packaged and importer metadata selects Linux Editor/Linux64 x86_64.
-- [x] Packaged library dynamically loads in Linux CI and reports adapter ABI 1.0.
-- [x] Current C ABI consumer test passes against the packaged Linux library.
-- [x] Native source builds separately and its C ABI consumer test passes separately.
-- [ ] Unity Linux Editor plugin-load qualification.
-- [ ] ExistingNpcNavMesh bridge observation → native decision → action execution → terminal feedback acceptance in Unity Linux Editor.
-- [ ] Linux player runtime acceptance of ExistingNpcNavMesh bridge.
-- [ ] Windows native DLL and importer metadata — not part of first release; only reconsider in a later, separately tested change.
-- [ ] macOS binary/importer — out of scope.
+### Managed package and distribution
+- [ ] Capture Windows and Linux Player launch/runtime acceptance if those runtime claims are needed.
+- [ ] Confirm and document the Unity AI Navigation prerequisite/version for the ExistingNpcNavMesh sample; it is not pinned as a package dependency in `package.json`.
+- [ ] Create and verify an immutable package version reference (tag or commit-based distribution instructions) before recommending a reproducible production dependency.
+- [ ] Build a package-only customer archive and checksum only after its contents and notices are approved.
 
-## 7. Owner/legal/commercial decisions still required
+### Legal and commercial operations
+- [ ] Obtain qualified review and approval of the commercial grant and customer-facing terms, including the “intends to grant” wording.
+- [ ] Confirm the treatment of all prior open-source grants and third-party components.
+- [ ] Approve customer archive notices and terms.
+- [ ] Define commercial operations before offering paid sales: pricing, payment/tax handling, purchaser records, support contact/SLA, refund terms, and applicable jurisdiction.
 
-1. Approve the exact commercial grant for managed C# package files and samples, while preserving any prior open-source grants.
-2. Confirm the native core/binary remain MIT as stated in existing documents; if so, retain MIT notices and do not represent those files as exclusive proprietary IP.
-3. Approve a future correction to the impossible `LICENSE/THIRD_PARTY.txt` references. This audit intentionally leaves LICENSE and NOTICE unchanged.
-4. Decide whether Unity AI Navigation becomes a declared package dependency or remains a separately installed sample prerequisite.
-5. Approve the final notices and customer archive composition, including the mismatch between the LICENSE's Windows DLL statement and the absent artifact.
-6. Choose commercial operations before selling: price, payment/tax handling, purchaser records, support contact/SLA, refund terms, and applicable jurisdiction. No pricing or sale workflow is created here.
+## 6. Release decision
 
-## Release decision
+**Repository integration:** complete. PR #368 is merged into `main`; package metadata is version 2.0.0.
 
-**Technical CI:** both PR-associated workflows for `6406e591aaed40ae7890e5c82870242eb08643a0` completed successfully. Unity Package Audit separately passed managed Tilemap acceptance, packaged Linux native load/C ABI consumer, native source build, and source-linked C ABI consumer. BURHAN MCP acceptance passed clean-checkout install and stdio acceptance.  
-**Managed Windows/Linux:** clean Unity 2021.3 import/compile and Windows/Linux x86_64 Player builds are owner-confirmed complete. Managed Tilemap obstacle avoidance and goal arrival were previously demonstrated in Unity Editor. Player launch/runtime acceptance remains unverified.  
-**Native bridge:** Linux x86_64 artifact/importer and C ABI checks pass in CI; Unity Linux Editor P/Invoke load, full Existing NPC + NavMesh decision/execution/feedback lifecycle, and Linux Player runtime remain pending. Windows/macOS native bridge is not included.  
-**Legal:** owner attestation recorded, but prior grants, MIT boundary, stale legal reference, and notice/archive details still need formal resolution.  
-**Commercial:** sale is an owner-approved goal, but price/terms/payment/support operations are not set.  
-**PR status:** retain Draft; do not merge, tag, publish, or create a customer archive as part of this audit.
+**Technical evidence:** the retrieved post-merge CI jobs passed for the listed suites. Earlier PR-associated package audit results provide additional static/native Linux checks. Neither set establishes Unity Linux native runtime or Player runtime.
+
+**Managed Unity evidence:** clean import/compile, Windows/Linux Player builds, and manual NPC behavior are owner-confirmed. Player launch/runtime acceptance remains unverified.
+
+**Native platform scope:** Linux x86_64 artifact only. Unity Linux native runtime remains unqualified; Windows/macOS native bridge support is not included.
+
+**Publication/commercial status:** no dedicated GitHub Release, immutable package tag, verified customer archive, pricing, support SLA, or complete commercial operations are established by this documentation update. Do not announce a completed commercial launch on this evidence alone.
