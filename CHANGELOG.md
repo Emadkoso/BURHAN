@@ -1,3 +1,10 @@
+## Unreleased — Evidence Preservation and Lazy Ingestion (EPLI)
+
+- Add the isolated EPLI package with manifest validation, bounded extraction, derived-span tracking, and filesystem/SQLite-backed evidence storage.
+- Reject unsafe storage object keys, including traversal paths, before accepting a manifest.
+- Preserve valid derived spans when an individual span is invalid, while retaining extractor identity/version consistency checks.
+- Add focused core, adversarial, recovery/retention, and benchmark tests for the EPLI package.
+
 ## Unreleased — Azwaj Pairing Protocol (APP) v0.1.1
 
 - Remove synthetic benchmark error-detection and safety-rate metrics that were inferred from fixture labels rather than produced by an implemented proposal validator.
