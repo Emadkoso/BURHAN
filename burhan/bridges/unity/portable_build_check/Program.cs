@@ -31,6 +31,117 @@ internal static class Program
         };
     }
 
+
+    private static TileType QualificationTileAt(int x, int y)
+    {
+        if (x < -5 || x > 8 || y < -6 || y > 6)
+            return TileType.Wall;
+        if (x == -5 || x == 8 || y == -6 || y == 6)
+            return TileType.Wall;
+        if (x == 0 && y != -5)
+            return TileType.Wall;
+        if (x == 5 && y == 0)
+            return TileType.Goal;
+        return TileType.Empty;
+    }
+
+    private static void CheckTilemapQualificationRoute()
+    {
+        const int visionRadius = 10;
+        const int startX = -4;
+        const int startY = 0;
+        const int goalX = 5;
+        const int goalY = 0;
+        const int maxSteps = 64;
+
+        var budget = new BudgetConfig
+        {
+            MaxNodesExpandedPerTick = 1000,
+            MaxBeliefUpdatesPerTick = 500,
+            MaxBeliefSize = 2000,
+            RePlanInterval = 1
+        };
+        var brain = new NPCBrain(seed: 20261230, maxEnergy: 100.0f, budget: budget);
+        var position = new Coord(startX, startY);
+        var goal = new Coord(goalX, goalY);
+        float energy = 100.0f;
+        string lastEvent = "none";
+        bool crossedOnlyOpening = false;
+        bool reachedGoal = false;
+        int blockedMoves = 0;
+
+        for (int step = 0; step < maxSteps && !reachedGoal; step++)
+        {
+            var visible = new List<CellPerception>();
+            for (int dx = -visionRadius; dx <= visionRadius; dx++)
+            {
+                for (int dy = -visionRadius; dy <= visionRadius; dy++)
+                {
+                    int x = position.X + dx;
+                    int y = position.Y + dy;
+                    visible.Add(new CellPerception
+                    {
+                        X = x,
+                        Y = y,
+                        TileType = QualificationTileAt(x, y)
+                    });
+                }
+            }
+
+            NPCCommand command = brain.Step(new WorldObservation
+            {
+                Step = step,
+                Position = position,
+                Energy = energy,
+                MaxEnergy = 100.0f,
+                VisibleCells = visible,
+                LastActionEvent = lastEvent
+            });
+
+            if (step == 0)
+            {
+                int observedWalls = 0;
+                foreach (var cell in brain.Beliefs.Cells.Values)
+                    if (cell.TileType == TileType.Wall) observedWalls++;
+                Require(observedWalls >= 20,
+                    "The brain did not ingest the visible wall barrier; check MaxBeliefUpdatesPerTick.");
+                BeliefCell goalBelief = brain.Beliefs.Get(goal);
+                Require(goalBelief != null && goalBelief.TileType == TileType.Goal,
+                    "The brain did not ingest the goal tile within its first observation.");
+            }
+
+            Require(command.Target.HasValue,
+                "The brain produced no movement target before reaching the goal at step " + step + ".");
+            Coord next = command.Target.Value;
+            Require(position.ManhattanDistance(next) == 1,
+                "The brain produced a non-adjacent target at step " + step + ".");
+            Require(QualificationTileAt(next.X, next.Y) != TileType.Wall,
+                "The brain planned a collision with a wall at " + next + " on step " + step + ".");
+
+            if (next.X == 0 && next.Y == -5)
+                crossedOnlyOpening = true;
+            if (QualificationTileAt(next.X, next.Y) == TileType.Goal)
+            {
+                position = next;
+                reachedGoal = true;
+                lastEvent = "goal_reached";
+            }
+            else
+            {
+                position = next;
+                energy -= 1.0f;
+                lastEvent = "moved";
+            }
+        }
+
+        Require(blockedMoves == 0, "The qualification route produced a blocked movement.");
+        Require(crossedOnlyOpening,
+            "The brain reached no route through the only opening at (0, -5).");
+        Require(reachedGoal && position == goal,
+            "The brain did not reach the goal within " + maxSteps + " steps; final position " + position + ".");
+        Console.WriteLine("Managed NPCBrain Tilemap qualification route passed: perceived walls + goal, used the only opening, no wall collision, reached goal.");
+    }
+
     private static void CheckLowEnergyCacheDiversion()
     {
         var brain = new NPCBrain(seed: 5, maxEnergy: 100.0f);
@@ -286,6 +397,11 @@ internal static class Program
         if (args.Length > 0 && args[0] == "--verify-grid-boundaries")
         {
             CheckGridBoundaryPerception();
+            return;
+        }
+        if (args.Length > 0 && args[0] == "--verify-tilemap-qualification-route")
+        {
+            CheckTilemapQualificationRoute();
             return;
         }
         CheckLowEnergyCacheDiversion();
