@@ -76,6 +76,19 @@ namespace Sentience.CognitiveAI.Editor
                     tilemap.SetTile(new Vector3Int(x, y, 0), floorTile);
             }
 
+            // Close the map perimeter so the agent cannot bypass the internal barrier outside the visible floor.
+            for (int x = -5; x <= 8; x++)
+            {
+                tilemap.SetTile(new Vector3Int(x, -6, 0), wallTile);
+                tilemap.SetTile(new Vector3Int(x, 6, 0), wallTile);
+            }
+            for (int y = -6; y <= 6; y++)
+            {
+                tilemap.SetTile(new Vector3Int(-5, y, 0), wallTile);
+                tilemap.SetTile(new Vector3Int(8, y, 0), wallTile);
+            }
+
+            // Internal barrier: exactly one opening at (0, -5).
             for (int y = -6; y <= 6; y++)
             {
                 if (y == -5) continue;
@@ -129,7 +142,7 @@ namespace Sentience.CognitiveAI.Editor
             EditorUtility.DisplayDialog(
                 "Qualification Scene Generated",
                 "Scene saved to:\n" + ScenePath +
-                "\n\nStart: (-4, 0)\nGoal: (5, 0)\nWall barrier: x=0, y=-6..6 except y=-5\nOnly crossing: y=-5\nVision radius: 10 cells\n\nPress Play to test whether the managed agent perceives the wall and reaches the goal by the detour.",
+                "\n\nStart: (-4, 0)\nGoal: (5, 0)\nEnclosed map perimeter; internal barrier x=0 with one opening at y=-5\nOnly crossing: y=-5\nVision radius: 10 cells\n\nPress Play to test whether the managed agent perceives the wall and reaches the goal by the detour.",
                 "OK");
         }
 
