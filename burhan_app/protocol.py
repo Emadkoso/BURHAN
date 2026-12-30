@@ -1,21 +1,27 @@
 """Deterministic complement discovery and pairing evaluation."""
 
 import math
-from typing import Callable, Iterable, Optional
+from collections.abc import Mapping
+from typing import Optional
 
 from .models import ComponentSpec, PairingDecision
 
 
-def clip_unit(value, low=0.0, high=1.0):
-    """Convert a finite numeric value to [0, 1], safely handling bad bounds."""
+def _finite_number(value, name):
     try:
         number = float(value)
-        lower = float(low)
-        upper = float(high)
     except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError("value and bounds must be finite numbers") from exc
-    if not all(math.isfinite(v) for v in (number, lower, upper)):
-        raise ValueError("value and bounds must be finite numbers")
+        raise ValueError(f"{name} must be a finite number") from exc
+    if not math.isfinite(number):
+        raise ValueError(f"{name} must be a finite number")
+    return number
+
+
+def clip_unit(value, low=0.0, high=1.0):
+    """Convert a finite numeric value to [0, 1], safely handling bad bounds."""
+    number = _finite_number(value, "value")
+    lower = _finite_number(low, "low")
+    upper = _finite_number(high, "high")
     if lower > upper:
         raise ValueError("low must not exceed high")
     if upper == lower:
@@ -40,6 +46,11 @@ def is_valid_complement(entity, candidate):
 
 
 def complementarity_score(entity, candidate, *, w1=0.4, w2=0.5, w3=0.1):
+    weights = tuple(
+        _finite_number(value, "complementarity weight") for value in (w1, w2, w3)
+    )
+    if any(weight < 0 for weight in weights):
+        raise ValueError("complementarity weights must be non-negative")
     if not is_valid_complement(entity, candidate):
         return 0.0
     interface_overlap = 1.0 if same_interface(entity, candidate) else 0.0
@@ -51,9 +62,6 @@ def complementarity_score(entity, candidate, *, w1=0.4, w2=0.5, w3=0.1):
     redundancy_penalty = (
         len(redundant) / len(entity.failure_modes) if entity.failure_modes else 0.0
     )
-    weights = (float(w1), float(w2), float(w3))
-    if not all(math.isfinite(weight) for weight in weights):
-        raise ValueError("weights must be finite")
     return (
         weights[0] * interface_overlap
         + weights[1] * failure_coverage
@@ -62,9 +70,11 @@ def complementarity_score(entity, candidate, *, w1=0.4, w2=0.5, w3=0.1):
 
 
 def discover_complement(entity, candidate_pool) -> Optional[ComponentSpec]:
+    """Choose the highest score; ties resolve by lexicographically smallest ID."""
+    candidates = sorted(candidate_pool, key=lambda candidate: candidate.component_id)
     best = None
     best_score = None
-    for candidate in candidate_pool:
+    for candidate in candidates:
         if not is_valid_complement(entity, candidate):
             continue
         score = complementarity_score(entity, candidate)
@@ -80,9 +90,11 @@ def compute_generativity(
     norm_s = clip_unit(stability_gain)
     norm_n = clip_unit(novelty_produced)
     norm_i = clip_unit(imbalance_cost)
-    weights = (float(w_s), float(w_n), float(epsilon))
-    if not all(math.isfinite(v) for v in weights):
-        raise ValueError("weights and epsilon must be finite")
+    weights = (
+        _finite_number(w_s, "w_s"),
+        _finite_number(w_n, "w_n"),
+        _finite_number(epsilon, "epsilon"),
+    )
     if weights[2] <= 0:
         raise ValueError("epsilon must be greater than zero")
     if weights[0] < 0 or weights[1] < 0:
@@ -96,6 +108,16 @@ def evaluate_pairing(
     entity, candidate_pool, interaction_fn, *,
     min_generativity, max_imbalance
 ):
+    """Evaluate a pairing after validating thresholds and callback output."""
+    min_generativity = _finite_number(min_generativity, "min_generativity")
+    max_imbalance = _finite_number(max_imbalance, "max_imbalance")
+    if min_generativity < 0:
+        raise ValueError("min_generativity must be non-negative")
+    if not 0.0 <= max_imbalance <= 1.0:
+        raise ValueError("max_imbalance must be within [0, 1]")
+    if not callable(interaction_fn):
+        raise TypeError("interaction_fn must be callable")
+
     candidate = discover_complement(entity, candidate_pool)
     if candidate is None:
         return PairingDecision(
@@ -103,7 +125,7 @@ def evaluate_pairing(
         )
 
     metrics = interaction_fn(entity, candidate)
-    if not isinstance(metrics, dict):
+    if not isinstance(metrics, Mapping):
         raise TypeError("interaction_fn must return a mapping")
     stability = metrics.get("stability_gain", 0.0)
     novelty = metrics.get("novelty_produced", 0.0)
@@ -112,9 +134,9 @@ def evaluate_pairing(
     score = complementarity_score(entity, candidate)
 
     reasons = []
-    if generativity < float(min_generativity):
+    if generativity < min_generativity:
         reasons.append("GENERATIVITY_BELOW_MINIMUM")
-    if imbalance > float(max_imbalance):
+    if imbalance > max_imbalance:
         reasons.append("IMBALANCE_ABOVE_MAXIMUM")
     state = "IMBALANCED" if reasons else "PAIRED"
     return PairingDecision(
