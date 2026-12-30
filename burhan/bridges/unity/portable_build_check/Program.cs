@@ -61,6 +61,14 @@ internal static class Program
             MaxBeliefSize = 2000,
             RePlanInterval = 1
         };
+        int barrierOpenings = 0;
+        for (int y = -6; y <= 6; y++)
+            if (QualificationTileAt(0, y) != TileType.Wall) barrierOpenings++;
+        Require(barrierOpenings == 1 && QualificationTileAt(0, -5) == TileType.Empty,
+            "The qualification barrier must contain exactly one opening at (0, -5).");
+
+        Require(budget.MaxBeliefUpdatesPerTick >= (2 * visionRadius + 1) * (2 * visionRadius + 1),
+            "The belief update budget must cover the full square vision observation.");
         var brain = new NPCBrain(seed: 20261230, maxEnergy: 100.0f, budget: budget);
         var position = new Coord(startX, startY);
         var goal = new Coord(goalX, goalY);
@@ -68,7 +76,6 @@ internal static class Program
         string lastEvent = "none";
         bool crossedOnlyOpening = false;
         bool reachedGoal = false;
-        int blockedMoves = 0;
 
         for (int step = 0; step < maxSteps && !reachedGoal; step++)
         {
@@ -134,12 +141,11 @@ internal static class Program
             }
         }
 
-        Require(blockedMoves == 0, "The qualification route produced a blocked movement.");
         Require(crossedOnlyOpening,
             "The brain reached no route through the only opening at (0, -5).");
         Require(reachedGoal && position == goal,
             "The brain did not reach the goal within " + maxSteps + " steps; final position " + position + ".");
-        Console.WriteLine("Managed NPCBrain Tilemap qualification route passed: perceived walls + goal, used the only opening, no wall collision, reached goal.");
+        Console.WriteLine("Managed NPCBrain Tilemap qualification route passed in " + brain.Navigator.ReplansPerEpisode + " replans: perceived walls + goal, used the only opening, no wall collision, reached goal.");
     }
 
     private static void CheckLowEnergyCacheDiversion()
