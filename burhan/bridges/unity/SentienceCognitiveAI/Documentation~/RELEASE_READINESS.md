@@ -66,20 +66,18 @@ This workflow does not launch Unity Editor, resolve UPM dependencies in a clean 
 - Native dynamic load, ABI version, and C ABI consumer behavior.
 - Native source compilation and source-linked C ABI tests.
 
-### What requires Unity Editor / an actual Unity installation
-For both managed Windows and Linux targets:
-1. Create a clean Unity 2021.3 consumer project.
-2. Add the exact candidate package Git URL/commit through Package Manager.
-3. Confirm package resolution, script compilation, and absence of Console errors.
-4. Run managed EditMode/PlayMode tests and the six-NPC independent-objective acceptance scene.
-5. Build and run Windows x86_64 and Linux x86_64 players separately.
+### Managed Windows/Linux — owner-confirmed for this pass
+The project owner confirms that the package imported and compiled in a clean Unity 2021.3 project without visible Console errors, and that Windows x86_64 and Linux x86_64 Player builds completed. The earlier managed Tilemap Editor run visibly avoided the wall and reached the goal. These are owner-confirmed results, not independent Unity CI runs. No claim is made here that the built Players were launched and runtime-tested.
 
-For the Linux native bridge:
-1. In Unity Editor on Linux, confirm the plugin is imported and loaded.
-2. Run the Existing NPC + NavMesh sample with a baked NavMesh and observe decision/feedback lifecycle.
-3. Build and run a Linux x86_64 player.
+### What remains for the Linux native bridge — requires Unity Editor on Linux
+1. Open the clean Unity 2021.3 consumer project on Linux x86_64 and confirm the package imports with the committed `libsentience_core.so.meta` settings.
+2. Add the Existing NPC + NavMesh sample, bake the NavMesh, and assign the observation source, action executor, bridge, goal, and obstacle/hazard layers.
+3. Confirm the Editor log contains `[BURHAN] Native adapter loaded successfully. ABI-compatible native cognition is active.` and does not contain `DllNotFoundException`, `EntryPointNotFoundException`, `BadImageFormatException`, or ABI errors.
+4. Confirm observation capture and native decision logs; verify a move is accepted, executed by NavMeshAgent, and reported as `Completed`.
+5. Exercise a blocked/partial or timed-out route and verify terminal `Failed` feedback; disable/cancel during a pending move and verify `Interrupted` feedback. Confirm pending decision count returns to zero and no decision remains stuck.
+6. Build and launch a Linux x86_64 Player with the same native sample; capture Player log proving native load, decisions, NavMesh action, and terminal feedback.
 
-A Windows Editor test of the managed path does not qualify Linux, and a Linux native smoke test does not qualify Windows. Capture Editor version, OS, package commit, build target, Test Runner XML, Console log, and player log.
+A Linux CI library-load/C ABI test is not a Unity P/Invoke test. A managed Windows Editor run does not qualify the native Linux bridge. Capture Unity version, Linux distribution/kernel, architecture, package commit, plugin import settings, Test Runner output, Editor log, and Player log.
 
 ## 6. Separate final acceptance checklists
 
@@ -118,9 +116,9 @@ A Windows Editor test of the managed path does not qualify Linux, and a Linux na
 
 ## Release decision
 
-**Technical CI:** all three PR-associated workflows passed; packaged Linux native binary and source-build checks are separately successful.  
-**Managed Windows/Linux:** architecture is suitable for the intended first-release scope, but actual Unity clean-install/player qualification remains pending.  
-**Native bridge:** technically evidenced in Linux CI only; Linux Unity/player qualification pending; Windows/macOS native bridge not included.  
+**Technical CI:** both PR-associated workflows for `6406e591aaed40ae7890e5c82870242eb08643a0` completed successfully. Unity Package Audit separately passed managed Tilemap acceptance, packaged Linux native load/C ABI consumer, native source build, and source-linked C ABI consumer. BURHAN MCP acceptance passed clean-checkout install and stdio acceptance.  
+**Managed Windows/Linux:** clean Unity 2021.3 import/compile and Windows/Linux x86_64 Player builds are owner-confirmed complete. Managed Tilemap obstacle avoidance and goal arrival were previously demonstrated in Unity Editor. Player launch/runtime acceptance remains unverified.  
+**Native bridge:** Linux x86_64 artifact/importer and C ABI checks pass in CI; Unity Linux Editor P/Invoke load, full Existing NPC + NavMesh decision/execution/feedback lifecycle, and Linux Player runtime remain pending. Windows/macOS native bridge is not included.  
 **Legal:** owner attestation recorded, but prior grants, MIT boundary, stale legal reference, and notice/archive details still need formal resolution.  
 **Commercial:** sale is an owner-approved goal, but price/terms/payment/support operations are not set.  
 **PR status:** retain Draft; do not merge, tag, publish, or create a customer archive as part of this audit.
