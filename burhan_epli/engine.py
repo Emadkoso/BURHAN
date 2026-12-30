@@ -161,14 +161,26 @@ class EPLIEngine:
             selected = raw[span["byte_start"]:span["byte_end"]]
             if hashlib.sha256(selected).hexdigest() != span["span_sha256"] or selected.decode("utf-8") != span["text"]:
                 raise EPLIError("span does not match the source byte range")
-        manifest["derivatives"]["span_ids"].extend(s["span_id"] for s in spans)
+        known_ids = set(manifest["derivatives"]["span_ids"])
+        manifest["derivatives"]["span_ids"].extend(s["span_id"] for s in spans if s["span_id"] not in known_ids)
         manifest["ingestion"]["extractor_id"] = extractor.extractor_id
         manifest["ingestion"]["extractor_version"] = extractor.version
         seal_manifest(manifest)
         _, manifest_path = self._load_manifest(envelope_id)
         atomic_write(manifest_path, canonical_json(manifest))
         derived_path = self.derived_dir / (envelope_id + ".json")
-        atomic_write(derived_path, canonical_json({"envelope_id": envelope_id, "source_sha256": manifest["content"]["sha256"], "extractor_id": extractor.extractor_id, "extractor_version": extractor.version, "spans": spans}))
+        existing_spans = []
+        if derived_path.is_file():
+            try:
+                prior = json.loads(derived_path.read_text(encoding="utf-8"))
+                if prior.get("source_sha256") == manifest["content"]["sha256"]:
+                    existing_spans = prior.get("spans", [])
+            except (OSError, ValueError, TypeError):
+                existing_spans = []
+        merged = {item["span_id"]: item for item in existing_spans if "span_id" in item}
+        merged.update({item["span_id"]: item for item in spans})
+        all_spans = list(merged.values())
+        atomic_write(derived_path, canonical_json({"envelope_id": envelope_id, "source_sha256": manifest["content"]["sha256"], "extractor_id": extractor.extractor_id, "extractor_version": extractor.version, "spans": all_spans}))
         self.metadata.add_spans(envelope_id, spans)
         self._audit(envelope_id, "LAZY_EXTRACT", {"query": query, "span_count": len(spans), "extractor_version": extractor.version})
         return ExtractionResult(envelope_id, "FOUND" if spans else "NOT_FOUND_IN_EXTRACTED_VIEW",

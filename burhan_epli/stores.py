@@ -3,6 +3,7 @@ import json
 import os
 import sqlite3
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -51,8 +52,17 @@ class MetadataStore:
         db.row_factory = sqlite3.Row
         return db
 
+    @contextmanager
+    def _connection(self):
+        db = self.connect()
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
     def _initialize(self):
-        with self.connect() as db:
+        with self._connection() as db:
             db.executescript("""
                 PRAGMA journal_mode=WAL;
                 PRAGMA synchronous=FULL;
@@ -88,7 +98,7 @@ class MetadataStore:
             """)
 
     def register(self, manifest, manifest_path):
-        with self.connect() as db:
+        with self._connection() as db:
             db.execute(
                 "INSERT INTO envelopes VALUES (?, ?, ?, ?, ?, ?)",
                 (manifest["envelope_id"], str(manifest_path), manifest["content"]["sha256"],
@@ -96,23 +106,22 @@ class MetadataStore:
             )
 
     def audit(self, envelope_id, event_type, event_at, details):
-        with self.connect() as db:
+        with self._connection() as db:
             db.execute(
                 "INSERT INTO audit(envelope_id,event_type,event_at,details_json) VALUES(?,?,?,?)",
                 (envelope_id, event_type, event_at, json.dumps(details, sort_keys=True)),
             )
 
     def add_spans(self, envelope_id, spans):
-        with self.connect() as db:
-            db.execute("DELETE FROM spans WHERE envelope_id=?", (envelope_id,))
+        with self._connection() as db:
             db.executemany(
-                "INSERT INTO spans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT OR REPLACE INTO spans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(s["span_id"], envelope_id, s["source_sha256"], s["byte_start"], s["byte_end"],
                   s["text"], s["span_sha256"], s["extractor_id"], s["extractor_version"]) for s in spans],
             )
 
     def search_spans(self, query, limit=10):
-        with self.connect() as db:
+        with self._connection() as db:
             rows = db.execute(
                 "SELECT * FROM spans WHERE instr(lower(text), lower(?)) > 0 LIMIT ?",
                 (query, int(limit)),
@@ -122,7 +131,7 @@ class MetadataStore:
     def rebuild_index(self, manifests_dir):
         manifests_dir = Path(manifests_dir)
         rebuilt = 0
-        with self.connect() as db:
+        with self._connection() as db:
             db.execute("DELETE FROM envelopes")
             db.execute("DELETE FROM spans")
             for path in sorted(manifests_dir.glob("*.json")):
@@ -133,12 +142,26 @@ class MetadataStore:
                         (manifest["envelope_id"], str(path), manifest["content"]["sha256"],
                          manifest["source"]["source_id"], manifest["storage"]["state"], manifest["ingestion"]["ingested_at"]),
                     )
+                    derived_path = manifests_dir.parent / "derived" / "spans" / (manifest["envelope_id"] + ".json")
+                    if derived_path.is_file():
+                        try:
+                            derived = json.loads(derived_path.read_text(encoding="utf-8"))
+                            if derived.get("source_sha256") == manifest["content"]["sha256"]:
+                                spans = derived.get("spans", [])
+                                db.executemany(
+                                    "INSERT OR REPLACE INTO spans VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                    [(s["span_id"], manifest["envelope_id"], s["source_sha256"], s["byte_start"],
+                                      s["byte_end"], s["text"], s["span_sha256"], s["extractor_id"],
+                                      s["extractor_version"]) for s in spans],
+                                )
+                        except (OSError, ValueError, KeyError, TypeError):
+                            pass
                     rebuilt += 1
                 except (OSError, ValueError, KeyError, TypeError):
                     continue
         return rebuilt
 
     def envelope_row(self, envelope_id):
-        with self.connect() as db:
+        with self._connection() as db:
             row = db.execute("SELECT * FROM envelopes WHERE envelope_id=?", (envelope_id,)).fetchone()
         return dict(row) if row else None

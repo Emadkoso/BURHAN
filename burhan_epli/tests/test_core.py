@@ -45,6 +45,18 @@ class EPLICoreTests(unittest.TestCase):
         self.assertEqual(raw[span["byte_start"]:span["byte_end"]].decode(), "café")
         self.assertEqual(span["byte_start"], len("A ".encode()))
 
+    def test_multiple_lazy_queries_preserve_prior_spans_and_rebuild_them(self):
+        receipt = self.engine.seal_envelope(b"alpha beta gamma", source=self.source)
+        self.engine.lazy_extract(receipt.envelope_id, "alpha")
+        self.engine.lazy_extract(receipt.envelope_id, "gamma")
+        self.assertEqual(len(self.engine.search("alpha")), 1)
+        self.assertEqual(len(self.engine.search("gamma")), 1)
+        self.engine.metadata.database.unlink()
+        self.engine.metadata = type(self.engine.metadata)(self.engine.index_dir / "epli.sqlite3")
+        self.assertEqual(self.engine.rebuild_index(), 1)
+        self.assertEqual(len(self.engine.search("alpha")), 1)
+        self.assertEqual(len(self.engine.search("gamma")), 1)
+
     def test_not_found_is_scoped_to_extracted_view(self):
         receipt = self.engine.seal_envelope(b"only source", source=self.source)
         result = self.engine.lazy_extract(receipt.envelope_id, "missing")
