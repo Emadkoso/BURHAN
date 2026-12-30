@@ -1,104 +1,133 @@
 BURHAN / SENTIENCE Unity package — component and dependency inventory
 Audit base: 966787b5e2361ff6f33d5a09b39f68701065447d
+Audited package tree: 75ddfb5842f0e52fcce3ab3c5f9fb56a620f4b80
 Package: com.entity8.sentience-cognitive-ai 2.0.0
 
-STATUS
-This is a technical inventory of files and dependencies observed in the repository.
-It is not a legal opinion, a warranty of authorship, or a substitute for upstream
-license texts. "Project attribution" below means repository/header evidence only;
-it does not independently establish the complete chain of title.
+STATUS AND OWNER ATTESTATION
+The owner has expressly confirmed ownership of the project-authored BURHAN/NPC
+Brain materials and authorized technical corrections. This is recorded as an
+owner attestation, not independent chain-of-title evidence. It does not confer
+rights to Unity software, Unity trademarks, Unity modules, or unrelated
+third-party material, and it does not revoke prior open-source grants.
 
-1. Unity-managed C# implementation (project attribution; legal chain unresolved)
-- Runtime/Core/AntiStuckMonitor.cs
-- Runtime/Core/BeliefStore.cs
-- Runtime/Core/GridBoundaryPerception.cs
-- Runtime/Core/HomeostasisController.cs
-- Runtime/Core/MovementExecutor.cs
-- Runtime/Core/NPCBrain.cs
-- Runtime/Core/Navigator.cs
-- Runtime/Core/PredictionEngine.cs
-- Runtime/Core/SelfModel.cs
-- Runtime/Core/SemanticMemoryStore.cs
-- Runtime/Core/SentienceTypes.cs
-- Runtime/Integration/SentienceExecutionContract.cs
-- Runtime/Integration/SentiencePendingDecisionRegistry.cs
-- Runtime/Native/SentienceAdapterInterop.cs
-- Runtime/Native/SentienceNativeCrowdManager.cs
-- Runtime/Native/SentienceNativeInterop.cs
-- Runtime/Unity/SentienceAgent.cs
-- Runtime/Unity/SentienceConfig.cs
-- Runtime/Unity/SentienceExistingNpcBridge.cs
-- Editor/SentienceAgentEditor.cs
-- Samples~/ExistingNpcNavMesh/ExistingNpcNavMeshAdapter.cs
-- Samples~/QuickstartSample.cs
+This is a technical inventory of all 69 tracked files in the package tree at
+the audited commit: 35 non-.meta files and 34 Unity .meta files. It is not a
+legal opinion or a substitute for third-party license texts. No third-party
+component is labelled as project-owned. Where a license is mentioned below, it
+is identified as a statement in the existing repository license documents,
+not a new license determination.
 
-The inspected NPCBrain.cs and SentienceNativeInterop.cs carry a 2026 Emad Koso
-copyright line and a proprietary-use header. That is evidence of an asserted
-notice, not independent proof of authorship or exclusive rights. Other C# files
-must be assessed from their own headers and full history before a commercial
-rights conclusion. Do not infer that all files above are cleared for proprietary
-licensing merely because they are in this repository.
+1. UNITY-MANAGED IMPLEMENTATION AND SAMPLES
+Runtime/Core/AntiStuckMonitor.cs
+Runtime/Core/BeliefStore.cs
+Runtime/Core/GridBoundaryPerception.cs
+Runtime/Core/HomeostasisController.cs
+Runtime/Core/MovementExecutor.cs
+Runtime/Core/NPCBrain.cs
+Runtime/Core/Navigator.cs
+Runtime/Core/PredictionEngine.cs
+Runtime/Core/SelfModel.cs
+Runtime/Core/SemanticMemoryStore.cs
+Runtime/Core/SentienceTypes.cs
+Runtime/Integration/SentienceExecutionContract.cs
+Runtime/Integration/SentiencePendingDecisionRegistry.cs
+Runtime/Native/SentienceAdapterInterop.cs
+Runtime/Native/SentienceNativeCrowdManager.cs
+Runtime/Native/SentienceNativeInterop.cs
+Runtime/Unity/SentienceAgent.cs
+Runtime/Unity/SentienceConfig.cs
+Runtime/Unity/SentienceExistingNpcBridge.cs
+Editor/SentienceAgentEditor.cs
+Samples~/ExistingNpcNavMesh/ExistingNpcNavMeshAdapter.cs
+Samples~/QuickstartSample.cs
 
-2. Native core and packaged Linux binary (license assertion; provenance verification pending)
-- ../../../../core/native/src/sentience_core.cpp
-- ../../../../core/native/src/sentience_core.hpp
-- ../../../../core/native/include/sentience_c_api.h
-- ../../../../core/native/CMakeLists.txt
-- ../../../../core/native/Makefile
-- ../../../../core/native/tests/adapter_consumer.c
-- Plugins/x86_64/libsentience_core.so
+Evidence note: NPCBrain.cs and SentienceNativeInterop.cs contain an Emad Koso
+copyright line and proprietary-use header. The owner's explicit attestation
+covers the project-authored package materials, subject to prior grants and
+third-party boundaries. Header presence alone is not used as proof of title.
 
-The package LICENSE and the repository-root MIT license describe the native core
-and binary as MIT-licensed. The root MIT text limits itself to project-owned
-material. Confirm authorship, commit provenance, build correspondence, and any
-third-party code in the native source before relying on that assertion for a
-commercial distribution. The binary is a compiled artifact; its exact source
-revision and reproducible-build relationship were not established by this audit.
+2. PACKAGE DOCUMENTATION AND MANIFEST
+README.md
+Documentation~/API.md
+Documentation~/INSTALLATION.md
+Documentation~/RELEASE_NOTES.md
+Documentation~/RELEASE_READINESS.md
+Samples~/ExistingNpcNavMesh/README.md
+package.json
 
-3. Unity-generated/package metadata (not independently copyright-cleared)
-- package.json
-- Editor/Sentience.CognitiveAI.Editor.asmdef
-- Runtime/Sentience.CognitiveAI.Runtime.asmdef
-- all .meta files under this package, including the Linux plugin importer metadata
+These are product documentation/manifest files. Their presence in the package
+does not create rights in Unity names, APIs, or third-party material.
 
-These files configure the package or Unity asset import. Their presence does not
-establish ownership of Unity trademarks, editor APIs, modules, or engine code.
+3. ASSEMBLY DEFINITIONS AND UNITY METADATA
+Editor/Sentience.CognitiveAI.Editor.asmdef
+Runtime/Sentience.CognitiveAI.Runtime.asmdef
+34 tracked .meta files across the package tree, including folder, assembly,
+source, manifest, license/notice, and native-plugin importer metadata.
 
-4. External platform/development dependencies (not bundled as source here)
-- Unity Editor/Engine APIs used by the C# assemblies.
-- Unity built-in modules declared by package.json:
+The .asmdef files configure Unity assemblies. The .meta files carry Unity asset
+identity/import settings. They are inventoried as package configuration, not
+as separate third-party runtime libraries. Unity engine/editor APIs remain
+Unity-provided dependencies.
+
+4. NATIVE CORE SOURCE, ABI CONSUMER, AND PACKAGED BINARY
+Repository source/build/test inputs:
+../../../../core/native/src/sentience_core.cpp
+../../../../core/native/src/sentience_core.hpp
+../../../../core/native/include/sentience_c_api.h
+../../../../core/native/CMakeLists.txt
+../../../../core/native/Makefile
+../../../../core/native/tests/adapter_consumer.c
+
+Packaged binary:
+Plugins/x86_64/libsentience_core.so
+Plugins/x86_64/libsentience_core.so.meta
+
+The package LICENSE and repository-root MIT license assert MIT licensing for
+the native core/binary, with the root license limited to project-owned
+materials. The current package binary's runtime load and C ABI consumer test
+are separate from the CMake source-build test. The package binary is exercised
+against the current checked-in C ABI header by CI. This verifies the tested
+interface behavior; it does not independently prove binary build provenance or
+reproducible correspondence to a particular source commit.
+
+5. LEGAL DOCUMENTS
+LICENSE
+NOTICE
+
+Their text was not changed by this audit. They refer to
+LICENSE/THIRD_PARTY.txt, but LICENSE is already a regular file at the package
+root. A regular file and directory cannot occupy that same path. The actual
+inventory is at package-root THIRD_PARTY.txt. This stale reference must be
+corrected only through a separately approved legal-document edit.
+
+6. EXTERNAL UNITY AND PLATFORM DEPENDENCIES
+- Unity Editor/Engine APIs used by the managed assemblies.
+- Unity built-in module dependencies declared by package.json:
   com.unity.modules.tilemap 1.0.0
   com.unity.modules.ai 1.0.0
-- The ExistingNpcNavMesh sample documents a requirement for Unity AI Navigation.
-  That package is not declared in this package.json and is not vendored here;
-  consumers must resolve a version compatible with their Editor.
-- The native binary dynamically relies on the target Linux runtime/toolchain
-  environment; the audit workflow checks its loadability on ubuntu-latest.
+- The ExistingNpcNavMesh sample documents Unity AI Navigation as a requirement.
+  It is not declared in package.json and is not vendored in this package.
+  A compatible version must be selected and declared/documented before the
+  sample can be treated as turnkey.
+- The Linux native binary depends on the target Linux runtime environment.
+  CI currently tests loading it on an Ubuntu x86_64 runner.
 
-No other vendored third-party source package was identified in the Unity package
-tree at the audited commit. This statement is limited to that tree and is not a
-claim that the entire BURHAN repository has no third-party dependencies.
+No vendored third-party source package was identified among the 69 tracked
+files in this package tree. This bounded observation is not a claim that the
+entire BURHAN repository or the Unity engine has no third-party dependencies.
 
-5. Unity .meta files
-All package .meta files are Unity asset metadata associated with the listed
-folders/files. They are not separate runtime components. Their provenance is
-treated as project-generated metadata; do not remove or rewrite them as part of
-this audit.
+OPEN LEGAL / COMMERCIAL DECISIONS
+- Confirm the intended commercial grant for managed C# files and samples while
+  preserving any prior MIT/Apache/other grants that already apply.
+- Confirm whether the native core and binary remain MIT as stated by existing
+  LICENSE documents; if so, the native component cannot be represented as
+  exclusively proprietary or have existing MIT rights withdrawn.
+- Decide and approve the corrected inventory reference path in LICENSE/NOTICE.
+- Decide whether to add a compatible Unity AI Navigation dependency or keep it
+  as a separately documented sample prerequisite.
+- Confirm the final customer archive's required notices and third-party terms.
+- Resolve the existing Windows DLL reference in LICENSE: the DLL is absent from
+  this package tree. Either supply and qualify the artifact in a later change,
+  or approve a legal-document correction in a separate authorized change.
 
-IMPORTANT PATH CONFLICT
-The package-level LICENSE file is a regular file named LICENSE. The license and
-NOTICE text refer to LICENSE/THIRD_PARTY.txt, which cannot coexist at that exact
-path because a filesystem cannot contain both a regular file LICENSE and a
-directory LICENSE. This inventory is therefore placed at package-root
-THIRD_PARTY.txt. The stale references inside LICENSE are not edited here because
-changing legal text requires owner/legal approval. The NOTICE pointer also
-requires owner-approved correction before a customer archive is issued.
-
-OPEN RIGHTS QUESTIONS
-- Confirm authorship/assignment for each Unity-managed C# file and Editor/sample file.
-- Reconcile the root MIT grant, proprietary source headers, package commercial
-  license, public repository visibility, and all prior grants in Git history.
-- Confirm that the native core and packaged .so are wholly project-authored or
-  identify every incorporated third-party component and license.
-- Supply the exact notices and license texts for any external components that
-  are redistributed in the final archive.
+No license, NOTICE, copyright header, or pricing term is modified by this file.
