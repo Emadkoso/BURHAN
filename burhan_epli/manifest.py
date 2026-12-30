@@ -40,6 +40,25 @@ def validate_manifest(manifest):
         raise ValueError("invalid content SHA-256")
     if not isinstance(content.get("size_bytes"), int) or content["size_bytes"] < 0:
         raise ValueError("invalid content size")
-    if not manifest.get("envelope_id"):
+    if not isinstance(manifest.get("envelope_id"), str) or not manifest["envelope_id"]:
         raise ValueError("missing envelope_id")
+
+    storage = manifest.get("storage")
+    if not isinstance(storage, dict):
+        raise ValueError("invalid storage section")
+
+    object_key = storage.get("object_key")
+    if (
+        not isinstance(object_key, str)
+        or not object_key
+        or object_key.startswith("/")
+        or "\\" in object_key
+        or any(part in ("", ".", "..") for part in object_key.split("/"))
+    ):
+        raise ValueError("invalid or unsafe storage object_key")
+
+    integrity = manifest.get("integrity")
+    if not isinstance(integrity, dict):
+        raise ValueError("invalid integrity section")
+
     return True
