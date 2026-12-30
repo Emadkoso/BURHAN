@@ -34,7 +34,7 @@ The broader Python and native foundation: memory, evidence handling, retrieval, 
 
 Provider-neutral middleware around a model supplied by the host application. It adds TII-backed memory, contextual retrieval, bounded tool orchestration, allowlists, approval controls, persistence snapshots, and auditable tool/agent records.
 
-- Entry point: [Universal Agent Brain](burhan/universal_agent.py) · [Agent Brain documentation](docs/AGENT_BRAIN.md)
+- Entry point: [Universal Agent Brain](burhan/universal_agent.py) · [Architecture](docs/ARCHITECTURE.md) · [Project Status](docs/PROJECT_STATUS.md)
 - Integration example: [Sentience GPT local prototype](apps/sentience_gpt/README.md)
 - Evidence: deterministic runtime tests and a bounded live-model pilot are documented in [Project Status](docs/PROJECT_STATUS.md).
 - Boundary: it is not itself an LLM, does not train model weights, and does not prove broad reasoning improvement. The host supplies the model and remains responsible for identity, permissions, and external side effects.
