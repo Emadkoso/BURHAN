@@ -79,6 +79,10 @@ def route(path: str) -> set[str]:
     if is_documentation_path(p):
         return set()
 
+    # APP is validated by the Python package matrix (3.9 and 3.12).
+    if p.startswith("burhan_app/"):
+        return {"package"}
+
     # CI routing, dependency metadata and root build configuration affect all.
     if (
         p.startswith((".github/workflows/", "scripts/ci/"))
@@ -195,6 +199,8 @@ def main() -> int:
             "burhan/tii.py": {"agent_brain", "policy_gate"},
             "burhan/kae_evidence_kernel.py": {"agent_brain", "evidence", "policy_gate"},
             "burhan/brain.py": {"agent_brain"},
+            "burhan_app/protocol.py": {"package"},
+            "burhan_app/tests/test_app.py": {"package"},
             "burhan/cognitive_cycle.py": {"agent_brain", "shared"},
             "burhan/evidence_bridge.py": {"agent_brain", "evidence"},
             "burhan/core/native/src/core.cpp": {"native", "npc", "dotnet"},
