@@ -1,3 +1,10 @@
+## Unreleased — Unity NPC Brain package release preparation
+
+- Record the Unity 2021.3 managed NPCBrain qualification scene, deterministic Tilemap obstacle avoidance, and goal-arrival acceptance.
+- Document owner-confirmed clean-project import/compile and Windows/Linux Player builds separately from Player runtime qualification.
+- Clarify the shipped native bridge scope as Linux x86_64 only; Windows and macOS native bridges are not included.
+- Correct package LICENSE and NOTICE file references and remove the unsupported Windows native DLL claim; preserve the existing changelog history.
+
 ## Unreleased — NPC Brain six independent keys and six independent goals
 
 - Add an isolated Unity 2021.3.45f1 acceptance project with a 32x32 NavMesh arena, six independent lanes, six unique NPC starts, six unique keys, and six unique goals.

@@ -1,14 +1,17 @@
 BURHAN / SENTIENCE UNITY PACKAGE — NOTICE
 Copyright (c) 2026 Emad Koso, for materials owned or controlled by him.
 
-The Unity-managed Package components are supplied under the accompanying
-Commercial Customer License for paid customer copies, subject to any prior
-open-source grants that remain applicable.
+The Unity-managed Package components are supplied subject to the accompanying
+Commercial Customer License for paid customer copies, while preserving any
+prior open-source grants that remain applicable.
 
-The native runtime libraries libsentience_core.so and sentience_core.dll are
-included for convenience and remain under the MIT license applicable to the
-native core source. See LICENSE/THIRD_PARTY.txt and the repository-root MIT
-LICENSE for the applicable notice and permissions.
+The package currently contains the Linux x86_64 native runtime library:
+Plugins/x86_64/libsentience_core.so. It remains under the MIT license
+applicable to the native core source. The package does not include a Windows
+native DLL or a macOS native library; native bridge support for those
+platforms is not represented.
 
 Unity-provided modules and any other third-party components remain under
-their respective terms. Do not remove their notices.
+their respective terms. See the adjacent THIRD_PARTY.txt inventory and the
+repository-root MIT LICENSE for applicable notices and permissions. Do not
+remove third-party notices.
