@@ -79,8 +79,11 @@ namespace Sentience.CognitiveAI.Editor
                     tilemap.SetTile(new Vector3Int(x, y, 0), floorTile);
             }
 
-            for (int y = -4; y <= 4; y++)
+            for (int y = -6; y <= 6; y++)
+            {
+                if (y == -5) continue;
                 tilemap.SetTile(new Vector3Int(0, y, 0), wallTile);
+            }
 
             const int startX = -4;
             const int startY = 0;
@@ -129,7 +132,7 @@ namespace Sentience.CognitiveAI.Editor
             EditorUtility.DisplayDialog(
                 "Qualification Scene Generated",
                 "Scene saved to:\n" + ScenePath +
-                "\n\nStart: (-4, 0)\nGoal: (5, 0)\nWall barrier: x=0, y=-4..4\nOnly crossing: y=-5\nVision radius: 10 cells\n\nPress Play to test whether the managed agent perceives the wall and reaches the goal by the detour.",
+                "\n\nStart: (-4, 0)\nGoal: (5, 0)\nWall barrier: x=0, y=-6..6 except y=-5\nOnly crossing: y=-5\nVision radius: 10 cells\n\nPress Play to test whether the managed agent perceives the wall and reaches the goal by the detour.",
                 "OK");
         }
 
