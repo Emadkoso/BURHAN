@@ -245,17 +245,22 @@ def main() -> int:
     if args.manual_product:
         selected = set(PRODUCTS) if args.manual_product == "all" else {MANUAL[args.manual_product]}
         paths: list[str] = []
+        changelog_required = False
     else:
         paths = [line.strip() for line in sys.stdin if line.strip()]
         selected: set[str] = set()
         for path in paths:
             selected.update(route(path))
+        changelog_required = any(requires_changelog(path) for path in paths)
 
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as handle:
             for product in PRODUCTS:
                 handle.write(f"{product}={'true' if product in selected else 'false'}\n")
+            handle.write(
+                f"changelog_required={'true' if changelog_required else 'false'}\n"
+            )
     print("selected_products=" + (",".join(p for p in PRODUCTS if p in selected) or "none"))
     print("changelog_required=" + str(changelog_required).lower())
     print("changed_paths=" + str(len(paths)))
