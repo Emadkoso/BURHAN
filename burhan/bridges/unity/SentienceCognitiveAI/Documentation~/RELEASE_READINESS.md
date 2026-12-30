@@ -5,7 +5,7 @@
 **Package:** `com.entity8.sentience-cognitive-ai`  
 **Package metadata version:** `2.0.0`  
 **Initial product target:** managed NPCBrain on Windows x86_64 and Linux x86_64; native bridge initially Linux x86_64 only.  
-**Decision:** automated package/native checks pass, but Unity Editor qualification and legal-document clearance remain outstanding.
+**Decision:** managed NPCBrain clean-project import and Windows/Linux player builds are owner-confirmed complete for this qualification pass. Native bridge Unity/Linux runtime qualification and legal-document clearance remain outstanding. Owner-confirmed results are distinguished from CI-verified results below.
 
 ## 1. Verified package facts
 
@@ -34,9 +34,9 @@ The package LICENSE also names a Windows DLL that is absent from the current pac
 
 | Path / target | Current evidence | Release conclusion |
 |---|---|---|
-| Managed NPCBrain — Windows x86_64 | Managed C# implementation exists and is separate from P/Invoke/native bridge | Intended first-release target; still requires clean Unity 2021.3 import, Windows player build, and runtime acceptance. Not yet qualified. |
-| Managed NPCBrain — Linux x86_64 | Same managed implementation; no native dependency required for the managed path | Intended first-release target; still requires clean Unity 2021.3 import, Linux player build, and runtime acceptance. Not yet qualified. |
-| Native bridge — Linux x86_64 | Packaged `Plugins/x86_64/libsentience_core.so`, ELF64 x86_64, importer enables Linux Editor and Standalone Linux64 x86_64 | Binary load and current C ABI consumer test are automated in CI; Unity Editor plugin load and Linux player runtime still required. |
+| Managed NPCBrain — Windows x86_64 | Owner confirms clean Unity 2021.3 project import/compile without visible errors and Windows player build completed. Earlier Unity Editor Tilemap test visibly avoided the wall and reached the goal. | Managed Editor path demonstrated; clean-project import and player build are owner-confirmed, not independently reproduced by CI. Windows player runtime acceptance remains separately unverified. |
+| Managed NPCBrain — Linux x86_64 | Owner confirms Linux player build completed without visible errors. Managed implementation has no native plugin dependency. | Build is owner-confirmed; Linux player runtime acceptance remains separately unverified. |
+| Native bridge — Linux x86_64 | Packaged `Plugins/x86_64/libsentience_core.so`, ELF64 x86_64, importer enables Linux Editor and Standalone Linux64 x86_64. Current-head CI loads the packaged binary and runs the C ABI consumer. | Native binary/ABI checks pass in CI. Unity Linux Editor plugin load, `SentienceExistingNpcBridge` decision/feedback loop, and Linux player runtime remain pending. |
 | Native bridge — Windows x86_64 | No `.dll` or Windows PluginImporter metadata in package tree | Not included in first release; do not claim native Windows support. |
 | Native bridge — macOS | No `.dylib` or macOS PluginImporter metadata | Unsupported/not included. |
 | Unity versions | Package declares Unity 2021.3 | No compatibility claim for other Unity versions. |
@@ -86,10 +86,13 @@ A Windows Editor test of the managed path does not qualify Linux, and a Linux na
 ### A. Managed NPCBrain package
 - [x] Package manifest, runtime/editor assembly definitions, source files, samples, and docs are present in the audited tree.
 - [x] Managed API is separated from native P/Invoke code.
-- [ ] Clean UPM install and compile in Unity 2021.3.
+- [x] Owner-confirmed clean Unity 2021.3 project import/compile with no visible Console errors.
+- [x] Owner-confirmed Windows x86_64 player build.
+- [x] Owner-confirmed Linux x86_64 player build.
+- [x] Owner confirms the earlier Missing Script/Unknown Behaviour warning is no longer present.
+- [ ] Independent CI reproduction of Unity Editor import/builds (requires Unity-capable licensed runners).
+- [ ] Windows and Linux player runtime acceptance logs, distinct from build completion.
 - [ ] Managed tests and six-NPC independent-objective acceptance in Unity Editor.
-- [ ] Windows x86_64 player build and runtime acceptance.
-- [ ] Linux x86_64 player build and runtime acceptance.
 - [ ] Confirm the sample's Unity AI Navigation dependency/version and installation instructions.
 - [ ] Final immutable package pin and package-only archive/checksum after approvals.
 
@@ -99,7 +102,8 @@ A Windows Editor test of the managed path does not qualify Linux, and a Linux na
 - [x] Current C ABI consumer test passes against the packaged Linux library.
 - [x] Native source builds separately and its C ABI consumer test passes separately.
 - [ ] Unity Linux Editor plugin-load qualification.
-- [ ] Linux player build and runtime acceptance of ExistingNpcNavMesh bridge.
+- [ ] ExistingNpcNavMesh bridge observation → native decision → action execution → terminal feedback acceptance in Unity Linux Editor.
+- [ ] Linux player runtime acceptance of ExistingNpcNavMesh bridge.
 - [ ] Windows native DLL and importer metadata — not part of first release; only reconsider in a later, separately tested change.
 - [ ] macOS binary/importer — out of scope.
 
