@@ -1,4 +1,4 @@
-# Azwaj Pairing Protocol (APP) v0.1.0
+# Azwaj Pairing Protocol (APP) v0.1.1
 
 APP is a standalone, standard-library-only prototype for deciding whether two
 components are valid complements under an explicit interface and declared
@@ -44,14 +44,23 @@ print(decision.state)
   the entity being complemented.
 - No valid candidate produces `UNPAIRED_HOLD`; APP never invents a fallback.
 - Pairing states are exactly `PAIRED`, `IMBALANCED`, and `UNPAIRED_HOLD`.
-- Normalized inputs are clipped to `[0.0, 1.0]`; generativity uses a strictly
-  positive epsilon in its denominator.
+- Numeric inputs, weights, and thresholds must be finite; weights cannot be
+  negative, epsilon must be positive, and imbalance thresholds stay in [0, 1].
+- Equal-scoring valid candidates are resolved by lexicographically smallest
+  component ID, independent of candidate-pool order.
 - The package uses only the Python standard library.
+
+## Benchmark scope
+
+`python -m burhan_app.benchmark` exercises one fixed synthetic pairing path
+and reports its selected pairing state and local elapsed time. It does not
+report error-detection, unsafe-allow, or false-block rates because no proposal
+validator is implemented in APP. These synthetic fixture measurements are
+not empirical model evaluations or evidence of general AI safety.
 
 ## Scope limits
 
-APP v0.1.0 is a prototype framework. Its scores depend on declared metadata and
-the caller-supplied interaction function. It does not independently verify
-component behavior, establish that declared coverage is true, measure general
-AI safety, or prove that pairing improves real-world outcomes. The benchmark
-is a deterministic synthetic fixture, not empirical evidence.
+APP's scores depend on declared metadata and the caller-supplied interaction
+function. It does not independently verify component behavior, establish that
+declared coverage is true, measure general AI safety, or prove that pairing
+improves real-world outcomes.
