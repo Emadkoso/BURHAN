@@ -1,5 +1,6 @@
 import unittest
 
+from burhan_app import __version__
 from burhan_app.benchmark import run_benchmark
 from burhan_app.models import ComponentSpec
 from burhan_app.protocol import (
@@ -32,6 +33,9 @@ class APPTests(unittest.TestCase):
             interaction or (lambda *_: {}),
             **kwargs,
         )
+
+    def test_package_version_is_0_1_1(self):
+        self.assertEqual(__version__, "0.1.1")
 
     def test_self_pairing_rejected(self):
         self.assertFalse(is_valid_complement(self.generator, self.generator))
