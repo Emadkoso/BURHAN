@@ -29,9 +29,18 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Run CLI and portable-memory SDK contracts
         run: python -m pytest -q tests/test_cli.py tests/test_portable_memory_sdk.py
+      - name: Run APP contract tests and benchmark smoke test
+        run: |
+          python -m pytest -q burhan_app/tests/test_app.py
+          python -m burhan_app.benchmark
       - name: Verify release metadata
         run: make check-version
       - name: Build and validate source and wheel distributions
         run: |
           python -m build --sdist --wheel --outdir dist
           python -m twine check dist/*
+          python -m pip install --force-reinstall --no-deps dist/*.whl
+          (
+            cd "$RUNNER_TEMP"
+            python -c "import burhan_app; assert burhan_app.__version__ == '0.1.1'; print('APP wheel import: PASS')"
+          )
