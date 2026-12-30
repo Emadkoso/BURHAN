@@ -32,12 +32,19 @@ def validate(env: Mapping[str, str]) -> list[str]:
         if env.get(name) not in ("true", "false"):
             errors.append(f"invalid or missing product selection: {name}")
 
+    if env.get("CHANGELOG_REQUIRED") not in ("true", "false"):
+        errors.append("invalid or missing changelog requirement: CHANGELOG_REQUIRED")
+
     for name, label in (("CHANGES_RESULT", "Change detection"),
                         ("ROUTER_RESULT", "Routing self-test")):
         if env.get(name) != "success":
             errors.append(f"{label} did not pass (result={env.get(name, '')!r})")
 
-    if env.get("EVENT_NAME") == "pull_request" and env.get("CHANGELOG_RESULT") != "success":
+    if (
+        env.get("EVENT_NAME") == "pull_request"
+        and env.get("CHANGELOG_REQUIRED") == "true"
+        and env.get("CHANGELOG_RESULT") != "success"
+    ):
         errors.append(
             f"Changelog contract did not pass "
             f"(result={env.get('CHANGELOG_RESULT', '')!r})"
