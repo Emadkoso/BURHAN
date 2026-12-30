@@ -51,6 +51,7 @@ jobs:
       research: ${{ steps.route.outputs.research }}
       shared: ${{ steps.route.outputs.shared }}
       package: ${{ steps.route.outputs.package }}
+      changelog_required: ${{ steps.route.outputs.changelog_required }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,8 +79,9 @@ jobs:
           fi
 
   changelog-contract:
-    name: Require changelog update on pull requests
-    if: ${{ github.event_name == 'pull_request' }}
+    name: Require changelog update for product changes
+    needs: changes
+    if: ${{ github.event_name == 'pull_request' && needs.changes.outputs.changelog_required == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +92,7 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git diff --name-only "origin/${BASE_REF}...HEAD" | grep -Fxq 'CHANGELOG.md' || {
-            echo "Every pull request must update CHANGELOG.md."
+            echo "Product-changing pull requests must update CHANGELOG.md."
             exit 1
           }
 
@@ -202,6 +204,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           CHANGES_RESULT: ${{ needs.changes.result }}
           CHANGELOG_RESULT: ${{ needs.changelog-contract.result }}
+          CHANGELOG_REQUIRED: ${{ needs.changes.outputs.changelog_required }}
           ROUTER_RESULT: ${{ needs.routing-self-test.result }}
           NPC_SELECTED: ${{ needs.changes.outputs.npc }}
           NATIVE_SELECTED: ${{ needs.changes.outputs.native }}

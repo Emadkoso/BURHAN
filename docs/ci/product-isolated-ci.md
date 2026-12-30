@@ -7,6 +7,7 @@
 - The router calls a dedicated reusable workflow for each selected product; every product workflow can also be dispatched directly from Actions.
 - Changes to CI routing, package/build metadata, shared vendor runtime, or unclassified source/test paths conservatively select every product.
 - Documentation-only changes select no product test job; the router self-test still runs.
+- The changelog contract applies to product/source changes. Documentation-only and CI orchestration/routing-only changes do not require a product release-note entry; mixed changes that include product/source paths still require one.
 - `.github/workflows/ci.yml` remains the full-repository regression suite, scheduled nightly at 02:00 UTC and available through manual dispatch.
 - Release-tag validation in `.github/workflows/release.yml` calls the reusable full `ci.yml` workflow, so release candidates still receive the complete legacy regression suite.
 
@@ -56,11 +57,11 @@ Expected job-instance counts after routing, based on the actual job matrices and
 | Policy Gate source | 2 product + 4 control + 1 PDF integration = 7 | 11 | 4 |
 | Documentation-only | 0 product + 4 control = 4 | 10 | 6 |
 
-Control jobs are change detection, changelog validation, router self-test, and the stable aggregate gate. Counts are job instances, not elapsed minutes. The first architecture PR intentionally changes workflow files, so the fail-safe router selects all products; it is a bootstrap validation run and is not evidence of savings. Actual runner-minute savings must be measured on later product-only PRs after this architecture is accepted.
+Control jobs are change detection, conditional changelog validation, router self-test, and the stable aggregate gate. The changelog job is skipped for documentation-only and CI-infrastructure-only pull requests, and enforced when product/source paths change. Counts are job instances, not elapsed minutes. The first architecture PR intentionally changes workflow files, so the fail-safe router selects all products; it is a bootstrap validation run and is not evidence of savings. Actual runner-minute savings must be measured on later product-only PRs after this architecture is accepted.
 
 ## Stable merge gate
 
-The workflow ends with one stable check named **Product CI gate**. It verifies change detection, the routing self-test, the changelog contract on pull requests, and every suite selected by the router; intentionally skipped, unselected product jobs do not count as failures. Configure this stable check as a required status check in the repository ruleset before treating the new CI as an enforced merge gate.
+The workflow ends with one stable check named **Product CI gate**. It verifies change detection, the routing self-test, the changelog contract when product/source paths change in a pull request, and every suite selected by the router; intentionally skipped, unselected product jobs do not count as failures. Configure this stable check as a required status check in the repository ruleset before treating the new CI as an enforced merge gate.
 
 ## Verified cross-product dependencies
 
