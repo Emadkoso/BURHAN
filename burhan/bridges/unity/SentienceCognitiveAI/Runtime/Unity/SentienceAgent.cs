@@ -21,6 +21,8 @@ namespace Sentience.CognitiveAI
         public TileBase keyTile;
         public TileBase doorTile;
         public TileBase cacheTile;
+        [Tooltip("Treat cells outside the Tilemap cell bounds as solid walls.")]
+        public bool treatOutsideTilemapAsWall = false;
 
         [Header("Debug Gizmos")]
         public bool drawBeliefGizmos = true;
@@ -122,9 +124,11 @@ namespace Sentience.CognitiveAI
                 {
                     int x = center.X + dx;
                     int y = center.Y + dy;
-                    var tile = worldTilemap.GetTile(new Vector3Int(x, y, 0));
+                    var cell = new Vector3Int(x, y, 0);
+                    var tile = worldTilemap.GetTile(cell);
                     TileType tt = TileType.Empty;
-                    if (wallTile != null && tile == wallTile) tt = TileType.Wall;
+                    if (treatOutsideTilemapAsWall && !worldTilemap.cellBounds.Contains(cell)) tt = TileType.Wall;
+                    else if (wallTile != null && tile == wallTile) tt = TileType.Wall;
                     else if (hazardTile != null && tile == hazardTile) tt = TileType.Hazard;
                     else if (doorTile != null && tile == doorTile) tt = TileType.Door;
                     else if (keyTile != null && tile == keyTile) tt = TileType.Key;
@@ -153,13 +157,16 @@ namespace Sentience.CognitiveAI
             _energy = Mathf.Max(0f, _energy - 1f);
             if (worldTilemap != null)
             {
-                var tile = worldTilemap.GetTile(new Vector3Int(target.X, target.Y, 0));
-                if ((wallTile != null && tile == wallTile) ||
+                var targetCell = new Vector3Int(target.X, target.Y, 0);
+                var tile = worldTilemap.GetTile(targetCell);
+                bool outsideTilemap = treatOutsideTilemapAsWall && !worldTilemap.cellBounds.Contains(targetCell);
+                if (outsideTilemap || (wallTile != null && tile == wallTile) ||
                     (doorTile != null && tile == doorTile && !_hasKey))
                 {
                     _lastEvent = "blocked";
+                    string tileName = tile != null ? tile.name : "<outside-tilemap>";
                     Debug.LogWarning("[BURHAN][SentienceAgent] Rejected movement into blocked tile at "
-                        + target + "; tile=" + tile.name + "; hasKey=" + _hasKey, this);
+                        + target + "; tile=" + tileName + "; hasKey=" + _hasKey, this);
                     return;
                 }
                 if (hazardTile != null && tile == hazardTile)
@@ -184,6 +191,7 @@ namespace Sentience.CognitiveAI
                 {
                     _goalReached = true;
                     _lastEvent = "goal_reached";
+                    Debug.Log("[BURHAN][SentienceAgent] Goal reached at " + target + " after step " + _step + ".", this);
                 }
                 transform.position = worldTilemap.GetCellCenterWorld(new Vector3Int(target.X, target.Y, 0));
             }
