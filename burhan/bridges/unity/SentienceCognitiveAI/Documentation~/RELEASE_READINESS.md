@@ -1,81 +1,122 @@
 # Commercial release readiness
 
-**Audited base commit:** `966787b5e2361ff6f33d5a09b39f68701065447d`  
+**Audited main/base commit:** `966787b5e2361ff6f33d5a09b39f68701065447d`  
+**Audit head before this revision:** `75ddfb5842f0e52fcce3ab3c5f9fb56a620f4b80`  
 **Package:** `com.entity8.sentience-cognitive-ai`  
 **Package metadata version:** `2.0.0`  
-**Assessment:** package structure and documentation can be prepared; a paid standalone SDK release is **not cleared** by this audit.
+**Initial product target:** managed NPCBrain on Windows x86_64 and Linux x86_64; native bridge initially Linux x86_64 only.  
+**Decision:** automated package/native checks pass, but Unity Editor qualification and legal-document clearance remain outstanding.
 
-## Verified package facts
+## 1. Verified package facts
 
-- A Unity Package Manager package exists at `burhan/bridges/unity/SentienceCognitiveAI`.
-- `package.json` declares version `2.0.0`, Unity `2021.3`, and package ID `com.entity8.sentience-cognitive-ai`.
-- The package contains Runtime, Editor, Plugins, Samples, a package-level `LICENSE`, and `NOTICE`.
-- The managed API includes `NPCBrain.Step(WorldObservation)`; the Unity-facing components include `SentienceAgent`, `SentienceConfig`, and `SentienceExistingNpcBridge`.
-- The native existing-NPC sample requires a host observation source, a host action executor, a baked NavMesh, and a compatible native library.
-- The six-NPC independent-objective acceptance project is separate from the installable package and should remain a qualification/example project, not be represented as package runtime code.
+- UPM package path: `burhan/bridges/unity/SentienceCognitiveAI`.
+- `package.json`: package ID `com.entity8.sentience-cognitive-ai`, version `2.0.0`, Unity baseline `2021.3`.
+- Declared built-in modules: `com.unity.modules.tilemap` and `com.unity.modules.ai`.
+- Managed API includes `NPCBrain.Step(WorldObservation)`; Unity-facing components include `SentienceAgent`, `SentienceConfig`, and `SentienceExistingNpcBridge`.
+- The managed NPCBrain implementation is distinct from the optional native bridge. The managed code path does not require the native plugin; the native-facing integration does.
+- The six-NPC independent-objective acceptance project is separate from the installable package.
 
-## Distribution options
+## 2. Component inventory and rights
 
-### Git URL / Unity Package Manager
+See [THIRD_PARTY.txt](../THIRD_PARTY.txt). It reconciles the package tree at the audited commit: 69 tracked files (35 non-.meta files and 34 .meta files), including C# runtime/editor/sample files, documentation, assembly definitions, package manifest, legal documents, native source inputs, and the packaged Linux binary.
 
-The package subdirectory can be referenced through a Git URL:
+The owner has expressly confirmed ownership of the project-authored BURHAN/NPC Brain materials. The inventory records that as owner attestation. It does not extend to Unity software/APIs or third-party components and does not withdraw prior open-source grants.
 
-```text
-https://github.com/Emadkoso/BURHAN.git?path=/burhan/bridges/unity/SentienceCognitiveAI#main
-```
+The existing root MIT license and package license assert that the native core is MIT-licensed. That existing assertion must be honored unless a qualified legal review establishes a different file-level position; it must not be re-described as exclusive proprietary ownership. The package's commercial customer license also preserves prior grants.
 
-This is a mutable branch reference. It is useful for evaluation but not a reproducible release pin. A production release should use a dedicated immutable tag or commit and a verified package installation test from a clean Unity project.
+### Unresolved legal-document defect
 
-### GitHub Release archive
+The package LICENSE and NOTICE refer to `LICENSE/THIRD_PARTY.txt`. The package root already contains a regular file named `LICENSE`, so the nested path cannot exist. The technical inventory is at package-root `THIRD_PARTY.txt`. Neither LICENSE nor NOTICE was changed. A separately approved legal edit is required before customer delivery.
 
-A GitHub Release can distribute a tagged source archive, but a repository-wide archive includes much more than this Unity package. Before using it commercially, prepare and verify a package-only archive containing the intended package directory, required native artifacts, notices, and documentation. Do not imply that a package-only binary or source artifact has been built by this documentation PR.
+The package LICENSE also names a Windows DLL that is absent from the current package tree. No Windows native bridge support may be claimed on the basis of that text or the CMake build configuration alone.
 
-## Release blockers — must be resolved before paid publication
+## 3. Platform matrix
 
-### 1. Rights and license provenance
+| Path / target | Current evidence | Release conclusion |
+|---|---|---|
+| Managed NPCBrain — Windows x86_64 | Managed C# implementation exists and is separate from P/Invoke/native bridge | Intended first-release target; still requires clean Unity 2021.3 import, Windows player build, and runtime acceptance. Not yet qualified. |
+| Managed NPCBrain — Linux x86_64 | Same managed implementation; no native dependency required for the managed path | Intended first-release target; still requires clean Unity 2021.3 import, Linux player build, and runtime acceptance. Not yet qualified. |
+| Native bridge — Linux x86_64 | Packaged `Plugins/x86_64/libsentience_core.so`, ELF64 x86_64, importer enables Linux Editor and Standalone Linux64 x86_64 | Binary load and current C ABI consumer test are automated in CI; Unity Editor plugin load and Linux player runtime still required. |
+| Native bridge — Windows x86_64 | No `.dll` or Windows PluginImporter metadata in package tree | Not included in first release; do not claim native Windows support. |
+| Native bridge — macOS | No `.dylib` or macOS PluginImporter metadata | Unsupported/not included. |
+| Unity versions | Package declares Unity 2021.3 | No compatibility claim for other Unity versions. |
 
-- The repository root has an MIT license applying to project-owned material.
-- The package directory has a separate commercial customer license and NOTICE. The package license itself states that it does not revoke or narrow prior open-source grants.
-- Runtime C# files contain proprietary-use headers, while the public repository and its history expose the source. The actual file-by-file grant history and ownership must be reconciled.
-- Both the package license and NOTICE refer to `LICENSE/THIRD_PARTY.txt`; that file was not found at the referenced package path.
-- The package license names a Windows native DLL as included, but that DLL was not present in the audited package Plugins directory listing.
+The first Windows/Linux product scope is therefore the managed NPCBrain path on both platforms, plus the native bridge on Linux x86_64 only. The absence of a Windows native DLL does not by itself block the managed path, but it blocks the Windows native bridge.
 
-**Required action:** complete a file-level rights/provenance inventory, restore or correct all referenced notices, identify all prior grants and binary origins, and obtain qualified legal review. Do not assume that a new commercial license can retroactively withdraw earlier permissions.
+## 4. CI evidence and separate native checks
 
-### 2. Native platform completeness
+The Unity Package Audit workflow runs:
+1. Static UPM manifest/layout and Linux ELF/PluginImporter checks.
+2. Dynamic load of the committed package `.so` and ABI version query.
+3. Compilation and execution of the existing C ABI consumer test against the packaged `.so` and current `sentience_c_api.h`.
+4. A separate CMake build from native source.
+5. A separate C ABI consumer test against the freshly built source library.
 
-The audited package Plugins directory listed `Plugins/x86_64/libsentience_core.so`. It did not list the Windows DLL named by the license or a macOS native library.
+The packaged-binary test and source-build test are intentionally separate. A source build passing does not prove the shipped binary matches the current ABI. The packaged-binary consumer test exercises the declared adapter lifecycle/feedback/persistence and legacy C API against the actual file shipped in the package.
 
-**Required action:** either supply, license, and test each advertised platform artifact with correct Unity PluginImporter settings, or explicitly scope the commercial package to the platforms that are actually packaged and tested. Do not claim Windows/macOS native-bridge support based only on source code or CI compilation.
+This workflow does not launch Unity Editor, resolve UPM dependencies in a clean Unity project, bake NavMesh, or build Windows/Linux Unity players.
 
-The managed C# NPCBrain path is distinct and does not use this native library; do not conflate its availability with native bridge platform support.
+## 5. Unity clean-install qualification
 
-### 3. Reproducible release artifact
+### What CI can verify without Unity Editor
+- JSON validity and required UPM manifest fields.
+- Package directory/file presence and assembly definition references at a static level.
+- Presence and architecture of the Linux native binary.
+- PluginImporter text settings for Linux x86_64.
+- Native dynamic load, ABI version, and C ABI consumer behavior.
+- Native source compilation and source-linked C ABI tests.
 
-No package-specific immutable release tag or package-only artifact was established in this audit.
+### What requires Unity Editor / an actual Unity installation
+For both managed Windows and Linux targets:
+1. Create a clean Unity 2021.3 consumer project.
+2. Add the exact candidate package Git URL/commit through Package Manager.
+3. Confirm package resolution, script compilation, and absence of Console errors.
+4. Run managed EditMode/PlayMode tests and the six-NPC independent-objective acceptance scene.
+5. Build and run Windows x86_64 and Linux x86_64 players separately.
 
-**Required action:** choose an approved version, create a dedicated tag only after owner approval, build a package-only archive, record SHA-256 checksums, and test installation from that exact tag in a clean Unity project.
+For the Linux native bridge:
+1. In Unity Editor on Linux, confirm the plugin is imported and loaded.
+2. Run the Existing NPC + NavMesh sample with a baked NavMesh and observe decision/feedback lifecycle.
+3. Build and run a Linux x86_64 player.
 
-### 4. Clean-project qualification
+A Windows Editor test of the managed path does not qualify Linux, and a Linux native smoke test does not qualify Windows. Capture Editor version, OS, package commit, build target, Test Runner XML, Console log, and player log.
 
-The repository has Unity qualification projects and source-level/CI checks, but this audit did not run a fresh consumer-project install, compile, native plugin load, or exported-player build for each target.
+## 6. Separate final acceptance checklists
 
-**Required action:** retain clean-install evidence for the managed path and each platform-specific native path that will be advertised. Keep Unity Editor results distinct from CI and portable .NET results.
+### A. Managed NPCBrain package
+- [x] Package manifest, runtime/editor assembly definitions, source files, samples, and docs are present in the audited tree.
+- [x] Managed API is separated from native P/Invoke code.
+- [ ] Clean UPM install and compile in Unity 2021.3.
+- [ ] Managed tests and six-NPC independent-objective acceptance in Unity Editor.
+- [ ] Windows x86_64 player build and runtime acceptance.
+- [ ] Linux x86_64 player build and runtime acceptance.
+- [ ] Confirm the sample's Unity AI Navigation dependency/version and installation instructions.
+- [ ] Final immutable package pin and package-only archive/checksum after approvals.
 
-### 5. Commercial operations
+### B. Native bridge package
+- [x] Linux x86_64 shared library is packaged and importer metadata selects Linux Editor/Linux64 x86_64.
+- [x] Packaged library dynamically loads in Linux CI and reports adapter ABI 1.0.
+- [x] Current C ABI consumer test passes against the packaged Linux library.
+- [x] Native source builds separately and its C ABI consumer test passes separately.
+- [ ] Unity Linux Editor plugin-load qualification.
+- [ ] Linux player build and runtime acceptance of ExistingNpcNavMesh bridge.
+- [ ] Windows native DLL and importer metadata — not part of first release; only reconsider in a later, separately tested change.
+- [ ] macOS binary/importer — out of scope.
 
-No pricing, payment flow, purchaser entitlement process, support SLA, refund policy, or commercial support channel was verified.
+## 7. Owner/legal/commercial decisions still required
 
-**Required action:** define these only if the owner chooses to sell the SDK. They are not assumed by this documentation work.
-
-## Not blockers for documentation-only preparation
-
-- The package has a valid UPM `package.json` and a declared Unity baseline.
-- The package contains a sample folder and core source documentation can be added without changing runtime behavior.
-- The six-NPC acceptance project already provides a separate qualification scenario.
+1. Approve the exact commercial grant for managed C# package files and samples, while preserving any prior open-source grants.
+2. Confirm the native core/binary remain MIT as stated in existing documents; if so, retain MIT notices and do not represent those files as exclusive proprietary IP.
+3. Approve a future correction to the impossible `LICENSE/THIRD_PARTY.txt` references. This audit intentionally leaves LICENSE and NOTICE unchanged.
+4. Decide whether Unity AI Navigation becomes a declared package dependency or remains a separately installed sample prerequisite.
+5. Approve the final notices and customer archive composition, including the mismatch between the LICENSE's Windows DLL statement and the absent artifact.
+6. Choose commercial operations before selling: price, payment/tax handling, purchaser records, support contact/SLA, refund terms, and applicable jurisdiction. No pricing or sale workflow is created here.
 
 ## Release decision
 
-**Documentation preparation: suitable to review.**  
-**Public paid standalone SDK release: blocked pending the items above.**  
-**Public release publication, pricing, and license changes: not performed or authorized by this PR.**
+**Technical CI:** all three PR-associated workflows passed; packaged Linux native binary and source-build checks are separately successful.  
+**Managed Windows/Linux:** architecture is suitable for the intended first-release scope, but actual Unity clean-install/player qualification remains pending.  
+**Native bridge:** technically evidenced in Linux CI only; Linux Unity/player qualification pending; Windows/macOS native bridge not included.  
+**Legal:** owner attestation recorded, but prior grants, MIT boundary, stale legal reference, and notice/archive details still need formal resolution.  
+**Commercial:** sale is an owner-approved goal, but price/terms/payment/support operations are not set.  
+**PR status:** retain Draft; do not merge, tag, publish, or create a customer archive as part of this audit.
