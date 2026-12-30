@@ -61,6 +61,17 @@ class EPLICoreTests(unittest.TestCase):
         self.assertTrue(restored.restored)
         self.assertEqual((self.root / "from-archive.bin").read_bytes(), b"archive me")
 
+    def test_restore_falls_back_to_valid_archive_when_raw_is_corrupt(self):
+        raw = b"recover from archive despite corrupt primary"
+        receipt = self.engine.seal_envelope(raw, source=self.source)
+        self.engine.archive_envelope(receipt.envelope_id)
+        manifest = json.loads((self.engine.manifests_dir / (receipt.envelope_id + ".json")).read_text())
+        (self.root / manifest["storage"]["object_key"]).write_bytes(b"corrupt primary")
+        target = self.root / "archive-fallback.bin"
+        restored = self.engine.restore_envelope(receipt.envelope_id, destination=target)
+        self.assertTrue(restored.restored)
+        self.assertEqual(target.read_bytes(), raw)
+
     def test_rebuild_index_from_manifests(self):
         receipt = self.engine.seal_envelope(b"index rebuild marker", source=self.source)
         self.engine.metadata.database.unlink()

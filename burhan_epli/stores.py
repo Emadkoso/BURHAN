@@ -17,9 +17,13 @@ def atomic_write(path, data, *, exclusive=False):
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        if exclusive and path.exists():
-            raise FileExistsError(str(path))
-        os.replace(temp_name, path)
+        if exclusive:
+            # A hard-link publishes the completed temporary file without replacing
+            # a concurrently-created destination (same-directory, same filesystem).
+            os.link(temp_name, path)
+            os.unlink(temp_name)
+        else:
+            os.replace(temp_name, path)
         try:
             dir_fd = os.open(str(path.parent), os.O_RDONLY)
             try:

@@ -176,18 +176,28 @@ class EPLIEngine:
 
     def restore_envelope(self, envelope_id, *, destination=None):
         manifest, _ = self._load_manifest(envelope_id)
-        source_path = (self.root / manifest["storage"]["object_key"]).resolve()
-        if not source_path.is_file():
-            archive_ref = manifest["storage"].get("archive_ref")
-            if not archive_ref:
-                raise EPLIError("raw object unavailable and no archive reference exists")
-            source_path = (self.root / archive_ref).resolve()
-        if self.root not in source_path.parents:
-            raise EPLIError("unsafe restore source path")
-        raw = source_path.read_bytes()
-        digest = self._digest(raw)
-        if len(raw) != manifest["content"]["size_bytes"] or digest != manifest["content"]["sha256"]:
-            raise EPLIError("restore source failed integrity verification")
+        expected_digest = manifest["content"]["sha256"]
+        expected_size = manifest["content"]["size_bytes"]
+        candidates = [self.root / manifest["storage"]["object_key"]]
+        archive_ref = manifest["storage"].get("archive_ref")
+        if archive_ref:
+            candidates.append(self.root / archive_ref)
+        raw = None
+        source_path = None
+        for candidate in candidates:
+            resolved = candidate.resolve()
+            if self.root not in resolved.parents:
+                raise EPLIError("unsafe restore source path")
+            try:
+                candidate_bytes = resolved.read_bytes()
+            except OSError:
+                continue
+            if len(candidate_bytes) == expected_size and self._digest(candidate_bytes) == expected_digest:
+                raw, source_path = candidate_bytes, resolved
+                break
+        if raw is None:
+            raise EPLIError("no available raw/archive object passed integrity verification")
+        digest = expected_digest
         target = Path(destination).expanduser().resolve() if destination else self._raw_path(digest)
         if destination is None:
             target.parent.mkdir(parents=True, exist_ok=True)
