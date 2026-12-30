@@ -1,3 +1,9 @@
+## Unreleased — Azwaj Pairing Protocol (APP) v0.1.1
+
+- Remove synthetic benchmark error-detection and safety-rate metrics that were inferred from fixture labels rather than produced by an implemented proposal validator.
+- Restrict benchmark reporting to the observed pairing decision and elapsed time for one fixed synthetic fixture.
+- Reject non-finite or invalid thresholds, weights, and interaction metrics; document deterministic lexicographic tie-breaking for equal-scoring candidates.
+
 ## Unreleased — Azwaj Pairing Protocol (APP) v0.1.0
 
 - Add a standalone, zero-dependency pairing protocol with explicit complement validation, bounded scoring, generativity evaluation, and fail-closed unpaired/imbalanced states.
