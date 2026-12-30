@@ -1,206 +1,237 @@
-# BURHAN — Policy Gate & Evidence Infrastructure (v2.0.0)
+# BURHAN
 
-BURHAN is an **evidence and decision gate for high-stakes AI workflows**. It helps a host application decide whether a proposed action is supported by supplied evidence and configured policy before the host considers execution. This first product surface is a local HTTP service with an interactive Web Demo, four versioned Policy Packs, and persisted decision receipts.
+**Evidence-aware cognitive infrastructure for agents, game NPCs, and policy-controlled applications.**
 
-AI agents can produce plausible proposals while losing track of the evidence, uncertainty, conflicts, or authority behind them. BURHAN addresses that boundary: it evaluates **structured claims and evidence** through the repository's existing Warrant, EBI, and GATE engines; preserves distinct UNKNOWN and CONTESTED states; and records a replayable UDT trace with a separately signed receipt. Deterministic, fail-closed checks make the decision path inspectable and prevent missing or invalid required evidence from being silently treated as permission.
+BURHAN is a collection of local-first runtimes, evidence and decision engines, application adapters, and research prototypes. It is not one monolithic runtime: components have distinct interfaces, maturity levels, validation evidence, and deployment boundaries. Host applications retain control of authorization and consequential action execution.
 
-BURHAN is an integration and enforcement layer—not a replacement reasoning model, a truth oracle, a hosted AI service, or an autonomous executor. A host application remains responsible for its own authorization and external actions.
+[Products](#products) · [Engines](#engines-and-foundation-systems) · [Integrations](#applications-and-integrations) · [Research](#research-projects) · [Distribution](#distribution-and-packages) · [Evidence](#status-and-evidence)
 
-## Start here: download, run, and try it
+## Portfolio at a glance
 
-### 1. Requirements and download
-
-- Python 3.9+ for the local service and tests.
-- Docker (optional) for the container path.
-- No third-party Python packages and no external frontend dependencies; the Web Demo is plain HTML, CSS, and vanilla JavaScript.
-- Run from the repository root.
-
-```sh
-git clone https://github.com/Emadkoso/BURHAN.git
-cd BURHAN
-```
-
-### 2. Configure local trust keys
-
-The service uses **two separate secrets**. Set them before starting the server; replace the examples with securely generated values. Do not commit real keys or place them in request JSON.
-
-```sh
-export PYTHONPATH="$PWD/burhan_policy_gate:$PWD"
-export BURHAN_ATTESTATION_SECRET='replace-with-a-random-secret-of-at-least-32-bytes'
-export BURHAN_EVIDENCE_ISSUER_KEYS_JSON='{"local-demo-issuer":"replace-with-a-separate-issuer-secret"}'
-```
-
-- `BURHAN_ATTESTATION_SECRET` signs stored decision receipts. It must be at least 32 UTF-8 bytes.
-- `BURHAN_EVIDENCE_ISSUER_KEYS_JSON` is a JSON object mapping trusted evidence issuer IDs to their shared HMAC keys. Warrant uses these keys to verify evidence-registry records. Provision issuer keys out of band.
-- The Web Demo's `POST /demo/run` signs synthetic example evidence on the server. It needs a configured evidence issuer key; the browser never receives that key.
-- Do not enable ephemeral receipt secrets for durable or production receipts. An ephemeral key cannot verify receipts after the process restarts.
-
-### 3. Run with Python
-
-```sh
-export BURHAN_POLICY_GATE_HOST=127.0.0.1
-export BURHAN_POLICY_GATE_PORT=8080
-python -m policy_gate.server
-```
-
-Open the Web Demo at **http://127.0.0.1:8080/**. The server defaults to host `127.0.0.1`, port `8080`, and database file `burhan-policy-gate.sqlite3`. Optional configuration: `BURHAN_POLICY_GATE_HOST`, `BURHAN_POLICY_GATE_PORT`, and `BURHAN_POLICY_GATE_DB`.
-
-### 4. Or run with Docker
-
-Build from the repository root; the Dockerfile sets `BURHAN_POLICY_GATE_HOST=0.0.0.0`, `PYTHONPATH`, and exposes container port 8080.
-
-```sh
-docker build -f burhan_policy_gate/Dockerfile -t burhan-policy-gate .
-docker run --rm -p 8080:8080 \
-  -e BURHAN_ATTESTATION_SECRET \
-  -e BURHAN_EVIDENCE_ISSUER_KEYS_JSON \
-  burhan-policy-gate
-```
-
-The two environment variables must already be exported in the shell or supplied securely by your container platform. Do not bake secrets into the image. Open **http://127.0.0.1:8080/**.
-
-### 5. Try the live Web Demo
-
-The UI loads the versioned registry from `GET /domains`. Select any pack and run the four synthetic scenarios:
-
-- **allow** — valid synthetic signed evidence.
-- **conflict** — upstream evidence conflict; the adapter blocks before GATE.
-- **unknown** — upstream evidence is unknown; it remains distinct from conflict and blocks before GATE.
-- **tampered** — corrupted evidence signature; GATE blocks it.
-
-The demo signs synthetic evidence server-side and stores a receipt for each completed run. Use **Verify Receipt** to fetch the stored receipt and check its receipt HMAC. Demo scenarios are fixtures for exercising the integration; they do not validate real legal, medical, merchant, or research claims.
-
-## Supported Policy Packs
-
-The packs are declarative, versioned adapters over the same native Warrant, EBI, GATE, and UDT interfaces. Their keys are the exact `domain` values accepted by the API.
-
-| Domain key | Policy Pack | Intended use | Boundary / disclaimer |
-|---|---|---|---|
-| `refunds` | Refunds & Disputes | Refund, return, and payment-dispute policy checks | Operational policy check only; not financial, legal, or consumer-rights advice |
-| `legal_compliance` | Legal & Compliance | Contract-clause, delegated-authority, and policy-conflict consistency checks | Decision-support / contract policy check only. **NOT legal advice** |
-| `medical_research` | Medical Research Evidence | Research-claim evidence and source-attestation consistency checks | Research evidence consistency check only. **NOT clinical diagnosis or medical advice** |
-| `custom` | Custom / Enterprise | Generic structured claim/evidence checks using caller-supplied native Warrant and EBI fields | Generic evidence and policy consistency check; results depend on supplied inputs and configured trust anchors |
-
-The `custom` pack is a generic adapter, not a configurable policy authoring console or an enterprise certification.
-
-## Integrate via HTTP API
-
-Base URL for the default local configuration: `http://127.0.0.1:8080`.
-
-### `GET /health`
-
-Returns service version, default policy version, SQLite WAL storage status, and whether the receipt key is ephemeral. A degraded store returns HTTP 503.
-
-```sh
-curl -i http://127.0.0.1:8080/health
-```
-
-### `GET /domains`
-
-Returns the four domain keys, policy versions, descriptions, disclaimers, scenario keys, and native ABI enum values.
-
-```sh
-curl -s http://127.0.0.1:8080/domains
-```
-
-### `POST /decide`
-
-Submit a JSON object containing `request_id`, an optional `domain` (defaults to `refunds`), an optional `policy_version`, a structured `case`, a Warrant v1 `warrant_request`, and an EBI `ebi_transition`.
-
-```sh
-curl -s -X POST http://127.0.0.1:8080/decide \
-  -H 'Content-Type: application/json' \
-  --data-binary @request.json | tee response.json
-```
-
-`request.json` must contain complete native Warrant and EBI structures; empty placeholder arrays and objects are not a valid request. Warrant premises and evidence records must use the actual ABI fields. Each applicable signed evidence record must carry a `context_binding` matching the case's `request_type`, `transaction_id`, and `policy_id`. The signature must come from a configured trusted issuer, not from the requesting agent. Refund request types are `refund`, `return`, and `dispute`; non-refund packs require a non-empty domain-specific request type.
-
-The response preserves separate product `decision` (`ALLOW` or `BLOCK`), native `gate_outcome`, Warrant and EBI states, reason codes, replay status, domain, policy version, receipt ID, and receipt signature. A disclosure or review outcome is not silently converted into permission to execute. When UNKNOWN or CONTESTED states short-circuit before GATE, `gate_invoked` is false and `gate_outcome` is null.
-
-### `GET /receipt/{receipt_id}`
-
-Fetch a stored receipt and its `integrity_valid` result. Unknown IDs return HTTP 404.
-
-```sh
-RECEIPT_ID=$(python3 -c 'import json; print(json.load(open("response.json"))["receipt_id"])')
-curl -i "http://127.0.0.1:8080/receipt/$RECEIPT_ID"
-```
-
-### Demo endpoint
-
-The UI calls `POST /demo/run` with `{"domain":"medical_research","scenario":"allow"}` (replace values as needed). Supported domains are `refunds`, `legal_compliance`, `medical_research`, and `custom`; supported scenarios are `allow`, `conflict`, `unknown`, and `tampered`. Synthetic evidence is signed server-side.
-
-## Architecture
-
-```text
-Structured Claim + Evidence
-          |
-          v
-Warrant  — request ABI, premise/evidence relation and scope
-          |
-          v
-EBI      — epistemic state, uncertainty, conflict and authority
-          |
-          v
-GATE     — enforcement policy and evidence-attestation checks
-          |
-          v
-UDT      — event trace, replay and integrity checks
-          |
-          v
-SQLite WAL receipt + HMAC-SHA256 receipt signature
-```
-
-For upstream Warrant UNKNOWN/CONTESTED or EBI unknown/contested claim states, the adapter records the evaluations and short-circuits before GATE. Otherwise, the original structured requests are passed to the real `EnforcementGate`. UDT replay uses the real `replay_trace`, UDT's EBI replayer, and the adapter's explicit Warrant replay registration.
-
-## Repository map
-
-| Path | What it contains |
+| Portfolio area | What it contains |
 |---|---|
-| `burhan_policy_gate/` | **Start Here**: HTTP server, versioned policy packs, Web Demo, receipt storage, Dockerfile, and E2E tests |
-| `burhan_warrant/` | Warrant ABI, evidence-registry attestation verifier, and frozen Warrant evaluator |
-| `ebi_v01/` | Boundary Integrity Engine and epistemic / authority state model |
-| `gate_v01/` | Enforcement policy, Warrant adapter, and `EnforcementGate` |
-| `udt_v01/` | Event schema, hash chain, gap detection, and deterministic engine replay |
-| `burhan/` | Broader cognitive kernel, memory, evidence, orchestration, and unified-kernel integration |
-| `examples/` | Local examples, including `refund_policy_demo.py` |
-| `integrations/`, `apps/` | Host, protocol, and application integrations |
-| `tests/` | Repository-level regression and integration tests |
-| `benchmarks/`, `research/`, `results/` | Experiments and retained evaluation artifacts; not product guarantees |
-| `docs/` | Architecture, API, compatibility, rights, and engineering documentation |
+| Products | BURHAN Core, Universal Agent Brain, NPC Brain, Policy Gate |
+| Decision and evidence foundation | AL-MIZAN, Warrant, EBI, GATE, UDT, KAE, TII, CEI |
+| Agent and governance capabilities | Multi-Agent Governance, evidence pipeline, semantic reasoning, discovery |
+| Application integrations | Unity, Godot, Unreal source integration, MCP, Sentience GPT, Mobile Web Chat |
+| Research | Robotics simulation/benchmarks, CIM, Discovery research, QMS-METHQAL, Truth Evaluation |
+| Distribution | Python package, C++17 native core, standalone Linux/Windows x86_64 bundles |
 
-For current open-PR triage, see [docs/TRIAGE_OPEN_PRS.md](docs/TRIAGE_OPEN_PRS.md). For the service-specific API, trust configuration, and replay notes, see [burhan_policy_gate/README.md](burhan_policy_gate/README.md).
+These are portfolio groupings, not a claim that every component is installed together or shares one production deployment.
 
-## Honest limits and safety notice
+## Products
 
-### What the current implementation does
+### BURHAN Core
 
-- Runs deterministic checks locally over **structured inputs** using the repository's real Warrant, EBI, GATE, and UDT components.
-- Preserves UNKNOWN and CONTESTED as distinct states and exposes native engine outcomes separately from the adapter's ALLOW/BLOCK decision.
-- Verifies evidence-registry records using the configured Warrant `HMACEvidenceRegistryVerifier`.
-- Fails closed for required missing or invalid evidence attestation and for configured upstream unknown/conflict paths.
-- Persists receipts in SQLite WAL and signs each receipt with HMAC-SHA256.
-- Runs the browser demo without third-party frontend dependencies; the browser does not receive issuer or receipt secrets.
+The broader Python and native foundation: memory, evidence handling, retrieval, decision primitives, and integration interfaces. Python is the primary package interface; the C++17 native core is a separate native component and does not compile every Python subsystem into C++.
 
-### What is not included or not proven
+- Entry points: [Python package](burhan/) · [native core](sentience/core/native/) · [architecture](docs/ARCHITECTURE.md)
+- Start: [Python quickstart](docs/PYTHON_QUICKSTART.md) · [Portable Memory SDK quickstart](docs/PORTABLE_MEMORY_SDK_QUICKSTART.md)
+- Evidence: package/build checks and focused automated tests run in CI. These do not establish correctness for every workload, provider, or deployment.
+- Boundary: BURHAN Core is infrastructure, not a foundation model or an autonomous executor.
 
-- **Structured-input boundary:** BURHAN does not independently establish that supplied facts are true, extract hidden model thoughts, inspect private chain-of-thought, or infer missing evidence. UDT records declared inputs, checks, verdicts, and replay data. A valid signature authenticates a statement from a configured key; it does not prove the statement is true or that the issuer is legally authoritative.
-- **HMAC-SHA256, not Ed25519:** evidence-registry verification and receipt signing use shared-secret HMAC mechanisms. HMAC authenticates data among parties holding the shared key; it is not asymmetric third-party PKI and does not provide Ed25519 public-key verification or non-repudiation.
-- **UDT tail truncation:** the SHA-256 hash chain can detect internal mutation and reordering, but cannot reliably detect removal of the final event(s) unless a trace is compared with an independently retained trusted UDT Checkpoint (head hash and event count, optionally signed). This service does not yet provision or independently retain that external checkpoint.
-- **No external assurance claim:** this release does not claim regulatory certification, clinical validation, legal approval, independent third-party audit, or production security certification.
-- **No external execution:** the service does not issue refunds, move money, file legal documents, make clinical decisions, or trigger payment operations. The host application remains responsible for authorization and any consequential action.
-- **Operational hardening remains deployment-specific:** production use requires secure key provisioning and rotation, access control, durable backups, monitoring, policy review, and external checkpoint retention.
+### Universal Agent Brain
 
-Legal and medical packs are narrow evidence-consistency / decision-support adapters. They are **not** legal advice, clinical diagnosis, or medical advice. Do not use their demo scenarios as proof of a real-world legal or clinical conclusion.
+Provider-neutral middleware around a model supplied by the host application. It adds TII-backed memory, contextual retrieval, bounded tool orchestration, allowlists, approval controls, persistence snapshots, and auditable tool/agent records.
 
-## Run tests
+- Entry point: [Universal Agent Brain](burhan/universal_agent.py) · [Architecture](docs/ARCHITECTURE.md) · [Project Status](docs/PROJECT_STATUS.md)
+- Integration example: [Sentience GPT local prototype](apps/sentience_gpt/README.md)
+- Evidence: deterministic runtime tests and a bounded live-model pilot are documented in [Project Status](docs/PROJECT_STATUS.md).
+- Boundary: it is not itself an LLM, does not train model weights, and does not prove broad reasoning improvement. The host supplies the model and remains responsible for identity, permissions, and external side effects.
 
-From the repository root:
+### NPC Brain
 
-```sh
-make check-version
-python3 -m unittest discover -s burhan_policy_gate/tests -v
-python3 examples/refund_policy_demo.py
+A local decision runtime for game-controlled non-player characters. It consumes structured observations and returns bounded decisions or action requests with lifecycle/feedback metadata. The game owns movement, physics, collision, animation, permissions, and action execution.
+
+- Entry point: [NPC Brain runtime](burhan/brain.py) · [Unity package](burhan/bridges/unity/SentienceCognitiveAI/)
+- Evidence: automated Python/native/C# checks exist; a Unity Editor demo and selected player builds are owner-demonstrated/documented. See [Unity release readiness](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/RELEASE_READINESS.md).
+- Boundary: a library build or portable C# test is not proof of successful runtime operation in every Editor, Player, operating system, or architecture.
+
+### Policy Gate
+
+A local HTTP adapter for structured claims, evidence, and configured policy. It composes Warrant, EBI, GATE, and UDT interfaces, and stores replay-oriented decision receipts.
+
+- Entry point and run instructions: [Policy Gate README](burhan_policy_gate/README.md)
+- Includes versioned policy packs for refunds, legal/compliance, medical-research evidence, and custom domains.
+- Evidence: standard-library integration/unit tests and product-isolated CI.
+- Boundary: synthetic demo fixtures do not validate real-world legal, medical, merchant, or research claims. It does not execute refunds or other consequential actions. HMAC receipts are shared-secret authentication, not public-key signatures or regulatory certification.
+
+## Engines and foundation systems
+
+The following are reusable subsystems and contracts. They are not all independent products or separately deployable services.
+
+| Component | Role and relationship | Evidence / maturity boundary |
+|---|---|---|
+| **AL-MIZAN** | Evidence-aware assessment and decision policy used by selected BURHAN paths to evaluate supplied evidence under configured thresholds. | Implemented policy logic and tests exist. It is not an autonomous source authenticator or objective truth oracle. |
+| **Warrant** | Evaluates structured premises, evidence attestations, issuer trust, and warrant outcomes; used by Policy Gate and other evidence workflows. | Implemented engine and tests; trust depends on configured anchors and supplied evidence. Attestation/provenance is not truth. |
+| **EBI** | Epistemic Boundary Interface: explicit boundary transitions for uncertainty, conflict, and claim-state handling. | Versioned implementation and tests exist; live-model experiments are bounded evaluations, not universal validation. |
+| **GATE** | Policy/action gate that applies configured requirements and fail-closed outcomes to structured inputs. | Implemented interfaces and tests; it does not authorize or execute actions on behalf of the host. |
+| **UDT** | Universal Decision Trace: structured event/replay contract for recording decision transitions and supporting audit/replay. | Implemented trace/replay components and tests; hash chaining alone cannot prove that a tail was not removed without an independently retained checkpoint. |
+| **KAE** | Knowledge Accountability Engine: signed evidence/claim ledger, trust-store checks, revocation, and integrity-linked records. | Implemented Python component and tests; validity depends on key custody, trust-store provisioning, and deployment controls. |
+| **TII** | Temporal Information Infrastructure: time-aware memory/fact lifecycle, including correction and supersession. | Implemented bounded ledger and persistence paths; not an unlimited archive or distributed transaction system. |
+| **CEI** | Complementary evidence/integration layer that adds selected issuer/evidence workflows without replacing core engines. | Additive implementation and tests; scope is limited to documented adapters. |
+| **Multi-Agent Governance** | Coordination and governance primitives for multiple agents, including role/decision controls and inspectable coordination records. | Source and automated tests are present; do not infer distributed consensus, production orchestration, or adversarial security certification. |
+| **Evidence Pipeline** | Connects evidence intake, assessment, selection, and citation/trace output for agent workflows. | Implemented pipeline and evaluation coverage; measured results apply only to the documented datasets and protocols. |
+| **Semantic Reasoning** | Structured semantic/reasoning utilities used by selected runtime paths. | Repository implementation and tests; no claim of general human-level reasoning. |
+
+Useful source locations: [Warrant](burhan_warrant/) · [EBI](ebi_v01/) · [GATE](gate_v01/) · [UDT](udt_v01/) · [KAE](burhan/kae_evidence_kernel.py) · [TII](burhan/tii.py) · [CEI](burhan/cei/) · [Multi-Agent Governance](burhan/multi_agent_governance.py) · [Evidence Pipeline](burhan/evidence_pipeline.py) · [Semantic Reasoning](burhan/semantic_reasoning.py) · [AL-MIZAN](burhan/al_mizan.py).
+
+## Applications and integrations
+
+| Project | Function | Status and limitations |
+|---|---|---|
+| **Unity** | Officially supported game-engine integration for NPC Brain, with managed C# runtime, optional native bridge, package documentation, and samples. | Unity 2021.3 baseline; package metadata 2.0.0. Owner-demonstrated Editor scenario and selected build evidence are documented. Native bridge artifact is Linux x86_64 only; managed C# and native plugin are distinct. Linux native Editor/Player runtime qualification remains separate. |
+| **Godot** | Godot 4 GDExtension and GDScript bridge over the versioned Universal NPC Adapter contract. Current bridge is 2D-oriented and delegates actions to the game's executor. | Source and demo material exist; an owner-demonstrated Godot 4 scenario is documented. Do not describe it as officially supported or infer 3D/runtime coverage beyond the documented bridge. |
+| **Unreal Engine 5** | Community plugin source with C++ components and an adapter contract for existing actors/controllers. | Source-only, community-maintained, not officially supported, and not runtime-verified in Unreal Editor. Unity is the only officially supported engine. |
+| **MCP Server** | Local stdio/HTTP integration exposing selected BURHAN memory and evidence operations to MCP-capable hosts. | Implementation and focused tests exist. Deployment isolation, credentials, persistent volumes, and host approval controls remain operator responsibilities; no universal client compatibility claim. See [MCP integration](integrations/burhan-mcp/README.md). |
+| **Sentience GPT** | Local single-user chat prototype that wraps a host-provided model with Universal Agent Brain and persistent TII memory. | Local prototype, not a hosted multi-user service. Authentication, deployment hardening, and operational controls are not production-qualified. See [Sentience GPT](apps/sentience_gpt/README.md). |
+| **Mobile Web Chat** | Single-user mobile web front end for Agent Brain with a provider integration. | Prototype; browser-side memory snapshot and single-user design impose data-loss and deployment limitations. Not a production multi-user service. See [Mobile Web Chat](mobile_web/README.md). |
+| **Robotics simulation** | Offline grid/agent simulations and benchmark harnesses for the native NPC decision core. | Software simulation only; no physical-robot, ROS 2/Nav2, sensor, hardware, or safety certification. See [Robotics benchmark](benchmarks/robotics/README.md). |
+
+### Integration boundary
+
+The intended flow is that BURHAN proposes or evaluates decisions while the host application retains authority over real-world or game-world actions.
+
+```mermaid
+flowchart TB
+    H[Host application / game]
+    subgraph B[BURHAN]
+      C[Core runtimes]
+      N[NPC Brain]
+      A[Universal Agent Brain]
+      P[Policy Gate]
+      subgraph E[Evidence and decision systems]
+        W[Warrant]
+        I[EBI]
+        G[GATE]
+        U[UDT]
+        K[KAE]
+        T[TII]
+        M[AL-MIZAN]
+      end
+      X[Adapters: Unity / Godot / Unreal source / MCP / Web]
+    end
+    L[Host model provider]
+    R[Host-owned action executor]
+    H --> N
+    H --> A
+    H --> P
+    L --> A
+    N --> E
+    A --> T
+    A --> X
+    P --> W
+    P --> I
+    P --> G
+    P --> U
+    W --> K
+    G --> U
+    M --> E
+    X --> H
+    N --> R
+    P --> R
+    R --> H
 ```
 
-The Policy Gate tests are standard-library HTTP end-to-end tests. Passing tests do not replace deployment-specific threat modeling, review of actual policy rules, trusted-key provisioning, or external UDT checkpoint retention.
+This is a conceptual portfolio map, not a statement that all components are called on every request or are deployed as one process. The host must validate, authorize, and execute consequential actions.
+
+## Research projects
+
+Research projects and benchmark results are intentionally separated from supported product claims.
+
+| Project | Purpose | Current evidence and limits |
+|---|---|---|
+| **Robotics** | Reproducible offline warehouse-grid and ambiguous-corridor evaluation of the native NPC core. | Automated simulation benchmark; results are workload-specific. The documented v1.1 suite includes 540 episodes. It is not physical robotics or safety certification. Some ablation results do not establish incremental benefit from every subsystem. |
+| **CIM** | Cascading Imbalance Model: experimental reconstruction and synthetic episode benchmark for studying coupled state dynamics and reset-memory hypotheses. | Research prototype. The repository explicitly does not claim recovery of original pilot code, validated scientific law, empirical superiority, or causal identification. See [CIM research README](research/cim/README.md). |
+| **Discovery** | Discovery-oriented utilities for identifying candidate relationships/patterns and supporting evidence exploration. | Experimental/implementation-level capability; no general-purpose autonomous scientific discovery or causal proof claim. See [source](burhan/discovery.py). |
+| **QMS-METHQAL** | Quality/methodology assessment utilities for structured methodological evaluation. | Repository implementation and tests/evaluation artifacts; not a certified quality-management standard or external accreditation. See [source](burhan/qms_methqal.py). |
+| **Truth Evaluation** | Evaluation workflows and fixtures for testing truth/evidence handling and related decision behavior. | Automated evaluation infrastructure; outcomes are bounded by test fixtures and protocols. It does not establish a universal truth-verification service. See [truth components](burhan/truth/) and [Truth Evaluation CI](.github/workflows/truth-evaluation-ci.yml). |
+| **Invariant Candidates** | Research collection of candidate invariants and evaluation material. | Exploratory research; candidate invariants require independent formalization and validation before operational claims. See [research directory](research/invariant_candidates/). |
+| **Knowledge Accountability** | Research and implementation material around accountable knowledge/evidence handling. | Research/engineering work; no claim of external certification. See [research directory](research/knowledge-accountability/). |
+| **Purpose-Bound Disclosure** | Research on disclosure decisions constrained by purpose and context. | Research prototype; no claim of legal compliance or universal privacy-policy enforcement. See [research directory](research/purpose_bound_disclosure/). |
+| **Semantic Compiler** | Experimental semantic transformation/compilation work. | Research/experimental source; not a general-purpose production compiler. See [research directory](research/semantic_compiler/). |
+
+## Distribution and packages
+
+### Python package and native core
+
+The Python package is the primary developer interface. A separate C++17 native core exposes a native ABI used by selected runtime/integration paths. The native core is not a compiled replacement for every Python subsystem.
+
+- [Python package](burhan/) · [Native C++ source](sentience/core/native/) · [Build and install documentation](docs/PYTHON_QUICKSTART.md)
+- Automated checks cover selected package, ABI, install, and smoke-test contracts; they do not certify every integration or runtime target.
+
+### Standalone bundles
+
+The repository contains a platform-specific standalone bundle workflow/documentation for:
+
+- Linux x86_64: `libsentience_core.so`
+- Windows x86_64: `sentience_core.dll`
+- Python 3.9+ installer path, bundled wheel, native library, manifest, and SHA-256 checksums.
+
+See [Standalone Core Bundles](release/standalone/README.md). macOS is not included. A documented packaging workflow or successful bundle validation is not proof that every subsystem or engine integration is included. Check the [GitHub Releases page](https://github.com/Emadkoso/BURHAN/releases) for actual published release assets; do not assume that documentation alone means a bundle has been published.
+
+### Unity package
+
+- Package: `com.entity8.sentience-cognitive-ai`
+- Metadata version: `2.0.0`
+- Declared Unity baseline: `2021.3`
+- [Package README](burhan/bridges/unity/SentienceCognitiveAI/README.md) · [Installation](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/INSTALLATION.md) · [API](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/API.md) · [Release readiness](burhan/bridges/unity/SentienceCognitiveAI/Documentation~/RELEASE_READINESS.md)
+
+The managed C# path does not require the native plugin. The native bridge currently has a Linux x86_64 artifact only; do not infer native Windows or macOS support.
+
+## Status and evidence
+
+The labels below are deliberately distinct:
+
+- **Implemented** — source implementation exists; this alone does not imply validation.
+- **Automated tests passing** — specified automated tests or CI jobs passed for the reported commit and scope.
+- **Owner-demonstrated** — the repository owner reports a manual demonstration; it is not independent certification.
+- **Experimental / Research prototype** — exploratory implementation or evaluation, with open validation questions.
+- **Source-only** — integration source exists, but no supported compiled/runtime package is established.
+- **Not runtime-verified** — the relevant target runtime has not been demonstrated by the available evidence.
+- **Distribution available** — a published, retrievable artifact exists. A workflow or directory alone is not sufficient.
+
+| Area | Implementation | Automated evidence | Runtime / distribution evidence | Open boundary |
+|---|---|---|---|---|
+| Core / Python | Implemented | Package and focused CI tests | Local quickstarts | No universal workload/provider qualification |
+| Universal Agent Brain | Implemented | Runtime and persistence tests; bounded live pilot documented | Local integrations | Not a foundation model; no broad causal efficacy claim |
+| NPC Brain | Implemented | Python/native and portable C# tests | Unity owner-demonstrated Editor scenario | Editor/Player/native qualification is version/platform-specific |
+| Unity integration | Implemented | Package audit and portable tests | Owner-demonstrated; selected builds documented | Linux native runtime qualification remains open; managed/native paths differ |
+| Godot integration | Implemented source | Source/build/test evidence as documented | Owner-demonstrated sample | Not officially supported; 2D bridge; version/platform-specific runtime scope |
+| Unreal integration | Source-only | No in-engine verification recorded | Not runtime-verified | Community-maintained, not officially supported |
+| Policy Gate | Implemented | Unit/integration and product-isolated CI | Local HTTP service/demo | No external security/regulatory certification; no real-world claim validation |
+| MCP | Implemented | Focused tests | Local integration path | Deployment isolation and client-specific compatibility remain host responsibilities |
+| Sentience GPT / Mobile Web | Implemented prototypes | Local app tests as documented | Local/single-user use | Not production multi-user hosted services |
+| Robotics | Implemented simulation | Reproducible offline benchmark | Simulation only | No physical hardware or robotics safety validation |
+| CIM / Discovery / QMS / Truth Evaluation | Experimental or research | Project-specific tests/evaluations | No standalone commercial distribution claim | Results are protocol- and dataset-bounded |
+| Standalone bundles | Packaging workflow documented | Workflow checks selected install/native smoke paths | Check Releases for published artifacts | Linux/Windows x86_64 only; do not infer macOS or all-subsystem coverage |
+
+## Documentation and navigation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Project Status](docs/PROJECT_STATUS.md) — dated evidence snapshot; check its date before treating it as current.
+- [Product Truth and Sales Brief](docs/PRODUCT_TRUTH_AND_SALES_BRIEF.md)
+- [Compatibility Matrix](docs/COMPATIBILITY_MATRIX.md)
+- [Known Limitations](docs/KNOWN_LIMITATIONS.md)
+- [Repository Map](docs/REPOSITORY_MAP.md)
+- [API Reference](docs/API_REFERENCE.md)
+- [Python Quickstart](docs/PYTHON_QUICKSTART.md)
+- [Portable Memory SDK Quickstart](docs/PORTABLE_MEMORY_SDK_QUICKSTART.md)
+- [Unity package documentation](burhan/bridges/unity/SentienceCognitiveAI/README.md)
+- [Godot bridge](burhan/community/godot/SentienceGDExtension/README.md)
+- [Unreal source integration](burhan/community/unreal/SentienceUE5/README.md)
+- [MCP integration](integrations/burhan-mcp/README.md)
+- [Policy Gate](burhan_policy_gate/README.md)
+- [Standalone bundles](release/standalone/README.md)
+- [Research and benchmark directory](research/)
+- [GitHub Releases](https://github.com/Emadkoso/BURHAN/releases)
+
+## Trust and deployment boundaries
+
+Provenance, trust, and truth are different properties. A signature or issuer attestation can establish that a record was produced under a particular key; it does not establish that the claim is true. Evidence engines evaluate supplied inputs under configured trust rules and policies.
+
+BURHAN components generally return decisions, evidence states, or proposed actions. The host application remains responsible for identity, authorization, permissions, validation, execution, and external side effects. Passing tests or a local demo is not a security audit, legal clearance, commercial license grant, support SLA, or production deployment certification.
+
+---
+
+**BURHAN** · Evidence-aware decisions · Inspectable boundaries · Host-controlled execution
