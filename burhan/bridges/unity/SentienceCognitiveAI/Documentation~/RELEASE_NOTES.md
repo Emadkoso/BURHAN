@@ -1,33 +1,40 @@
-# BURHAN NPC Brain for Unity — Release notes draft
+# BURHAN NPC Brain for Unity 2.0.0 — Release notes
 
-**Package metadata version:** 2.0.0  
-**Unity baseline declared in package metadata:** 2021.3  
-**Release status:** documentation draft only; no dedicated Unity package release is being published by this change.
+**Package:** `com.entity8.sentience-cognitive-ai`  
+**Package metadata version:** `2.0.0`  
+**Unity baseline:** `2021.3`  
+**Repository integration:** merged by [PR #368](https://github.com/Emadkoso/BURHAN/pull/368) into `main` at `d27a814c5559dcb290db3f3d5d02ad498d5e41da`.
+
+These notes describe the package state in the repository. They are not a GitHub Release announcement and do not represent that a dedicated immutable package tag, customer archive, or commercial sales workflow has been published.
 
 ## Included package surface
 
-- Managed C# `NPCBrain` decision API with belief, homeostasis, navigation, prediction, self-model, and anti-stuck components.
-- Unity Tilemap demonstration component and ScriptableObject configuration.
+- Managed C# `NPCBrain` decision API and supporting belief, homeostasis, navigation, prediction, self-model, and anti-stuck components.
+- Unity Tilemap demonstration component and configuration.
 - Existing-NPC native bridge with explicit observation and action-execution contracts.
 - Existing-NPC NavMesh sample.
-- Native interop source, editor tooling, and package metadata.
+- Native interop source, editor tooling, and UPM package metadata.
 
 ## Integration boundary
 
 The package produces structured decisions. The host game remains responsible for authoritative perception, action validation, movement, physics, animation, interactions, and reporting actual execution outcomes.
 
-The managed NPCBrain and native existing-NPC bridge are separate paths. The native bridge requires a compatible native library; it does not silently substitute the managed path when that library is unavailable.
+The managed NPCBrain path and native existing-NPC bridge are separate integration paths. The managed path does not require the native plugin. The native bridge requires its platform-compatible native library and does not silently substitute managed-brain movement when that library is unavailable.
 
-## Qualification evidence
+## Platform scope
 
-The repository contains Unity qualification projects and CI checks. The six-NPC independent-key/goal acceptance scenario was merged in PR #365 and its Unity run was confirmed by the project owner. This note does not claim that every supported Editor/player platform combination has been independently built and tested.
+- Managed NPCBrain: Windows x86_64 and Linux x86_64 build completion is owner-confirmed.
+- Native bridge: the package includes a Linux x86_64 `libsentience_core.so` only.
+- Native bridge on Windows and macOS is not included and must not be advertised as supported.
 
-## Known release blockers
+The owner confirms successful clean Unity 2021.3 package import/compile and manual Unity scene behavior, including obstacle avoidance and goal arrival; the owner also confirms all six NPCs reached their objectives. The owner confirms Windows and Linux Player builds completed. These are owner-confirmed results, not independent Unity CI runs. Player build completion does not establish Player launch/runtime acceptance.
 
-- The package-level commercial license references `LICENSE/THIRD_PARTY.txt`, but that inventory file was not present at the audited package path.
-- The package license names a Windows native DLL that was not present in the package's Plugins directory listing. The audited package tree listed a Linux x86_64 shared library only.
-- No package-specific immutable release tag or verified distributable artifact was established by this documentation change.
-- The repository is public and contains historical source and prior license grants. The effect of any additional commercial license must be reviewed; this documentation does not claim that existing grants can be withdrawn.
-- No paid support SLA, warranty, pricing, or third-party security certification is announced.
+CI has separately exercised native Linux library/C ABI checks and package provenance. CI results do not establish Unity Linux Editor P/Invoke loading or Linux Player runtime operation of the native bridge; those remain unqualified.
 
-Do not use these draft notes as a public commercial launch announcement until the blockers in [Release readiness](RELEASE_READINESS.md) have been resolved and the owner approves publication.
+## Legal and commercial status
+
+The package-level `LICENSE` and `NOTICE` were corrected in the merged PR #368 to reference the adjacent `THIRD_PARTY.txt` inventory and to describe the actual Linux-only native artifact scope. The commercial grant and customer-facing terms still require qualified legal review and approval. No legal certification or jurisdiction-specific enforceability is represented.
+
+No pricing, payment/tax workflow, support SLA, verified customer archive, or dedicated GitHub Release/tag is announced by these notes.
+
+See [Release readiness](RELEASE_READINESS.md) for the evidence matrix and outstanding work. Do not treat these notes as an announcement that the commercial launch is complete.
