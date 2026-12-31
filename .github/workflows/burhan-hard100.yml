@@ -23,10 +23,16 @@ jobs:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           PYTHONPATH: .
           BATCH: ${{ inputs.batch || '0' }}
-        run: python experiments/hard100.py
+        run: |
+          for batch in 0 1 2 3; do
+            BATCH=$batch python experiments/hard100.py
+            cp hard100-results.json hard100-batch-$batch.json
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: hard100-batch-${{ inputs.batch }}
-          path: hard100-results.json
+          path: |
+            hard100-results.json
+            hard100-batch-*.json
           if-no-files-found: warn
