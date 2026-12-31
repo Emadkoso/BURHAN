@@ -1,0 +1,25 @@
+name: V36 paired numeric pilot
+on:
+  push:
+    branches: [experiment/v36-paired-blind]
+    paths: ['.github/workflows/v36-paired.yml']
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run pilot
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          PYTHONPATH: .
+        run: python experiments/v36_paired_numeric.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v36-paired-results
+          path: v36-paired-results.json
+          if-no-files-found: warn
