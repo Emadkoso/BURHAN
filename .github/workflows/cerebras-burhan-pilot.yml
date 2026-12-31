@@ -27,3 +27,5 @@ jobs:
           name: cerebras-burhan-pilot
           path: cerebras-pilot-results.json
           retention-days: 7
+
+# Retry rate-limited requests with bounded backoff.
