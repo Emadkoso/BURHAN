@@ -1,5 +1,8 @@
 name: BURHAN hard 100 pilot
 on:
+  push:
+    branches: [experiment/burhan-hard-100]
+    paths: ['experiments/rerun-hard100.trigger']
   workflow_dispatch:
     inputs:
       batch:
@@ -19,7 +22,7 @@ jobs:
         env:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           PYTHONPATH: .
-          BATCH: ${{ inputs.batch }}
+          BATCH: ${{ inputs.batch || '0' }}
         run: python experiments/hard100.py
       - uses: actions/upload-artifact@v4
         if: always()
