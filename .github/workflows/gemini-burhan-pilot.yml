@@ -1,5 +1,10 @@
 name: Gemini BURHAN pilot
 on:
+  push:
+    branches:
+      - experiment/gemini-burhan-pilot
+    paths:
+      - '.github/workflows/gemini-burhan-pilot.yml'
   workflow_dispatch:
     inputs:
       model:
@@ -20,7 +25,7 @@ jobs:
       - name: Run paired pilot
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ inputs.model }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-2.5-flash' }}
         run: python -m experiments.gemini_burhan_pilot
       - uses: actions/upload-artifact@v4
         with:
