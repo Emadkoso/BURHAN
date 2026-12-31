@@ -1,3 +1,7 @@
+## Unreleased — Research V29
+
+- Add experimental polynomial hypothesis expansion and held-out validation on top of V28. Research only; comparative performance remains unverified.
+
 ## Unreleased — Evidence Preservation and Lazy Ingestion (EPLI)
 
 - Add the isolated EPLI package with manifest validation, bounded extraction, derived-span tracking, and filesystem/SQLite-backed evidence storage.
