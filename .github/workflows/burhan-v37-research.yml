@@ -1,0 +1,15 @@
+name: BURHAN V37 generalization
+on:
+  push:
+    branches: [research/burhan-v37-generalization]
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run comparison
+        run: python -m research.v37_generalization
