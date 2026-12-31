@@ -1,0 +1,17 @@
+name: V30 discovery prototype
+on:
+  pull_request:
+    paths:
+      - 'research/v30_discovery/**'
+      - '.github/workflows/v30-discovery.yml'
+  workflow_dispatch:
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s research/v30_discovery -p 'test_*.py'
+      - run: python research/v30_discovery/benchmark.py
