@@ -1,0 +1,29 @@
+name: Gemini BURHAN pilot
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model ID available to your key
+        required: true
+        default: gemini-2.5-flash
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run paired pilot
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+        run: python -m experiments.gemini_burhan_pilot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gemini-burhan-pilot
+          path: gemini-pilot-results.json
+          retention-days: 7
