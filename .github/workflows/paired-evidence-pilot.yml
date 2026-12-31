@@ -1,0 +1,27 @@
+name: Paired evidence pilot
+on:
+  push:
+    branches: [experiment/gemini-burhan-pilot]
+    paths: ['.github/workflows/paired-evidence-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run paired pilot
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          CEREBRAS_MODEL: gpt-oss-120b
+        run: python -m experiments.paired_evidence_pilot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-evidence
+          path: |
+            paired-results.json
+            blind-review.json
+            blind-key.json
