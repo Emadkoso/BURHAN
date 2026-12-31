@@ -1,9 +1,11 @@
 name: BURHAN hard 100 pilot
 on:
-  push:
-    branches: [experiment/burhan-hard-100]
-    paths: [.github/workflows/burhan-hard100.yml]
   workflow_dispatch:
+    inputs:
+      batch:
+        description: 'Batch 0-3, 25 cases each'
+        required: true
+        default: '0'
 jobs:
   pilot:
     runs-on: ubuntu-latest
@@ -17,10 +19,11 @@ jobs:
         env:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
           PYTHONPATH: .
+          BATCH: ${{ inputs.batch }}
         run: python experiments/hard100.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hard100-results
+          name: hard100-batch-${{ inputs.batch }}
           path: hard100-results.json
           if-no-files-found: warn
