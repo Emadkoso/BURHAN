@@ -1,3 +1,7 @@
+## Unreleased — Research V30
+
+- Add an experimental bounded arithmetic rule-discovery prototype and held-out example tests. Research only; not an independent blind benchmark or evidence of general intelligence.
+
 ## Unreleased — Research V29
 
 - Add experimental polynomial hypothesis expansion and held-out validation on top of V28. Research only; comparative performance remains unverified.
