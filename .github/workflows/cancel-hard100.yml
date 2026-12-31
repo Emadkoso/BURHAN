@@ -1,0 +1,17 @@
+name: Cancel stalled hard100 run
+on:
+  push:
+    branches: [experiment/burhan-hard-100]
+    paths: [.github/workflows/cancel-hard100.yml]
+permissions:
+  actions: write
+jobs:
+  cancel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Cancel run 53044352388
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh api -X POST repos/$GH_REPO/actions/runs/53044352388/cancel
