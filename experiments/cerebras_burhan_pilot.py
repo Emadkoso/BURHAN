@@ -1,5 +1,6 @@
 """Paired Cerebras baseline vs BURHAN; unscored pilot."""
 import json
+import time
 import os
 import urllib.request
 import urllib.error
@@ -16,13 +17,20 @@ def cerebras(messages):
     req = urllib.request.Request("https://api.cerebras.ai/v1/chat/completions",
         data=json.dumps(body).encode(), method="POST",
         headers={"Content-Type": "application/json", "Authorization": "Bearer " + key})
-    try:
-        with urllib.request.urlopen(req, timeout=90) as response:
-            data = json.load(response)
-    except urllib.error.HTTPError as exc:
-        raise RuntimeError("Cerebras HTTP status %s" % exc.code) from None
-    except urllib.error.URLError:
-        raise RuntimeError("Cerebras connection failed") from None
+    for attempt in range(6):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as response:
+                data = json.load(response)
+            break
+        except urllib.error.HTTPError as exc:
+            if exc.code == 429 and attempt < 5:
+                delay = min(120, max(15 * (2 ** attempt), 1))
+                print("Rate limited; retrying in %s seconds" % delay, flush=True)
+                time.sleep(delay)
+                continue
+            raise RuntimeError("Cerebras HTTP status %s" % exc.code) from None
+        except urllib.error.URLError:
+            raise RuntimeError("Cerebras connection failed") from None
     choices = data.get("choices", [])
     result = choices[0].get("message", {}).get("content") if choices else None
     if not isinstance(result, str) or not result.strip():
