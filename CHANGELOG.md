@@ -1,3 +1,7 @@
+## Unreleased — Research V31
+
+- Add public synthetic V30 ordered versus random search evaluation; not a blind benchmark or evidence of general intelligence.
+
 ## Unreleased — Research V30
 
 - Add an experimental bounded arithmetic rule-discovery prototype and held-out example tests. Research only; not an independent blind benchmark or evidence of general intelligence.
