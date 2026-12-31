@@ -1,0 +1,19 @@
+name: Research V28 V29
+on:
+  pull_request:
+    paths:
+      - 'research/v28_active_inquiry.py'
+      - 'research/v29_concept_expansion.py'
+      - 'tests/test_v28_active_inquiry.py'
+      - 'tests/test_v29_concept_expansion.py'
+      - '.github/workflows/research-v29.yml'
+  workflow_dispatch:
+jobs:
+  research-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_v2[89]*.py' -v

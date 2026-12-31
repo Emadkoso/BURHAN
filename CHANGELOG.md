@@ -1,3 +1,7 @@
+## Unreleased — Research V29
+
+- Add experimental polynomial hypothesis expansion and held-out validation on top of V28. Research only; comparative performance remains unverified.
+
 ## Unreleased — Research V28
 
 - Add experimental active inquiry with bounded-error hypothesis elimination and unresolved outcomes. Research only; no production integration.
