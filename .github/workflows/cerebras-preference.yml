@@ -1,0 +1,24 @@
+name: Cerebras preference question
+on:
+  push:
+    branches: [experiment/gemini-burhan-pilot]
+    paths: ['.github/workflows/cerebras-preference.yml']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Ask model
+        env:
+          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          CEREBRAS_MODEL: gpt-oss-120b
+        run: python -m experiments.cerebras_preference
+      - uses: actions/upload-artifact@v4
+        with:
+          name: preference
+          path: preference.json
