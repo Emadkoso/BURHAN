@@ -1,0 +1,15 @@
+name: BURHAN V36 research
+on:
+  push:
+    branches: [research/burhan-v36-composition]
+  workflow_dispatch:
+jobs:
+  compare:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compare V35 and V36
+        run: python -m research.v36_composition
