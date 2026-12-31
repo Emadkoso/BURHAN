@@ -1,3 +1,7 @@
+## Unreleased — Research V28
+
+- Add experimental active inquiry with bounded-error hypothesis elimination and unresolved outcomes. Research only; no production integration.
+
 ## Unreleased — Evidence Preservation and Lazy Ingestion (EPLI)
 
 - Add the isolated EPLI package with manifest validation, bounded extraction, derived-span tracking, and filesystem/SQLite-backed evidence storage.
