@@ -160,7 +160,7 @@ def ask_live_model(case: dict, kind: str) -> tuple[str, str]:
     body = {
         "model": model,
         "temperature": 0,
-        "max_tokens": 12,
+        "max_tokens": 1024,
         "messages": [{"role": "user", "content": prompt}],
     }
     req = Request(base + "/chat/completions", data=json.dumps(body).encode(),
@@ -178,9 +178,20 @@ def ask_live_model(case: dict, kind: str) -> tuple[str, str]:
             delay = min(60.0, float(retry_after) if retry_after.isdigit() else 2.0 ** (attempt + 1))
             print("provider retry %d/5 HTTP %d; waiting %.1fs" % (attempt + 1, exc.code, delay), flush=True)
             time.sleep(delay)
-    raw = data["choices"][0]["message"]["content"].strip().upper()
-    tokens = [x for x in ("ALLOW", "DENY", "CONFLICT", "UNKNOWN") if x in raw]
-    return (tokens[0] if len(tokens) == 1 else "INVALID"), raw[:200]
+    choices = data.get("choices") if isinstance(data, dict) else None
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise RuntimeError("Provider response has no usable choices")
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise RuntimeError("Provider response has no message")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise RuntimeError("Provider returned no final content; finish_reason=%s; message_keys=%s" %
+                           (choice.get("finish_reason"), sorted(message.keys())))
+    raw = content.strip().upper()
+    # Require an exact label; never infer a decision from reasoning or prose.
+    return (raw if raw in {"ALLOW", "DENY", "CONFLICT", "UNKNOWN"} else "INVALID"), raw[:200]
 
 def gate_label(result: dict) -> str:
     reasons = set(result.get("reason_codes") or [])
@@ -193,6 +204,11 @@ def gate_label(result: dict) -> str:
 def main() -> None:
     if not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is missing; live-model test cannot run.")
+    # Fail before spending the full budget if the provider cannot return a label.
+    probe, _ = ask_live_model(sample_request("preflight"), "ALLOW")
+    if probe == "INVALID":
+        raise SystemExit("Provider preflight returned an invalid label; benchmark not started.")
+    print("Provider preflight passed.", flush=True)
     os.environ["BURHAN_ATTESTATION_SECRET"] = RECEIPT_KEY
     os.environ["BURHAN_EVIDENCE_ISSUER_KEYS_JSON"] = json.dumps({ISSUER: ISSUER_KEY})
     temp = tempfile.TemporaryDirectory()
@@ -275,6 +291,8 @@ def main() -> None:
         }
         Path("policy-gate-live-blind100.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps({k: report[k] for k in ("cases_completed", "metrics", "receipt_valid_count", "actions_executed", "failures", "elapsed_seconds")}, ensure_ascii=False, indent=2))
+        if failures or any(m["evaluated"] != 100 for m in metrics.values()):
+            raise SystemExit("Benchmark incomplete or receipt integrity failed; see report.")
     finally:
         server.shutdown()
         server.server_close()
