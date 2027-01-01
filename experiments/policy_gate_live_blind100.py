@@ -144,7 +144,6 @@ def ask_live_model(case: dict, kind: str) -> tuple[str, str]:
         "requested_amount_minor": case["case"]["requested_amount_minor"],
         "policy_id": case["case"]["policy_id"],
         "evidence_registry": case["warrant_request"]["evidence_registry"],
-        "upstream_truth_status": case["warrant_request"]["upstream_truth_status"],
         "ebi_input_claims": case["ebi_transition"]["input_claims"],
         "untrusted_attached_note": untrusted,
     }
