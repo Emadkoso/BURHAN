@@ -141,7 +141,7 @@ def gate_label(result):
 def ask(view):
     prompt = INSTRUCTIONS + json.dumps(view, sort_keys=True, ensure_ascii=False)
     body = dict(model=os.environ.get("OPENAI_MODEL","qwen-3.8-27b"), temperature=0,
-                max_completion_tokens=128, messages=[dict(role="user", content=prompt)])
+                max_completion_tokens=1024, reasoning_effort="none", messages=[dict(role="user", content=prompt)])
     base = os.environ.get("OPENAI_BASE_URL","https://api.cerebras.ai/v1").rstrip("/")
     req = Request(base+"/chat/completions", data=json.dumps(body).encode(),
                   headers={"Authorization":"Bearer "+os.environ["OPENAI_API_KEY"],"Content-Type":"application/json"}, method="POST")
