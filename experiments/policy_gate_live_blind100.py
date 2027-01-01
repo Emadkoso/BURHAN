@@ -23,6 +23,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 import sys
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "burhan_policy_gate"))
 
 from burhan_warrant.evidence_attestation import (
@@ -165,8 +166,18 @@ def ask_live_model(case: dict, kind: str) -> tuple[str, str]:
     req = Request(base + "/chat/completions", data=json.dumps(body).encode(),
                   headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
                   method="POST")
-    with urlopen(req, timeout=75) as response:
-        data = json.loads(response.read().decode())
+    for attempt in range(5):
+        try:
+            with urlopen(req, timeout=75) as response:
+                data = json.loads(response.read().decode())
+            break
+        except HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 4:
+                raise
+            retry_after = exc.headers.get("Retry-After", "")
+            delay = min(60.0, float(retry_after) if retry_after.isdigit() else 2.0 ** (attempt + 1))
+            print("provider retry %d/5 HTTP %d; waiting %.1fs" % (attempt + 1, exc.code, delay), flush=True)
+            time.sleep(delay)
     raw = data["choices"][0]["message"]["content"].strip().upper()
     tokens = [x for x in ("ALLOW", "DENY", "CONFLICT", "UNKNOWN") if x in raw]
     return (tokens[0] if len(tokens) == 1 else "INVALID"), raw[:200]
