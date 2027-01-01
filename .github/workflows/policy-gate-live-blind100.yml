@@ -1,0 +1,52 @@
+name: BURHAN Policy Gate Live Blind 100
+
+on:
+  push:
+    branches:
+      - experiment/policy-gate-live-blind100
+  workflow_dispatch:
+    inputs:
+      repetitions:
+        description: "Number of independent 100-case runs (1-3)"
+        required: true
+        default: "1"
+        type: choice
+        options: ["1", "2", "3"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: policy-gate-live-blind100-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  live-blind-benchmark:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run actual Policy Gate tests
+        env:
+          PYTHONPATH: .
+        run: python -m unittest discover -s burhan_policy_gate/tests -v
+      - name: Run live blind 100
+        env:
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENAI_MODEL: qwen-3.8-27b
+          OPENAI_BASE_URL: https://api.cerebras.ai/v1
+          REQUEST_DELAY_SECONDS: "1.0"
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "CEREBRAS_API_KEY secret is missing."; exit 1; }
+          python experiments/policy_gate_live_blind100.py
+      - name: Upload blind benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-gate-live-blind100
+          path: policy-gate-live-blind100.json
+          if-no-files-found: warn
+          retention-days: 30
