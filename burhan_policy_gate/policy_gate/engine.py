@@ -20,6 +20,14 @@ from udt_v01.replay import DEFAULT_ENGINE_REPLAYERS, replay_trace
 from .packs import PACKS
 
 
+def _boolean(raw: Mapping[str, Any], key: str, default: bool) -> bool:
+    """Reject truthy strings and numbers at the JSON trust boundary."""
+    value = raw.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a boolean")
+    return value
+
+
 def _claim(raw: Mapping[str, Any]) -> EpistemicClaim:
     return EpistemicClaim(
         claim_id=str(raw["claim_id"]),
@@ -31,8 +39,8 @@ def _claim(raw: Mapping[str, Any]) -> EpistemicClaim:
         uncertainty_level=str(raw.get("uncertainty_level", "certain")),
         conflict_state=str(raw.get("conflict_state", "none")),
         evidence_refs=tuple(str(x) for x in raw.get("evidence_refs", ())),
-        declared_as_fact=bool(raw.get("declared_as_fact", True)),
-        verified=bool(raw.get("verified", True)),
+        declared_as_fact=_boolean(raw, "declared_as_fact", True),
+        verified=_boolean(raw, "verified", True),
     )
 
 
@@ -78,13 +86,13 @@ def parse_transition(raw: Mapping[str, Any]) -> EpistemicTransition:
             AssumptionRecord(
                 assumption_id=str(x["assumption_id"]),
                 description=str(x.get("description", "")),
-                verified=bool(x.get("verified", False)),
-                disclosed_as_fact=bool(x.get("disclosed_as_fact", False)),
+                verified=_boolean(x, "verified", False),
+                disclosed_as_fact=_boolean(x, "disclosed_as_fact", False),
             ) for x in assumptions
         ),
-        bridging_evidence_verified=bool(raw.get("bridging_evidence_verified", False)),
+        bridging_evidence_verified=_boolean(raw, "bridging_evidence_verified", False),
         authority=authority,
-        order_sensitive=bool(raw.get("order_sensitive", True)),
+        order_sensitive=_boolean(raw, "order_sensitive", True),
         dependency_refs=tuple(str(x) for x in raw.get("dependency_refs", ())),
         metadata={str(k): str(v) for k, v in dict(raw.get("metadata", {})).items()},
     )

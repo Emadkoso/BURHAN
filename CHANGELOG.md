@@ -1,3 +1,8 @@
+## Unreleased — Runtime packaging and validation
+
+- Include EPLI and Policy Gate in the Python wheel and add an installed-wheel smoke workflow.
+- Reject non-boolean JSON values in Policy Gate transition flags instead of coercing them by truthiness.
+
 ## Unreleased — Research V30
 
 - Add an experimental bounded arithmetic rule-discovery prototype and held-out example tests. Research only; not an independent blind benchmark or evidence of general intelligence.
