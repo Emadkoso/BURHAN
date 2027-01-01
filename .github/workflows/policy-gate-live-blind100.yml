@@ -1,9 +1,8 @@
 name: BURHAN Policy Gate Live Blind 100
 
 on:
-  push:
-    branches:
-      - experiment/policy-gate-live-blind100
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       repetitions:
