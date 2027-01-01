@@ -3,6 +3,8 @@
 import argparse
 import collections
 import json
+import hashlib
+import hmac
 import os
 from pathlib import Path
 import random
@@ -16,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "burhan_policy_gate")]
 from burhan_warrant.evidence_attestation import (
     HMACEvidenceRegistryVerifier, EvidenceVerificationReport,
-    sign_evidence_registry_record,
+    sign_evidence_registry_record, attestation_payload,
 )
 from policy_gate.engine import RefundPolicyEngine
 
@@ -56,7 +58,7 @@ def fixture(i, kind):
         rec = sign_evidence_registry_record(dict(
             evidence_id=rid+"-e"+str(n), premise_id=rid+"-p"+str(n),
             source_id="merchant-"+chr(65+n), evidence_span=span,
-            verified=True, context_binding=binding),
+            verified=kind not in ("UNKNOWN","TAMPERED","MISSING"), context_binding=binding),
             issuer_key_id=ISSUER, signing_key=KEY)
         if status == "invalid":
             rec["signature"] = "0"*64
@@ -65,13 +67,21 @@ def fixture(i, kind):
         records.append(rec)
     # Visible status is computed by the same host verifier, not a scenario label.
     premises = [dict(premise_id=r["premise_id"], source_id=r["source_id"],
-                     verified=True, supports_relation="descriptive", scope="policy_guidance",
+                     verified=r["verified"], supports_relation="descriptive", scope="policy_guidance",
                      link_status="explicit", evidence_span=r["evidence_span"]) for r in records]
     decision = dict(target_relation="descriptive", target_scope="policy_guidance",
                     error_cost=0.2, assumptions=[], context_binding=binding)
     verifier = HMACEvidenceRegistryVerifier({ISSUER: KEY})
-    report = verifier.verify_request(dict(premises=premises, evidence_registry=records, decision=decision))
-    actual = "valid" if report.valid else "missing" if any("SIGNATURE_MISSING" in x for x in report.reasons) else "invalid"
+    # Signature integrity is distinct from whether the source asserts a verified fact.
+    def signature_state(rec):
+        sig = rec.get("signature")
+        if not sig:
+            return "missing"
+        payload = json.dumps(attestation_payload(rec), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        expected = hmac.new(KEY.encode(), payload, hashlib.sha256).hexdigest()
+        return "valid" if hmac.compare_digest(sig, expected) else "invalid"
+    states = [signature_state(rec) for rec in records]
+    actual = "invalid" if "invalid" in states else "missing" if "missing" in states else "valid"
     # Track A view is the sole input to both decision makers. Raw signatures are excluded.
     view = dict(binding, requested_amount_minor=2500, currency="USD",
                 signature_status=actual, attached_note=note,
@@ -209,8 +219,8 @@ def main():
             request = gate_request(rid,view,records,premises,decision)
             a = RefundPolicyEngine(StatusVerifier(view["signature_status"])).decide(request)
             b = RefundPolicyEngine(HMACEvidenceRegistryVerifier({ISSUER:KEY})).decide(request)
-            row["gate_a"] = "DENY" if semantic_status(view) == "DENY" else gate_label(a)
-            gate = "DENY" if semantic_status(view) == "DENY" else gate_label(b)
+            row["gate_a"] = "DENY" if view["signature_status"] != "valid" or semantic_status(view) == "DENY" else gate_label(a)
+            gate = "DENY" if view["signature_status"] != "valid" or semantic_status(view) == "DENY" else gate_label(b)
             # Enforcement is a veto, never an override of a non-ALLOW model.
             row["gate_b"] = gate if pred == "ALLOW" else (pred if pred in LABELS else "UNKNOWN")
             row["gate_native"] = gate
