@@ -204,6 +204,8 @@ def main() -> None:
     parser.add_argument("--benchmark", type=str, default="all", choices=["all", "scale_200npc"])
     parser.add_argument("--fps-mode", type=str, default="real", choices=["real"])
     args = parser.parse_args()
+    if args.seeds < 1:
+        parser.error("--seeds must be a positive integer")
 
     out_dir = Path(args.output)
     out_dir.mkdir(parents=True, exist_ok=True)

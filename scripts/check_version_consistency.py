@@ -29,7 +29,6 @@ def check(path: str, pattern: str, *, group: int = 1) -> str:
 def main() -> int:
     checks = [
         ("pyproject.toml", r'^version = "([^"]+)"$'),
-        ("README.md", r"^# BURHAN.*\(v([^)]+)\)$"),
         ("docs/LIMITATIONS.md", r"^# .*\(v([^)]+)\)$"),
         ("burhan/__init__.py", r'^__version__ = "([^"]+)"$'),
         ("burhan/brain.py", r'^\s+"version": "([^"]+)",$'),

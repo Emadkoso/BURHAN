@@ -9,15 +9,11 @@ in read-only Shadow Mode without modifying any kernel state or decisions.
 
 from __future__ import annotations
 
-import sys
 import time
-from pathlib import Path
 from typing import Any, Dict, List
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-from burhan_core.burhan_core import BurhanKernel  # noqa: E402
-from burhan_warrant import ShadowAuditLog, shadow_observe_burhan_kernel  # noqa: E402
+from burhan_core.burhan_core import BurhanKernel
+from burhan_warrant import ShadowAuditLog, shadow_observe_burhan_kernel
 
 
 def _make_kernel() -> BurhanKernel:
