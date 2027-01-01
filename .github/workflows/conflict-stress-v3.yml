@@ -1,0 +1,30 @@
+name: Conflict Stress V3
+on:
+  push:
+    branches: [experiment/conflict-stress-v3]
+    paths: ['experiments/conflict_stress_v3.py', '.github/workflows/conflict-stress-v3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stress:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run 50-case conflict stress
+        env:
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          PYTHONPATH: burhan_policy_gate:.
+        run: python experiments/conflict_stress_v3.py --output conflict-stress-v3.json
+      - name: Upload audit JSON
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: conflict-stress-v3
+          path: conflict-stress-v3.json
+          if-no-files-found: warn
+          retention-days: 30

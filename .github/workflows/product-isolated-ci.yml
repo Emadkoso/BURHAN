@@ -231,3 +231,40 @@ jobs:
           SHARED_RESULT: ${{ needs.shared-runtime.result }}
           PACKAGE_RESULT: ${{ needs.python-package.result }}
         run: python scripts/ci/product_gate.py
+
+
+  policy-gate-live-blind100:
+    name: Policy Gate live blind 100-case comparison
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test runner
+        run: python -m pip install pytest
+      - name: Run Policy Gate regression suite
+        env:
+          PYTHONPATH: burhan_policy_gate:.
+        run: python -m unittest discover -s burhan_policy_gate/tests -v
+      - name: Run live blind benchmark
+        env:
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENAI_MODEL: qwen-3.8-27b
+          OPENAI_BASE_URL: https://api.cerebras.ai/v1
+          REQUEST_DELAY_SECONDS: "1.0"
+        run: |
+          test -n "$OPENAI_API_KEY" || { echo "CEREBRAS_API_KEY secret is missing."; exit 1; }
+          python experiments/policy_gate_live_blind100.py
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-gate-live-blind100
+          path: policy-gate-live-blind100.json
+          if-no-files-found: warn
+          retention-days: 30
