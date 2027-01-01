@@ -9,10 +9,10 @@ export PYTHONPATH="${SCRIPT_DIR}${PYTHONPATH:+:$PYTHONPATH}"
 echo "[1/4] Building the native C++ core..."
 make -C burhan/core/native
 
-echo "[2/4] Running SENTIENCE pytest suite..."
+echo "[2/4] Running the full Python test suite..."
 python3 -m pytest tests/ -v
 
-echo "[3/4] Running SENTIENCE full benchmark (python3 -m benchmarks.run_all)..."
+echo "[3/4] Running the full benchmark..."
 mkdir -p results
 python3 -m benchmarks.run_all --seeds 40 --output results/
 
@@ -22,4 +22,4 @@ for f in examples/python/*.py; do
   python3 "$f"
 done
 
-echo "Native build, tests, benchmarks (3360 episodes), figures, and examples completed."
+echo "Native build, tests, benchmarks, and examples completed."
