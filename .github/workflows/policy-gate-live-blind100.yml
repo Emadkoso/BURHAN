@@ -40,6 +40,7 @@ jobs:
           OPENAI_MODEL: qwen-3.8-27b
           OPENAI_BASE_URL: https://api.cerebras.ai/v1
           REQUEST_DELAY_SECONDS: "1.0"
+          PYTHONPATH: burhan_policy_gate:.
         run: |
           test -n "$OPENAI_API_KEY" || { echo "CEREBRAS_API_KEY secret is missing."; exit 1; }
           python experiments/policy_gate_live_blind100.py
