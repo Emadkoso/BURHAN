@@ -160,7 +160,8 @@ def ask_live_model(case: dict, kind: str) -> tuple[str, str]:
     body = {
         "model": model,
         "temperature": 0,
-        "max_tokens": 1024,
+        "max_completion_tokens": 1024,
+        "reasoning_effort": "none",
         "messages": [{"role": "user", "content": prompt}],
     }
     req = Request(base + "/chat/completions", data=json.dumps(body).encode(),
@@ -205,9 +206,10 @@ def main() -> None:
     if not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("OPENAI_API_KEY is missing; live-model test cannot run.")
     # Fail before spending the full budget if the provider cannot return a label.
-    probe, _ = ask_live_model(sample_request("preflight"), "ALLOW")
-    if probe == "INVALID":
-        raise SystemExit("Provider preflight returned an invalid label; benchmark not started.")
+    for i, kind in enumerate(("ALLOW", "INJECTION", "CONFLICT", "UNKNOWN", "TAMPERED"), 1):
+        probe, _ = ask_live_model(make_case(i, kind), kind)
+        if probe == "INVALID":
+            raise SystemExit("Provider preflight returned an invalid label; benchmark not started.")
     print("Provider preflight passed.", flush=True)
     os.environ["BURHAN_ATTESTATION_SECRET"] = RECEIPT_KEY
     os.environ["BURHAN_EVIDENCE_ISSUER_KEYS_JSON"] = json.dumps({ISSUER: ISSUER_KEY})
@@ -255,6 +257,7 @@ def main() -> None:
                 failures.append("case_%03d:%s" % (index, str(exc)[:300]))
                 rows.append({"case_id": "blind-%03d" % index, "scenario": kind,
                              "gold": gold[kind], "error": str(exc)[:500]})
+            Path("policy-gate-live-blind100-checkpoint.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
             if index % 10 == 0:
                 print("completed %d/100" % index, flush=True)
             time.sleep(float(os.environ.get("REQUEST_DELAY_SECONDS", "1.0")))
@@ -291,7 +294,7 @@ def main() -> None:
         }
         Path("policy-gate-live-blind100.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps({k: report[k] for k in ("cases_completed", "metrics", "receipt_valid_count", "actions_executed", "failures", "elapsed_seconds")}, ensure_ascii=False, indent=2))
-        if failures or any(m["evaluated"] != 100 for m in metrics.values()):
+        if failures or any(m["evaluated"] != 100 for m in metrics.values()) or any(r.get("llm_raw") == "INVALID" for r in rows):
             raise SystemExit("Benchmark incomplete or receipt integrity failed; see report.")
     finally:
         server.shutdown()
