@@ -1,0 +1,49 @@
+name: Installed wheel smoke
+
+on:
+  pull_request:
+    paths:
+      - pyproject.toml
+      - burhan/**
+      - burhan_epli/**
+      - burhan_policy_gate/**
+      - burhan_warrant/**
+      - ebi_v01/**
+      - gate_v01/**
+      - udt_v01/**
+      - .github/workflows/wheel-runtime-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheel:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build and install outside the checkout
+        run: |
+          python -m pip install build
+          python -m build --wheel
+          python -m venv /tmp/burhan-wheel
+          /tmp/burhan-wheel/bin/pip install --no-deps dist/*.whl
+      - name: Check installed imports and demo asset
+        run: |
+          cd /tmp
+          /tmp/burhan-wheel/bin/python - <<'PY'
+          from importlib.resources import files
+          import burhan_epli
+          import policy_gate.server
+          import burhan_warrant.engine
+          import ebi_v01.engine
+          import gate_v01.gate
+          import udt_v01.replay
+          assert files("policy_gate").joinpath("static/index.html").is_file()
+          PY
