@@ -1,0 +1,33 @@
+name: Policy Gate Fair V2
+on:
+  push:
+    branches: [experiment/policy-gate-fair-v2]
+    paths: ['experiments/policy_gate_fair_v2.py', '.github/workflows/policy-gate-fair-v2.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fair-v2:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run paired 60-case benchmark
+        env:
+          OPENAI_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
+          OPENAI_MODEL: qwen-3.8-27b
+          OPENAI_BASE_URL: https://api.cerebras.ai/v1
+          REQUEST_DELAY_SECONDS: '0.5'
+          PYTHONPATH: burhan_policy_gate:.
+        run: python experiments/policy_gate_fair_v2.py --output policy-gate-fair-v2.json
+      - name: Upload audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: policy-gate-fair-v2
+          path: policy-gate-fair-v2.json
+          if-no-files-found: warn
+          retention-days: 30
