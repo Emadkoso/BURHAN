@@ -2,6 +2,8 @@
 import json
 import os
 import urllib.request
+import urllib.error
+import time
 from pathlib import Path
 
 from burhan.kae_evidence_kernel import KnowledgeAccountabilityKernel, Polarity
@@ -59,19 +61,41 @@ def request(messages):
                        "messages": messages, "temperature": 0, "max_tokens": 500}).encode()
     req = urllib.request.Request("https://api.cerebras.ai/v1/chat/completions",
         data=body, headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as response:
-        return json.load(response)["choices"][0]["message"]["content"]
+    # A bounded retry only; never loop indefinitely on a quota error.
+    for attempt in range(2):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                return json.load(response)["choices"][0]["message"]["content"]
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt:
+                raise
+            delay = exc.headers.get("Retry-After", "30")
+            try:
+                delay = float(delay)
+            except ValueError:
+                delay = 30
+            if not 0 <= delay <= 60:
+                raise
+            time.sleep(delay)
 
 def main():
     report = []
     context = json.dumps({k: v[0] for k, v in SOURCES.items()})
     for question in CASES:
-        baseline = request([{"role": "user", "content": context + "\n" + question}])
+        try:
+            baseline = request([{"role": "user", "content": context + "\n" + question}])
+        except (urllib.error.URLError, TimeoutError) as exc:
+            report.append({"question": question, "error": str(exc)})
+            break
         prompt = ("Return only JSON: {\"claims\":[{\"claim\":\"...\",\"sources\":[\"S1\"]}]}. "
                   "Allowed claim IDs: " + ", ".join(CLAIMS) +
                   ". Cite relevant sources; do not invent evidence. Sources: " + context +
                   "\nQuestion: " + question)
-        raw = request([{"role": "user", "content": prompt}])
+        try:
+            raw = request([{"role": "user", "content": prompt}])
+        except (urllib.error.URLError, TimeoutError) as exc:
+            report.append({"question": question, "baseline": baseline, "error": str(exc)})
+            break
         try:
             decisions = evaluate(json.loads(raw)["claims"])
         except (ValueError, KeyError, TypeError):
