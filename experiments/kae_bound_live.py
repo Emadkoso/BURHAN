@@ -7,16 +7,44 @@ from pathlib import Path
 import time
 import urllib.error
 from experiments.kae_bound_benchmark import CASES, run_case, selftest
-from experiments.kae_cerebras_pilot import request
+import os
+import urllib.request
 
 def safe_request(messages):
-    for attempt in range(3):
+    """Retry transient HTTP and malformed/empty completions, with a fixed budget."""
+    key = os.environ.get("CEREBRAS_API_KEY")
+    if not key:
+        raise RuntimeError("CEREBRAS_API_KEY is not configured")
+    body = json.dumps({"model": os.environ.get("CEREBRAS_MODEL", "gpt-oss-120b"),
+                       "messages": messages, "temperature": 0, "max_tokens": 1500}).encode()
+    req = urllib.request.Request("https://api.cerebras.ai/v1/chat/completions",
+        data=body, headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    for attempt in range(4):
+        delay = 2 ** attempt
         try:
-            return request(messages)
-        except (KeyError, IndexError, TypeError, urllib.error.URLError, TimeoutError):
-            if attempt == 2:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                payload = json.load(response)
+            choices = payload.get("choices") if isinstance(payload, dict) else None
+            if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+                raise ValueError("missing completion choices")
+            message = choices[0].get("message")
+            content = message.get("content") if isinstance(message, dict) else None
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("missing or empty completion content")
+            return content
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
                 raise
-            time.sleep(2 ** attempt)
+            try:
+                delay = float(exc.headers.get("Retry-After", delay))
+            except (TypeError, ValueError):
+                pass
+            if not 0 <= delay <= 60:
+                raise
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            if attempt == 3:
+                raise
+        time.sleep(delay)
 
 def main():
     selftest()
@@ -49,7 +77,7 @@ def main():
         except Exception as exc:
             row["error"] = str(exc)
             rows.append(row)
-            break
+            continue
         rows.append(row)
     summary = {}
     for arm in "ABCDE":
