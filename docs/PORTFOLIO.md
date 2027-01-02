@@ -25,7 +25,7 @@ These are portfolio groupings, not a claim that every component is installed tog
 
 The broader Python and native foundation: memory, evidence handling, retrieval, decision primitives, and integration interfaces. Python is the primary package interface; the C++17 native core is a separate native component and does not compile every Python subsystem into C++.
 
-- Entry points: [Python package](../burhan/) · [native core](../sentience/core/native/) · [architecture](../docs/ARCHITECTURE.md)
+- Entry points: [Python package](../burhan/) · [native core](../burhan/core/native/) · [architecture](../docs/ARCHITECTURE.md)
 - Start: [Python quickstart](../docs/PYTHON_QUICKSTART.md) · [Portable Memory SDK quickstart](../docs/PORTABLE_MEMORY_SDK_QUICKSTART.md)
 - Evidence: package/build checks and focused automated tests run in CI. These do not establish correctness for every workload, provider, or deployment.
 - Boundary: BURHAN Core is infrastructure, not a foundation model or an autonomous executor.
@@ -157,7 +157,7 @@ Research projects and benchmark results are intentionally separated from support
 
 The Python package is the primary developer interface. A separate C++17 native core exposes a native ABI used by selected runtime/integration paths. The native core is not a compiled replacement for every Python subsystem.
 
-- [Python package](../burhan/) · [Native C++ source](../sentience/core/native/) · [Build and install documentation](../docs/PYTHON_QUICKSTART.md)
+- [Python package](../burhan/) · [Native C++ source](../burhan/core/native/) · [Build and install documentation](../docs/PYTHON_QUICKSTART.md)
 - Automated checks cover selected package, ABI, install, and smoke-test contracts; they do not certify every integration or runtime target.
 
 ### Standalone bundles
