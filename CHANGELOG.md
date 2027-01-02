@@ -1,3 +1,7 @@
+## Unreleased — Packaging cleanup
+
+- Remove the redundant top-level `project.web` field; the `web` extra remains in `project.optional-dependencies`.
+
 ## Unreleased — Runtime packaging and validation
 
 - Include EPLI and Policy Gate in the Python wheel and add an installed-wheel smoke workflow.
