@@ -8,7 +8,7 @@ permissions:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +19,10 @@ jobs:
       - name: Live structured pilot
         env:
           CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-        run: python -m experiments.kae_bound_live
+        run: |
+          for i in 1 2 3; do
+            PILOT_REPEAT=$i python -m experiments.kae_bound_live || exit 1
+          done
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4
