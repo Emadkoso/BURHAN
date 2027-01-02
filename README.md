@@ -1,3 +1,15 @@
+# BURHAN — project index
+
+The original monorepo remains available as the source and audit archive. Existing paths, releases and history are retained. The standalone repositories are snapshot exports; see their CI results and READMEs for current validation status.
+
+| Project | Standalone repository |
+| --- | --- |
+| Policy Gate | [BURHAN Policy Gate](https://github.com/Emadkoso/Burhan-policy-gate-) |
+| NPC Brain | [BURHAN NPC Brain](https://github.com/Emadkoso/Burhan-NPC-Brain-) |
+| Agent Brain | [BURHAN Agent Brain](https://github.com/Emadkoso/Burhan-Agent-Brain-) |
+
+---
+
 # BURHAN
 
 BURHAN is a collection of local-first tools for evidence handling, decision policies, and agent integration.
