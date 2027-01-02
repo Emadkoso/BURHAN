@@ -50,6 +50,19 @@ See the [Makefile](Makefile), [development requirements](requirements-dev.txt), 
 
 Benchmark results apply to the datasets and configurations tested. Policy decisions do not execute actions on behalf of the host application.
 
-## Licensing
+## License
 
-See [LICENSE](LICENSE), [NOTICE](NOTICE), and [LICENSES](LICENSES/) for terms and component-specific notices.
+Project-owned code, updates and releases are dual-licensed under
+**AGPL-3.0-or-later OR a separate commercial license** from Emad Koso,
+to the extent he holds the necessary rights. See [LICENSE](LICENSE) for
+the full AGPL v3 text and [NOTICE](NOTICE) for scope and exceptions.
+
+The AGPL option permits commercial use subject to its terms, including
+applicable source-code obligations for distribution and modified versions
+used over a network. For commercial licensing, contact Emad Koso via
+this repository's GitHub Issues or Discussions. Commercial terms require
+a separate written agreement.
+
+Earlier commits and releases retain their original MIT grants; those
+grants are not retroactively revoked. Third-party, contributor-owned and
+separately licensed components retain their applicable terms; see NOTICE.

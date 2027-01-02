@@ -1,11 +1,28 @@
-BURHAN / SENTIENCE — PROJECT AND THIRD-PARTY RIGHTS NOTICE
+BURHAN — Licensing and rights notice
 
-The adopted project direction is open source plus paid services.
+Prospective dual licensing
 
-The repository-root LICENSE grants MIT rights only to project-owned material
-within its stated scope. The Python distribution metadata also declares MIT.
-Neither grant overrides file-level licenses, third-party terms, contributor
-rights, or separate package notices.
+Going forward, project-owned code, updates, modifications and releases in
+this repository are offered under the GNU Affero General Public License
+version 3 or later (AGPL-3.0-or-later), OR a separate commercial license
+from Emad Koso, to the extent he holds the necessary rights. Contact
+Emad Koso via this repository's GitHub Issues or Discussions for a
+commercial license. A separate written agreement is required.
+
+The full AGPL version 3 text is in LICENSE; the "or later" option is
+granted by this notice. The AGPL option permits commercial use under its terms.
+
+Historical MIT grants
+
+Commits and releases published before this change remain subject to their
+original MIT license grants to the extent granted. Prior MIT grants are
+not retroactively revoked or narrowed. Preserve applicable notices.
+
+Scope and exceptions
+
+Third-party material, contributor-owned material, file-level licenses
+and separate package notices retain their applicable terms. The commercial
+option does not grant rights that Emad Koso cannot license.
 
 UNITY PACKAGE — COMPONENT-LEVEL EXCEPTION
 
@@ -64,11 +81,7 @@ No later project notice retroactively withdraws rights already granted to
 recipients. This notice does not assign, transfer, revoke, or expand any
 copyright or license grant.
 
-The intended revenue model is paid integration, custom adapters, engineering,
-maintenance/support, training, and consulting—not exclusive access to
-MIT-covered code. Any customer deliverable requires an exact-materials
-rights review, dependency inventory, binary provenance review where
-applicable, and appropriate legal review before transfer.
+Commercial licensing of any deliverable requires an exact-materials rights review, dependency inventory, binary provenance review where applicable, and appropriate legal review before transfer.
 
 PROJECT OWNER AND AUTHOR DECLARATION
 
